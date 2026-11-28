@@ -155,3 +155,14 @@ test("conta: ações do menu do usuário exigem equipe ativa (requireStaff) e us
   assert.deepEqual(actions.map((a) => a.name), ["uploadOwnAvatar", "getOwnProfile", "saveOwnProfile", "changeOwnPassword"]);
   for (const a of actions) assert.match(a.head, /await requireStaff\(\)/, `${a.name} sem requireStaff`);
 });
+
+test("prontuario/notify-pts-actions: aviso de PTS exige equipe antes do client admin", () => {
+  const src = readFileSync("components/prontuario/notify-pts-actions.ts", "utf8");
+  const actions = exportedActions(src, 700);
+  assert.deepEqual(actions.map((a) => a.name), ["notifySupervisorMissingPtsAction", "checkHasPendingPtsNotice"]);
+  for (const a of actions) {
+    const gate = a.head.indexOf("await requireStaff()");
+    assert.ok(gate > 0, `${a.name} sem requireStaff`);
+    assert.ok(gate < a.head.indexOf("createAdminClient()") || a.head.indexOf("createAdminClient()") < 0, `${a.name}: admin antes do portão`);
+  }
+});
