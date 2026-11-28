@@ -12,7 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { PortalRobotMode, PortalRobotPayload, PortalRobotStatus } from "@/lib/portal-robot-pure";
 
 export const DOCUMENTS_BUCKET = CLINIC_DOCUMENTS_BUCKET;
-const MAX_SCREENSHOT_BYTES =4 * 1024 * 1024;
+const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
 
 export type PortalRobotJobRow = {
   id: string;
