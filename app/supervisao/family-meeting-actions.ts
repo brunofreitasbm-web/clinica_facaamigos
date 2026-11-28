@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -62,7 +63,7 @@ export async function getGuardianPhoneAction(
 
   const admin = createAdminClient();
   const { data: guardians } = await admin.from("guardians").select("phone, is_financial").eq("patient_id", patientId);
-  const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+  const guardian = pickFinancialOrFirst(guardians);
   const phone = formatE164Phone(guardian?.phone ?? "");
   if (!phone) return { success: false, error: "Nenhum telefone de responsável cadastrado para este paciente." };
 

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { getWhatsAppTemplateForCategory, sendWhatsApp } from "@/lib/whatsapp";
 import { buildAnamneseNpsPayload } from "./nps-dispatch-pure";
 
@@ -29,7 +30,7 @@ export async function dispatchAnamneseNps(
     return { success: false, reason: "no_guardian_found" };
   }
 
-  const guardian = guardians.find((g) => g.is_financial) ?? guardians[0];
+  const guardian = pickFinancialOrFirst(guardians);
   if (!guardian || !guardian.phone) {
     return { success: false, reason: "no_guardian_phone" };
   }
