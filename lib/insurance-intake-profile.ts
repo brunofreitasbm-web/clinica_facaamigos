@@ -71,7 +71,7 @@ export type IntakeExtractionProfile = {
   procedure_code_default?: string;
 };
 
-export const EMPTY_INTAKE_PROFILE: IntakeExtractionProfile = { version: 1 };
+const EMPTY_INTAKE_PROFILE: IntakeExtractionProfile = { version: 1 };
 
 /** Parse defensivo do jsonb vindo do banco — nunca confia no shape armazenado. */
 export function parseIntakeProfile(raw: unknown): IntakeExtractionProfile {

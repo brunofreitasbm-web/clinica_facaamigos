@@ -94,36 +94,3 @@ export async function recordIntervention(
     },
   };
 }
-
-/**
- * Busca intervenções já registradas nesta sessão, na ordem em que
- * aconteceram — usado tanto pela linha do tempo na UI quanto pela síntese
- * de texto por IA (generateAIEvolutionText, lib/aba-actions.ts).
- */
-export async function getAppointmentInterventions(appointmentId: string): Promise<{
-  success: boolean;
-  logs?: InterventionLog[];
-  error?: string;
-}> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("session_intervention_logs")
-    .select("id, intervention_value, description, resultado, recorded_at")
-    .eq("appointment_id", appointmentId)
-    .order("recorded_at", { ascending: true });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return {
-    success: true,
-    logs: (data || []).map((d) => ({
-      id: d.id,
-      intervention_value: d.intervention_value,
-      description: d.description,
-      resultado: d.resultado as InterventionLog["resultado"],
-      recorded_at: d.recorded_at,
-    })),
-  };
-}
