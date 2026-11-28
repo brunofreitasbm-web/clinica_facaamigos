@@ -8,7 +8,6 @@ import Link from "next/link";
 import { Check, MessageCircle, Plus, X } from "lucide-react";
 import {
   markConfirmationSent,
-  cancelSeries,
   cancelVisit,
   createSeries,
   extendSeries,
@@ -409,58 +408,6 @@ export function QueueRowAction({
           withDuration
           pending={pending}
           onSubmit={(d, t, m) => run(() => extendSeries(seriesId, d, t, m))}
-        />
-      )}
-      {error && <p className="text-xs" style={{ color: "var(--status-falta)" }}>{error}</p>}
-    </div>
-  );
-}
-
-/** Ações secundárias de uma avaliação em andamento. */
-export function SeriesRowActions({
-  seriesId,
-  status,
-  canExtend,
-}: {
-  seriesId: string;
-  status: string;
-  canExtend: boolean;
-}) {
-  const { pending, error, run } = useAction();
-  const [extending, setExtending] = useState(false);
-  if (status !== "rascunho" && status !== "liberada") return null;
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap justify-end gap-2">
-        {status === "rascunho" && (
-          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => releaseSeries(seriesId))}>
-            Liberar
-          </button>
-        )}
-        {status === "liberada" && canExtend && (
-          <button type="button" className="btn btn-secondary" onClick={() => setExtending((v) => !v)}>
-            Adicionar visita
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={pending}
-          onClick={() => {
-            if (window.confirm("Cancelar esta avaliação? As visitas futuras deixam de aparecer no playground.")) {
-              run(() => cancelSeries(seriesId));
-            }
-          }}
-        >
-          Cancelar
-        </button>
-      </div>
-      {extending && (
-        <DateTimeInline
-          label="Adicionar"
-          withDuration
-          pending={pending}
-          onSubmit={(d, t, m) => run(() => extendSeries(seriesId, d, t, m), () => setExtending(false))}
         />
       )}
       {error && <p className="text-xs" style={{ color: "var(--status-falta)" }}>{error}</p>}
