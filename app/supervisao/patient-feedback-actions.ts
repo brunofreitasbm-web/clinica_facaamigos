@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { sendPatientFeedbackConfirmationNotification } from "@/lib/patient-feedback-confirmation";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
 /** Devolutiva do paciente com os pais é agenda exclusiva da Supervisão — só quem coordena decide data/sala. */

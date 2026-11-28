@@ -13,8 +13,7 @@ import {
 import { getBehaviorCatalog } from "@/lib/behavior-catalog";
 import { hashPin, isValidPinFormat, verifyPin } from "@/lib/signature-pin";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const PIN_MAX_ATTEMPTS = 5;
 const PIN_LOCKOUT_MS = 15 * 60 * 1000;

@@ -7,8 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { AtSchoolReportDocument, type AtSchoolReportSession } from "@/lib/at-school-report-pdf";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Cadastro de escola na rede externa (external_contacts, kind='escola') —

@@ -2,8 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * `messages` (PRD §7) não tem uma coluna "resolvido" própria — só

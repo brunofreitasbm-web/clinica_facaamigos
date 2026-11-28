@@ -1,8 +1,7 @@
 "use server";
 
 import { sendTwilioNotificationAction } from "@/app/actions/twilio";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Cobrança de 1 clique da tela de Fechamento: reusa o mesmo canal Twilio

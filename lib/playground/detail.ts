@@ -1,11 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getProtocolScale } from "@/lib/protocol-assessments";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { computeVisitStatus, type PlaygroundVisitStatus } from "./status.ts";
 import { latestItemEntries } from "./snapshot.ts";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type PlaygroundDetailItem = {
   code: string;

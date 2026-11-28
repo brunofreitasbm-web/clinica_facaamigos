@@ -8,8 +8,8 @@ import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { sendFamilyMeetingConfirmationNotification } from "@/lib/family-meeting-confirmation";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
 /** "Marcar reunião" (Caixa de entrada) só pode ser operado por quem coordena o atendimento à família. */

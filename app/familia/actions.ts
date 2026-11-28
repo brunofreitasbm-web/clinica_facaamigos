@@ -10,8 +10,8 @@ import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import { currentSurveyPeriod, currentMonthlyNpsPeriod } from "@/lib/survey-period";
 import { FEEDBACK_CATEGORIES, FEEDBACK_RATING_VALUES, type FeedbackRatingValue } from "@/lib/family-feedback";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).

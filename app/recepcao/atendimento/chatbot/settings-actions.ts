@@ -6,8 +6,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
 import { getTwilioClient } from "@/lib/twilio";
 import { WELCOME_CONTENTS, contentCreatePayload, type WelcomeContentColumn } from "@/lib/welcome-menu-contents-pure";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Configurações globais do bot (`chatbot_settings`, uma linha por clínica).

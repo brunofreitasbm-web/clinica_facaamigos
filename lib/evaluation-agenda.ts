@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPendingPatients } from "@/lib/patient-stage";
@@ -9,8 +8,7 @@ import { collapseByChild } from "@/lib/patient-duplicates-pure";
 import { normalizeName } from "@/lib/draft-merge";
 import { pickEvaluationRecipient, type GuardianContact } from "@/lib/evaluation-recipient-pure";
 import { computeDraftGate } from "@/lib/scheduling-promotion-pure";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type EvaluationAgendaOrigin = "whatsapp_anamnese" | "convenio_pdf" | "presencial" | "family_meeting" | "patient_feedback";
 
