@@ -1,4 +1,3 @@
-// lib/welcome-menu.ts
 // Menu inicial do WhatsApp: envio (lista interativa da Twilio, com texto
 // numerado de reserva) e as ações de cada opção. Textos, opções e leitura das
 // respostas ficam em lib/welcome-menu-pure.ts.
@@ -343,7 +342,6 @@ export async function processWelcomeMenuStep(params: {
 
   const last = await lastBotIntent(params.conversationId);
 
-  // VOLTAR / MENU
   const nav = parseNavReply(input);
   if (nav === "menu") return sendMainMenu(ctx);
   if (nav === "back") return previousMenuFor(last) === "particular" ? sendParticularMenu(ctx) : sendMainMenu(ctx);

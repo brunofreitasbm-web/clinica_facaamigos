@@ -1,4 +1,4 @@
-// lib/weekday-labels.ts — nomes curtos dos dias da semana, sem dependências.
+// Nomes curtos dos dias da semana, sem dependências.
 // Listas "SUN_FIRST": índice 0 = domingo (convenção de getUTCDay). As demais começam na segunda.
 
 export const WEEKDAY_SHORT_SUN_FIRST = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;

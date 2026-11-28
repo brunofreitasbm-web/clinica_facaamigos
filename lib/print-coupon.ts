@@ -3,8 +3,6 @@
 import type { CouponModel } from "./checkin-coupon";
 import { renderCouponDocument } from "./checkin-coupon-html";
 
-// lib/print-coupon.ts
-//
 // Impressão do cupom de check-in via iframe oculto + `window.print()` — sem
 // agente ESC/POS, sem PDF (decisão do usuário). Ver docs/impressao-cupom.md
 // para como eliminar o diálogo de impressão do navegador (kiosk-printing).

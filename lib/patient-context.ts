@@ -1,4 +1,3 @@
-// lib/patient-context.ts
 // Carrega o contexto do paciente vinculado (ver lib/patient-context-pure.ts) e devolve o
 // bloco do prompt. Nunca lança: sem contexto o bot responde como antes.
 

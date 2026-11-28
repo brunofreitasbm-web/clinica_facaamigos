@@ -42,7 +42,6 @@ export async function processInboundTwilioMessage(payload: InboundTwilioPayload)
       listId: listId || undefined,
     });
 
-    // Se for mensagem vinda do WhatsApp ou se o número possuir o prefixo 'whatsapp:'
     const isWhatsApp = from.startsWith("whatsapp:") || to.startsWith("whatsapp:");
 
     // replyMessage vazio (ex.: conversa já assumida por um humano) sinaliza

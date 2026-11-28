@@ -1,4 +1,3 @@
-// lib/portal-invite.ts
 // Convite ao Portal da Família por WhatsApp para quem JÁ fez a 1ª Avaliação (anamnese). O Portal entrega o
 // cupom de boas-vindas (BEMVINDO-) e a tela do Método FaçaAmigos.
 //

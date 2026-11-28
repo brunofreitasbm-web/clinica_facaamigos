@@ -1,4 +1,3 @@
-// lib/fila/fila-model-pure.ts
 // Modelo da Fila de entrada (/recepcao/fila): famílias novas do WhatsApp, do primeiro contato até o ok de
 // agendamento. PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-model-pure.test.ts).
 //
@@ -104,7 +103,6 @@ export type FilaItem = {
   planOutcomeAt: string | null;
   /** Documentos a pedir à família quando o plano pediu mais (todos os que faltam); vazio fora desse caso. */
   moreDocsKeys: string[];
-  /** Texto normalizado para a busca. */
   searchText: string;
 };
 
@@ -285,7 +283,6 @@ function computeStep(
       primaryLabel: "Plano autorizou",
     };
   }
-  // Agir agora
   if (src.missingCount > 0) {
     if (unrequested.length > 0) {
       const labels = listLabels(src.missingDocs, unrequested);

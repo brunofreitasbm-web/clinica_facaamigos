@@ -1,4 +1,3 @@
-// lib/fila/load-fila.ts
 // Carrega a Fila de entrada para a página (servidor). Mesma fonte de Autorizações: lead do WhatsApp sem
 // prontuário (mais os devolvidos pela Supervisão), sem os de conversa já encerrada e sem guia andando.
 

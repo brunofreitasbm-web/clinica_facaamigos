@@ -104,9 +104,6 @@ export function buildMessagePreview(body: string | null | undefined, hasMedia = 
   return trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed;
 }
 
-/**
- * Formata número de telefone para o padrão E.164 (ex: +5511999999999)
- */
 export function formatE164Phone(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
   if (!digits) return "";
@@ -197,9 +194,6 @@ export function getTwilioContentSidForCategory(category: string): string | undef
   }
 }
 
-/**
- * Envia mensagem SMS via Twilio
- */
 export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   const fromNumber = process.env.TWILIO_PHONE_NUMBER;
@@ -254,9 +248,6 @@ export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMe
   }
 }
 
-/**
- * Envia mensagem via WhatsApp usando o Twilio WhatsApp API / Sandbox
- */
 export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   let fromNumber = process.env.TWILIO_WHATSAPP_NUMBER || process.env.TWILIO_PHONE_NUMBER;
@@ -277,7 +268,6 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
     };
   }
 
-  // Garantir prefixo 'whatsapp:' no remetente e destinatário
   if (!fromNumber.startsWith("whatsapp:")) {
     const cleanFrom = formatE164Phone(fromNumber);
     fromNumber = `whatsapp:${cleanFrom}`;
@@ -560,9 +550,6 @@ async function notifyStaff(conversationId: string): Promise<void> {
   await notifyStaffOfConversation(conversationId);
 }
 
-/**
- * Processa a mensagem recebida e retorna a resposta gerada pelo Chatbot.
- */
 export async function handleTwilioIncomingMessage(params: {
   from: string;
   body: string;
@@ -868,7 +855,6 @@ export async function handleTwilioIncomingMessage(params: {
     return { replyMessage: "", intent: "pipeline_error" };
   }
 
-  // 0.4 Tentar processar via Máquina de Estados de Faltas (Remarcação Automática)
   try {
     const { processAbsenceBotStep } = await import("./twilio-absence-bot");
     const sessionRes = await (await import("@/lib/supabase/admin")).createAdminClient().from("chatbot_sessions").select("current_step, collected_data").eq("phone_number", phone).maybeSingle();
@@ -887,8 +873,7 @@ export async function handleTwilioIncomingMessage(params: {
   }
 
   // 0.5 Tentar processar via Máquina de Estados do PRÉ-preenchimento de
-  // Anamnese assíncrona (disparado no agendamento da avaliação, ver
-  // lib/anamnesis-prefill.ts). Roda antes do fluxo de agendamento porque os
+  // Anamnese assíncrona (disparado no agendamento da avaliação). Roda antes do fluxo de agendamento porque os
   // dois compartilham `chatbot_sessions` por telefone — só um fluxo ativo
   // por vez, e este só "pega" a mensagem se o telefone já estiver numa
   // sessão pre_anamnesis_*.
@@ -906,7 +891,6 @@ export async function handleTwilioIncomingMessage(params: {
     console.error("[Twilio Pre-Anamnesis Bot Error]:", err);
   }
 
-  // 1. Tentar processar via Máquina de Estados do Agendamento de Anamnese (WhatsApp)
   try {
     const { processAnamnesisChatbotStep } = await import("./twilio-anamnesis-bot");
     const anamnesisResult = await processAnamnesisChatbotStep({

@@ -1,5 +1,3 @@
-// lib/patient-journey-pure.ts
-//
 // Status real do paciente no quadro "Próximo passo" do prontuário. Lógica pura
 // (sem imports "@/") para ser testável com node:test (tests/patient-journey.test.ts).
 //

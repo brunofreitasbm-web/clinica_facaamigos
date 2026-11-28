@@ -1,4 +1,3 @@
-// lib/fila/fila-action-policy-pure.ts
 // Política das ações da Fila de entrada. PURO, sem import com alias `@/`.
 //
 // Regra do dono do projeto:

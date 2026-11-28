@@ -1,4 +1,3 @@
-// lib/portal-robot-pure.ts
 // Regras do robô de autorização no portal do plano (etapa 2 de Autorizações) que
 // não dependem de banco: formato do pedido, validação do que a recepção digita,
 // transições de status e "o agente está ligado?". Puro e sem import com alias

@@ -1,5 +1,3 @@
-// lib/recepcao-attention-pure.ts
-
 /**
  * "Precisa de você agora" na home da recepção (regra 5 do AGENTS.md: a tela traz
  * o trabalho). Só entra o que exige ação, na ordem de urgência: quem está

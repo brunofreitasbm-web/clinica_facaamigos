@@ -1,5 +1,3 @@
-// lib/whatsapp-leads-query.ts
-//
 // Consulta do painel "Leads via WhatsApp" (Supervisão). Usa o client de
 // sessão — quem decide o que aparece é a RLS, nunca o admin client.
 //

@@ -1,4 +1,3 @@
-// lib/particular-plans-pure.ts
 // Catálogo GLOBAL de planos particulares (Encontro, Primeiro Passo, Laço...), lido
 // das linhas `PART-PLANO-*` de `insurer_price_tables` do convênio "Particular".
 // Fonte única do valor do pacote: o bot (lib/welcome-menu.ts), a IA

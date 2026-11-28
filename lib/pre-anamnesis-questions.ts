@@ -1,4 +1,3 @@
-// lib/pre-anamnesis-questions.ts
 // Perguntas da pré-anamnese por WhatsApp (lib/twilio-preanamnesis-bot.ts) e a
 // leitura das respostas para as telas de 1ª avaliação. PURO, sem import com
 // alias `@/`, para rodar em `node --test --experimental-strip-types`

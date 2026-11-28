@@ -1,4 +1,3 @@
-// lib/patient-merge.ts
 // Detecta e mescla cadastros duplicados da MESMA criança (regras em
 // lib/patient-duplicates-pure.ts; a mesclagem em si é a RPC
 // `merge_duplicate_patients`, migration 20261030150000). Chamado nos pontos em que

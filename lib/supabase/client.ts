@@ -53,7 +53,6 @@ export async function handleJwtExpiration(error: any): Promise<boolean> {
         return true;
       }
     } catch {
-      // Falha ao renovar
     }
     window.location.href = "/login?expired=true";
   }

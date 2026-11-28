@@ -1,4 +1,3 @@
-// lib/fila/fila-source.ts
 // Converte um item da fila de Autorizações (PendingQueueItem) no que o modelo da Fila de entrada
 // (lib/fila/fila-model-pure.ts) consome. Sem I/O: só mapeia campos que a fila já carrega.
 

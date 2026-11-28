@@ -1,4 +1,3 @@
-// lib/portal-robot.ts
 // Lado servidor do robô de autorização no portal do plano (ver
 // docs/portal-robot.md e supabase/migrations/20261106120000_portal_robot.sql).
 // Usado pelas rotas /api/portal-robot/* que o AGENTE local chama. O agente se

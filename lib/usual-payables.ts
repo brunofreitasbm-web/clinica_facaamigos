@@ -1,4 +1,3 @@
-// lib/usual-payables.ts
 // Catálogo das contas a pagar recorrentes de uma clínica de terapia no Brasil,
 // usado pelo botão "Preencher contas usuais" da DRE (/gestor/financeiro/dre)
 // para o gestor não ter que lembrar item por item na hora de montar o mês.

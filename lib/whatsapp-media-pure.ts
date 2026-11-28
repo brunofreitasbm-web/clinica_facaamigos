@@ -1,4 +1,3 @@
-// lib/whatsapp-media-pure.ts
 // Decisões PURAS do recebimento de mídia (foto/PDF) por WhatsApp: se uma
 // mensagem com anexo deve ser ingerida "a frio", como o resultado de salvar os
 // anexos vira resposta/avanço de etapa no bot de anamnese e como se monta o

@@ -1,4 +1,3 @@
-// lib/welcome-menu-contents-pure.ts
 // Definições dos 4 conteúdos da Twilio (Content API) do menu inicial do WhatsApp.
 // Usadas pelo botão "Criar menu interativo" (app/recepcao/atendimento/chatbot/settings-actions.ts)
 // e pelo script de linha de comando (scripts/create-welcome-menu-template.ts), para os dois

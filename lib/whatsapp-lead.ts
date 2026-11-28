@@ -1,4 +1,3 @@
-// lib/whatsapp-lead.ts
 // Cadastro automático de LEAD a partir de documentos enviados por WhatsApp.
 // Assim que o responsável manda um arquivo (laudo, guia, carteirinha...), o
 // telefone vira um paciente-lead (`patients.status='interessado'`) com o

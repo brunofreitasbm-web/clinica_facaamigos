@@ -1,4 +1,3 @@
-// lib/pts-slots.ts
 // Utilitário de fatiamento de disponibilidade do paciente em sessões de 40 minutos
 
 export type ShiftType = "MANHA" | "TARDE" | "NOITE";
