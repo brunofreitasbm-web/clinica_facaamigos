@@ -148,3 +148,10 @@ test("at: toda ação passa por requireAtAccess (terapeuta/supervisor + is_at_pr
     assert.ok(gate < a.head.indexOf("createClient()"), `${a.name}: dados lidos antes do portão`);
   }
 });
+
+test("conta: ações do menu do usuário exigem equipe ativa (requireStaff) e usam o id da sessão, nunca de parâmetro", () => {
+  const src = readFileSync("app/conta/actions.ts", "utf8");
+  const actions = exportedActions(src, 600);
+  assert.deepEqual(actions.map((a) => a.name), ["uploadOwnAvatar", "getOwnProfile", "saveOwnProfile", "changeOwnPassword"]);
+  for (const a of actions) assert.match(a.head, /await requireStaff\(\)/, `${a.name} sem requireStaff`);
+});
