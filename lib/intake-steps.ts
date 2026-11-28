@@ -1,6 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
 /**
  * Checklist operacional de entrada (Módulo 3 MAAIS, slide 20 "checklist
  * operacional de entrada de clientes"). Uma linha por (paciente, etapa) em
@@ -25,7 +22,7 @@ export type IntakeStepKey =
   | "pts_validado"
   | "devolutiva_familia";
 
-export type IntakeStepStatus = "pendente" | "concluida" | "nao_aplicavel";
+type IntakeStepStatus = "pendente" | "concluida" | "nao_aplicavel";
 
 type IntakeStepDef = { key: IntakeStepKey; label: string; responsavel: string };
 
@@ -56,55 +53,3 @@ export type IntakeStepRow = {
   completedByName: string | null;
   notes: string | null;
 };
-
-type Supa = SupabaseClient<Database>;
-
-/** Checklist completo de um paciente, já na ordem do catálogo. */
-export async function getIntakeSteps(supabase: Supa, patientId: string): Promise<IntakeStepRow[]> {
-  const { data } = await supabase
-    .from("intake_steps")
-    .select("id, step_key, status, due_at, completed_at, completed_by, notes, profiles(full_name)")
-    .eq("patient_id", patientId);
-
-  const byKey = new Map(
-    (data ?? []).map((r) => {
-      const profile = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
-      return [
-        r.step_key,
-        {
-          id: r.id,
-          step_key: r.step_key as IntakeStepKey,
-          status: r.status as IntakeStepStatus,
-          due_at: r.due_at,
-          completed_at: r.completed_at,
-          completed_by: r.completed_by,
-          completedByName: profile?.full_name ?? null,
-          notes: r.notes,
-        },
-      ];
-    }),
-  );
-
-  return INTAKE_STEP_CATALOG.map(
-    (def) =>
-      byKey.get(def.key) ?? {
-        id: def.key,
-        step_key: def.key,
-        status: "pendente" as const,
-        due_at: null,
-        completed_at: null,
-        completed_by: null,
-        completedByName: null,
-        notes: null,
-      },
-  );
-}
-
-/** Etapa da devolutiva (prazo dos 60 dias, slide 10 etapa 6). */
-export function getPdiDeadlineStep(steps: IntakeStepRow[]): IntakeStepRow | null {
-  return steps.find((s) => s.step_key === "devolutiva_familia") ?? null;
-}
-
-export function daysUntil(dueAt: string): number {
-  return Math.ceil((new Date(dueAt).getTime() - Date.now()) / 86_400_000);
-}

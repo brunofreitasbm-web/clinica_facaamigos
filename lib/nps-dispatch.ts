@@ -2,8 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getWhatsAppTemplateForCategory, sendWhatsApp } from "@/lib/whatsapp";
 import { buildAnamneseNpsPayload } from "./nps-dispatch-pure";
 
-export { buildAnamneseNpsPayload };
-
 export interface DispatchAnamneseNpsResult {
   success: boolean;
   surveyId?: string;

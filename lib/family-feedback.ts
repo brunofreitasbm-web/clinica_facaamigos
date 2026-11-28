@@ -14,7 +14,7 @@ export const FEEDBACK_RATING_LABEL: Record<FeedbackRatingValue, string> = {
 };
 
 // Pontuação 1-4 usada para normalizar pra escala 0-10 comparável ao NPS.
-export const FEEDBACK_RATING_SCORE: Record<FeedbackRatingValue, number> = {
+const FEEDBACK_RATING_SCORE: Record<FeedbackRatingValue, number> = {
   ruim: 1,
   regular: 2,
   bom: 3,
@@ -28,7 +28,7 @@ export const FEEDBACK_CATEGORIES = [
   { key: "pontualidade", label: "Pontualidade & Agendamento" },
   { key: "instalacoes", label: "Instalações & Conforto" },
 ] as const;
-export type FeedbackCategoryKey = (typeof FEEDBACK_CATEGORIES)[number]["key"];
+type FeedbackCategoryKey = (typeof FEEDBACK_CATEGORIES)[number]["key"];
 
 /** Média das categorias respondidas, normalizada pra escala 0-10 (NPS-like). */
 export function normalizeFeedbackToNps10(ratings: Record<string, string>): number | null {

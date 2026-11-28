@@ -13,10 +13,10 @@
 // Resposta digitada vence a leitura da IA (OCR erra; quem digitou sabe).
 
 export type PillState = "ok" | "faltando" | "aviso" | "nao_se_aplica" | "analisando";
-export type PillGroup = "dado" | "documento";
+type PillGroup = "dado" | "documento";
 
 /** Chaves de `MISSING_DOCUMENT_TEMPLATES` (lib/document-request-templates.ts) — literais porque aquele módulo importa "@/". */
-export type ChaseKey = "laudo_medico" | "pedido_medico" | "carteirinha" | "documento_responsavel";
+type ChaseKey = "laudo_medico" | "pedido_medico" | "carteirinha" | "documento_responsavel";
 
 export type LeadPill = {
   key: string;
