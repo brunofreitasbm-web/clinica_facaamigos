@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 
@@ -20,6 +21,8 @@ export async function resolveAbsenceReport(
   reportId: string,
   decision: "aprovado" | "rejeitado",
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: report } = await supabase
@@ -85,6 +88,8 @@ export async function resolveAbsenceReport(
  * absence-attachments (isolado de clinic-documents, ver 20260904000023).
  */
 export async function getAbsenceAttachmentUrl(reportId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: report } = await supabase

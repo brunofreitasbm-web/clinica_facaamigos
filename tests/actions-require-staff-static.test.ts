@@ -1,0 +1,60 @@
+// tests/actions-require-staff-static.test.ts
+//
+// Server Actions podem ser invocadas por POST direto, e estas usam o client admin (service_role, sem RLS)
+// ou escrevem em dados clínicos. Cada ação exportada precisa conferir quem chama (lib/require-staff.ts)
+// antes de qualquer outra coisa. O teste trava a regressão arquivo a arquivo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Ações que já têm checagem de papel própria e mais estrita.
+const OWN_ROLE_CHECK = new Set(["deletePatient"]);
+
+const FILES = [
+  "app/recepcao/pacientes/[id]/feed-actions.ts",
+  "app/recepcao/documentos/signature-actions.ts",
+  "app/recepcao/emergencias/actions.ts",
+  "app/recepcao/pacientes/[id]/absence-actions.ts",
+  "app/recepcao/pacientes/[id]/documents-actions.ts",
+  "app/recepcao/pacientes/actions.ts",
+  "app/recepcao/pacientes/pendencias/draft-adjust-actions.ts",
+  "app/recepcao/pre-cadastros/actions.ts",
+  "app/recepcao/pacientes/[id]/gestao/actions.ts",
+];
+
+for (const file of FILES) {
+  test(`${file}: toda ação exportada começa com requireStaff`, () => {
+    const src = readFileSync(file, "utf8");
+    const re = /^export async function (\w+)\(/gm;
+    let m: RegExpExecArray | null;
+    let n = 0;
+    while ((m = re.exec(src))) {
+      n++;
+      if (OWN_ROLE_CHECK.has(m[1])) continue;
+      const head = src.slice(m.index, m.index + 900);
+      assert.match(head, /await requireStaff\(\)/, `${m[1]} sem requireStaff`);
+    }
+    assert.ok(n > 0);
+  });
+}
+
+test("acolhimento-actions: o portão da Supervisão usa requireStaff(['supervisor'])", () => {
+  const src = readFileSync("app/supervisao/acolhimento-actions.ts", "utf8");
+  const gate = src.slice(src.indexOf("async function requireSupervisor"), src.indexOf("export async function uploadIntakeBatch"));
+  assert.match(gate, /requireStaff\(\["supervisor"\]\)/);
+  // toda ação exportada passa pelo portão
+  const re = /^export async function (\w+)\(/gm;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    assert.match(src.slice(m.index, m.index + 1400), /requireSupervisor\(\)|approveIntakeLeadDocuments/, `${m[1]} sem portão`);
+  }
+});
+
+for (const file of ["app/supervisao/disponibilidade/actions.ts", "app/supervisao/feriados/actions.ts"]) {
+  test(`${file}: sem sessão ou sem perfil não passa (nada de "sem sessão = dev")`, () => {
+    const src = readFileSync(file, "utf8");
+    assert.doesNotMatch(src, /Sem sessão = ambiente de dev/);
+    assert.doesNotMatch(src, /if \(!user\) return null;/);
+    assert.match(src, /if \(!profile\?\.role \|\| !MANAGER_ROLES\.includes\(profile\.role\)\)/);
+  });
+}

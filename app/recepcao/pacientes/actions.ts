@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { logRecordAccess } from "@/lib/record-access-log";
@@ -14,6 +15,8 @@ import { logRecordAccess } from "@/lib/record-access-log";
 export async function registerFirstContact(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: patient, error: fetchError } = await supabase
@@ -52,6 +55,8 @@ export async function registerFirstContact(
 export async function inactivatePatient(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -134,6 +139,8 @@ export async function deletePatient(
 export async function revealPatientCpfAction(
   patientId: string,
 ): Promise<{ success: true; cpf: string | null } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { sanitizeFileName } from "@/lib/file-name";
 import { sniffAllowed } from "@/lib/upload-bytes";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
@@ -28,13 +29,11 @@ const DOCUMENTS_BUCKET = "clinic-documents";
 const SIGNED_URL_TTL_SECONDS = 900;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
+/** Supervisão (ou gestor): estas actions usam o client admin, que ignora a RLS, então o papel é conferido aqui. */
 async function requireSupervisor(): Promise<{ userId: string } | { error: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sessão expirada. Faça login de novo." };
-  return { userId: user.id };
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { error: staff.error };
+  return { userId: staff.userId };
 }
 
 /** Sobe o PDF do lote e agenda a extração (cron pega em até 1min, ou o botão "Reprocessar" força na hora). */
@@ -198,6 +197,8 @@ export async function uploadIntakeExtractedBatch(formData: FormData): Promise<{ 
 }
 
 export async function reprocessIntakeBatch(batchId: string): Promise<SimpleResult> {
+  const auth = await requireSupervisor();
+  if ("error" in auth) return { success: false, error: auth.error };
   const supabase = await createClient();
   const { data: batch } = await supabase.from("insurance_intake_batches").select("id").eq("id", batchId).maybeSingle();
   if (!batch) return { success: false, error: "Lote não encontrado." };
@@ -235,6 +236,8 @@ const EDITABLE_LEAD_FIELDS = new Set([
 
 /** Edição inline de um campo extraído — usado antes de aprovar/iniciar contato. */
 export async function updateIntakeLeadFields(leadId: string, patch: Record<string, string>): Promise<SimpleResult> {
+  const auth = await requireSupervisor();
+  if ("error" in auth) return { success: false, error: auth.error };
   const supabase = await createClient();
   const { data: lead } = await supabase.from("insurance_intake_leads").select("status").eq("id", leadId).maybeSingle();
   if (!lead) return { success: false, error: "Acolhimento não encontrado." };
@@ -844,6 +847,8 @@ export async function cancelIntakeLead(leadId: string, reason?: string): Promise
 
 /** Reenvia por WhatsApp a lista de horários já oferecida (responsável perdeu a mensagem, ou pediu de novo). */
 export async function resendIntakeSlots(leadId: string): Promise<SimpleResult> {
+  const auth = await requireSupervisor();
+  if ("error" in auth) return { success: false, error: auth.error };
   const supabase = await createClient();
   const { data: lead } = await supabase.from("insurance_intake_leads").select("status, offered_slots, patient_full_name").eq("id", leadId).maybeSingle();
   if (!lead) return { success: false, error: "Acolhimento não encontrado." };
@@ -1002,6 +1007,8 @@ export async function rejectIntakeLeadAppointment(leadId: string): Promise<Simpl
 }
 
 export async function retryIntakeLead(leadId: string): Promise<SimpleResult> {
+  const auth = await requireSupervisor();
+  if ("error" in auth) return { success: false, error: auth.error };
   const supabase = await createClient();
   const { data: lead } = await supabase.from("insurance_intake_leads").select("status").eq("id", leadId).maybeSingle();
   if (!lead) return { success: false, error: "Acolhimento não encontrado." };

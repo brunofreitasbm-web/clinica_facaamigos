@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type ActionResult = { success: true } | { success: false; error: string };
@@ -15,6 +16,8 @@ function revalidatePatient(patientId: string) {
 }
 
 export async function addPatientTag(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const label = String(formData.get("label") ?? "").trim();
   if (!label) return { success: false, error: "Digite um nome para a tag." };
 
@@ -34,6 +37,8 @@ export async function addPatientTag(patientId: string, formData: FormData): Prom
 }
 
 export async function removePatientTag(patientId: string, tagId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_tags").delete().eq("id", tagId);
   if (error) return { success: false, error: "Não foi possível remover a tag." };
@@ -43,6 +48,8 @@ export async function removePatientTag(patientId: string, tagId: string): Promis
 }
 
 export async function addPatientInsurance(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const insurerId = String(formData.get("insurer_id") ?? "");
   const planName = String(formData.get("plan_name") ?? "").trim();
   const cardNumber = String(formData.get("card_number") ?? "").trim();
@@ -65,6 +72,8 @@ export async function addPatientInsurance(patientId: string, formData: FormData)
 }
 
 export async function updatePatientInsurance(patientId: string, patientInsuranceId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const insurerId = String(formData.get("insurer_id") ?? "");
   const planName = String(formData.get("plan_name") ?? "").trim();
   const cardNumber = String(formData.get("card_number") ?? "").trim();
@@ -84,6 +93,8 @@ export async function updatePatientInsurance(patientId: string, patientInsurance
 }
 
 export async function deletePatientInsurance(patientId: string, patientInsuranceId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_insurance").delete().eq("id", patientInsuranceId);
 
@@ -99,6 +110,8 @@ export async function deletePatientInsurance(patientId: string, patientInsurance
 }
 
 export async function addPatientCharge(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const description = String(formData.get("description") ?? "").trim();
   const amountRaw = String(formData.get("amount") ?? "").replace(",", ".");
   const amount = Number(amountRaw);
@@ -128,6 +141,8 @@ export async function addPatientCharge(patientId: string, formData: FormData): P
 }
 
 export async function markChargePaid(patientId: string, chargeId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase
     .from("patient_charges")
@@ -141,6 +156,8 @@ export async function markChargePaid(patientId: string, chargeId: string): Promi
 }
 
 export async function cancelCharge(patientId: string, chargeId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_charges").update({ status: "cancelado" }).eq("id", chargeId);
 
@@ -151,6 +168,8 @@ export async function cancelCharge(patientId: string, chargeId: string): Promise
 }
 
 export async function updatePatientBasics(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const fullName = String(formData.get("full_name") ?? "").trim();
   const birthDate = String(formData.get("birth_date") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
@@ -223,6 +242,8 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
  * terapeuta_avaliador e 1 supervisor_area ativos.
  */
 export async function addTeamMember(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const profileId = String(formData.get("profile_id") ?? "");
   const roleInTeam = String(formData.get("role_in_team") ?? "");
   const discipline = String(formData.get("discipline") ?? "").trim();
@@ -253,6 +274,8 @@ export async function addTeamMember(patientId: string, formData: FormData): Prom
 }
 
 export async function revokeTeamMember(patientId: string, patientAccessId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase
     .from("patient_access")
@@ -267,6 +290,8 @@ export async function revokeTeamMember(patientId: string, patientAccessId: strin
 }
 
 export async function setPatientArchived(patientId: string, archived: boolean): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   if (archived) {
@@ -319,6 +344,8 @@ export async function setPatientArchived(patientId: string, archived: boolean): 
 export async function createIntakeFormLink(
   patientId: string,
 ): Promise<{ success: true; path: string } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -358,6 +385,8 @@ export async function updateGuardianEmail(
   guardianId: string,
   email: string,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const trimmed = email.trim();
   if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
     return { success: false, error: "E-mail inválido." };
@@ -387,6 +416,8 @@ export async function updateGuardianCalendarOptIn(
   guardianId: string,
   optIn: boolean,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   if (optIn) {
@@ -418,6 +449,8 @@ export async function revokeIntakeFormLink(
   patientId: string,
   tokenId: string,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase
     .from("patient_intake_form_tokens")
