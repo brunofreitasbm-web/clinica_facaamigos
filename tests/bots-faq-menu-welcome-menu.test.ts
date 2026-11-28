@@ -251,6 +251,12 @@ test("toque numa opção da lista vale mesmo com lista antiga (última tela qual
   assert.equal(r.handled, true);
 });
 
+test("toque numa opção do submenu Particular vale mesmo com a última tela sendo outra", async () => {
+  setConversation({ step: "idle", lastIntent: "menu_terapias" });
+  const r = await step("Agendar avaliação", { listId: "part_agendar" });
+  assert.deepEqual(r, { handled: true, replyMessage: pure.PARTICULAR_AGENDAR_COLETA, intent: pure.PARTICULAR_COLETA_INTENT });
+});
+
 test("toque em id desconhecido com prefixo menu_/part_ não é tratado", async () => {
   setConversation({ step: "idle", lastIntent: pure.MENU_INTENT });
   assert.equal((await step("x", { listId: "menu_inexistente" })).handled, false);
