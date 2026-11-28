@@ -25,8 +25,7 @@ async function assertManager(supabase: Awaited<ReturnType<typeof createClient>>)
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Sem sessão = ambiente de dev sem login; o RLS segue sendo a barreira real.
-  if (!user) return null;
+  if (!user) return "Sessão expirada. Faça login de novo.";
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -34,7 +33,7 @@ async function assertManager(supabase: Awaited<ReturnType<typeof createClient>>)
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profile?.role && !MANAGER_ROLES.includes(profile.role)) {
+  if (!profile?.role || !MANAGER_ROLES.includes(profile.role)) {
     return "Somente supervisão ou gestão pode alterar a disponibilidade dos profissionais.";
   }
   return null;

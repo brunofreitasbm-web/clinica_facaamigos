@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -11,6 +12,8 @@ import { logRecordAccess } from "@/lib/record-access-log";
 export async function createInteressado(
   formData: FormData,
 ): Promise<{ success: true; patientId: string } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const childName = String(formData.get("child_name") ?? "").trim();
   const guardianName = String(formData.get("guardian_name") ?? "").trim();
   const guardianPhone = String(formData.get("guardian_phone") ?? "").trim();
@@ -75,6 +78,8 @@ export async function createInteressado(
 export async function registerFirstContact(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: patient, error: fetchError } = await supabase
@@ -113,6 +118,8 @@ export async function registerFirstContact(
 export async function inactivatePatient(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -195,6 +202,8 @@ export async function deletePatient(
 export async function revealPatientCpfAction(
   patientId: string,
 ): Promise<{ success: true; cpf: string | null } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
