@@ -25,9 +25,6 @@ export interface AnamnesisRequestItem {
   selected_slot_starts_at?: string | null;
 }
 
-/**
- * Busca todas as solicitações de agendamento de anamnese/avaliação.
- */
 export async function getPendingAnamnesisRequestsAction(): Promise<{
   success: boolean;
   requests?: AnamnesisRequestItem[];
@@ -69,7 +66,6 @@ async function generateAvailableSlotsForSupervisor() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
 
-  // Buscar um terapeuta/supervisor padrão e sala
   const { data: therapists } = await supabase
     .from("profiles")
     .select("id, full_name")
@@ -87,7 +83,6 @@ async function generateAvailableSlotsForSupervisor() {
   const slots = [];
   const now = new Date();
   
-  // Criar 4 opções de horários para os próximos dias
   const offsetsDays = [1, 2, 3, 4];
   const hours = [9, 14, 15, 16];
 
@@ -135,7 +130,6 @@ export async function approveAnamnesisDocumentAction(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const supabase = createAdminClient() as any;
 
-    // 1. Buscar dados da requisição
     const { data: req, error: reqErr } = await supabase
       .from("anamnesis_scheduling_requests")
       .select("*")
@@ -146,7 +140,6 @@ export async function approveAnamnesisDocumentAction(
       return { success: false, error: "Solicitação não encontrada." };
     }
 
-    // 2. Atualizar status da requisição
     await supabase
       .from("anamnesis_scheduling_requests")
       .update({
@@ -157,7 +150,6 @@ export async function approveAnamnesisDocumentAction(
       })
       .eq("id", requestId);
 
-    // 3. Gerar slots disponíveis
     const slots = await generateAvailableSlotsForSupervisor();
 
     const formattedPhone = formatE164Phone(req.guardian_phone);
@@ -180,7 +172,6 @@ export async function approveAnamnesisDocumentAction(
       return { success: true };
     }
 
-    // 4. Atualizar sessão do chatbot para aguardar a escolha do slot
     const { data: session } = await supabase
       .from("chatbot_sessions")
       .select("*")
@@ -203,7 +194,6 @@ export async function approveAnamnesisDocumentAction(
       })
       .eq("phone_number", formattedPhone);
 
-    // 5. Enviar mensagem de WhatsApp via Twilio com a lista de horários
     const slotListText = slots
       .map((s) => `*${s.index}* - ${s.label}`)
       .join("\n");

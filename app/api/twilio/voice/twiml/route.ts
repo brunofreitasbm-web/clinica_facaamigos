@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildEmergencyMessage } from "@/lib/twilio-voice";
 import { isValidTwilioSignature } from "@/lib/twilio";
 
-/**
- * Escape caracteres especiais para segurança no TwiML XML.
- */
 function escapeXml(unsafe: string): string {
   return unsafe
     .replace(/&/g, "&amp;")

@@ -1,5 +1,3 @@
-// app/api/arquivos/rascunho/[fileId]/route.ts
-//
 // Arquivo de um pré-cadastro (`registration_draft_files`) — mesma regra de
 // getDraftFileUrl (app/recepcao/pre-cadastros/actions.ts), como GET + 302.
 import type { NextRequest } from "next/server";

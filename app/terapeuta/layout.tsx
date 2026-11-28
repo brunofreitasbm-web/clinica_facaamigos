@@ -2,10 +2,6 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { TerapeutaBottomNav } from "@/components/terapeuta-bottom-nav";
 
-/**
- * Layout do módulo Terapeuta — monta a nav (TerapeutaBottomNav) em toda tela
- * do portal, do mesmo jeito que app/recepcao/layout.tsx faz com a RecepcaoNav.
- */
 async function TerapeutaNavByRole() {
   const supabase = await createClient();
 

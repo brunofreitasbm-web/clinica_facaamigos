@@ -58,7 +58,6 @@ export async function submitFicha(token: string, formData: FormData): Promise<Fi
 
   const admin = createAdminClient();
 
-  // ── Ficha do paciente ──────────────────────────────────────────────────
   const patientUpdate: PatientUpdate = { complaint: queixa };
 
   const nascimento = text(formData, "data_nascimento");
@@ -90,7 +89,6 @@ export async function submitFicha(token: string, formData: FormData): Promise<Fi
     return { success: false, error: "Não conseguimos salvar agora. Tente de novo em instantes." };
   }
 
-  // ── Responsáveis ───────────────────────────────────────────────────────
   // Casamos por telefone normalizado (E.164), não por nome: "Mãe"/"Maria"
   // mudam de grafia entre cadastros, o número não. Sem telefone não dá para
   // identificar nem para criar (`guardians.phone` é NOT NULL), então a
@@ -130,7 +128,6 @@ export async function submitFicha(token: string, formData: FormData): Promise<Fi
     }
   }
 
-  // ── Fecha o token e guarda a trilha ────────────────────────────────────
   // Só depois da escrita: se algo acima falhar, o link continua aberto e a
   // família pode reenviar em vez de ficar travada com a ficha pela metade.
   const { error: tokenError } = await admin

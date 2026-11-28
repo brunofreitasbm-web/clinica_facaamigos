@@ -111,7 +111,6 @@ export function MobileQueue({
 
   return (
     <div className="flex h-full min-h-0 flex-col" style={{ background: "var(--color-surface)" }}>
-      {/* Header */}
       <header
         className="shrink-0"
         style={{
@@ -297,7 +296,6 @@ export function MobileQueue({
         </div>
       )}
 
-      {/* Lista */}
       <div className="min-h-0 flex-1 overflow-y-auto" style={{ background: "#fff" }}>
         {conversations.length === 0 ? (
           <p className="text-center text-[14px]" style={{ padding: "32px 16px", color: "var(--color-ink-faint)" }}>

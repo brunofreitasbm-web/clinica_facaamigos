@@ -60,7 +60,6 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Twilio Status Webhook] SID: ${messageSid} | Status: ${messageStatus} | ErrorCode: ${errorCode}`);
 
-    // Mapear status Twilio para o padrão interno de delivery_status
     let dbStatus = messageStatus;
     if (messageStatus === "undelivered" || messageStatus === "failed") {
       dbStatus = "failed";
