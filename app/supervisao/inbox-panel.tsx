@@ -257,7 +257,6 @@ export function InboxPanel({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* QUADRO DE AVISOS DE AUSÊNCIAS DA FAMÍLIA */}
       <section className="card p-5 border-l-4 border-l-amber-500 bg-amber-50/30">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -327,7 +326,6 @@ export function InboxPanel({
         <NpsAlertsPanel alerts={npsAlerts} />
       </section>
 
-      {/* CHAMADOS E CAIXA DE ENTRADA DO PORTAL */}
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-[420px_1fr]">
         <div>
           <h6 style={{ color: "var(--color-accent-2-600)" }}>Chamados</h6>
@@ -426,7 +424,6 @@ export function InboxPanel({
         </div>
       </section>
 
-      {/* Seção de Alertas de Reavaliação e Revisão de Relatórios Clínicos */}
       <div className="border-t pt-8 mt-2 grid grid-cols-1 md:grid-cols-2 gap-8" style={{ borderColor: "var(--color-divider)" }}>
         <div className="card">
           <div className="flex items-center justify-between mb-3">

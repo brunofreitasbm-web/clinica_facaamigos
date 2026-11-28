@@ -65,8 +65,7 @@ export default async function NovoPlanoPage({
     .order("full_name");
 
   // Salas reais da clínica — usadas pelo "Calendário Conciliado" pra alocar
-  // sala de verdade em vez de um nome fictício (ver histórico do bug em
-  // handleGenerateCalendar).
+  // sala de verdade em vez de um nome fictício.
   const { data: rooms } = await supabase
     .from("rooms")
     .select("id, name")

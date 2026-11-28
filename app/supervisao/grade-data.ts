@@ -1,8 +1,6 @@
-// Helpers só usados pela aba "Grade" do painel de supervisão — cálculo de
-// semana civil (Seg–Sex) e classificação visual de sessões. Ficam locais a
-// `app/supervisao/**` (não em lib/) porque não há outra tela que precise de
-// grade semanal por enquanto; `app/recepcao/agenda/day-grid.tsx` resolve o
-// caso de "um dia, várias salas" com sua própria lógica mais simples.
+// Cálculo de semana civil (Seg–Sex) e classificação visual de sessões da grade
+// semanal. Ficam locais a `app/supervisao/**` (não em lib/) porque não há
+// outra tela que precise de grade semanal.
 
 /** `YYYY-MM-DD` + `n` dias corridos, aritmética de calendário pura (sem fuso). */
 function addDays(dateStr: string, n: number): string {

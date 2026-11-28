@@ -1,4 +1,3 @@
-// app/supervisao/acolhimento-actions.ts
 "use server";
 
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
@@ -603,7 +602,6 @@ export async function approveIntakeLeadDocuments(
     await admin.from("insurance_intake_lead_files").update({ document_id: documentId }).eq("id", file.id);
   }
 
-  // --- Convênio + guia de autorização --------------------------------
   if (lead.insurer_id) {
     const { data: existingInsurance } = await supabase
       .from("patient_insurance")
@@ -675,7 +673,6 @@ export async function approveIntakeLeadDocuments(
     }
   }
 
-  // --- Horários vagos --------------------------------------------------
   const offeredSlots = await buildOfferedSlots(admin, {
     kind: offerKind,
     clinicId: lead.clinic_id,
