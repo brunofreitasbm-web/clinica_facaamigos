@@ -1,4 +1,3 @@
-// lib/messages-insert-pure.ts
 // Tolerância TEMPORÁRIA à ordem de implantação da migration 20261109130000_messages_sent_by.sql.
 // Se o deploy do código sair antes da migration, o insert com `sent_by` falharia por coluna
 // inexistente e a recepção ficaria sem conseguir enviar mensagem. Aqui o insert é refeito

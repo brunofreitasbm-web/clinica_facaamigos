@@ -1,5 +1,3 @@
-// lib/lead-pendencies.ts
-//
 // Motor único do "o que falta" de um contato do WhatsApp na fila de Pendências
 // da recepção. Lógica pura (sem imports "@/") para ser testável com node:test
 // (tests/lead-pendencies.test.ts).

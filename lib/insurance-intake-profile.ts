@@ -1,4 +1,3 @@
-// lib/insurance-intake-profile.ts
 // Perfil de extração por convênio (`insurers.intake_extraction_profile`,
 // supabase/migrations/20260907170006_insurance_intake.sql) — cada plano de
 // saúde manda a relação de encaminhados num PDF com layout próprio; este

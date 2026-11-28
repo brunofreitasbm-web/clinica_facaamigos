@@ -1,5 +1,3 @@
-// lib/non-patient-contacts.ts
-//
 // Leitura/escrita de `non_patient_contacts` pelo lado do robô (client admin).
 // Marcação e desmarcação pela tela ficam em app/recepcao/non-patient-actions.ts.
 // Nada aqui lança: falha de leitura nunca pode derrubar a resposta do robô

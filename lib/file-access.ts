@@ -1,5 +1,3 @@
-// lib/file-access.ts
-//
 // Lógica pura (sem I/O, sem imports com alias) por trás de /api/arquivos/*:
 // interpretar o valor gravado nas colunas *_url da anamnese, mapear slot →
 // coluna e descobrir o tipo real de um arquivo pelos primeiros bytes. Fica

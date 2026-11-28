@@ -1,4 +1,3 @@
-// lib/greeting-pure.ts
 // Saudação inicial do WhatsApp SEM IA. A maioria dos primeiros contatos é a
 // mensagem pré-preenchida do botão do site ("Olá! Gostaria de informações
 // sobre o FaçaAmigos...") ou um "Oi"/"Bom dia" solto — nada disso precisa de

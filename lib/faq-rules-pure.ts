@@ -1,4 +1,3 @@
-// lib/faq-rules-pure.ts
 // Camada de REGRAS (sem IA) que roda ANTES do agente de FAQ do WhatsApp
 // (lib/twilio-faq-bot.ts). Só responde perguntas simples e inequívocas, com
 // texto que já está no banco (convênios ativos e `clinic_faq`, escrito pelo

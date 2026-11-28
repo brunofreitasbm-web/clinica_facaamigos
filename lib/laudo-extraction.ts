@@ -1,4 +1,3 @@
-// lib/laudo-extraction.ts
 // Agente de leitura de laudo: quando o bot de acolhimento (lib/twilio-
 // intake-bot.ts) recebe um arquivo pelo WhatsApp, este módulo lê o
 // documento com o Gemini e extrai os campos que alimentam o prontuário

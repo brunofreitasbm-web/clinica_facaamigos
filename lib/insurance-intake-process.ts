@@ -1,4 +1,3 @@
-// lib/insurance-intake-process.ts
 // Executa a extração de verdade (chamada ao Gemini) sobre um lote de
 // "acolhimento oriundo de plano de saúde": baixa o PDF do Storage, chama
 // extractIntakeRowsFromPdf, normaliza cada linha e cria um
@@ -70,8 +69,6 @@ async function downloadFileAsBase64(
  * Passo comum a qualquer origem de extração (Gemini/regex nativo sobre o PDF,
  * ou linhas já estruturadas vindas de `ingestPreExtractedIntakeBatch`):
  * normaliza cada linha, detecta duplicidade de paciente e grava os leads.
- * Extraído de `runExtractionForBatch` para ser reaproveitado sem duplicar a
- * lógica de normalização/duplicidade/gravação.
  */
 async function persistIntakeExtractionResult(
   admin: ReturnType<typeof createAdminClient>,

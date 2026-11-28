@@ -1,5 +1,3 @@
-// lib/file-access-server.ts
-//
 // Peças compartilhadas pelos route handlers de /api/arquivos/*. Cada rota
 // autentica com o client de sessão, deixa a RLS decidir se a linha existe
 // para este usuário (vazio = 404, sem revelar se o arquivo existe), gera a
