@@ -59,7 +59,6 @@ export default function DocumentSignaturePage({
   } | null>(null);
 
   // Email state
-  const [emailInput, setEmailInput] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -111,7 +110,7 @@ export default function DocumentSignaturePage({
     setOtpLoading(true);
     setOtpError(null);
 
-    const res = await sendSignatureOtpCode(signerPhone);
+    const res = await sendSignatureOtpCode(documentId, signerPhone);
     setOtpLoading(false);
 
     if (!res.success) {
@@ -154,28 +153,19 @@ export default function DocumentSignaturePage({
   const handleSendEmail = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
-    if (!emailInput.trim() || !emailInput.includes("@")) {
-      setEmailError("Digite um e-mail válido.");
-      return;
-    }
-
     setEmailLoading(true);
     setEmailError(null);
     setEmailSuccess(null);
 
-    const res = await sendSignedDocumentEmail({
-      documentId,
-      recipientEmail: emailInput,
-      signerName: signerName || "Responsável Legal",
-      patientName: docData?.patientName || "Paciente",
-    });
+    // O destino é o e-mail cadastrado do responsável; o servidor não aceita endereço digitado.
+    const res = await sendSignedDocumentEmail({ documentId });
 
     setEmailLoading(false);
 
     if (!res.success) {
       setEmailError(res.error || "Não foi possível enviar o e-mail no momento.");
     } else {
-      setEmailSuccess(res.message || `Cópia enviada com sucesso para ${emailInput}!`);
+      setEmailSuccess(res.message || "Cópia enviada com sucesso!");
     }
   };
 
@@ -493,13 +483,9 @@ export default function DocumentSignaturePage({
                 )}
 
                 <form onSubmit={handleSendEmail} className="flex flex-col sm:flex-row items-center gap-3">
-                  <input
-                    type="email"
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="seu.email@exemplo.com.br"
-                    className="w-full sm:flex-1 bg-slate-900 border border-slate-800 focus:border-teal-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 outline-none transition"
-                  />
+                  <p className="w-full sm:flex-1 text-sm text-slate-400">
+                    A cópia vai para o e-mail cadastrado na clínica.
+                  </p>
                   <button
                     type="submit"
                     disabled={emailLoading}
