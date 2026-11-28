@@ -4,22 +4,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export interface ProgramWithTrials {
-  id: string;
-  name: string;
-  target_type: string;
-  mastery_criterion: string | null;
-  domain: string;
-  trials: Array<{
-    id: string;
-    trial_index: number;
-    result: string;
-    prompt_level: string | null;
-    duration_s: number | null;
-    recorded_at: string;
-  }>;
-}
-
 export interface ABCLog {
   id: string;
   antecedent: string;
@@ -27,112 +11,6 @@ export interface ABCLog {
   consequence: string;
   intensity: "leve" | "moderada" | "grave" | null;
   recorded_at: string;
-}
-
-/**
- * Busca todos os programas ativos do paciente vinculado à sessão informada,
- * juntamente com as tentativas registradas para esta sessão específica.
- */
-export async function getAppointmentPrograms(appointmentId: string): Promise<{
-  success: boolean;
-  programs?: ProgramWithTrials[];
-  patientName?: string;
-  error?: string;
-}> {
-  if (!appointmentId?.trim()) {
-    return { success: false, error: "ID da sessão inválido." };
-  }
-
-  const supabase = await createClient();
-
-  const { data: appointment, error: apptError } = await supabase
-    .from("appointments")
-    .select("id, patient_id, patients(full_name)")
-    .eq("id", appointmentId)
-    .maybeSingle();
-
-  if (apptError || !appointment) {
-    return { success: false, error: "Sessão não encontrada." };
-  }
-
-  const patientName = (appointment.patients as { full_name: string } | null)?.full_name ?? "Paciente";
-
-  // Busca plano de tratamento aprovado do paciente
-  const { data: treatmentPlan } = await supabase
-    .from("treatment_plans")
-    .select("id")
-    .eq("patient_id", appointment.patient_id)
-    .eq("status", "aprovado")
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!treatmentPlan) {
-    return { success: true, programs: [], patientName };
-  }
-
-  // Busca metas do plano. Sem filtro de status: um plano só chega a
-  // 'aprovado' depois que toda meta já saiu de 'ativa' (validada ou
-  // devolvida — ver approvePlan em app/supervisao/plan-actions.ts), então
-  // filtrar por status='ativa' aqui nunca retornava nenhuma meta de um
-  // plano de fato aprovado. Mesmo critério de lib/trial-data.ts::
-  // getProgramsForAppointment (usado de verdade pela tela de evolução).
-  const { data: goals } = await supabase
-    .from("plan_goals")
-    .select("id, domain")
-    .eq("treatment_plan_id", treatmentPlan.id);
-
-  if (!goals || goals.length === 0) {
-    return { success: true, programs: [], patientName };
-  }
-
-  const goalIds = goals.map((g) => g.id);
-  const goalDomainMap = new Map(goals.map((g) => [g.id, g.domain]));
-
-  // Busca programas das metas ativas
-  const { data: rawPrograms } = await supabase
-    .from("programs")
-    .select("id, name, target_type, mastery_criterion, plan_goal_id")
-    .in("plan_goal_id", goalIds);
-
-  if (!rawPrograms || rawPrograms.length === 0) {
-    return { success: true, programs: [], patientName };
-  }
-
-  const programIds = rawPrograms.map((p) => p.id);
-
-  // Busca tentativas já gravadas nesta sessão para estes programas
-  const { data: trials } = await supabase
-    .from("trial_data")
-    .select("id, program_id, trial_index, result, prompt_level, duration_s, recorded_at")
-    .eq("appointment_id", appointmentId)
-    .in("program_id", programIds)
-    .order("trial_index", { ascending: true });
-
-  const trialMap = new Map<string, typeof trials>();
-  (trials || []).forEach((t) => {
-    const list = trialMap.get(t.program_id) || [];
-    list.push(t);
-    trialMap.set(t.program_id, list);
-  });
-
-  const formattedPrograms: ProgramWithTrials[] = rawPrograms.map((p) => ({
-    id: p.id,
-    name: p.name,
-    target_type: p.target_type,
-    mastery_criterion: p.mastery_criterion,
-    domain: goalDomainMap.get(p.plan_goal_id) ?? "Geral",
-    trials: (trialMap.get(p.id) || []).map((t) => ({
-      id: t.id,
-      trial_index: t.trial_index,
-      result: t.result,
-      prompt_level: t.prompt_level,
-      duration_s: t.duration_s,
-      recorded_at: t.recorded_at,
-    })),
-  }));
-
-  return { success: true, programs: formattedPrograms, patientName };
 }
 
 /**
@@ -200,38 +78,6 @@ export async function recordABCEvent(
       intensity: data.intensity as "leve" | "moderada" | "grave" | null,
       recorded_at: data.recorded_at,
     },
-  };
-}
-
-/**
- * Busca registros ABC de uma sessão específica.
- */
-export async function getAppointmentABCLogs(appointmentId: string): Promise<{
-  success: boolean;
-  logs?: ABCLog[];
-  error?: string;
-}> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("aba_abc_logs")
-    .select("id, antecedent, behavior_description, consequence, intensity, recorded_at")
-    .eq("appointment_id", appointmentId)
-    .order("recorded_at", { ascending: true });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return {
-    success: true,
-    logs: (data || []).map((d) => ({
-      id: d.id,
-      antecedent: d.antecedent,
-      behavior_description: d.behavior_description,
-      consequence: d.consequence,
-      intensity: d.intensity as "leve" | "moderada" | "grave" | null,
-      recorded_at: d.recorded_at,
-    })),
   };
 }
 
