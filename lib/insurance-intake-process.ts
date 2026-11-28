@@ -6,13 +6,13 @@
 // via a função SQL `claim_insurance_intake_batches` (migration
 // 20260907170006) evita que duas execuções do cron processem o mesmo lote
 // ao mesmo tempo. Mesmo desenho de lib/registration-drafts-process.ts.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extractIntakeRowsFromPdf, normalizeIntakeRow, type IntakeExtraction, type IntakeRow } from "@/lib/insurance-intake-extraction";
 import { parseIntakeProfile } from "@/lib/insurance-intake-profile";
 import { formatE164Phone } from "@/lib/twilio";
 import { lastPhoneDigits8 } from "@/lib/phone";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 export type ProcessBatchOutcome = { batchId: string; status: "extracted" | "failed"; error?: string; leadsCount?: number };
 

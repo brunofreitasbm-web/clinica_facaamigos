@@ -1,5 +1,6 @@
 "use server";
 
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,7 +10,6 @@ import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Recepção/supervisão/gestão decide um chamado 'em_analise' (sem anexo e

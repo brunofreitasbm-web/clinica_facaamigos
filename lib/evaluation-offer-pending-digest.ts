@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { escapeHtmlText as escapeHtml } from "@/lib/html-escape";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import { OFFER_AWAITING_FAMILY_STATUSES } from "@/lib/status-sets";
 
@@ -21,7 +22,6 @@ export type PendingDigestResult = {
   error?: string;
 };
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function whenLabel(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));

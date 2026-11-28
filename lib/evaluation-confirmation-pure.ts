@@ -6,9 +6,8 @@
 // CONFIRM_BODY) precisa ser idêntico a este, com {{1}} = responsável, {{2}} = criança,
 // {{3}} = data curta. Nenhuma mensagem cita o nome do profissional.
 
-const BRAND_LINE = "FaçaAmigos - Centro de Terapia Comportamental";
-
-const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+import { CLINIC_NAME as BRAND_LINE } from "./clinic-identity.ts";
+import { WEEKDAY_SHORT_LOWER_SUN_FIRST as WEEKDAYS } from "./weekday-labels.ts";
 
 /** "2026-10-30" + "14:30" → "sex, 30/10 às 14h30". Sem Date local: independe do fuso do servidor. */
 export function formatEvaluationDateShort(date: string, time: string): string {

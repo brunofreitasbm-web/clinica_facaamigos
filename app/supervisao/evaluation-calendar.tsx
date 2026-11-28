@@ -26,6 +26,7 @@ import {
 import type { EvaluationCalendarAppointment, EvaluationPoolItem } from "@/lib/evaluation-agenda";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { aguardaConfirmacao } from "@/lib/evaluation-pending-pure";
+import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
 
 /**
@@ -43,7 +44,6 @@ import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
  * horário de funcionamento da clínica inclui sábado de manhã.
  */
 
-const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 /** Hora de fechamento por dia da semana (índice 0=Seg..5=Sáb) — Seg–Sex 19h, Sáb 12h. */
 const CLOSING_HOUR_BY_DAY = [19, 19, 19, 19, 19, 12];
 const DAY_START_HOUR = 8;

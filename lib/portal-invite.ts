@@ -16,7 +16,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
-import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { minuteOfDayInTimeZone, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { weekdayOf } from "@/lib/clinic-calendar-pure";
 import { canDispatchNow } from "@/lib/evaluation-offer-wave-pure";
@@ -49,11 +49,6 @@ export type InviteRunResult =
   | { status: "dry_run"; total: number; firstNames: string[] }
   | { status: "sent"; remaining: number }
   | { status: "failed"; error: string; paused: string | null };
-
-function minuteOfDayInClinic(instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(instant);
-  return (Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24) * 60 + Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-}
 
 const cryptoRng = () => randomBytes(4).readUInt32BE(0) / 2 ** 32;
 
@@ -149,7 +144,7 @@ export async function runPortalInviteTick(opts: { dryRun?: boolean; nowMs?: numb
 
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   const calendar = await loadClinicCalendar(db, today, today, clinicId);
-  const minutes = minuteOfDayInClinic(now);
+  const minutes = minuteOfDayInTimeZone(now, CLINIC_TIMEZONE);
   const window = canDispatchNow({ date: today, minutes, weekday: weekdayOf(today), businessHours: calendar.businessHours, closures: calendar.closures });
   if (!window.ok) return { status: "outside_window", reason: window.reason };
   if (minutes < INVITE_FROM_MIN) return { status: "outside_window", reason: "antes das 09h" };

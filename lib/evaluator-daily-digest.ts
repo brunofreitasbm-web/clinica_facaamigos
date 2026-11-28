@@ -1,4 +1,5 @@
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { escapeHtmlDoubleQuotes as escapeHtml } from "@/lib/html-escape";
 import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,8 +14,6 @@ export type EvaluatorDigestResult = {
   skippedNoEvaluations: string[];
 };
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** "YYYY-MM-DD" do dia civil de `now` no fuso da clínica. */
 function civilDate(now: Date): string {

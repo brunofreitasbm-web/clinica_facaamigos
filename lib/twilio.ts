@@ -3,6 +3,7 @@ import { isStopMessage } from "@/lib/portal-invite-pure";
 import type { NextRequest } from "next/server";
 
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import {
   AUDIO_NOT_SUPPORTED_REPLY,
   collectMediaItems,
@@ -1028,7 +1029,7 @@ export async function handleTwilioIncomingMessage(params: {
   return {
     intent: "atendimento_geral",
     replyMessage:
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+      `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
       "• Para ver as opções, responda *MENU*.\n\n" +
       "Ou escreva sua dúvida por aqui! ✨",
   };

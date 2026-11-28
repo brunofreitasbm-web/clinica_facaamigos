@@ -7,6 +7,7 @@
 // webhook responder (lib/whatsapp-cold-media.ts) e, como rede de segurança,
 // pelo cron — pra não segurar a resposta do webhook além dos ~15s que a Twilio
 // tolera.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -16,7 +17,6 @@ import { sanitizeFileName } from "@/lib/file-name";
 import { optimizeIncomingImage } from "@/lib/media-optimize";
 import { DUPLICATE_MEDIA_REPLY, isDuplicateContent } from "@/lib/whatsapp-media-pure";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const OPEN_DRAFT_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h — agrupa uploads do portal feitos aos poucos numa mesma remessa
 const MAX_FILES_PER_DRAFT = 10;

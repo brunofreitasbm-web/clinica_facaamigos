@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
@@ -120,7 +121,7 @@ export async function deletePatient(
   const paths = result.storage_paths ?? [];
   if (paths.length > 0) {
     try {
-      const { error: removeError } = await createAdminClient().storage.from("clinic-documents").remove(paths);
+      const { error: removeError } = await createAdminClient().storage.from(CLINIC_DOCUMENTS_BUCKET).remove(paths);
       if (removeError) console.error("[deletePatient] Falha ao remover arquivos do Storage:", removeError.message);
     } catch (err) {
       console.error("[deletePatient] Exceção ao remover arquivos do Storage:", err);

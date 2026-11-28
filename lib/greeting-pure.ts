@@ -11,13 +11,15 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/greeting-pure.test.ts).
 
+import { CLINIC_NAME } from "./clinic-identity.ts";
+
 /** Resposta padrão da primeira saudação. "AGENDAR" é gatilho real da máquina de
  * estados de anamnese (lib/twilio-anamnesis-bot.ts); o resto é texto livre,
  * que cai no agente de FAQ. */
 import { stripDiacritics } from "./text-normalize.ts";
 
 export const INITIAL_GREETING_REPLY =
-  "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+  `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
   "Como podemos te ajudar hoje?\n" +
   "• Para marcar uma avaliação, responda *AGENDAR*.\n" +
   "• Ou escreva sua dúvida por aqui (planos de saúde, terapias, valores...) que já respondemos! ✨";
@@ -75,7 +77,7 @@ export function detectSitePrefill(text: string): SitePrefillKind | null {
  * segue para a IA). */
 export const SITE_PREFILL_REPLIES: Record<Exclude<SitePrefillKind, "info">, string> = {
   lista_espera:
-    "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+    `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
     "Para entrar na lista de espera, me conta em uma única mensagem:\n" +
     "• nome e idade da criança;\n" +
     "• plano de saúde (ou particular);\n" +
@@ -87,7 +89,7 @@ export const SITE_PREFILL_REPLIES: Record<Exclude<SitePrefillKind, "info">, stri
     "Se quiser conversar com a nossa equipe sobre ele, me conta o nome e a idade da criança e o plano de saúde " +
     "(ou particular), que a recepção retorna por aqui em horário comercial. ✨",
   menor_4:
-    "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+    `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
     "Me conta em poucas palavras o que você tem observado, a idade da criança e o plano de saúde (ou particular), " +
     "que a gente te orienta por aqui. ✨",
 };

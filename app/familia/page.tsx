@@ -1,3 +1,4 @@
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -34,10 +35,9 @@ import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { ImageConsentToggle } from "./image-consent-toggle";
 import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { WEEKDAY_SHORT_MON_FRI as WEEKDAY_ABBR } from "@/lib/weekday-labels";
 
 export const dynamic = "force-dynamic";
-
-const WEEKDAY_ABBR = ["Seg", "Ter", "Qua", "Qui", "Sex"];
 
 
 function fmtTime(iso: string) {
@@ -162,7 +162,7 @@ export default async function FamiliaPage({
       const admin = createAdminClient();
       const { data: signed } = await admin.storage
         .from("patient-photos")
-        .createSignedUrl(patient.photo_storage_path, 900);
+        .createSignedUrl(patient.photo_storage_path, SIGNED_URL_TTL_SECONDS);
       patientPhotoUrl = signed?.signedUrl ?? null;
     } catch {
       patientPhotoUrl = null;
