@@ -1,4 +1,3 @@
-// lib/document-categories.ts
 /**
  * Categorias fixas de `documents.category` (CHECK constraint no banco,
  * PRD §7/§9.5) — lista única compartilhada entre o formulário de upload e a

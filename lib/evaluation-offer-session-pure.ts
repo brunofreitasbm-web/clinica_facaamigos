@@ -1,4 +1,3 @@
-// lib/evaluation-offer-session-pure.ts
 // Regra PURA: o telefone está livre para receber a oferta da 1ª avaliação? Sem import com
 // alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/evaluation-offer-session-pure.test.ts).

@@ -1,5 +1,3 @@
-// lib/balance-cell-pure.ts
-
 /**
  * Célula de saldo do Financeiro HUB salva ao perder o foco. Só salva se o número mudou
  * em relação ao ÚLTIMO valor gravado (não ao valor com que a tela abriu: senão voltar ao

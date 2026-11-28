@@ -1,4 +1,3 @@
-// lib/bi-checkin.ts
 // Regra única do BI (decisão do dono, 2026-11-11): só é PACIENTE quem fez
 // check-in na recepção (appointments.checkin_at preenchido). Quem tem cadastro,
 // agendamento ou guia mas nunca deu check-in é LEAD. Toda métrica de "pacientes"

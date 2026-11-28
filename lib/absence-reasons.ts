@@ -1,4 +1,3 @@
-// lib/absence-reasons.ts
 /**
  * Categorias fixas de `absence_reports.reason_category` (CHECK constraint,
  * PRD §5) — compartilhada entre o formulário da família e as telas de

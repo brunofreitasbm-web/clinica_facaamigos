@@ -1,4 +1,3 @@
-// lib/evaluation-offer-wave-pure.ts
 // Regras PURAS da "1ª onda": o primeiro disparo da oferta de horários a todos os
 // pacientes que já esperam a 1ª avaliação com o plano autorizado. É uma exceção
 // à regra da data mais próxima (que sugere a partir de AMANHÃ): nesta onda os

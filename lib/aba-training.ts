@@ -1,5 +1,3 @@
-// lib/aba-training.ts
-//
 // Regras do Treino ABA compartilhadas entre o cadastro (gestor), o
 // agendamento (recepção) e o cálculo de saldo. O banco é a autoridade —
 // supabase/migrations/20260910020000_aba_training.sql tem os mesmos limites

@@ -1,5 +1,3 @@
-// lib/authorization-warning.ts
-//
 // Lógica pura de aviso de guia/autorização no check-in, extraída de
 // `buildAuthorizationWarning` (app/recepcao/agenda/session-actions.ts) para
 // ser reaproveitada pelo cupom de check-in (lib/checkin-coupon.ts via

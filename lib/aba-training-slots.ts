@@ -1,5 +1,3 @@
-// lib/aba-training-slots.ts
-//
 // Vagas de Treino ABA pra oferecer ao responsável no bot de WhatsApp
 // (lib/twilio-intake-bot.ts). É o equivalente de lib/available-slots.ts pra
 // esse tipo de atendimento — mas a lógica é outra: aqui não se procura

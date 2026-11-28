@@ -1,4 +1,3 @@
-// lib/anamnesis-bot-pure.ts
 // Validação/parse PUROS das respostas do bot de anamnese por WhatsApp
 // (lib/twilio-anamnesis-bot.ts). Sem imports com alias `@/`, para que
 // `node --test --experimental-strip-types` (tests/anamnesis-bot-pure.test.ts)

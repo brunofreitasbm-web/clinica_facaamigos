@@ -1,4 +1,3 @@
-// lib/business-hours-pure.ts
 // Formatação PURA da grade de `clinic_business_hours` (uma linha por dia da
 // semana) em texto para humanos: é o que o chatbot do WhatsApp diz quando
 // escala para a recepção ("nossa equipe responde de segunda a sexta, das 08h
