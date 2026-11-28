@@ -7,6 +7,7 @@ import type { InteligenciaMetrics } from "../data";
 import { formatMetricValue } from "@/lib/metric-catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/page-container";
+import { GuiasAutorizadasQuadro } from "./guias-autorizadas-quadro";
 
 function formatPlural(value: number, singular: string, plural: string) {
   return `${value} ${value === 1 ? singular : plural}`;
@@ -734,6 +735,8 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               })}
             </div>
           </div>
+
+          <GuiasAutorizadasQuadro rows={metrics.guiasAutorizadas} />
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h3 className="mb-1 text-base font-bold text-slate-900">Pipeline agora</h3>
