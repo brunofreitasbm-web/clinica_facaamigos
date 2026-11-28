@@ -413,7 +413,7 @@ export async function resolvePatientFromPhone(phone: string): Promise<{ patientI
 // (lib/twilio-anamnesis-bot.ts); os steps `intake_*` (bot de acolhimento de
 // plano de saúde, lib/twilio-intake-bot.ts) já são tratados antes, no passo
 // 0.6, mas também entram aqui como rede de segurança.
-const ANAMNESIS_AWAITING_ATTACHMENT_STEPS = new Set([
+export const ANAMNESIS_AWAITING_ATTACHMENT_STEPS = new Set([
   // Fluxo enxuto (lib/twilio-anamnesis-bot.ts): todos os documentos numa etapa só.
   "awaiting_documents",
   "awaiting_laudo",
