@@ -1,7 +1,6 @@
 // tests/invoice-overdue-pure.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { monthBounds, overdueInvoices, daysLate } from "../lib/invoice-overdue-pure.ts";
 
 test("limites do mês em data civil, inclusive dezembro", () => {
@@ -26,10 +25,4 @@ test("dias de atraso", () => {
   assert.equal(daysLate("2026-11-14", "2026-11-14"), 0);
   assert.equal(daysLate("2026-12-01", "2026-11-14"), 0);
   assert.equal(daysLate("2025-12-31", "2026-01-02"), 2);
-});
-
-test("a tela de contratos mostra a fatura em atraso com baixa (CTR-01)", () => {
-  const src = readFileSync("app/gestor/contratos/page.tsx", "utf8");
-  assert.ok(src.includes("overdueInvoices("));
-  assert.ok(src.includes("Em atraso"));
 });

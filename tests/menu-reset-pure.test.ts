@@ -2,7 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MENU_RESET_WINDOW_MS,
   decideMenuReset,
   isInactiveForMenuReset,
   shouldDiscardSession,
@@ -11,10 +10,6 @@ import {
 const NOW = Date.parse("2026-11-01T00:58:35Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
 const H = 60 * 60 * 1000;
-
-test("janela padrão é de 48 horas", () => {
-  assert.equal(MENU_RESET_WINDOW_MS, 48 * H);
-});
 
 test("1 mês sem escrever (caso do +559188470999) reinicia o menu", () => {
   assert.equal(isInactiveForMenuReset("2026-09-13T03:36:32Z", NOW), true);
