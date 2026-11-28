@@ -21,7 +21,7 @@ export const INITIAL_GREETING_REPLY =
   "• Ou escreva sua dúvida por aqui (planos de saúde, terapias, valores...) que já respondemos! ✨";
 
 /** Intent gravado em `messages.intent` para a resposta fixa. */
-export const INITIAL_GREETING_INTENT = "saudacao_padrao";
+const INITIAL_GREETING_INTENT = "saudacao_padrao";
 
 /** Janela em que uma resposta anterior da clínica/bot na mesma conversa
  * impede repetir as boas-vindas. */
@@ -47,7 +47,7 @@ const SITE_PREFILL =
  * lista de espera" caía no Gemini (que não sabe o que é a lista) ou no
  * fallback de boas-vindas (em 7 conversas de set–out/2026).
  */
-export type SitePrefillKind = "info" | "lista_espera" | "mapeamento" | "menor_4";
+type SitePrefillKind = "info" | "lista_espera" | "mapeamento" | "menor_4";
 
 const SITE_PREFILL_LISTA_ESPERA = /^(ola|oi) quero entrar na lista de espera da clinica faca ?amigos/;
 // "Acabei de fazer o Mapeamento Comportamental do(a) Arthur. Gostaria de

@@ -15,13 +15,12 @@ import {
   type EvaluationOfferItem,
   type EvaluationPoolItem,
 } from "@/lib/evaluation-agenda";
-import { cancelEvaluationOffer, getActiveOfferForAppointment, reofferAfterRejection, startEvaluationOffer } from "@/lib/evaluation-offer";
+import { getActiveOfferForAppointment, reofferAfterRejection } from "@/lib/evaluation-offer";
 import { revalidatePath } from "next/cache";
 import { scheduleEvaluation } from "@/app/recepcao/pacientes/[id]/stage-actions";
 import { rescheduleAppointmentAction } from "@/app/recepcao/agenda/session-actions";
 import { sendEvaluationConfirmationNotification } from "@/lib/evaluation-confirmation";
 import { allocateEvaluator } from "@/lib/evaluation-allocation";
-import { sweepDuplicatePatients } from "@/lib/patient-merge";
 import { computeEvaluationOfferSlots } from "@/lib/evaluation-offer-slots";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import type { ClinicClosure } from "@/lib/clinic-calendar-pure";
@@ -53,31 +52,6 @@ export async function getEvaluationCalendarWeekAction(
     return { success: true, appointments, closures: calendar.closures };
   } catch {
     return { success: false, error: "Não foi possível carregar a semana." };
-  }
-}
-
-/**
- * Quantidade de avaliações agendadas por dia civil (`YYYY-MM-DD`) no intervalo
- * [startDateStr, endDateStr] — alimenta os indicadores do calendário mensal.
- */
-export async function getEvaluationDayCountsAction(
-  startDateStr: string,
-  endDateStr: string,
-): Promise<{ success: true; counts: Record<string, number> } | { success: false; error: string }> {
-  try {
-    const supabase = await createClient();
-    const startIso = zonedDateTimeToUtc(startDateStr, "00:00", CLINIC_TIMEZONE).toISOString();
-    const endIso = zonedDateTimeToUtc(nextCalendarDay(endDateStr), "00:00", CLINIC_TIMEZONE).toISOString();
-    const appointments = await getEvaluationCalendarAppointments(supabase, startIso, endIso);
-    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
-    const counts: Record<string, number> = {};
-    for (const a of appointments) {
-      const day = fmt.format(new Date(a.startsAt));
-      counts[day] = (counts[day] ?? 0) + 1;
-    }
-    return { success: true, counts };
-  } catch {
-    return { success: false, error: "Não foi possível carregar o mês." };
   }
 }
 
@@ -354,28 +328,6 @@ export async function suggestNearestEvaluationSlotAction(): Promise<
   }
 }
 
-/** Nova tentativa de oferta para uma criança cuja oferta falhou, expirou ou ficou sem horário. */
-export async function restartEvaluationOfferAction(patientId: string): Promise<ActionResult> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-
-  const started = await startEvaluationOffer({ patientId });
-  revalidatePath("/supervisao");
-  if (started.status === "sent" || started.status === "duplicate") return { success: true };
-  return { success: false, error: started.error };
-}
-
-/** Cancela a oferta em andamento (a supervisão agenda manualmente) e libera o telefone no bot. */
-export async function cancelEvaluationOfferAction(offerId: string): Promise<ActionResult> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-
-  const res = await cancelEvaluationOffer(offerId);
-  if (!res.success) return { success: false, error: res.error ?? "Não foi possível cancelar a oferta." };
-  revalidatePath("/supervisao");
-  return { success: true };
-}
-
 export async function rescheduleEvaluationAction(appointmentId: string, date: string, time: string, durationMinutes: number): Promise<ActionResult> {
   const supabase = await createClient();
 
@@ -556,20 +508,3 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
   return { success: true, warning };
 }
 
-
-/**
- * Varre a clínica e funde cadastros duplicados da mesma criança (mesmo responsável,
- * telefone, nascimento e primeiro nome), ficando o mais avançado no fluxo. Irmãos e
- * gêmeos não são tocados. Cobre o que já está duplicado — daqui em diante a fusão é
- * automática na criação do paciente (lib/patient-merge.ts).
- */
-export async function mergeDuplicatePatientsAction(): Promise<
-  { success: true; merged: number; failed: number } | { success: false; error: string }
-> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-  const outcomes = await sweepDuplicatePatients();
-  revalidatePath("/supervisao");
-  revalidatePath("/recepcao/pacientes");
-  return { success: true, merged: outcomes.filter((o) => o.ok).length, failed: outcomes.filter((o) => !o.ok).length };
-}

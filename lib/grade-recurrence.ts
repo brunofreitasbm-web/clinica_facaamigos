@@ -62,7 +62,7 @@ function mapRows(rows: RawOccurrenceRow[] | null): GenerateOccurrenceResult[] {
  * segunda metade de `editGradeSeries` (o novo padrão, depois de cancelar o
  * antigo).
  */
-export async function generateNewSeries(
+async function generateNewSeries(
   supabase: SupabaseClient<Database>,
   pattern: GradeSeriesPattern,
   options: { weeksAhead?: number; fromDate?: string; recurrenceId?: string } = {},

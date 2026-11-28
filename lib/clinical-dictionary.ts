@@ -171,15 +171,6 @@ export const CLINICAL_DICTIONARY: ClinicalProtocolOption[] = [
   }
 ];
 
-export function getDictionaryDomains(discipline?: string): string[] {
-  const filtered = discipline
-    ? CLINICAL_DICTIONARY.filter((item) => item.discipline === discipline || item.discipline === "aba")
-    : CLINICAL_DICTIONARY;
-  
-  const domains = Array.from(new Set(filtered.map((item) => item.domain)));
-  return domains.sort();
-}
-
 export function searchDictionary(query: string, discipline?: string): ClinicalProtocolOption[] {
   const cleanQuery = query.toLowerCase().trim();
   let items = CLINICAL_DICTIONARY;

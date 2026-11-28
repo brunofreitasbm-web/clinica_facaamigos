@@ -64,39 +64,6 @@ export async function createInsurer(
   return { success: true };
 }
 
-export async function updateInsurerColor(
-  insurerId: string,
-  badgeColor: string,
-): Promise<{ success: true } | { success: false; error: string }> {
-  if (!insurerId) return { success: false, error: "Plano de saúde inválido." };
-
-  const supabase = await createClient();
-  const clinicId = await getGestorClinicId(supabase);
-
-  const { error } = await supabase
-    .from("insurers")
-    .update({ badge_color: badgeColor || null })
-    .eq("id", insurerId)
-    .eq("clinic_id", clinicId);
-
-  if (error && error.message.includes("badge_color")) {
-    return {
-      success: false,
-      error: "A coluna de cor personalizada ainda não foi adicionada no seu banco Supabase. Execute a migration correspondente.",
-    };
-  }
-
-  if (error) {
-    return {
-      success: false,
-      error: `Não foi possível atualizar a cor do plano de saúde: ${error.message}`,
-    };
-  }
-
-  revalidatePath("/gestor/cadastros/convenios");
-  return { success: true };
-}
-
 export async function updateInsurer(
   insurerId: string,
   formData: FormData,

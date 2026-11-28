@@ -13,7 +13,7 @@ import { resolveRescheduleRequest } from "./actions";
 import { DraftIntakeCard } from "./draft-intake-card";
 import { DraftPipelineMini } from "./draft-pipeline";
 import { SummaryChip } from "./pendency-pills";
-import type { QueueStage, WorkspaceItem } from "./queue-workspace";
+import type { QueueStage, WorkspaceItem } from "./queue-types";
 import { normalizeSearch, urgencyBand } from "./queue-filters-pure";
 import { MoveToLastButton } from "./move-to-last-button";
 import { formatPhoneDisplay } from "@/lib/whatsapp-leads-view";
@@ -207,8 +207,8 @@ function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): Penden
 }
 
 /**
- * Converte a fila da recepção nos itens do <QueueWorkspace> (lista + painel de
- * detalhe). Compartilhado entre a Fila de pendências e a tela "À autorizar".
+ * Converte a fila da recepção nos itens da fila (lista + painel de
+ * detalhe). Compartilhado entre a Fila de pendências e a tela de pacientes.
  */
 
 export function draftStage(item: PendingQueueItem): QueueStage | null {

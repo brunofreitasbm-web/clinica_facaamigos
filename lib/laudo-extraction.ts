@@ -115,7 +115,7 @@ function coerceExtraction(raw: unknown): LaudoExtraction {
  * Nunca lança — toda falha (chave ausente, HTTP != 200, JSON inválido/vazio)
  * volta como `{ success: false, error }`.
  */
-export async function extractLaudoDocument(
+async function extractLaudoDocument(
   base64: string,
   mimeType: string,
   opts?: { timeoutMs?: number },

@@ -61,12 +61,8 @@ export const NATIVE_INSTRUMENTS: NativeInstrument[] = [
   },
 ];
 
-export const NATIVE_INSTRUMENT_KEYS = NATIVE_INSTRUMENTS.map((i) => i.key);
+const NATIVE_INSTRUMENT_KEYS = NATIVE_INSTRUMENTS.map((i) => i.key);
 
 export function isNativeInstrumentKey(value: string): value is NativeInstrumentKey {
   return (NATIVE_INSTRUMENT_KEYS as string[]).includes(value);
-}
-
-export function findNativeInstrument(key: string): NativeInstrument | undefined {
-  return NATIVE_INSTRUMENTS.find((i) => i.key === key);
 }
