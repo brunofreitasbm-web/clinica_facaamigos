@@ -14,6 +14,7 @@ import {
   type FilaItem,
 } from "@/lib/fila/fila-model-pure";
 import { FilaDetailPanel } from "./fila-detail";
+import { FilaPatientPanel } from "./fila-patient-panel";
 import { UndoToast, useUndoToast } from "./undo-toast";
 import { UNDO_SECONDS } from "./undo-toast-pure";
 
@@ -190,7 +191,11 @@ export function FilaWorkspace({
                   </button>
                 </p>
               )}
-              <FilaDetailPanel key={selected.id} item={selected} owners={owners} nowMs={nowMs} onUndoable={undoToast.show} />
+              {selected.kind === "patient" ? (
+                <FilaPatientPanel key={selected.id} item={selected} owners={owners} nowMs={nowMs} />
+              ) : (
+                <FilaDetailPanel key={selected.id} item={selected} owners={owners} nowMs={nowMs} onUndoable={undoToast.show} />
+              )}
             </>
           ) : (
             <p className="m-0 text-base text-ink-soft">Escolha uma família na lista para ver o próximo passo.</p>

@@ -6,7 +6,12 @@ import {
 } from "@/lib/document-request-templates";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone } from "@/lib/timezone";
-import { getPendingPatients } from "@/lib/patient-stage";
+import { getPendingPatients, CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-stage";
+import {
+  pickDirectPatientsAwaitingPlan,
+  type DirectPatientAwaitingPlan,
+  type DirectPatientRow,
+} from "@/lib/direct-patient-queue-pure";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { computeLeadPendencies, desiredTherapiesFromBot, isBotDatumPresent, type LeadPendencies } from "@/lib/lead-pendencies";
 import { isJobInquiryLead } from "@/lib/job-inquiry-pure";
@@ -28,7 +33,8 @@ export type PendingQueueCategory =
   | "remarcacao_solicitada"
   | "renovacao_solicitada"
   | "cadastro_assistido_ia"
-  | "chegada_nao_confirmada";
+  | "chegada_nao_confirmada"
+  | "paciente_aguardando_plano";
 
 export type PendingQueueItem = {
   id: string;
@@ -73,6 +79,11 @@ export type PendingQueueItem = {
   escalatedAt?: string | null;
   /** dueAt no passado e ainda não resolvido — cálculo em JS (não depende do cron já ter rodado). */
   overdue?: boolean;
+  /**
+   * Só em paciente_aguardando_plano (cadastro direto da recepção, sem rascunho de WhatsApp):
+   * o que a Fila de entrada mostra sem buscar mais nada.
+   */
+  directPatient?: DirectPatientAwaitingPlan;
 };
 
 /**
@@ -98,6 +109,7 @@ export type PendingQueueItem = {
  */
 const DUE_MINUTES_BY_CATEGORY: Record<PendingQueueCategory, number> = {
   chegada_nao_confirmada: 15,
+  paciente_aguardando_plano: 24 * 60,
   interessado_sem_retorno: 60,
   falta_sem_motivo: 24 * 60,
   cadastro_incompleto: 24 * 60,
@@ -122,6 +134,7 @@ const CATEGORY_LABEL: Record<PendingQueueCategory, string> = {
   renovacao_solicitada: "Renovação de guia solicitada",
   cadastro_assistido_ia: "Contatos do WhatsApp — dados e documentos",
   chegada_nao_confirmada: "Chegada aguardando confirmação",
+  paciente_aguardando_plano: "Paciente aguardando guia do plano",
 };
 
 export type ExpiringAuthorization = {
@@ -398,6 +411,62 @@ async function getUnansweredInteressados(supabase: Supa, clinicId: string, minut
     minutesWaiting: Math.floor((Date.now() - new Date(p.created_at).getTime()) / 60_000),
     createdAt: p.created_at,
   }));
+}
+
+/**
+ * Pacientes cadastrados direto pela recepção ("Novo paciente") que esperam a guia do plano.
+ * Sem rascunho de WhatsApp não há linha do tempo de autorização, então entram na Fila como item de
+ * paciente. A regra de quem entra está em lib/direct-patient-queue-pure.ts.
+ */
+async function getDirectPatientsAwaitingPlan(supabase: Supa, clinicId: string): Promise<DirectPatientAwaitingPlan[]> {
+  const { data } = await supabase
+    .from("patients")
+    .select(
+      "id, full_name, created_at, evaluated_at, first_session_at, guardians(full_name, phone), patient_insurance(is_private, insurers(name))",
+    )
+    .eq("clinic_id", clinicId)
+    .eq("status", "avaliacao")
+    .is("evaluated_at", null)
+    .is("first_session_at", null);
+
+  const rows: DirectPatientRow[] = (data ?? []).map((p) => ({
+    id: p.id,
+    full_name: p.full_name,
+    created_at: p.created_at,
+    evaluated_at: p.evaluated_at,
+    first_session_at: p.first_session_at,
+    guardians: (p.guardians ?? []).map((g) => ({ full_name: g.full_name, phone: g.phone })),
+    patient_insurance: (p.patient_insurance ?? []).map((i) => {
+      const insurer = i.insurers as { name: string } | { name: string }[] | null;
+      return { is_private: i.is_private, insurer_name: (Array.isArray(insurer) ? insurer[0]?.name : insurer?.name) ?? null };
+    }),
+  }));
+
+  const ids = rows.map((r) => r.id);
+  if (ids.length === 0) return [];
+
+  const [{ data: auths }, { data: appts }, { data: drafts }] = await Promise.all([
+    supabase.from("authorizations").select("patient_insurance!inner(patient_id)").in("patient_insurance.patient_id", ids).eq("status", "ativa"),
+    supabase
+      .from("appointments")
+      .select("patient_id")
+      .in("patient_id", ids)
+      .eq("is_evaluation", true)
+      .not("status", "in", `(${CANCELLED_APPOINTMENT_STATUSES.join(",")})`),
+    supabase.from("registration_drafts").select("patient_id").in("patient_id", ids).neq("status", "rejected"),
+  ]);
+
+  const withActiveAuthorization = new Set(
+    (auths ?? []).flatMap((a) => {
+      const pi = a.patient_insurance as { patient_id: string } | { patient_id: string }[] | null;
+      if (!pi) return [];
+      return Array.isArray(pi) ? pi.map((x) => x.patient_id) : [pi.patient_id];
+    }),
+  );
+  const withEvaluationScheduled = new Set((appts ?? []).map((a) => a.patient_id));
+  const withOpenDraft = new Set((drafts ?? []).map((d) => d.patient_id).filter((id): id is string => Boolean(id)));
+
+  return pickDirectPatientsAwaitingPlan(rows, { withActiveAuthorization, withEvaluationScheduled, withOpenDraft });
 }
 
 export type AutoFaltaPendingReason = {
@@ -1455,6 +1524,8 @@ async function attachQueueAssignments(
  * não aparece em nenhuma — ver isAuthorizationQueueItem/isPendingQueueItem.
  */
 export function isAuthorizationQueueItem(item: PendingQueueItem): boolean {
+  // Paciente cadastrado direto pela recepção: tem prontuário, mas espera a guia e vive na Fila de entrada.
+  if (item.category === "paciente_aguardando_plano") return true;
   const draft = item.draft;
   if (!draft || draft.source !== "whatsapp") return false;
   return !hasMedicalRecord(item) || Boolean(draft.pipeline.returned);
@@ -1482,6 +1553,7 @@ export async function getReceptionQueue(supabase: Supa, clinicId: string = DEV_C
     renewalRequests,
     pendingRegistrationDrafts,
     unconfirmedCheckins,
+    directPatients,
   ] = await Promise.all([
     getExpiringAuthorizations(supabase, clinicId),
     getPendingPatients(supabase, 3),
@@ -1493,9 +1565,12 @@ export async function getReceptionQueue(supabase: Supa, clinicId: string = DEV_C
     getAuthorizationRenewalRequests(supabase, clinicId),
     getPendingRegistrationDrafts(supabase, clinicId),
     getUnconfirmedCheckins(supabase, clinicId),
+    getDirectPatientsAwaitingPlan(supabase, clinicId),
   ]);
 
   const items: PendingQueueItem[] = [];
+  // Quem já é item da Fila de entrada não repete como "cadastro incompleto" depois de 3 dias parado.
+  const directPatientIds = new Set(directPatients.map((p) => p.patientId));
 
   for (const g of expiringAuths.filter((a) => a.reason === "vencendo").sort((a, b) => a.validTo.localeCompare(b.validTo))) {
     items.push({
@@ -1525,7 +1600,7 @@ export async function getReceptionQueue(supabase: Supa, clinicId: string = DEV_C
     });
   }
 
-  for (const p of pendingPatients) {
+  for (const p of pendingPatients.filter((x) => !directPatientIds.has(x.id))) {
     items.push({
       id: `cadastro-${p.id}`,
       category: "cadastro_incompleto",
@@ -1634,6 +1709,21 @@ export async function getReceptionQueue(supabase: Supa, clinicId: string = DEV_C
       href: `/recepcao/pre-cadastros/${d.id}`,
       draftId: d.id,
       draft: d,
+    });
+  }
+
+  for (const p of directPatients) {
+    items.push({
+      id: `paciente-plano-${p.patientId}`,
+      category: "paciente_aguardando_plano",
+      categoryLabel: CATEGORY_LABEL.paciente_aguardando_plano,
+      patientId: p.patientId,
+      patientName: p.patientName,
+      patientStatus: "avaliacao",
+      detail: p.planKnown ? `${p.planLabel} · falta a guia autorizada` : "Plano a definir",
+      urgencyLabel: new Date(p.createdAt).toLocaleDateString("pt-BR"),
+      href: `/recepcao/fila?item=${encodeURIComponent(`paciente-plano-${p.patientId}`)}`,
+      directPatient: p,
     });
   }
 
