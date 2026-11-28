@@ -17,3 +17,23 @@ export function maskPhone(phone: string | null | undefined): string {
   if (d.length < 10) return "(**) *****-****";
   return `(${d.slice(0, 2)}) *****-${d.slice(-4)}`;
 }
+
+/**
+ * Nome só para exibição pública: primeiro nome completo e iniciais dos demais (`Gabriel S. S.`).
+ * Ligações como "da/de/dos" são ignoradas.
+ */
+export function maskPersonName(name: string | null | undefined): string {
+  const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  const skip = new Set(["da", "de", "do", "das", "dos", "e"]);
+  const rest = parts.slice(1).filter((p) => !skip.has(p.toLowerCase()));
+  return [parts[0], ...rest.map((p) => `${p[0].toUpperCase()}.`)].join(" ");
+}
+
+/**
+ * Código de validação mostrado ao responsável e gravado no comprovante. Deriva do hash de integridade:
+ * NUNCA do OTP digitado (o OTP é segredo de uso único e não deve ser gravado nem exibido).
+ */
+export function signatureValidationCode(documentHash: string): string {
+  return `FA-${String(documentHash).slice(0, 12).toUpperCase()}`;
+}
