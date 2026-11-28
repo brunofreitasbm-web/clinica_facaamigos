@@ -36,8 +36,6 @@ export type PTSGridRow = {
   therapistId: string;
 };
 
-export { generate40MinSlotsForShift };
-
 const DAY_LABELS: Record<DayOfWeek, string> = {
   SEG: "Seg",
   TER: "Ter",
