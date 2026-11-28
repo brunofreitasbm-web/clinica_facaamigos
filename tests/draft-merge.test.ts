@@ -4,7 +4,6 @@
 // enviados por múltiplas conversas (lib/draft-merge.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   areDraftsSameCase,
   areNamesConflicting,
@@ -257,11 +256,59 @@ test("areDraftsSameCase: nome idêntico não junta se nascimentos divergem", () 
   assert.equal(areDraftsSameCase(a, b), false);
 });
 
-test("consolidateRegistrationDrafts só persiste a mesclagem quando pedido (o GET do detalhe não grava)", () => {
-  const src = readFileSync("lib/draft-merge.ts", "utf8");
-  const fn = /export function consolidateRegistrationDrafts[\s\S]*?\n}\n/.exec(src)?.[0] ?? "";
-  assert.match(fn, /opts: \{ persist\?: boolean \} = \{\}/);
-  assert.match(fn, /if \(opts\.persist !== false\) \{[\s\S]*persistDraftMergeInDb[\s\S]*runAfterResponse/);
+test("consolidateRegistrationDrafts com persist: false mescla em memória e não tenta gravar (o GET do detalhe não grava)", async () => {
+  const mk = (id: string): PendingRegistrationDraft => ({
+    id,
+    patientId: null,
+    patientName: "Lucas Ferreira",
+    sourcePhone: "+5511988887777",
+    source: "whatsapp",
+    status: "extracted",
+    pipeline: {
+      authorization: "pendente",
+      guideSentAt: null,
+      guideSentByName: null,
+      authorizedAt: null,
+      authorizedByName: null,
+      authorizedGuide: null,
+      authorizationId: null,
+      schedulingEnabledAt: null,
+      suggestedGuide: null,
+      registered: false,
+    },
+    createdAt: "2026-09-20T10:00:00Z",
+    guardianMessage: null,
+    files: [],
+    facts: [],
+    warnings: [],
+    error: null,
+    messages: [],
+    documentRequests: [],
+    pendencies: { pills: [], missingCount: 0, summary: "" },
+  });
+  const sources: DraftPendencySources = {
+    botByDraft: new Map([
+      ["d1", { child_name: "Lucas Ferreira" }],
+      ["d2", { child_name: "Lucas Ferreira" }],
+    ]),
+    docCategoriesByPatient: new Map(),
+    insuredPatients: new Set(),
+    insuredPhones: new Set(),
+  };
+  // Em node puro a gravação (import de "@/lib/...") falha e é registrada com console.error: se a leitura
+  // tentasse persistir, o erro apareceria. Com persist: false nada deve ser tentado.
+  const errors: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args);
+  try {
+    const result = consolidateRegistrationDrafts([mk("d1"), mk("d2")], sources, undefined, { persist: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(result.length, 1);
+    assert.equal(result[0].mergedDraftsCount, 2);
+    assert.deepEqual(errors, []);
+  } finally {
+    console.error = original;
+  }
 });
 
 test("areDraftsSameCase: rascunhos ligados a pacientes DIFERENTES nunca se mesclam (irmão separado em Ajustar cadastro)", () => {

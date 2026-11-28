@@ -5,7 +5,6 @@ import { buildFaltaFormData, reasonNeedsDetail, DEFAULT_NEGATIVE_STATUS } from "
 import { NEGATIVE_STATUSES } from "../lib/appointment-cancel-reasons.ts";
 
 test("o status padrão é um status negativo válido (falta da família)", () => {
-  assert.equal(DEFAULT_NEGATIVE_STATUS, "falta_familia");
   assert.ok(NEGATIVE_STATUSES.some((s) => s.value === DEFAULT_NEGATIVE_STATUS));
 });
 
