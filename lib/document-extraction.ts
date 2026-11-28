@@ -522,10 +522,3 @@ export function applyNormalization(
     warnings,
   };
 }
-
-/** Chaves de `confidence` abaixo do limiar — usado pela UI para destacar campos. */
-export function lowConfidenceKeys(result: DocumentExtraction, threshold = 0.7): string[] {
-  return Object.entries(result.confidence)
-    .filter(([, score]) => score < threshold)
-    .map(([key]) => key);
-}

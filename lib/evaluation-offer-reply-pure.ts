@@ -12,7 +12,6 @@ export const EVAL_BUTTON_YES = "eval_yes";
 export const EVAL_BUTTON_NO = "eval_no";
 export const EVAL_LIST_NONE = "none";
 export const EVAL_LIST_HUMAN = "human";
-export const evalListSlotId = (index: number) => `slot_${index}`;
 
 export type OfferReply =
   | { kind: "yes" }
