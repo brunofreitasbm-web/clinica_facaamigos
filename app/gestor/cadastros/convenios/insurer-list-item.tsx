@@ -80,7 +80,6 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
           Tabela de preços
         </Link>
 
-        {/* Botão de Editar */}
         <button
           type="button"
           onClick={() => setIsEditing(true)}
@@ -91,7 +90,6 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
           <span>Editar</span>
         </button>
 
-        {/* Botão de Excluir */}
         <button
           type="button"
           onClick={() => setIsDeleting(true)}
@@ -103,7 +101,6 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
         </button>
       </div>
 
-      {/* Modal de Edição */}
       {isEditing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl border border-paper-line bg-paper-panel p-6 shadow-xl">
@@ -176,7 +173,6 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
         </div>
       )}
 
-      {/* Modal de Confirmação de Exclusão */}
       {isDeleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-sm rounded-2xl border border-paper-line bg-paper-panel p-6 shadow-xl">

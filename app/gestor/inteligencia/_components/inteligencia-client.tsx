@@ -26,7 +26,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
   const [activeCardMenu, setActiveCardMenu] = useState<number | null>(null);
   const [capacityPeriod, setCapacityPeriod] = useState<"manha" | "tarde" | "dia" | "semana" | "mes">("semana");
 
-  // Período selecionado
   // "Mês atual" = mês civil corrente em UTC, igual a currentMonthRange() no servidor.
   const monthRangeLabel = (() => {
     const now = new Date();
@@ -69,7 +68,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
     downloadAnchor.remove();
   };
 
-  // Gráfico Donut SVG para Atendimentos por Status
   const donutItems = metrics.statusDonut;
   const totalDonut = metrics.statusTotalCount || metrics.totalAppointments || 0;
 
@@ -96,14 +94,12 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
 
   return (
     <PageContainer className="bg-paper">
-      {/* Topo / Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">INTELIGÊNCIA BI & CLINICAL DASHBOARD</p>
           <h1 className="text-2xl font-bold text-slate-900">Visão Geral Operacional</h1>
         </div>
 
-        {/* Seletor de Período */}
         <div className="relative">
           <button
             onClick={() => setDateFilterOpen(!dateFilterOpen)}
@@ -141,7 +137,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       </div>
 
-      {/* Abas Superiores */}
       <div className="mb-6 flex border-b border-slate-200">
         <button
           onClick={() => setActiveTab("visao_geral")}
@@ -215,12 +210,9 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </button>
       </div>
 
-      {/* ABA: VISÃO GERAL */}
       {activeTab === "visao_geral" && (
         <div className="space-y-6">
-          {/* Linha 1: Cards Principais de Indicadores Operacionais */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Card 1: Total de Atendimentos */}
             <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>📅 Total de Atendimentos</span>
@@ -268,7 +260,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               )}
             </div>
 
-            {/* Card 2: Agendamentos via WhatsApp */}
             <div className="relative rounded-xl border border-indigo-100 bg-linear-to-br from-indigo-50/50 to-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="flex items-center gap-1.5 font-bold text-indigo-800">
@@ -295,7 +286,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </div>
             </div>
 
-            {/* Card 3: Pacientes Novos por Semana */}
             <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>📈 Pacientes Novos por Semana</span>
@@ -316,7 +306,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </div>
             </div>
 
-            {/* Card 4: Pacientes Evadidos */}
             <div className="relative rounded-xl border border-rose-100 bg-linear-to-br from-rose-50/40 to-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="font-bold text-rose-800 flex items-center gap-1">
@@ -342,9 +331,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 2: Monitoramento Operacional Tempo Real e Fluxo de Check-in */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* QUADRO 2: Salas em Tempo Real (Top 8 salas com atendimentos agora) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <div className="flex items-center gap-2">
@@ -395,7 +382,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               )}
             </div>
 
-            {/* QUADRO 1: Fluxo de Pacientes por Horário (08:00 às 18:00) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-2">
                 <span className="font-bold text-slate-900 text-sm">⏰ Fluxo de Check-ins por Horário (08h às 18h)</span>
@@ -432,9 +418,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 3: Mapa de Calor + Pacientes por Plano de Saúde */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Mapa de Calor Dia × Hora — versão ultra compacta sem rolagem */}
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs flex flex-col justify-between overflow-hidden">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
@@ -510,7 +494,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </p>
             </div>
 
-            {/* QUADRO 4: Pacientes por Plano de Saúde / Convênio */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <span className="font-bold text-slate-900 text-sm">🏥 Pacientes por Plano de Saúde</span>
@@ -536,9 +519,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 4: Faturamento por Convênio + Atendimento por Status */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* QUADRO 5: Plano de Saúde por Faturamento + Concentração */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <span className="font-bold text-slate-900 text-sm">🪙 Plano de Saúde por Faturamento</span>
@@ -591,9 +572,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 4: Tendência e Histórico de Sessões */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Card: Atendimento por Status (SVG Donut Chart) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="font-bold text-slate-900 text-sm">Agenda por Status (inclui sem check-in)</span>
@@ -638,7 +617,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </div>
             </div>
 
-            {/* Card: Atendimento por Semana */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="font-bold text-slate-900 text-sm">📅 Atendimento por Semana</span>
@@ -671,7 +649,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 5: Métricas Gerais */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
@@ -727,7 +704,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: FUNIL */}
       {activeTab === "funil" && (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -798,7 +774,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: EQUIPE */}
       {activeTab === "equipe" && (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -939,10 +914,8 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: SALAS */}
       {activeTab === "salas" && (
         <div className="space-y-6">
-          {/* Indicador em Destaque: Capacidade Operacional da Clínica */}
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1000,7 +973,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             })()}
           </div>
 
-          {/* Alertas */}
           {metrics.roomCapacityAlerts.length > 0 && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
               <div className="flex items-center gap-2">
@@ -1031,7 +1003,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           )}
 
-          {/* Cards resumo salas */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <span className="text-xs font-medium text-slate-600">🏆 Sala mais utilizada</span>
@@ -1068,7 +1039,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Tabela de ranking operacionais das salas */}
           <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between px-5 pt-5">
               <h3 className="text-base font-bold text-slate-900">Ranking de Salas por Ocupação & Atendimentos</h3>
@@ -1145,7 +1115,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: ANIVERSARIANTES */}
       {activeTab === "aniversariantes" && (
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
           <h3 className="mb-4 text-base font-bold text-slate-900">Aniversariantes do Mês</h3>

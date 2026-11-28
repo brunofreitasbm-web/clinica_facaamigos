@@ -54,7 +54,6 @@ export async function saveMonthlyEntry(formData: FormData): Promise<ActionResult
   return { success: true };
 }
 
-/** Salva um saldo de conta do Balanço Patrimonial para uma unidade/mês. */
 export async function saveBalanceEntry(formData: FormData): Promise<ActionResult> {
   const accountId = String(formData.get("accountId") ?? "");
   const unitId = String(formData.get("unitId") ?? "");

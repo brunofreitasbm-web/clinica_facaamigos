@@ -3,7 +3,6 @@ import { getActiveRuleSets } from "@/lib/bonus-rules";
 import { computeLiveMetric, computeMetricActual } from "@/lib/metric-compute";
 import type { Supa } from "@/lib/supa";
 
-// ── Utilidades de período ────────────────────────────────────────────────
 // Mês corrente em UTC — mesma simplificação usada no resto do app (nenhuma
 // tela existente normaliza mês/competência por CLINIC_TIMEZONE ainda).
 export function currentMonthRange() {
