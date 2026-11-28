@@ -99,7 +99,6 @@ export function PayoutStatementModal({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm print:p-0 print:bg-white print:static">
           <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-paper shadow-2xl overflow-hidden print:max-h-none print:shadow-none print:w-full print:rounded-none">
-            {/* Header de Ações (Escondido ao imprimir) */}
             <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 bg-paper-subtle print:hidden">
               <div>
                 <h2 className="text-base font-bold text-ink">
@@ -128,7 +127,6 @@ export function PayoutStatementModal({
               </div>
             </div>
 
-            {/* Conteúdo do Extrato Imprimível */}
             <div className="flex-1 overflow-y-auto p-8 text-ink space-y-6 print:overflow-visible print:p-6 print:space-y-4">
               <style>{`
                 @media print {
@@ -139,7 +137,6 @@ export function PayoutStatementModal({
               `}</style>
 
               <div className="print-payout space-y-6 print:space-y-4">
-                {/* Cabeçalho */}
                 <div className="flex items-center justify-between border-b-2 border-accent pb-4">
                   <div>
                     <Logo variant="horizontal" height={36} className="print:grayscale mb-2" />
@@ -153,7 +150,6 @@ export function PayoutStatementModal({
                   </div>
                 </div>
 
-                {/* Dados do Prestador */}
                 <div className="rounded-lg border border-paper-line p-4 bg-paper-subtle/40 grid grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-ink-soft">Profissional / Prestador:</span>
@@ -167,7 +163,6 @@ export function PayoutStatementModal({
                   </div>
                 </div>
 
-                {/* Resumo Financeiro */}
                 <div className="grid grid-cols-3 gap-4 text-xs">
                   <div className="rounded-lg border border-paper-line p-3 text-center">
                     <span className="text-ink-soft">Módulos Entregues</span>
@@ -196,7 +191,6 @@ export function PayoutStatementModal({
                   </div>
                 )}
 
-                {/* Tabela de Módulos/Indenizações */}
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold text-ink uppercase tracking-wider">
                     Discriminação dos Módulos Assistenciais do Período
@@ -223,7 +217,6 @@ export function PayoutStatementModal({
                   </table>
                 </div>
 
-                {/* Rodapé e Nota de Aprovação */}
                 <div className="border-t border-paper-line pt-4 text-xs text-ink-soft flex justify-between items-center">
                   <div>
                     <p>Status: <span className="font-semibold uppercase text-emerald-600">{data.status}</span></p>

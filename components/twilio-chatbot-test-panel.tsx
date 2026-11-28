@@ -40,7 +40,6 @@ export function TwilioChatbotTestPanel() {
 
   return (
     <div className="rounded-xl border border-paper-line bg-paper-card p-6 shadow-sm flex flex-col gap-6">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
@@ -64,7 +63,6 @@ export function TwilioChatbotTestPanel() {
         </button>
       </div>
 
-      {/* Webhook Configuration Note */}
       <div className="rounded-lg bg-teal-500/5 border border-teal-500/20 p-4 text-xs text-ink flex items-start gap-3">
         <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
         <div>
@@ -76,13 +74,11 @@ export function TwilioChatbotTestPanel() {
         </div>
       </div>
 
-      {/* Simulator Interface */}
       <div className="flex flex-col gap-4">
         <label className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-chart" /> Testar Resposta do Chatbot em Tempo Real
         </label>
 
-        {/* Preset Sample Buttons */}
         <div className="flex flex-wrap gap-2">
           {sampleMessages.map((sample, idx) => (
             <button
@@ -99,7 +95,6 @@ export function TwilioChatbotTestPanel() {
           ))}
         </div>
 
-        {/* Input & Send Button */}
         <div className="flex gap-2">
           <input
             type="text"
@@ -143,7 +138,6 @@ export function TwilioChatbotTestPanel() {
           className="rounded-lg border border-paper-line bg-paper px-3.5 py-2.5 text-xs text-ink focus:border-chart focus:outline-none focus:ring-1 focus:ring-chart"
         />
 
-        {/* Output Result Display */}
         {result && (
           <div className="mt-2 rounded-xl border border-paper-line bg-paper/60 p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">

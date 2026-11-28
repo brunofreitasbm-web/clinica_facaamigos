@@ -8,7 +8,6 @@ export function AuthSessionManager() {
   useEffect(() => {
     const supabase = createClient();
 
-    // 1. Ouvir mudanças no estado de autenticação
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -19,7 +18,6 @@ export function AuthSessionManager() {
       }
     });
 
-    // 2. Verificar e renovar a sessão proativamente
     const checkAndRefreshSession = async () => {
       try {
         const {
@@ -40,7 +38,6 @@ export function AuthSessionManager() {
         const expiresAt = session.expires_at; // Timestamp em segundos
         if (expiresAt) {
           const nowInSec = Math.floor(Date.now() / 1000);
-          // Se falta menos de 5 minutos (300s) para o token expirar, renova proativamente
           if (expiresAt - nowInSec < 300) {
             const { error: refreshErr } = await supabase.auth.refreshSession();
             if (refreshErr) {
@@ -62,7 +59,6 @@ export function AuthSessionManager() {
     window.addEventListener("focus", handleFocusOrVisibility);
     document.addEventListener("visibilitychange", handleFocusOrVisibility);
 
-    // Verificação periódica a cada 3 minutos (180.000 ms)
     const intervalId = setInterval(checkAndRefreshSession, 3 * 60 * 1000);
 
     // Dispara a checagem no instante do próximo corte (+1s de folga) e reagenda para o dia seguinte.
@@ -76,7 +72,6 @@ export function AuthSessionManager() {
     };
     agendarCorte();
 
-    // Executa verificação inicial ao montar
     checkAndRefreshSession();
 
     return () => {

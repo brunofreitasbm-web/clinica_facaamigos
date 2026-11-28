@@ -194,10 +194,6 @@ async function matchDiscipline(professionText: string): Promise<Specialty | null
   return fallbackOutro;
 }
 
-// ---------------------------------------------------------------------------
-// E-mail de primeiro acesso (Brevo)
-// ---------------------------------------------------------------------------
-
 function parseAddress(address: string): { name?: string; email: string } {
   const match = address.match(/^(.*)<(.+)>$/);
   if (match) {
