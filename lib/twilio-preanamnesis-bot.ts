@@ -2,15 +2,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone } from "@/lib/twilio";
 import { CLINIC_MAPS_URL, CLINIC_NAME, getClinicIdentity } from "@/lib/clinic-identity";
 import { PRE_ANAMNESIS_QUESTIONS as QUESTIONS, PREANAM_BUTTON_NO } from "@/lib/pre-anamnesis-questions";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
 // As perguntas moram em lib/pre-anamnesis-questions.ts (puro, também usado pelas telas de 1ª avaliação).
 
 function normalize(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**

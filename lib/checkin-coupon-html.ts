@@ -13,16 +13,10 @@
 // vai para `srcdoc`.
 
 import type { CouponModel } from "./checkin-coupon";
+import { escapeHtmlAllQuotes } from "./html-escape.ts";
 
 /** Escapa para uso em texto HTML — cabeçalho/rodapé são texto livre do gestor, nunca HTML. */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const escapeHtml = escapeHtmlAllQuotes;
 
 /** Texto livre (cabeçalho/rodapé): escapa e converte quebras de linha em `<br>`. */
 function freeText(value: string): string {

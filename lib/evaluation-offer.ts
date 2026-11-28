@@ -18,6 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { civilDateInTimeZone } from "@/lib/timezone";
 import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
 import { buildMessagePreview, findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
@@ -25,13 +26,14 @@ import { sendWhatsApp } from "@/lib/whatsapp";
 import { computeEvaluationOfferSlots, type EvaluationOfferSlot } from "@/lib/evaluation-offer-slots";
 import { isEvaluationAlreadyDone, isPhoneFreeForOffer } from "@/lib/evaluation-offer-session-pure";
 import { parseInterestReply, parseSlotReply } from "@/lib/evaluation-offer-reply-pure";
+import { OPEN_OFFER_STATUSES, OFFER_AWAITING_FAMILY_STATUSES } from "@/lib/status-sets";
 
 export const EVAL_OFFER_FLOW = "eval_offer";
 const STEP_INTEREST = "eval_offer_awaiting_interest";
 const STEP_CHOICE = "eval_offer_awaiting_choice";
 
 /** Assinatura que fecha todas as mensagens (e os templates) deste fluxo. */
-export const BRAND_LINE = "FaçaAmigos - Centro de Terapia Comportamental";
+export const BRAND_LINE = CLINIC_NAME;
 
 // 23h, não 24h: o lembrete precisa sair DENTRO da janela de 24h do WhatsApp (contada
 // desde a última mensagem do responsável); o cron roda a cada 30min, então ainda
@@ -183,7 +185,7 @@ export async function startEvaluationOffer(params: {
     .from("evaluation_offers")
     .select("id")
     .eq("patient_id", params.patientId)
-    .in("status", ["aguardando_interesse", "aguardando_escolha", "aguardando_supervisor"])
+    .in("status", OPEN_OFFER_STATUSES)
     .limit(1)
     .maybeSingle();
   if (existing) return { status: "duplicate", offerId: existing.id };
@@ -253,7 +255,7 @@ export async function startEvaluationOffer(params: {
   if (insertError || !offer) {
     // 23505 = outra chamada simultânea criou a oferta viva primeiro.
     if (insertError?.code === "23505") {
-      const { data: winner } = await admin.from("evaluation_offers").select("id").eq("patient_id", params.patientId).in("status", ["aguardando_interesse", "aguardando_escolha", "aguardando_supervisor"]).limit(1).maybeSingle();
+      const { data: winner } = await admin.from("evaluation_offers").select("id").eq("patient_id", params.patientId).in("status", OPEN_OFFER_STATUSES).limit(1).maybeSingle();
       if (winner) return { status: "duplicate", offerId: winner.id };
     }
     return { status: "failed", error: "Não foi possível registrar a oferta." };
@@ -352,7 +354,7 @@ export async function processEvaluationOfferStep(params: {
   const row = offer as OfferRow | null;
 
   // Oferta sumiu ou já terminou (expirou, cancelada, confirmada): libera a sessão e deixa os outros bots responderem.
-  if (!row || !["aguardando_interesse", "aguardando_escolha", "aguardando_supervisor"].includes(row.status)) {
+  if (!row || !(OPEN_OFFER_STATUSES as readonly string[]).includes(row.status)) {
     await setSessionIdle(phone);
     return NOT_HANDLED;
   }
@@ -501,7 +503,7 @@ export async function cancelEvaluationOffer(offerId: string): Promise<{ success:
     .from("evaluation_offers")
     .update({ status: "cancelado", updated_at: new Date().toISOString() })
     .eq("id", offerId)
-    .in("status", ["aguardando_interesse", "aguardando_escolha"])
+    .in("status", OFFER_AWAITING_FAMILY_STATUSES)
     .select("phone_e164");
   const row = (cancelled as { phone_e164: string }[] | null)?.[0];
   if (!row) return { success: false, error: "Esta oferta não está mais aguardando o responsável." };
@@ -525,7 +527,7 @@ export async function releaseOfferForManualScheduling(patientId: string): Promis
     .from("evaluation_offers")
     .select("id, status")
     .eq("patient_id", patientId)
-    .in("status", ["aguardando_interesse", "aguardando_escolha", "aguardando_supervisor"])
+    .in("status", OPEN_OFFER_STATUSES)
     .limit(1)
     .maybeSingle();
   const live = data as { id: string; status: string } | null;
@@ -570,7 +572,7 @@ export async function tickEvaluationOffers(nowMs: number = Date.now()): Promise<
   const { data } = await admin
     .from("evaluation_offers")
     .select("*")
-    .in("status", ["aguardando_interesse", "aguardando_escolha"])
+    .in("status", OFFER_AWAITING_FAMILY_STATUSES)
     .not("sent_at", "is", null);
   const rows = (data ?? []) as OfferRow[];
 

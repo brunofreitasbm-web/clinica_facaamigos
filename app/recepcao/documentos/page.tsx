@@ -1,3 +1,4 @@
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -70,7 +71,7 @@ export default async function DocumentosRecepcaoPage() {
       .maybeSingle();
     const path = sigError ? null : (sig as { signature_path?: string | null } | null)?.signature_path;
     if (path) {
-      const { data: signed } = await createAdminClient().storage.from("clinic-documents").createSignedUrl(path, 60 * 60);
+      const { data: signed } = await createAdminClient().storage.from(CLINIC_DOCUMENTS_BUCKET).createSignedUrl(path, 60 * 60);
       signatureUrl = signed?.signedUrl ?? null;
     }
   }

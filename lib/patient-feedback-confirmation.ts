@@ -1,7 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { formatE164Phone, type SendMessageResult } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 
 export interface PatientFeedbackNotificationParams {
   patientId: string;
@@ -25,7 +27,7 @@ export function buildPatientFeedbackConfirmationMessage(params: {
     : `Olá! 💙 A coordenação da Supervisão precisa conversar com você sobre a devolutiva do acompanhamento de *${params.patientName}*.`;
 
   return (
-    `🗓️ *Devolutiva do Paciente ${params.isReschedule ? "Remarcada" : "Agendada"} - FaçaAmigos - Centro de Terapia Comportamental*\n\n` +
+    `🗓️ *Devolutiva do Paciente ${params.isReschedule ? "Remarcada" : "Agendada"} - ${CLINIC_NAME}*\n\n` +
     `${intro}\n\n` +
     `📅 *Data e Horário:* ${params.formattedDate}${localInfo}\n\n` +
     `Qualquer dúvida ou imprevisto, é só nos chamar por aqui. Até breve! 🧩✨`
@@ -50,7 +52,7 @@ export async function sendPatientFeedbackConfirmationNotification(
     ]);
 
     const patientName = patient?.full_name ?? "Paciente";
-    const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+    const guardian = pickFinancialOrFirst(guardians);
     const formattedPhone = formatE164Phone(guardian?.phone ?? "");
     if (!formattedPhone) {
       console.log("[Twilio Patient Feedback Notification] Telefone de contato não encontrado.");

@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { upsertMonthlyEntry, upsertBalanceEntry } from "@/lib/finance-hub/repo";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 function num(formData: FormData, key: string): number {
   const raw = formData.get(key);

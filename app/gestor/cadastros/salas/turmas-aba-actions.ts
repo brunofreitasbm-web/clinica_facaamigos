@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { ABA_CLASS_START_TIMES, ABA_CLASS_WEEKDAYS } from "@/lib/aba-training";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Turma de Treino ABA. RLS (aba_training_classes_ins/upd/del) é o portão

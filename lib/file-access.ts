@@ -7,6 +7,9 @@
 // (tests/file-access.test.ts).
 
 export const CLINIC_DOCUMENTS_BUCKET = "clinic-documents";
+
+// Teto do PRD §11 — nunca aumentar.
+export const SIGNED_URL_TTL_SECONDS = 900;
 const LEGACY_PUBLIC_BUCKET = "patient-documents";
 
 /** Teto (bytes) para o handler servir o arquivo ele mesmo, corrigindo o Content-Type. Acima disso, redireciona. */

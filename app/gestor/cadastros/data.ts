@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { PROTOCOL_LABEL as CATALOG_PROTOCOL_LABEL, AREA_LABEL } from "@/lib/protocol-catalog";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type ProtocolRow = {
   id: string;

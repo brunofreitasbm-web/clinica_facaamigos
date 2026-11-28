@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, civilTimeInTimeZone, nextCalendarDay, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
@@ -245,7 +246,7 @@ export default async function SupervisaoPage() {
         .in("patient_id", planPatientIds)
         .gte("starts_at", zonedDateTimeToUtc(monthStart, "00:00", CLINIC_TIMEZONE).toISOString())
         .lt("starts_at", zonedDateTimeToUtc(monthEnd, "00:00", CLINIC_TIMEZONE).toISOString())
-        .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)")
+        .not("status", "in", NON_OCCURRED_IN_FILTER)
         .order("starts_at", { ascending: true })
     : { data: [] };
   const monthLabel = new Date(`${monthStart}T12:00:00Z`).toLocaleDateString("pt-BR", {

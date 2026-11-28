@@ -1,4 +1,5 @@
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { maskCpf } from "@/lib/masks";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
@@ -118,7 +119,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
 
   const rows = (patients ?? []).map((p) => {
     const guardiansList = Array.isArray(p.guardians) ? p.guardians : p.guardians ? [p.guardians] : [];
-    const mainGuardian = guardiansList.find((g: any) => g.is_financial) || guardiansList[0];
+    const mainGuardian = pickFinancialOrFirst(guardiansList);
     const insuranceList = Array.isArray(p.patient_insurance) ? p.patient_insurance : p.patient_insurance ? [p.patient_insurance] : [];
     const planPill = resolvePlanPill(insuranceList as InsuranceRowForPlan[]);
     const insurerName = planPill.name;

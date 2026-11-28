@@ -9,10 +9,10 @@
 // lib/document-extraction.ts: inlineData + responseMimeType "application/
 // json", temperature baixa, parse defensivo, "sem fallback fabricado" — uma
 // falha de rede/parse/chave ausente devolve { success: false, error }.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { geminiFetch, isGeminiConfigured } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 export type LaudoDocumentType = "laudo" | "guia" | "outro";
 

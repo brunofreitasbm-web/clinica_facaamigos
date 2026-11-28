@@ -25,6 +25,7 @@ import type { Database } from "@/lib/database.types";
 import { randomUUID } from "node:crypto";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 /** Padrão semanal de uma série da grade — os mesmos campos que definem uma linha de `appointments`. */
 export type GradeSeriesPattern = {
@@ -160,7 +161,7 @@ export async function editGradeSeries(
       cancelled_at: new Date().toISOString(),
     })
     .eq("recurrence_id", params.oldRecurrenceId)
-    .in("status", ["agendada", "confirmada"])
+    .in("status", BOOKED_APPOINTMENT_STATUSES)
     .gte("starts_at", effectiveInstant)
     .select("id");
 

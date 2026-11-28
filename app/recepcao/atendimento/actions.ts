@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { requireStaff } from "@/lib/require-staff";
 import { isUuid } from "@/lib/uuid";
 import { randomUUID } from "node:crypto";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { buildMessagePreview } from "@/lib/twilio";
+import { lastPhoneDigits8 } from "@/lib/phone";
 import { sendWhatsApp, getWhatsAppTemplateForCategory, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { createInteressadoAction, type CreateInteressadoInput } from "../actions";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
@@ -483,7 +485,7 @@ export async function transferConversationMediaToPatientDocuments(
       .maybeSingle();
 
     const rawPhone = conversation?.phone_number || "";
-    const last8 = rawPhone.replace(/\D/g, "").slice(-8);
+    const last8 = lastPhoneDigits8(rawPhone);
     const { downloadTwilioMedia, extensionFor } = await import("@/lib/registration-drafts-ingest");
 
     const copyToPatient = async (
@@ -495,7 +497,7 @@ export async function transferConversationMediaToPatientDocuments(
       const baseName = sourcePath.split("/").pop() ?? `arquivo_${Date.now()}`;
       const destPath = `${patientId}/${docId}/${baseName}`;
 
-      const { error: copyErr } = await admin.storage.from("clinic-documents").copy(sourcePath, destPath);
+      const { error: copyErr } = await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).copy(sourcePath, destPath);
       if (copyErr) {
         console.error("Erro ao copiar arquivo para o prontuário:", copyErr.message);
         return null;
@@ -513,7 +515,7 @@ export async function transferConversationMediaToPatientDocuments(
       if (insertErr) {
         console.error("Erro ao registrar documento no prontuário:", insertErr.message);
         // Não deixa o arquivo órfão no Storage sem linha em `documents`.
-        await admin.storage.from("clinic-documents").remove([destPath]);
+        await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([destPath]);
         return null;
       }
       return docId;
@@ -618,7 +620,7 @@ export async function transferConversationMediaToPatientDocuments(
           const storagePath = `${patientId}/${docId}/${fileName}`;
 
           const { error: uploadErr } = await admin.storage
-            .from("clinic-documents")
+            .from(CLINIC_DOCUMENTS_BUCKET)
             .upload(storagePath, downloaded.buffer, { contentType: downloaded.mime, upsert: false });
           if (uploadErr) {
             console.error("Erro ao subir mídia da conversa:", uploadErr.message);
@@ -645,7 +647,7 @@ export async function transferConversationMediaToPatientDocuments(
           });
           if (insertErr) {
             console.error("Erro ao registrar mídia da conversa no prontuário:", insertErr.message);
-            await admin.storage.from("clinic-documents").remove([storagePath]);
+            await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([storagePath]);
             summary.failed += 1;
             continue;
           }

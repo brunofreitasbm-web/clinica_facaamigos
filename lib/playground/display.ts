@@ -4,8 +4,10 @@
  * horário. O nome completo nunca sai da clínica.
  */
 
+import { normalizeSearchText } from "../text-normalize.ts";
+
 function normalize(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return normalizeSearchText(s);
 }
 
 function capitalize(s: string): string {

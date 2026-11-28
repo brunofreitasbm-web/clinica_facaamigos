@@ -39,7 +39,7 @@ function shortDate(dateStr: string): string {
   );
 }
 
-export const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex"] as const;
+export const WEEKDAY_LABEL = WEEKDAY_SHORT_MON_FRI;
 
 export type WeekInfo = {
   /** `YYYY-MM-DD` de Segunda a Sexta desta semana. */
@@ -75,6 +75,7 @@ export {
   KIND_STYLE,
   GRID_EXCLUDED_STATUSES,
 } from "@/lib/appointment-status-style";
+import { WEEKDAY_SHORT_MON_FRI } from "@/lib/weekday-labels";
 
 /** "HH:mm" de um instante ISO, no fuso da clínica. */
 export function timeLabel(isoInstant: string, timeZone: string): string {

@@ -7,14 +7,12 @@
 // entram por parâmetro: o tsconfig não permite import relativo com extensão
 // `.ts`, e assim a regra do lead continua definida num só lugar.
 
+import { normalizeSearchText } from "./text-normalize.ts";
+
 export type Normalizer = (raw: string | null | undefined) => string | null;
 
 function stripAccents(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**

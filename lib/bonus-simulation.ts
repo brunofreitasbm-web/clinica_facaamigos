@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { findMetricDef, formatMetricValue, type MetricDef } from "@/lib/metric-catalog";
 import { computeMetricActual } from "@/lib/metric-compute";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 /**
  * Motor de simulação de PLR/bonificação (§10.6 do PRD). Recebe um conjunto

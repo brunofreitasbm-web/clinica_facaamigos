@@ -1,10 +1,8 @@
 import { ACTIVE_PATIENT_STATUSES } from "@/lib/patient-status";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
+import { WEEKDAY_SHORT_SUN_FIRST as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { currentMonthRange, hoursBetween } from "@/app/gestor/data";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type StatusBar = { status: string; label: string; tagClass: string; count: number };
 export type DayBar = { label: string; date: string; count: number; isToday: boolean };
@@ -23,7 +21,6 @@ export type DashboardMetrics = {
   slaBars: TherapistSlaBar[];
 };
 
-const WEEKDAY_LABEL = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export async function getDashboardMetrics(supabase: Supa, clinicId: string): Promise<DashboardMetrics> {
   const { startISO, endISO } = currentMonthRange();

@@ -1,12 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone, weekdayInTimeZone, civilDateInTimeZone } from "@/lib/timezone";
 import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 type AppointmentRow = {
   id: string;
@@ -33,7 +31,6 @@ export type WeekHourHeatmap = {
   idleWindows: { dow: number; hour: number; label: string }[];
 };
 
-const DOW_LABEL = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const HEATMAP_HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08..18
 const HEATMAP_DOWS = [1, 2, 3, 4, 5, 6]; // Seg..Sáb (clínica não atende domingo)
 

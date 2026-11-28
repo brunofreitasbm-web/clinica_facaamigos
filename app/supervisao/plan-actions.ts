@@ -3,8 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DISCIPLINES } from "./planos/novo/disciplines";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Mapeamento de status usado nas ações abaixo — `plan_goals.status` só tem

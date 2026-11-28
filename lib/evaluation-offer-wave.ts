@@ -10,9 +10,11 @@
 //     (padrão 10) e, quando não sobra ninguém, desliga a chave e avisa a supervisão.
 //   - Quem já teve oferta (qualquer status) nunca é reenviado pela onda.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
-import { todayInTimeZone } from "@/lib/timezone";
+import { minuteOfDayInTimeZone, todayInTimeZone } from "@/lib/timezone";
+import { escapeHtmlText as escapeHtml } from "@/lib/html-escape";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { weekdayOf } from "@/lib/clinic-calendar-pure";
 import { getTwilioContentSidForCategory } from "@/lib/twilio";
@@ -25,7 +27,6 @@ import { notifyRolesPush } from "@/lib/web-push";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = SupabaseClient<any>;
 
-const CANCELLED = ["cancelada_familia", "cancelada_terapeuta", "cancelada_clinica", "remarcada"];
 const ACTIVE_INTAKE_LEAD = ["approved", "awaiting_documents", "pending_supervisor", "awaiting_slot", "pending_confirmation"];
 
 type WaveSettings = {
@@ -42,11 +43,6 @@ export type WaveRunResult =
   | { status: "dry_run"; candidates: WaveCandidate[] }
   | { status: "batch"; sent: number; failed: number; remaining: number }
   | { status: "finished"; summary: Record<string, number> };
-
-function minuteOfDayInClinic(instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(instant);
-  return (Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24) * 60 + Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-}
 
 async function loadSettings(db: Loose, clinicId: string): Promise<WaveSettings | null> {
   const { data, error } = await db
@@ -98,7 +94,7 @@ export async function findWaveCandidates(db: Loose): Promise<WaveCandidate[]> {
 
   const [patientsRes, evalRes, offerRes, leadRes] = await Promise.all([
     db.from("patients").select("id, full_name").in("id", idList),
-    db.from("appointments").select("patient_id").in("patient_id", idList).eq("is_evaluation", true).not("status", "in", `(${CANCELLED.join(",")})`),
+    db.from("appointments").select("patient_id").in("patient_id", idList).eq("is_evaluation", true).not("status", "in", NON_OCCURRED_IN_FILTER),
     db.from("evaluation_offers").select("patient_id").in("patient_id", idList),
     db.from("insurance_intake_leads").select("patient_id").in("patient_id", idList).in("status", ACTIVE_INTAKE_LEAD),
   ]);
@@ -119,8 +115,6 @@ async function supervisorEmails(db: Loose): Promise<string[]> {
   const { data } = await db.from("profiles").select("email").in("role", ["supervisor", "gestor"]).eq("active", true);
   return [...new Set(((data ?? []) as { email: string | null }[]).map((p) => p.email).filter((e): e is string => Boolean(e)))];
 }
-
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 async function finishWave(db: Loose, settings: WaveSettings, clinicId: string): Promise<Record<string, number>> {
   const since = settings.wave_started_at ?? new Date().toISOString();
@@ -178,7 +172,7 @@ export async function runEvaluationOfferWave(opts: { dryRun?: boolean; nowMs?: n
   const calendar = await loadClinicCalendar(db, today, today, clinicId);
   const window = canDispatchNow({
     date: today,
-    minutes: minuteOfDayInClinic(now),
+    minutes: minuteOfDayInTimeZone(now, CLINIC_TIMEZONE),
     weekday: weekdayOf(today),
     businessHours: calendar.businessHours,
     closures: calendar.closures,

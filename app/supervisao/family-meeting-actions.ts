@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -8,8 +9,8 @@ import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { sendFamilyMeetingConfirmationNotification } from "@/lib/family-meeting-confirmation";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
 /** "Marcar reunião" (Caixa de entrada) só pode ser operado por quem coordena o atendimento à família. */
@@ -62,7 +63,7 @@ export async function getGuardianPhoneAction(
 
   const admin = createAdminClient();
   const { data: guardians } = await admin.from("guardians").select("phone, is_financial").eq("patient_id", patientId);
-  const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+  const guardian = pickFinancialOrFirst(guardians);
   const phone = formatE164Phone(guardian?.phone ?? "");
   if (!phone) return { success: false, error: "Nenhum telefone de responsável cadastrado para este paciente." };
 

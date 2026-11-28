@@ -12,12 +12,14 @@
 // nome+nascimento válidos; o resto só é preenchido quando o campo está em
 // branco) e nenhuma função aqui lança para o webhook — falha volta como
 // `null`/`{ ok: false }` e é logada.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { Json } from "@/lib/database.types";
 import { formatE164Phone } from "@/lib/twilio";
+import { lastPhoneDigits8, normalizeBrLocalPhone } from "@/lib/phone";
 import {
   ALLOWED_MIME_TYPES,
   MAX_FILE_BYTES,
@@ -52,7 +54,6 @@ import {
 import { isDuplicateContent } from "@/lib/whatsapp-media-pure";
 import { mergeDuplicatesOf } from "@/lib/patient-merge";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 const LEAD_ENTRY_SOURCE = "chatbot_whatsapp";
 // Mesmos tetos de lib/registration-drafts-process.ts (payload inline do Gemini).
 const MAX_ENRICH_FILES = 6;
@@ -75,15 +76,6 @@ type Admin = ReturnType<typeof createAdminClient>;
 type LooseClient = SupabaseClient;
 const loose = (admin: Admin): LooseClient => admin as unknown as LooseClient;
 
-// Cópia de lib/twilio.ts:normalizeBrLocalPhone (não exportada) — DDD + 8
-// dígitos, ignorando o "9" opcional do celular.
-function normalizeBrLocalPhone(rawPhone: string): string {
-  let digits = rawPhone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) digits = digits.slice(2);
-  if (digits.length === 11) return digits.slice(0, 2) + digits.slice(3);
-  return digits;
-}
-
 type GuardianRow = { id: string; patient_id: string; full_name: string; phone: string; cpf: string | null; email: string | null };
 
 /**
@@ -96,7 +88,7 @@ async function findLeadCandidates(
   phone: string,
 ): Promise<{ candidates: LeadCandidate[]; guardians: Map<string, GuardianRow> }> {
   const empty = { candidates: [] as LeadCandidate[], guardians: new Map<string, GuardianRow>() };
-  const last8 = phoneDigits(phone).slice(-8);
+  const last8 = lastPhoneDigits8(phone);
   if (last8.length < 8) return empty;
 
   // Cadastros antigos gravam o telefone em formato BR cru, com hífen.

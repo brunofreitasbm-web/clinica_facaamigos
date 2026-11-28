@@ -9,6 +9,7 @@
 // lib/twilio-anamnesis-bot.ts (chatbot_sessions por telefone), mas com
 // `flow`/`lead_id` (migration 20260907170006) pra não colidir com os outros
 // bots que também usam chatbot_sessions.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildMessagePreview, formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -17,8 +18,8 @@ import { downloadTwilioMedia, ALLOWED_MIME_TYPES, extensionFor, MAX_FILE_BYTES }
 import { sanitizeFileName } from "@/lib/file-name";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { runLaudoExtraction } from "@/lib/laudo-extraction";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 const MIN_FILES_TO_AUTO_ADVANCE = 3;
 
 type IntakeStep = "intake_awaiting_documents" | "intake_awaiting_card_number" | "intake_pending_supervisor" | "intake_awaiting_slot" | "intake_completed";
@@ -520,7 +521,7 @@ export async function processIntakeBotStep(params: { from: string; body: string;
         .from("appointments")
         .select("id")
         .or(`therapist_id.eq.${selected.therapist_id},room_id.eq.${selected.room_id}`)
-        .in("status", ["agendada", "confirmada"])
+        .in("status", BOOKED_APPOINTMENT_STATUSES)
         .lt("starts_at", selected.ends_at)
         .gt("ends_at", selected.starts_at)
         .limit(1);

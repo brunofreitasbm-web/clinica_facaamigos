@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
 export interface SearchablePatient {
   id: string;
@@ -14,12 +15,7 @@ export interface SearchablePatient {
 
 const MAX_RESULTS = 8;
 
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
+const normalize = (s: string) => normalizeSearchText(s);
 
 const onlyDigits = (s: string) => s.replace(/\D/g, "");
 

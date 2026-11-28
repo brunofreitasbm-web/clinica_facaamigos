@@ -1,4 +1,6 @@
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -124,7 +126,7 @@ export default async function GestaoPacientePage({
   }));
 
   const primaryGuardian =
-    (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0] ?? null;
+    pickFinancialOrFirst(guardians) ?? null;
 
   const tags: PatientTagRow[] = (tagsRaw ?? []).map((t) => ({ id: t.id, label: t.label }));
 
@@ -184,7 +186,7 @@ export default async function GestaoPacientePage({
       const admin = createAdminClient();
       const { data: signed } = await admin.storage
         .from("patient-photos")
-        .createSignedUrl(patient.photo_storage_path, 900);
+        .createSignedUrl(patient.photo_storage_path, SIGNED_URL_TTL_SECONDS);
       photoUrl = signed?.signedUrl ?? null;
     } catch {
       photoUrl = null;

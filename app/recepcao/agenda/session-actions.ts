@@ -6,6 +6,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCEL_REASONS, NEGATIVE_STATUSES } from "@/lib/appointment-cancel-reasons";
 import { todayInTimeZone } from "@/lib/timezone";
 import { computeAvailableSlots, type AvailableSlot } from "@/lib/available-slots";
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
 import { revalidatePath } from "next/cache";
 import { evaluateAuthorizationWarning } from "@/lib/authorization-warning";
 import { maybeBuildCheckinCoupon } from "./coupon-actions";
@@ -113,7 +114,7 @@ export async function checkIn(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Só é possível fazer check-in de sessão agendada ou confirmada." };
   }
   if (appointment.checkin_at) {
@@ -239,7 +240,7 @@ export async function markMissedOrCancelled(
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Essa sessão já não pode mais ser cancelada." };
   }
 

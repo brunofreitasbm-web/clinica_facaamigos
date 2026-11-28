@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getConsolidatedReceivablesByMonth, getInsurerBilledByMonth } from "./remittance-data";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type DreMonthRow = {
   monthKey: string;

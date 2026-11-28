@@ -35,6 +35,7 @@ import {
   summarizeMediaSave,
   type MediaItem,
 } from "@/lib/whatsapp-media-pure";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
 export interface TwilioIncomingParams {
   from: string;
@@ -60,11 +61,7 @@ export type AnamnesisStepResult = {
  * Remove acentos e padroniza texto para comparação de intenções.
  */
 function normalizeText(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**

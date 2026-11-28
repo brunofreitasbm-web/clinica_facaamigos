@@ -1,6 +1,7 @@
 // app/familia/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -10,12 +11,11 @@ import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import { currentSurveyPeriod, currentMonthlyNpsPeriod } from "@/lib/survey-period";
 import { FEEDBACK_CATEGORIES, FEEDBACK_RATING_VALUES, type FeedbackRatingValue } from "@/lib/family-feedback";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).
-const SIGNED_URL_TTL_SECONDS = 900;
 // Mesmo teto de tamanho de arquivo usado em documents-actions.ts.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -562,7 +562,7 @@ export async function uploadFamilyDocument(patientId: string, formData: FormData
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
       contentType: sniffed.mime,
       upsert: false,
@@ -723,7 +723,7 @@ export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResul
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {
