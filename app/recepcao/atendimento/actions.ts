@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { buildMessagePreview } from "@/lib/twilio";
+import { lastPhoneDigits8 } from "@/lib/phone";
 import { sendWhatsApp, getWhatsAppTemplateForCategory, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { createInteressadoAction, type CreateInteressadoInput } from "../actions";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
@@ -483,7 +484,7 @@ export async function transferConversationMediaToPatientDocuments(
       .maybeSingle();
 
     const rawPhone = conversation?.phone_number || "";
-    const last8 = rawPhone.replace(/\D/g, "").slice(-8);
+    const last8 = lastPhoneDigits8(rawPhone);
     const { downloadTwilioMedia, extensionFor } = await import("@/lib/registration-drafts-ingest");
 
     const copyToPatient = async (
