@@ -268,7 +268,6 @@ export async function scheduleFromPoolAction(
     return { success: false, error: data?.error ?? "Não foi possível agendar." };
   }
 
-  // Disparar confirmação de data e horário com orientações do dia via Twilio WhatsApp
   const notice = await sendEvaluationConfirmationNotification({
     bookInput,
     therapistId,
@@ -485,7 +484,6 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
     }
   }
 
-  // Extrair data e hora
   const [date, fullTime] = new Date(appointment.starts_at)
     .toLocaleString("sv-SE", { timeZone: CLINIC_TIMEZONE })
     .split(" ");

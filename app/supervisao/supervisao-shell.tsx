@@ -16,10 +16,9 @@ export { useSupervisaoTab };
  * o contexto compartilhado, porque só a page.tsx raiz tem os dados pra
  * calculá-las.
  *
- * "Planilha de Pacientes" não tem mais aba própria (13/09/2026) — o badge
- * dela (nAcolhimentos/nAcolhimentosUrgent) é somado ao badge de
- * "Agenda 1ª Avaliação", já que o conteúdo virou sub-aba de lá; ver
- * agenda-avaliacoes-panel.tsx.
+ * O badge de nAcolhimentos/nAcolhimentosUrgent é somado ao de "Agenda 1ª
+ * Avaliação", porque a Planilha de Pacientes é sub-aba de lá (ver
+ * agenda-avaliacoes-panel.tsx).
  */
 export function SupervisaoShell({
   nPlanos,
@@ -35,7 +34,7 @@ export function SupervisaoShell({
   nPlanos: number;
   nInbox: number;
   nAcolhimentos?: number;
-  /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora, agenda 13/09/2026). */
+  /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora). */
   nAcolhimentosUrgent?: boolean;
   nAgenda1a?: number;
   gradeTab: ReactNode;
@@ -55,17 +54,13 @@ export function SupervisaoShell({
 
   return (
     <PageContainer>
-      {/* "Grade" não é mais uma aba (14/09/2026) — gradeTab só aparece dentro
-       * do overlay "Agenda" abaixo, que é agora o único ponto de entrada pra
-       * grade semanal completa. */}
       {!manualScheduleOpen && tab === "agenda1a" ? <div key="tab-agenda1a">{agenda1aTab}</div> : null}
       {!manualScheduleOpen && tab === "planos" ? <div key="tab-planos">{planosTab}</div> : null}
       {!manualScheduleOpen && tab === "inbox" ? <div key="tab-inbox">{inboxTab}</div> : null}
 
       {/* Agenda — grade semanal completa (todos terapeutas/salas/crianças da
        * semana) em tela cheia, acionada pelo botão do cabeçalho a partir de
-       * qualquer rota do módulo (13/09/2026, renomeado de "Agenda Manual"
-       * em 14/09/2026). Reaproveita o mesmo gradeTab já carregado por esta
+       * qualquer rota do módulo. Reaproveita o mesmo gradeTab já carregado por esta
        * page.tsx, então não refaz nenhuma busca ao servidor. O botão
        * "Editar" (permuta manual de pacientes) vive dentro do gradeTab —
        * ver grade-panel.tsx. */}

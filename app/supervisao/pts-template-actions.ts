@@ -6,17 +6,11 @@ import { getPtsTemplates, type PtsTemplate } from "@/lib/pts-templates";
 
 type ActionResult<T = void> = { success: true; data?: T } | { success: false; error: string };
 
-/**
- * Busca templates de PTS disponíveis para a clínica do usuário logado
- */
 export async function fetchPtsTemplatesAction(discipline?: string): Promise<PtsTemplate[]> {
   const supabase = await createClient();
   return getPtsTemplates(supabase, { discipline, activeOnly: true });
 }
 
-/**
- * Salva uma meta formulada no PTS como um novo Template no banco da clínica
- */
 export async function saveGoalAsTemplateAction(goalData: {
   discipline: string;
   domain: string;
@@ -49,7 +43,6 @@ export async function saveGoalAsTemplateAction(goalData: {
     return { success: false, error: "Clínica não identificada para este usuário." };
   }
 
-  // Gera um título derivado da descrição (primeiros 60 chars)
   const title =
     goalData.description.length > 60
       ? goalData.description.substring(0, 57).trim() + "…"
@@ -86,9 +79,6 @@ export async function saveGoalAsTemplateAction(goalData: {
   return { success: true };
 }
 
-/**
- * Cria ou atualiza um template de PTS (para o módulo do gestor/supervisor)
- */
 export async function upsertPtsTemplateAction(formData: FormData): Promise<ActionResult> {
   const id = String(formData.get("id") ?? "").trim();
   const discipline = String(formData.get("discipline") ?? "").trim();
@@ -159,9 +149,6 @@ export async function upsertPtsTemplateAction(formData: FormData): Promise<Actio
   return { success: true };
 }
 
-/**
- * Ativa ou desativa um template
- */
 export async function togglePtsTemplateActiveAction(id: string, active: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await (supabase as any)
