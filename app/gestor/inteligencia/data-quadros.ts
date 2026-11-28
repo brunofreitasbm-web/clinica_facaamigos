@@ -5,7 +5,7 @@ import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Supa } from "@/lib/supa";
-import { AUTHORIZED_GUIDE_STATUSES, toGuiaRow, type GuiaAutorizadaRow } from "@/lib/bi-guias-autorizadas";
+import { AUTHORIZED_GUIDE_STATUSES, priceFor, toGuiaRow, type GuiaAutorizadaRow, type PriceRow } from "@/lib/bi-guias-autorizadas";
 
 type AppointmentRow = {
   id: string;
@@ -563,12 +563,22 @@ export function buildInsurerConcentration(
 
 export async function getGuiasAutorizadas(supabase: Supa, clinicId: string): Promise<GuiaAutorizadaRow[]> {
   const out: GuiaAutorizadaRow[] = [];
+  const { data: priceData } = await supabase
+    .from("insurer_price_tables")
+    .select("insurer_id, procedure_code, price, valid_from, valid_to");
+  const prices: PriceRow[] = (priceData ?? []).map((p) => ({
+    insurerId: p.insurer_id,
+    procedureCode: p.procedure_code,
+    price: Number(p.price),
+    validFrom: p.valid_from,
+    validTo: p.valid_to,
+  }));
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("authorizations")
       .select(
-        "id, approved_at, created_at, sessions_authorized, patient_insurance!inner(insurer_id, insurers(name), patients!inner(clinic_id))",
+        "id, approved_at, created_at, sessions_authorized, procedure_code, patient_insurance!inner(insurer_id, insurers(name), patients!inner(clinic_id))",
       )
       .eq("patient_insurance.patients.clinic_id", clinicId)
       .in("status", [...AUTHORIZED_GUIDE_STATUSES])
@@ -586,6 +596,12 @@ export async function getGuiasAutorizadas(supabase: Supa, clinicId: string): Pro
           sessions_authorized: r.sessions_authorized,
           insurerId: pi?.insurer_id ?? null,
           insurerName: ins?.name ?? null,
+          price: priceFor(
+            prices,
+            pi?.insurer_id ?? null,
+            r.procedure_code,
+            civilDateInTimeZone(new Date(r.approved_at ?? r.created_at), CLINIC_TIMEZONE),
+          ),
         }),
       );
     }
