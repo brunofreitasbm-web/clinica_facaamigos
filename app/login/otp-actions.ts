@@ -69,31 +69,29 @@ export async function requestFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar todos os responsáveis cadastrados na clínica
-  const { data: guardians, error: gError } = await admin
+  // Responsável com esse telefone, direto no índice de guardians.phone_digits (mesma regra de
+  // normalizeDigits, ver migration 20261128120000). Só precisamos saber se existe.
+  const { data: matchingGuardian, error: gError } = await admin
     .from("guardians")
-    .select("id, patient_id, profile_id, full_name, phone, email");
+    .select("id")
+    .eq("phone_digits", digits)
+    .limit(1)
+    .maybeSingle();
 
   if (gError) {
     console.error("Erro ao buscar responsáveis:", gError);
     return { success: false, error: "Erro interno ao buscar cadastro. Tente novamente." };
   }
 
-  // Filtrar responsáveis que coincidem com o número informado
-  const matchingGuardian = (guardians ?? []).find(
-    (g) => normalizeDigits(g.phone) === digits,
-  );
-
   if (!matchingGuardian) {
     // Também verificar na tabela de profiles por segurança
-    const { data: profiles } = await admin
+    const { data: matchingProfile } = await admin
       .from("profiles")
-      .select("id, phone, full_name")
-      .eq("role", "responsavel");
-
-    const matchingProfile = (profiles ?? []).find(
-      (p) => p.phone && normalizeDigits(p.phone) === digits,
-    );
+      .select("id")
+      .eq("role", "responsavel")
+      .eq("phone_digits", digits)
+      .limit(1)
+      .maybeSingle();
 
     if (!matchingProfile) {
       return {
@@ -226,12 +224,17 @@ export async function verifyFamilyOtp(
 
   // Localizar o responsável no sistema — antes de marcar o OTP como usado,
   // pra permitir reenviar/reconferir o CPF (abaixo) sem gastar o código.
-  const { data: guardians } = await admin
+  // Vários responsáveis podem ter o mesmo telefone (ex.: pai e mãe, irmãos). Escolha determinística:
+  // primeiro quem já tem conta vinculada (profile_id), depois o menor id, para o mesmo telefone cair
+  // sempre no mesmo cadastro.
+  const { data: guardian } = await admin
     .from("guardians")
     .select("id, patient_id, profile_id, full_name, email, phone, cpf")
-    .order("created_at", { ascending: true });
-
-  const guardian = (guardians ?? []).find((g) => normalizeDigits(g.phone) === digits);
+    .eq("phone_digits", digits)
+    .order("profile_id", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!guardian) {
     return {
