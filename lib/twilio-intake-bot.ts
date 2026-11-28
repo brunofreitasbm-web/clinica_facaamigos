@@ -17,6 +17,7 @@ import { downloadTwilioMedia, ALLOWED_MIME_TYPES, extensionFor, MAX_FILE_BYTES }
 import { sanitizeFileName } from "@/lib/file-name";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { runLaudoExtraction } from "@/lib/laudo-extraction";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 const DOCUMENTS_BUCKET = "clinic-documents";
 const MIN_FILES_TO_AUTO_ADVANCE = 3;
@@ -520,7 +521,7 @@ export async function processIntakeBotStep(params: { from: string; body: string;
         .from("appointments")
         .select("id")
         .or(`therapist_id.eq.${selected.therapist_id},room_id.eq.${selected.room_id}`)
-        .in("status", ["agendada", "confirmada"])
+        .in("status", BOOKED_APPOINTMENT_STATUSES)
         .lt("starts_at", selected.ends_at)
         .gt("ends_at", selected.starts_at)
         .limit(1);

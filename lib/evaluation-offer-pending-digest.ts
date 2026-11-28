@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
+import { OFFER_AWAITING_FAMILY_STATUSES } from "@/lib/status-sets";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = SupabaseClient<any>;
@@ -35,7 +36,7 @@ export async function sendPendingOkDigest(): Promise<PendingDigestResult> {
       .select("chosen_at, patients(full_name), appointments:appointment_id(starts_at)")
       .eq("status", "aguardando_supervisor")
       .order("chosen_at", { ascending: true }),
-    db.from("evaluation_offers").select("id", { count: "exact", head: true }).in("status", ["aguardando_interesse", "aguardando_escolha"]),
+    db.from("evaluation_offers").select("id", { count: "exact", head: true }).in("status", OFFER_AWAITING_FAMILY_STATUSES),
     db.from("evaluation_offers").select("id", { count: "exact", head: true }).in("status", ["falhou", "sem_horario"]),
     db.from("profiles").select("email").in("role", ["supervisor", "gestor"]).eq("active", true),
   ]);

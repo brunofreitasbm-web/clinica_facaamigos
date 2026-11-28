@@ -4,6 +4,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildPatientContextBlock, type PatientContext } from "@/lib/patient-context-pure";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
@@ -29,7 +30,7 @@ export async function loadPatientContext(patientId: string): Promise<PatientCont
         .from("appointments")
         .select("starts_at, is_evaluation")
         .eq("patient_id", patientId)
-        .in("status", ["agendada", "confirmada"])
+        .in("status", BOOKED_APPOINTMENT_STATUSES)
         .gte("starts_at", nowIso)
         .order("starts_at", { ascending: true })
         .limit(1),

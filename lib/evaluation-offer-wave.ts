@@ -10,6 +10,7 @@
 //     (padrão 10) e, quando não sobra ninguém, desliga a chave e avisa a supervisão.
 //   - Quem já teve oferta (qualquer status) nunca é reenviado pela onda.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
@@ -25,7 +26,6 @@ import { notifyRolesPush } from "@/lib/web-push";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = SupabaseClient<any>;
 
-const CANCELLED = ["cancelada_familia", "cancelada_terapeuta", "cancelada_clinica", "remarcada"];
 const ACTIVE_INTAKE_LEAD = ["approved", "awaiting_documents", "pending_supervisor", "awaiting_slot", "pending_confirmation"];
 
 type WaveSettings = {
@@ -98,7 +98,7 @@ export async function findWaveCandidates(db: Loose): Promise<WaveCandidate[]> {
 
   const [patientsRes, evalRes, offerRes, leadRes] = await Promise.all([
     db.from("patients").select("id, full_name").in("id", idList),
-    db.from("appointments").select("patient_id").in("patient_id", idList).eq("is_evaluation", true).not("status", "in", `(${CANCELLED.join(",")})`),
+    db.from("appointments").select("patient_id").in("patient_id", idList).eq("is_evaluation", true).not("status", "in", NON_OCCURRED_IN_FILTER),
     db.from("evaluation_offers").select("patient_id").in("patient_id", idList),
     db.from("insurance_intake_leads").select("patient_id").in("patient_id", idList).in("status", ACTIVE_INTAKE_LEAD),
   ]);

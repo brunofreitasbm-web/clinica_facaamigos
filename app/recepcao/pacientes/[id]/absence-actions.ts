@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
@@ -60,7 +61,7 @@ export async function resolveAbsenceReport(
         cancelled_at: new Date().toISOString(),
       })
       .eq("id", report.appointment_id)
-      .in("status", ["agendada", "confirmada"]);
+      .in("status", BOOKED_APPOINTMENT_STATUSES);
 
     const { data: apt } = await supabase.from("appointments").select("room_id, therapist_id").eq("id", report.appointment_id).single();
     const { data: guardian } = await supabase.from("guardians").select("id, phone").eq("patient_id", patientId).eq("is_financial", true).maybeSingle();

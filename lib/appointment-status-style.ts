@@ -1,3 +1,5 @@
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
+
 // Mapeamento único de appointments.status -> rótulo/cor do design system
 // (Broadsheet/FaçaAmigos). Reaproveitado por qualquer tela que
 // precise pintar sessões pelo status: ficha do paciente, agenda, faturamento.
@@ -120,9 +122,4 @@ export const KIND_STYLE: Record<
 
 // Statuses que não entram na grade "planejada" — cancelamento/remarcação já
 // liberou o horário.
-export const GRID_EXCLUDED_STATUSES = [
-  "cancelada_familia",
-  "cancelada_terapeuta",
-  "cancelada_clinica",
-  "remarcada",
-];
+export const GRID_EXCLUDED_STATUSES: string[] = [...NON_OCCURRED_STATUSES];

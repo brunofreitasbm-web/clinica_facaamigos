@@ -5,6 +5,7 @@
 // formatamos os rótulos.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { civilDateInTimeZone, nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { minutesToHHMM, timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
@@ -93,7 +94,7 @@ export async function computeEvaluationOfferSlots(
       .select("therapist_id, room_id, starts_at, ends_at")
       .gte("starts_at", rangeStart)
       .lt("starts_at", rangeEnd)
-      .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)")
+      .not("status", "in", NON_OCCURRED_IN_FILTER)
       .or(`therapist_id.in.(${therapistIds.join(",")}),room_id.in.(${roomIds.join(",")})`),
     loadClinicCalendar(admin, days[0], days[days.length - 1], clinicId),
   ]);
