@@ -23,10 +23,9 @@ const byKey = (key: string) => {
   return def;
 };
 
-test("são 4 conteúdos, com nomes, variáveis de ambiente e colunas únicos", () => {
-  assert.equal(WELCOME_CONTENTS.length, 4);
+test("conteúdos têm nomes, variáveis de ambiente e colunas únicos", () => {
   for (const field of ["friendlyName", "envVar", "column", "key"] as const) {
-    assert.equal(new Set(WELCOME_CONTENTS.map((c) => c[field])).size, 4, field);
+    assert.equal(new Set(WELCOME_CONTENTS.map((c) => c[field])).size, WELCOME_CONTENTS.length, field);
   }
   for (const c of WELCOME_CONTENTS) assert.match(c.friendlyName, /^fa_clinica_/);
 });

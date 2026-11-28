@@ -3,14 +3,13 @@
 // Aviso com "Desfazer" (8 s) da Fila de entrada: aparece, expira, é substituído e nunca desfaz outro caso.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UNDO_SECONDS, canUndo, toastReducer, type ToastState } from "../app/recepcao/fila/undo-toast-pure.ts";
+import { canUndo, toastReducer, type ToastState } from "../app/recepcao/fila/undo-toast-pure.ts";
 
 const T0 = 1_000_000;
 const show = (id: number, draftId: string, now = T0) => toastReducer(null, { type: "show", id, draftId, message: "Guia marcada como enviada.", now });
 
 test("mostra o aviso aberto por 8 segundos", () => {
   const s = show(1, "a");
-  assert.equal(UNDO_SECONDS, 8);
   assert.ok(s);
   assert.equal(s.phase, "open");
   assert.equal(s.expiresAt, T0 + 8000);
