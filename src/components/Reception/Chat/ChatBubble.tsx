@@ -37,7 +37,6 @@ interface ChatBubbleProps {
 function renderFormattedBody(text: string | null, isOutbound: boolean) {
   if (!text) return null;
 
-  // Regex para identificar URLs simples
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const parts = text.split(urlRegex);
 

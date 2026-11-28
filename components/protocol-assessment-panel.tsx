@@ -90,7 +90,6 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Sticky Header de Resumo & Atuação em Tablet */}
       <div className="sticky top-0 z-10 -mx-2 flex flex-col gap-2 border-b border-paper-line-strong bg-paper/95 px-3 py-3 shadow-xs backdrop-blur-md sm:mx-0 sm:rounded-xl sm:border sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
@@ -108,7 +107,6 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
           />
         </div>
 
-        {/* Atalhos Rápidos por Domínio (Navegação por Toque em Tablet) */}
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 scroll-smooth">
           <span className="whitespace-nowrap text-[11px] font-semibold text-ink-faint">Atalho por domínio:</span>
           {domains.map((d) => {
@@ -179,7 +177,6 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
                         <p className="mt-1 text-xs leading-relaxed text-ink-soft">{item.description}</p>
                       </div>
 
-                      {/* Seletores de Pontuação Otimizados para Toque (Tablet-Friendly, min-h 48px) */}
                       <div className="seg min-h-[48px] touch-manipulation self-start sm:self-center">
                         {values.map((value) => (
                           <label
@@ -242,7 +239,6 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
         </aside>
       </div>
 
-      {/* Floating Sticky Bottom Save Bar for Tablet Ergonomics */}
       <div className="sticky bottom-4 z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-paper-line-strong bg-paper/95 p-3.5 shadow-lg backdrop-blur-md sm:p-4">
         <div className="flex flex-col">
           <span className="text-xs font-bold text-ink">

@@ -1,7 +1,6 @@
 import fs from "fs";
 import path from "path";
 
-// Carregar .env.local nativamente
 try {
   const envPath = path.resolve(process.cwd(), ".env.local");
   if (fs.existsSync(envPath)) {
@@ -38,7 +37,6 @@ async function diagnoseSender() {
 
   console.log("=== DIAGNÓSTICO PROFUNDO DO REMETENTE E ENVIOS TWILIO ===");
 
-  // 1. Verificar telefones cadastrados na conta
   try {
     const numbers = await client.incomingPhoneNumbers.list({ limit: 10 });
     console.log(`\n1. Números de Telefone comprados na Twilio (${numbers.length}):`);
@@ -49,7 +47,6 @@ async function diagnoseSender() {
     console.error("Erro ao listar números de telefone:", err);
   }
 
-  // 2. Verificar os últimos 5 disparos efetuados
   try {
     const messages = await client.messages.list({ limit: 5 });
     console.log(`\n2. Detalhes dos últimos ${messages.length} disparos:`);

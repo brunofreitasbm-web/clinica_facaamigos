@@ -127,7 +127,6 @@ export function ChatActions({
           </span>
         )}
 
-        {/* Assumir / Liberar Button */}
         {!isClosed && (
           <button
             type="button"
@@ -158,7 +157,6 @@ export function ChatActions({
         {/* Separador: afasta o Encerrar dos controles de uso frequente (Fitts) */}
         <span className="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-slate-700 sm:block" aria-hidden />
 
-        {/* Encerrar / Reabrir Button */}
         {isClosed ? (
           <button
             type="button"
@@ -206,7 +204,6 @@ export function ChatActions({
           </button>
         )}
 
-        {/* Bot Switch Toggle */}
         <button
           type="button"
           role="switch"
@@ -241,7 +238,6 @@ export function ChatActions({
         </button>
       </div>
 
-      {/* Modal de Confirmação para Encerrar (AlertDialog WCAG) */}
       {showConfirmModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"

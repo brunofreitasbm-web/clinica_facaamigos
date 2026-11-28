@@ -22,7 +22,6 @@ export function ChatLayout({
 }: ChatLayoutProps) {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
-  // Atalho Alt + Up / Alt + Down para navegar entre conversas da fila
   const handleNavigateQueue = useCallback(
     (direction: "up" | "down") => {
       if (conversations.length === 0) return;
@@ -42,7 +41,6 @@ export function ChatLayout({
     [conversations, selectedId, onSelectConversation],
   );
 
-  // Mapeamento dos atalhos globais de teclado
   useHotkeys([
     {
       key: "a",

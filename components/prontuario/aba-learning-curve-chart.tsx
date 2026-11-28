@@ -37,7 +37,6 @@ export function AbaLearningCurveChart({
     );
   }
 
-  // Cálculos para o gráfico SVG
   const chartHeight = 220;
   const chartWidth = 550;
   const padding = 40;
@@ -55,7 +54,6 @@ export function AbaLearningCurveChart({
 
   const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(" ");
 
-  // Última sessão realizada
   const lastSession = selectedProgram.sessions[selectedProgram.sessions.length - 1];
   const lastPct = lastSession
     ? Math.round((lastSession.correctIndependent / lastSession.totalTrials) * 100)
@@ -68,7 +66,6 @@ export function AbaLearningCurveChart({
 
   return (
     <div className="space-y-6">
-      {/* Seleção do Programa ABA */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-base font-semibold text-ink">
@@ -92,7 +89,6 @@ export function AbaLearningCurveChart({
         </select>
       </div>
 
-      {/* Resumo do Programa Selecionado */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-paper-line bg-paper p-4 shadow-sm">
           <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">
@@ -140,7 +136,6 @@ export function AbaLearningCurveChart({
         </div>
       </div>
 
-      {/* Gráfico Vetorial SVG */}
       <div className="rounded-lg border border-paper-line bg-paper p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-ink">
@@ -163,7 +158,6 @@ export function AbaLearningCurveChart({
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
             className="w-full h-auto min-w-[500px]"
           >
-            {/* Grid Horizontal */}
             {[0, 25, 50, 75, 100].map((val) => {
               const y =
                 chartHeight - padding - (val / 100) * (chartHeight - padding * 2);
@@ -191,7 +185,6 @@ export function AbaLearningCurveChart({
               );
             })}
 
-            {/* Linha Meta 80% */}
             <line
               x1={padding}
               y1={chartHeight - padding - 0.8 * (chartHeight - padding * 2)}
@@ -202,7 +195,6 @@ export function AbaLearningCurveChart({
               strokeDasharray="4 4"
             />
 
-            {/* Linha de Conexão do Gráfico */}
             {points.length > 1 && (
               <polyline
                 fill="none"
@@ -214,7 +206,6 @@ export function AbaLearningCurveChart({
               />
             )}
 
-            {/* Pontos no Gráfico */}
             {points.map((pt, idx) => (
               <g key={idx} className="group cursor-pointer">
                 <circle
@@ -223,7 +214,6 @@ export function AbaLearningCurveChart({
                   r="5"
                   className="fill-emerald-500 stroke-paper stroke-2 group-hover:r-7 transition-all"
                 />
-                {/* Rótulo de Porcentagem acima do Ponto */}
                 <text
                   x={pt.x}
                   y={pt.y - 10}
@@ -232,7 +222,6 @@ export function AbaLearningCurveChart({
                 >
                   {pt.pct}%
                 </text>
-                {/* Rótulo de Data no Eixo X */}
                 <text
                   x={pt.x}
                   y={chartHeight - 12}
@@ -246,7 +235,6 @@ export function AbaLearningCurveChart({
           </svg>
         </div>
 
-        {/* Detalhamento por Sessão */}
         <div className="border-t border-paper-line pt-4">
           <h4 className="text-xs font-semibold text-ink uppercase tracking-wider mb-3">
             Histórico Detalhado de Tentativas

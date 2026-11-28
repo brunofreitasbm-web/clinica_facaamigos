@@ -61,7 +61,6 @@ export function AnamneseForm({
 
   return (
     <form action={handleSubmit} className="flex max-w-3xl flex-col gap-6">
-      {/* Seção: Diagnóstico e Dados Clínicos */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Diagnóstico e Dados Clínicos</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -87,7 +86,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Queixa e História Atual */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Queixa e História Atual</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -104,7 +102,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Histórico do Desenvolvimento */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico do Desenvolvimento</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -131,7 +128,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Histórico Médico e Saúde */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico Médico e Saúde</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -150,7 +146,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Histórico de Tratamentos Anteriores */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico de Tratamentos Anteriores</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -166,7 +161,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Contexto Familiar e Escolar */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Contexto Familiar e Escolar</legend>
         <div className="mt-4 flex flex-col gap-4">
@@ -186,7 +180,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: Prioridades da Família */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Prioridades da Família</legend>
         <div className="mt-4 flex flex-col gap-2">
@@ -200,7 +193,6 @@ export function AnamneseForm({
         </div>
       </fieldset>
 
-      {/* Seção: O que foi apresentado à família */}
       <fieldset className={sectionClass}>
         <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">O que foi apresentado à família</legend>
         <div className="mt-4 flex flex-col gap-2 text-sm text-ink">

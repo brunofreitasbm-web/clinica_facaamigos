@@ -1,4 +1,3 @@
-// scripts/backfill-whatsapp-leads-pure.ts
 // Lógica PURA do backfill (scripts/backfill-whatsapp-leads.ts): interpretar o
 // nome dos objetos legados do bucket público `patient-documents`, converter a
 // URL pública em caminho de objeto e montar o ponteiro `storage://` do bucket

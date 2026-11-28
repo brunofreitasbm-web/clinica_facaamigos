@@ -48,14 +48,12 @@ export function getHealthPlanColor(name?: string | null, customColor?: string | 
 
   const normalized = name.toLowerCase().trim();
 
-  // Busca por substring ou correspondência exata nos presets
   for (const [key, color] of Object.entries(PRESET_HEALTH_PLAN_COLORS)) {
     if (normalized.includes(key)) {
       return color;
     }
   }
 
-  // Gera uma cor consistente para convênios sem cor explícita
   let hash = 0;
   for (let i = 0; i < normalized.length; i++) {
     hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
