@@ -3895,6 +3895,7 @@ export type Database = {
           lgpd_consent_at: string | null
           patient_id: string
           phone: string
+          phone_digits: string | null
           portal_enabled: boolean
           profile_id: string | null
           relationship: string | null
@@ -3913,6 +3914,7 @@ export type Database = {
           lgpd_consent_at?: string | null
           patient_id: string
           phone: string
+          phone_digits?: never
           portal_enabled?: boolean
           profile_id?: string | null
           relationship?: string | null
@@ -3931,6 +3933,7 @@ export type Database = {
           lgpd_consent_at?: string | null
           patient_id?: string
           phone?: string
+          phone_digits?: never
           portal_enabled?: boolean
           profile_id?: string | null
           relationship?: string | null
@@ -6549,6 +6552,7 @@ export type Database = {
           must_change_password: boolean
           pending_role: string | null
           phone: string | null
+          phone_digits: string | null
           photo_url: string | null
           avatar_storage_path: string | null
           role:string
@@ -6586,6 +6590,7 @@ export type Database = {
           must_change_password?: boolean
           pending_role?: string | null
           phone?: string | null
+          phone_digits?: never
           photo_url?: string | null
           avatar_storage_path?: string | null
           role: string
@@ -6623,6 +6628,7 @@ export type Database = {
           must_change_password?: boolean
           pending_role?: string | null
           phone?: string | null
+          phone_digits?: never
           photo_url?: string | null
           avatar_storage_path?: string | null
           role?:string
