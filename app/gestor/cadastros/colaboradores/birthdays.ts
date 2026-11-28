@@ -16,18 +16,6 @@ export function formatBirthday(iso: string | null): string {
   return `${String(parsed.day).padStart(2, "0")}/${String(parsed.month).padStart(2, "0")}`;
 }
 
-export function birthdayAge(iso: string | null, today = new Date()): number | null {
-  if (!iso) return null;
-  const parsed = parseIsoDate(iso);
-  if (!parsed) return null;
-  let age = today.getFullYear() - parsed.year;
-  const beforeBirthday =
-    today.getMonth() + 1 < parsed.month ||
-    (today.getMonth() + 1 === parsed.month && today.getDate() < parsed.day);
-  if (beforeBirthday) age -= 1;
-  return age >= 0 && age < 130 ? age : null;
-}
-
 export function isBirthdayThisMonth(iso: string | null, today = new Date()): boolean {
   const parsed = iso ? parseIsoDate(iso) : null;
   return !!parsed && parsed.month === today.getMonth() + 1;

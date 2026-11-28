@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { User, PenLine, CalendarClock, X, UserCheck, MessageCircle, AlertCircle, FileText, Plus, ShieldAlert, Search, Printer } from "lucide-react";
+import { CalendarClock, X, UserCheck, FileText, Plus, ShieldAlert, Search, Printer } from "lucide-react";
 import { GuiaQuickActionModal } from "./guia-quick-action-modal";
 import { ChegadaAvaliacaoModal } from "./chegada-avaliacao-modal";
 
@@ -25,7 +25,6 @@ import {
   getPatientActiveAuthorizations,
   type PatientAuthorizationOption,
 } from "./agenda/session-actions";
-import { ReagendamentoDialog } from "./agenda/reagendamento-dialog";
 import { getCheckinCoupon } from "./agenda/coupon-actions";
 import { printCoupon } from "@/lib/print-coupon";
 import { computeAppointmentUiState, UI_STATE_LABEL, type AppointmentUiState } from "@/lib/appointment-ui-state";
@@ -118,13 +117,11 @@ export function TodayAgendaList({
   rooms,
   appointmentTypes,
   guardiansByPatient,
-  tagsByPatient,
 }: {
   sessions: TodaySession[];
   rooms: { id: string; name: string }[];
   appointmentTypes: { id: string; name: string; durationMinutes: number }[];
   guardiansByPatient: Record<string, GuardianContact[]>;
-  tagsByPatient: Record<string, string[]>;
 }) {
   const [filter, setFilter] = useState<FilterKey>("todas");
   const [searchRaw, setSearchRaw] = useState("");
@@ -686,7 +683,6 @@ function SessionRow({
   const [warning, setWarning] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [showFaltaForm, setShowFaltaForm] = useState(false);
-  const [showGuardians, setShowGuardians] = useState(false);
   const [showLinkGuide, setShowLinkGuide] = useState(false);
   const [guideOptions, setGuideOptions] = useState<PatientAuthorizationOption[] | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState("");
@@ -696,9 +692,6 @@ function SessionRow({
   const display = statusDisplay(session);
 
   const canCheckin = (session.status === "agendada" || session.status === "confirmada") && !session.checkinAt;
-  const canCheckout = Boolean(session.checkinAt) && !session.checkoutAt;
-  const canReschedule = uiState === "aguardando" || uiState === "na_recepcao" || uiState === "em_atendimento";
-  const durationMinutes = Math.round((new Date(session.endsAt).getTime() - new Date(session.startsAt).getTime()) / 60_000);
 
   const canLinkGuide = !session.authorizationId && !session.isProvisional && !session.isEvaluation;
   const canUndoAutoFalta = session.status === "falta_familia" && session.autoMarked && !session.checkoutAt;

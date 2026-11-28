@@ -88,21 +88,6 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
   return { success: true };
 }
 
-export async function updateContractStatus(contractId: string, status: "ativo" | "suspenso" | "cancelado" | "encerrado"): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("patient_contracts")
-    .update({ status, end_date: status === "cancelado" || status === "encerrado" ? new Date().toISOString().slice(0, 10) : null })
-    .eq("id", contractId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível atualizar o status do contrato." };
-  }
-
-  revalidatePath("/gestor/contratos");
-  return { success: true };
-}
-
 /**
  * Gera a fatura do mês corrente para um contrato, evitando duplicar caso já
  * exista fatura pendente/paga para a mesma competência (mesmo mês/ano do

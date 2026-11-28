@@ -29,7 +29,6 @@ test("aprovação sem horários reais não deixa o bot esperando uma escolha imp
   assert.ok(noSlots < fn.indexOf('current_step: "awaiting_slot_selection"'));
 });
 
-test("paciente fictício do WhatsApp só em desenvolvimento", () => {
-  const fn = chatbot.slice(chatbot.indexOf("export async function createMockWhatsAppAnamnesisRequestAction"));
-  assert.ok(fn.indexOf("isDevEnvironment()") < fn.indexOf("createAdminClient()"));
+test("paciente fictício do WhatsApp não existe mais no código", () => {
+  assert.doesNotMatch(chatbot, /createMockWhatsAppAnamnesisRequestAction/);
 });

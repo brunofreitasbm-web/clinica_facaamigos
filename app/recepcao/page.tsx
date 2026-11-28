@@ -196,18 +196,6 @@ export default async function RecepcaoPage({
     });
   }
 
-  // Tags do paciente (filtro "Tags do paciente") — mesma tabela usada em
-  // app/recepcao/pacientes/[id]/gestao/patient-tags.tsx, aqui só leitura pra filtrar
-  // a agenda do dia por paciente marcado.
-  const { data: tagRows } = todaysPatientIds.length
-    ? await supabase.from("patient_tags").select("patient_id, label").in("patient_id", todaysPatientIds)
-    : { data: [] as { patient_id: string; label: string }[] };
-
-  const tagsByPatient: Record<string, string[]> = {};
-  for (const t of tagRows ?? []) {
-    (tagsByPatient[t.patient_id] ??= []).push(t.label);
-  }
-
   // Convênios dos pacientes do dia pra exibir pílula colorida ao lado do nome
   const { data: patientInsuranceRows } = todaysPatientIds.length
     ? await supabase
@@ -525,7 +513,6 @@ export default async function RecepcaoPage({
             rooms={rooms ?? []}
             appointmentTypes={appointmentTypes}
             guardiansByPatient={guardiansByPatient}
-            tagsByPatient={tagsByPatient}
           />
         </section>
 

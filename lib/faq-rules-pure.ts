@@ -11,7 +11,7 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/faq-rules-pure.test.ts).
 
-export type FaqRuleEntry = { question: string; answer: string; keywords: string[]; category?: string | null };
+type FaqRuleEntry = { question: string; answer: string; keywords: string[]; category?: string | null };
 
 export type FaqRuleData = {
   /** Convênios ativos (sem o "Particular"). */
@@ -19,11 +19,11 @@ export type FaqRuleData = {
   faq: FaqRuleEntry[];
 };
 
-export type FaqRuleMatch = { reply: string; intent: "faq_regra_convenio" | "faq_regra_lista_convenios" | "faq_regra_faq" };
+type FaqRuleMatch = { reply: string; intent: "faq_regra_convenio" | "faq_regra_lista_convenios" | "faq_regra_faq" };
 
 const MAX_TOKENS = 10;
 
-export function normalizeForRules(text: string): string {
+function normalizeForRules(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -175,7 +175,7 @@ export function isPlaceholderAnswer(answer: string): boolean {
 
 /** Categorias de `clinic_faq` que são FATO fixo (onde fica, horário): o bot pode
  * responder mesmo com humano na conversa, porque não há decisão nem promessa. */
-export const FIXED_FACT_CATEGORIES = ["local", "horarios"];
+const FIXED_FACT_CATEGORIES = ["local", "horarios"];
 
 /**
  * Conversa com humano (bot pausado): só endereço/horário cadastrados pelo gestor
