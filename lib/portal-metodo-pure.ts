@@ -6,7 +6,7 @@
 import { buildWhatsappLink } from "./whatsapp-message.ts";
 
 /** WhatsApp oficial da clínica (mesmo número do site e da TV3). */
-export const CLINIC_WHATSAPP = "5591991782027";
+const CLINIC_WHATSAPP = "5591991782027";
 
 /**
  * A 1ª Avaliação (anamnese) já foi REALIZADA? Só realizada conta: agendada ainda não libera o cupom nem o
@@ -34,7 +34,7 @@ export function buildTurnoWhatsappLink(childName: string): string {
 }
 
 /** Série do Playground "em aberto": existe e ainda não foi concluída nem cancelada. */
-export function isSeriesOpen(status: string | null | undefined): boolean {
+function isSeriesOpen(status: string | null | undefined): boolean {
   return status === "rascunho" || status === "liberada";
 }
 
@@ -48,7 +48,7 @@ export function shouldShowMetodo(input: { anamneseRealizada: boolean; seriesStat
   return input.seriesStatuses.some(isSeriesOpen);
 }
 
-export type VisitLite = { scheduled_start: string; cancelled_at: string | null };
+type VisitLite = { scheduled_start: string; cancelled_at: string | null };
 
 /** Próxima visita do Playground ainda por vir e não cancelada (a mais cedo). */
 export function pickNextVisit<T extends VisitLite>(visits: T[], nowMs: number): T | null {

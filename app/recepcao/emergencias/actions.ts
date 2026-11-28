@@ -101,7 +101,7 @@ export async function loadAffectedAppointments(
     });
 }
 
-export type DispatchEmergencyCallsResult =
+type DispatchEmergencyCallsResult =
   | { success: true; broadcastId: string; dispatched: number; skipped: number }
   | { success: false; error: string };
 

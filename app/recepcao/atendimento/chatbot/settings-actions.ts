@@ -83,7 +83,7 @@ export async function updateChatbotSettings(formData: FormData): Promise<ActionR
   return { success: true };
 }
 
-export type CreateMenuContentsResult =
+type CreateMenuContentsResult =
   | { success: true; created: string[]; skipped: string[]; failed: { label: string; error: string }[] }
   | { success: false; error: string };
 

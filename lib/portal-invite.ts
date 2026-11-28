@@ -38,7 +38,7 @@ type Loose = SupabaseClient<any>;
 /** Convites só a partir das 09h (a janela geral de disparo começa às 08h). */
 const INVITE_FROM_MIN = 9 * 60;
 
-export type InviteRunResult =
+type InviteRunResult =
   | { status: "disabled" }
   | { status: "paused"; reason: string }
   | { status: "template_missing" }
@@ -53,7 +53,7 @@ export type InviteRunResult =
 const cryptoRng = () => randomBytes(4).readUInt32BE(0) / 2 ** 32;
 
 /** Texto do convite (igual ao template aprovado na Meta; usado também no registro da conversa). */
-export function buildInviteText(v: { guardianFirstName: string; childName: string; link: string }): string {
+function buildInviteText(v: { guardianFirstName: string; childName: string; link: string }): string {
   return (
     `Olá, ${v.guardianFirstName}. Aqui é a Isabella, do FaçaAmigos. A próxima etapa do Método FaçaAmigos para ${v.childName} ` +
     `está no Portal da Família, e lá tem um cupom de boas-vindas para o Playground e o Circuito (segunda a quinta). ` +

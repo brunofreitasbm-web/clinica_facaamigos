@@ -11,7 +11,7 @@ import { createPosAdminClient } from "@/lib/finance-hub/pos-client";
  * As regras, e a exclusão mútua (um cupom ativo por responsável), vivem na função, não aqui.
  * Sem POS_SUPABASE_* configuradas, devolvemos "indisponivel" e o Portal segue funcionando.
  */
-export type WifiCouponKind = "mural" | "boas_vindas";
+type WifiCouponKind = "mural" | "boas_vindas";
 
 export type WifiCoupon =
   | { state: "none" }

@@ -18,7 +18,7 @@ function formatSessionLabel(startsAt: string): string {
   return `${day} às ${time}`;
 }
 
-export async function loadPatientContext(patientId: string): Promise<PatientContext | null> {
+async function loadPatientContext(patientId: string): Promise<PatientContext | null> {
   try {
     const admin = createAdminClient() as Loose;
     const nowIso = new Date().toISOString();

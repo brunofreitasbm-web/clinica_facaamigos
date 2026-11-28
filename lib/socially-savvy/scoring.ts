@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 /** Pontuação máxima por habilidade — define o "pontos esperados" de cada área. */
-export const SOCIALLY_SAVVY_MAX_SCORE = 3;
+const SOCIALLY_SAVVY_MAX_SCORE = 3;
 
 export const SOCIALLY_SAVVY_SCORE_OPTIONS: SociallySavvyScore[] = ["0", "1", "2", "3", "NA"];
 

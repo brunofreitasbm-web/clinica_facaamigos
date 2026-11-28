@@ -47,7 +47,7 @@ export function messageAuthorLabel(input: AuthorInput): string | null {
   return null;
 }
 
-export type DeliveryTone = "pending" | "sent" | "delivered" | "read" | "failed";
+type DeliveryTone = "pending" | "sent" | "delivered" | "read" | "failed";
 
 /** Status de entrega em português. `null` quando não há status; desconhecido não é escondido. */
 export function deliveryStatusLabel(status: string | null | undefined): { label: string; tone: DeliveryTone } | null {

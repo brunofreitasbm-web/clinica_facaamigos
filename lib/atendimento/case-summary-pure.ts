@@ -102,14 +102,14 @@ export type CaseSummaryInput = {
   nowMs: number;
 };
 
-export type NextStep = {
+type NextStep = {
   kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "none";
   label: string;
   href?: string;
   note?: string;
 };
 
-export type CaseSummaryView = {
+type CaseSummaryView = {
   headline: string;
   details: { label: string; value: string }[];
   plan: { text: string; tone: "known" | "particular" | "unknown" };

@@ -21,7 +21,7 @@ export type FilaActionKey =
   | "authorize_and_enable"
   | "enable_scheduling";
 
-export type FilaActionPolicy = { sendsWhatsApp: boolean; confirm: boolean; undo: boolean };
+type FilaActionPolicy = { sendsWhatsApp: boolean; confirm: boolean; undo: boolean };
 
 const whatsapp: FilaActionPolicy = { sendsWhatsApp: true, confirm: true, undo: false };
 const reversible: FilaActionPolicy = { sendsWhatsApp: false, confirm: false, undo: true };

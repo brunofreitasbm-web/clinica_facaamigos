@@ -10,7 +10,7 @@ import { confirmCheckinRequest, discardCheckinRequest } from "./actions";
 import { printCoupon } from "@/lib/print-coupon";
 import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
 
-export type ChegadaAppointmentInfo = {
+type ChegadaAppointmentInfo = {
   id: string;
   startsAt: string;
   status: string;

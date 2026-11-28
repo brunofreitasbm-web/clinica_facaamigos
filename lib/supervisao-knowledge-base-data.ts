@@ -15,7 +15,7 @@ export interface ExceptionCase {
   solution: string;
 }
 
-export interface SupervisionKBArticle {
+interface SupervisionKBArticle {
   id: string;
   category: "acolhimento" | "grade" | "planos" | "avaliacoes" | "reunioes" | "prontuario";
   categoryLabel: string;

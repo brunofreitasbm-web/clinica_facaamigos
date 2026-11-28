@@ -12,7 +12,7 @@ export const PLAYGROUND_UNITS = [
   { posUnitId: "5fc99a57-81ee-4232-a105-1fcb4634cef4", name: "Bosque Grão-Pará" },
 ] as const;
 
-export type PlaygroundUnit = (typeof PLAYGROUND_UNITS)[number];
+type PlaygroundUnit = (typeof PLAYGROUND_UNITS)[number];
 
 /** Devolve o código normalizado (minúsculo, sem espaços) ou `null` se não for um UUID. */
 export function normalizePosUnitId(raw: string): string | null {

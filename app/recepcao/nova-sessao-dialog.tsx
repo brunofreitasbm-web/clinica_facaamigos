@@ -24,7 +24,7 @@ export type GuideSummary = {
   validTo: string;
 };
 
-export type AppointmentTypeOption = {
+type AppointmentTypeOption = {
   id: string;
   name: string;
   durationMinutes: number;

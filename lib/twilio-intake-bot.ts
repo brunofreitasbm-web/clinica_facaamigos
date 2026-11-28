@@ -279,7 +279,7 @@ export async function setIntakeAwaitingSlot(leadId: string, phoneE164: string, s
   );
 }
 
-export type IntakeBotResult = { handled: boolean; replyMessage: string };
+type IntakeBotResult = { handled: boolean; replyMessage: string };
 
 /** Fecha a coleta de documentos: sessão e lead passam a aguardar o supervisor. */
 async function advanceToSupervisor(admin: AdminClient, phone: string, leadId: string): Promise<IntakeBotResult> {

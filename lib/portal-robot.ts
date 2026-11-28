@@ -41,7 +41,7 @@ export type PortalRobotJobRow = {
   updated_at: string;
 };
 
-export type PortalRobotAgent = { id: string; clinic_id: string; name: string };
+type PortalRobotAgent = { id: string; clinic_id: string; name: string };
 
 /** As tabelas novas ainda não estão nos tipos gerados (mesmo cast de lib/reception-queue.ts). */
 export function robotAdmin(): SupabaseClient {

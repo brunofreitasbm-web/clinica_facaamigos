@@ -26,7 +26,7 @@ export type TimelineItem = {
   appointmentId?: string;
 };
 
-export type PatientTimelineResult = {
+type PatientTimelineResult = {
   timeline: TimelineItem[];
   signedNotesCount: number;
   totalNotesCount: number;

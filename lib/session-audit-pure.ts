@@ -1,7 +1,7 @@
 // lib/session-audit-pure.ts
 import { CANCEL_REASONS } from "./appointment-cancel-reasons.ts";
 
-export const SESSION_AUDIT_STATUS_LABEL: Record<string, string> = {
+const SESSION_AUDIT_STATUS_LABEL: Record<string, string> = {
   cancelada_familia: "Cancelada pela família",
   cancelada_terapeuta: "Cancelada pelo terapeuta",
   cancelada_clinica: "Cancelada pela clínica",
@@ -19,7 +19,7 @@ export type SessionAuditSource = {
   canceller: { full_name: string | null } | { full_name: string | null }[] | null;
 };
 
-export type SessionAuditRow = {
+type SessionAuditRow = {
   id: string;
   startsAt: string;
   statusLabel: string;

@@ -120,7 +120,7 @@ async function findOpenDraft(
   return { id: data.id, files_count: filesCount };
 }
 
-export type WhatsappIngestResult = {
+type WhatsappIngestResult = {
   replyMessage: string;
   /** Rascunho que recebeu os arquivos (null quando nada foi salvo). */
   draftId?: string | null;

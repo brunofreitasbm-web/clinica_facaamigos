@@ -23,7 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // ~33MB de JSON) — soma dos arquivos originais antes de virar base64.
 const MAX_TOTAL_INLINE_BYTES = 18 * 1024 * 1024;
 
-export type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
+type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
 
 async function downloadFileAsBase64(
   admin: ReturnType<typeof createAdminClient>,

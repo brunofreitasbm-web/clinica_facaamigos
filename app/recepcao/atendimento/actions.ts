@@ -40,7 +40,7 @@ export type ExtractedLeadInfo = {
 };
 
 /** Arquivo que a família mandou por WhatsApp, já guardado no nosso Storage. */
-export type LeadDraftFile = {
+type LeadDraftFile = {
   id: string;
   originalName: string | null;
   mimeType: string | null;
@@ -448,7 +448,7 @@ function toDocumentCategory(raw: string | null | undefined, mime: string): strin
   return "outro";
 }
 
-export type MediaTransferSummary = { transferred: number; failed: number };
+type MediaTransferSummary = { transferred: number; failed: number };
 
 /**
  * Transfere todos os arquivos (PDFs e imagens) enviados pelo responsável na conversa,
@@ -459,7 +459,7 @@ export type MediaTransferSummary = { transferred: number; failed: number };
  * entrava duas vezes no prontuário. Esses registros guardam `twilio_media_url`,
  * então as mensagens só baixam o que ainda não foi coberto.
  */
-export async function transferConversationMediaToPatientDocuments(
+async function transferConversationMediaToPatientDocuments(
   conversationId: string,
   patientId: string,
   actorId?: string | null,

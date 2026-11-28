@@ -148,7 +148,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
 /**
  * Item individual de paciente (linha de tabela clicável para abrir o prontuário)
  */
-export const PatientListItem = React.memo(function PatientListItem({
+const PatientListItem = React.memo(function PatientListItem({
   patient,
   onInactivate,
   onDelete,

@@ -21,7 +21,7 @@ const TONE_STYLE: Record<PillTone, { pill: string; dot: string }> = {
   },
 };
 
-export function PillChip({ pill, onClick }: { pill: PatientPill; onClick?: () => void }) {
+function PillChip({ pill, onClick }: { pill: PatientPill; onClick?: () => void }) {
   const tone = TONE_STYLE[pill.tone];
   return (
     <button

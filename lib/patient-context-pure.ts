@@ -18,8 +18,8 @@ export type PatientContext = {
 };
 
 /** Antecedência (dias) e saldo (sessões) a partir dos quais o bot avisa da guia sem ser perguntado. */
-export const GUIDE_WARN_DAYS = 30;
-export const GUIDE_WARN_SESSIONS = 4;
+const GUIDE_WARN_DAYS = 30;
+const GUIDE_WARN_SESSIONS = 4;
 
 function daysBetween(todayIso: string, targetIso: string): number {
   const a = Date.parse(`${todayIso}T00:00:00Z`);

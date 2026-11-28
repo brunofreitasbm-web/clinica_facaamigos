@@ -16,9 +16,9 @@ import {
   type MenuOption,
 } from "./welcome-menu-pure.ts";
 
-export type WelcomeContentKey = "main" | "particular" | "navback" | "actions";
+type WelcomeContentKey = "main" | "particular" | "navback" | "actions";
 
-export type WelcomeContentDefinition = {
+type WelcomeContentDefinition = {
   key: WelcomeContentKey;
   /** Nome na Twilio. O prefixo `fa_clinica_` separa de Playground/Circuito, que usam a mesma conta. */
   friendlyName: string;

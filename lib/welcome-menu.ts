@@ -52,7 +52,7 @@ import {
   type ParticularPlan,
 } from "@/lib/welcome-menu-pure";
 
-export type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
+type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
 
 const NOT_HANDLED: MenuStepResult = { handled: false, replyMessage: "", intent: "" };
 
@@ -226,7 +226,7 @@ async function isSessionIdle(phone: string): Promise<boolean> {
 }
 
 /** Valores vigentes do convênio "Particular" (planos mensais); reserva em código. */
-export async function loadParticularPlans(): Promise<ParticularPlan[]> {
+async function loadParticularPlans(): Promise<ParticularPlan[]> {
   const catalog = await loadParticularPlanCatalog(createAdminClient());
   return catalog.length > 0 ? catalog.map((p) => ({ name: p.name, sessions: p.sessions, price: p.price })) : PARTICULAR_PLANS;
 }

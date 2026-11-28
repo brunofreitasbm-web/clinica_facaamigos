@@ -37,7 +37,7 @@ import {
 } from "@/lib/whatsapp-media-pure";
 import { normalizeSearchText } from "@/lib/text-normalize";
 
-export interface TwilioIncomingParams {
+interface TwilioIncomingParams {
   from: string;
   body: string;
   mediaUrl0?: string;
@@ -49,7 +49,7 @@ export interface TwilioIncomingParams {
 }
 
 /** `escalate`: o lead pediu ATENDENTE — o roteador (lib/twilio.ts) passa a conversa para a equipe. */
-export type AnamnesisStepResult = {
+type AnamnesisStepResult = {
   handled: boolean;
   replyMessage: string;
   escalate?: boolean;

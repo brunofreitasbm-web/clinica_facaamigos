@@ -32,7 +32,7 @@ export interface PatientOption {
   guardianCpf?: string | null;
 }
 
-export interface ReceptionistProfile {
+interface ReceptionistProfile {
   id?: string;
   fullName: string;
   role?: string;
@@ -64,7 +64,7 @@ const DEFAULT_CLINIC: ClinicInfo = {
   endereco: "",
 };
 
-export type DocumentType =
+type DocumentType =
   | "comparecimento_paciente"
   | "acompanhamento_responsavel"
   | "vinculo_terapeutico"

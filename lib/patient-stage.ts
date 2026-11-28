@@ -45,7 +45,7 @@ export async function promoteToPatientByAuthorization(supabase: SupabaseClient<D
   await promoteToPatient(supabase, Array.isArray(pi) ? pi[0]?.patient_id : pi?.patient_id);
 }
 
-export type PendingPatient = {
+type PendingPatient = {
   id: string;
   full_name: string;
   status: string;
@@ -56,7 +56,7 @@ export type PendingPatient = {
   daysSinceCreated: number;
 };
 
-export type GetPendingPatientsOptions = {
+type GetPendingPatientsOptions = {
   includeStage4?: boolean;
   includePipelineDrafts?: boolean;
 };

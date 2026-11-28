@@ -27,7 +27,7 @@ export function moveActiveIndex(current: number, delta: number, length: number):
   return (((clamped + delta) % length) + length) % length;
 }
 
-export type EnterDecision = "select" | "ignore" | "send" | "newline";
+type EnterDecision = "select" | "ignore" | "send" | "newline";
 
 /**
  * O que a tecla Enter faz no campo de mensagem.

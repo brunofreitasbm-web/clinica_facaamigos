@@ -5,7 +5,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { FinUnit, FinMonthlyEntry } from "./types";
 import type { Supa } from "@/lib/supa";
 
-export type UnitDreRow = {
+type UnitDreRow = {
   unit: FinUnit;
   disponivel: boolean;
   motivoIndisponivel?: string;

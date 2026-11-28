@@ -20,7 +20,7 @@ export const CANCELLED_APPOINTMENT_STATUSES = [
   "remarcada",
 ] as const;
 
-export type JourneyKey =
+type JourneyKey =
   | "aguardando_envio_guia"
   | "aguardando_autorizacao"
   | "agendar_avaliacao"
@@ -29,7 +29,7 @@ export type JourneyKey =
   | "montar_grade"
   | "ativo";
 
-export type JourneyStep = 1 | 2 | 3 | 4 | 5;
+type JourneyStep = 1 | 2 | 3 | 4 | 5;
 
 export const JOURNEY_STEPS: readonly { n: JourneyStep; label: string }[] = [
   { n: 1, label: "Plano autorizado" },

@@ -6,9 +6,9 @@
  * fisicamente esperando vem antes de quem espera por mensagem, que vem antes de
  * prazo e de pendência de cadastro. Quantidade zero some; tudo zerado = "em dia".
  */
-export type AttentionKey = "chegadas" | "familias" | "guias" | "pendencias";
+type AttentionKey = "chegadas" | "familias" | "guias" | "pendencias";
 
-export type AttentionItem = {
+type AttentionItem = {
   key: AttentionKey;
   count: number;
   label: string;

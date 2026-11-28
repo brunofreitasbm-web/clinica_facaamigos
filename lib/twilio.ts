@@ -324,55 +324,7 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
   }
 }
 
-/**
- * Consulta no banco os convênios cadastrados na clínica e formata a resposta para o WhatsApp/SMS.
- */
-export async function getAcceptedInsurersFormatted(clinicId = DEV_CLINIC_ID): Promise<string> {
-  try {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
-
-    const { data: insurers, error } = await supabase
-      .from("insurers")
-      .select("id, name, ans_code")
-      .eq("clinic_id", clinicId)
-      .eq("active", true)
-      .order("name");
-
-    if (error) {
-      console.error("[Twilio Chatbot] Erro ao buscar convênios:", error);
-    }
-
-    if (!insurers || insurers.length === 0) {
-      return (
-        "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-        "Atualmente nossos atendimentos são na modalidade *Particular* com nota fiscal para *Reembolso* junto ao plano de saúde.\n\n" +
-        "Responda por aqui se quiser agendar uma avaliação ou precisar de ajuda com a documentação! 🧩✨"
-      );
-    }
-
-    const planList = insurers
-      .map((ins) => `🔹 *${ins.name.trim()}*${ins.ans_code ? ` (ANS: ${ins.ans_code})` : ""}`)
-      .join("\n");
-
-    return (
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-      "Atendemos os seguintes planos de saúde:\n\n" +
-      `${planList}\n\n` +
-      "Emitimos também nota fiscal e relatório para *Reembolso* caso o seu plano não esteja na lista.\n\n" +
-      "Como podemos te ajudar hoje? 🧩✨"
-    );
-  } catch (err) {
-    console.error("[Twilio Chatbot Exception]:", err);
-    return (
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-      "Atendemos planos de saúde parceiros e modalidade particular com reembolso.\n\n" +
-      "Um de nossos atendentes responderá em instantes com todas as informações! 🤝✨"
-    );
-  }
-}
-
-export interface FindOrCreateConversationParams {
+interface FindOrCreateConversationParams {
   phoneNumber: string;
   /** Ausente quando o número ainda não casa com nenhum `guardians.phone` — a
    * conversa nasce como `kind='lead'` para a recepção enxergar quem procurou a

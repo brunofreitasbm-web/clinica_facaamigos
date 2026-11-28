@@ -72,7 +72,7 @@ export async function loadDraftReview(draftId: string) {
   return { draft, files: files ?? [], insurers: insurers ?? [], currentPatient, duplicateCandidates, extracted };
 }
 
-export type DraftReviewData = Awaited<ReturnType<typeof loadDraftReview>>;
+type DraftReviewData = Awaited<ReturnType<typeof loadDraftReview>>;
 
 export function draftReviewDescription(draft: DraftReviewData["draft"]): ReactNode {
   return (

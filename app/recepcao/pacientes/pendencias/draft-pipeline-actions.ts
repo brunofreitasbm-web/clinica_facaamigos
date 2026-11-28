@@ -33,7 +33,7 @@ type ActionResult =
     }
   | { success: false; error: string };
 
-export type AuthorizedGuideInput = {
+type AuthorizedGuideInput = {
   guideNumber: string;
   /** Validade da senha = validade da guia (campo 6 da guia SP/SADT). */
   validTo: string;

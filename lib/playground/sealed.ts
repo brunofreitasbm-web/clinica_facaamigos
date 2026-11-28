@@ -8,7 +8,7 @@ import { constants, createPrivateKey, createDecipheriv, privateDecrypt } from "n
  *        + "." + b64url(AES-256-GCM ciphertext || tag 16 bytes)
  * O texto claro é um JSON `{ action, body }`.
  */
-export type SealedPayload = { action: "visit" | "entries" | "conclude"; body: Record<string, unknown> };
+type SealedPayload = { action: "visit" | "entries" | "conclude"; body: Record<string, unknown> };
 
 const b64url = (s: string) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
 

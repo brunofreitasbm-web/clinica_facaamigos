@@ -12,7 +12,7 @@
 
 import { isUuidFormat } from "./uuid.ts";
 
-export const UX_EVENT_TYPES = [
+const UX_EVENT_TYPES = [
   "page_view", // resumo de uma passagem por uma tela (tempo, cliques, hesitação)
   "rage_click", // cliques repetidos no mesmo ponto: "isto não está respondendo"
   "dead_click", // clicou num botão/área que parece clicável e nada aconteceu
@@ -20,9 +20,9 @@ export const UX_EVENT_TYPES = [
   "ui_error", // o sistema mostrou erro (aviso vermelho ou tela de erro)
 ] as const;
 
-export type UxEventType = (typeof UX_EVENT_TYPES)[number];
+type UxEventType = (typeof UX_EVENT_TYPES)[number];
 
-export interface UxEventRow {
+interface UxEventRow {
   event_type: UxEventType;
   route: string;
   target: string | null;
@@ -86,7 +86,7 @@ function clampNumber(value: unknown, max: number): number | null {
   return Math.min(Math.round(n), max);
 }
 
-export function sanitizeDetail(raw: unknown): Record<string, number | string> {
+function sanitizeDetail(raw: unknown): Record<string, number | string> {
   const out: Record<string, number | string> = {};
   if (!raw || typeof raw !== "object") return out;
   const src = raw as Record<string, unknown>;

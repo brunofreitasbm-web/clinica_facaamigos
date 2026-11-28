@@ -10,7 +10,7 @@ export const ASSESSMENT_SCORE_LABEL: Record<number, string> = {
   1: "Emergente",
   2: "Adquirido",
 };
-export const ASSESSMENT_MAX_SCORE = 2;
+const ASSESSMENT_MAX_SCORE = 2;
 
 export type ProtocolScale = { max: number; min: number; labels: Record<number, string> };
 
@@ -33,7 +33,7 @@ export function getProtocolScale(rawScale: unknown): ProtocolScale {
   return { max: s.max, min, labels };
 }
 
-export type ProtocolItemRow = {
+type ProtocolItemRow = {
   id: string;
   domain: string;
   level: string | null;
@@ -43,7 +43,7 @@ export type ProtocolItemRow = {
   inverted: boolean;
 };
 
-export type AssessmentPoint = {
+type AssessmentPoint = {
   id: string;
   assessedAt: string;
   assessedByName: string;
@@ -52,7 +52,7 @@ export type AssessmentPoint = {
   source: string;
 };
 
-export type DomainTrendPoint = { assessedAt: string; pct: number };
+type DomainTrendPoint = { assessedAt: string; pct: number };
 export type DomainTrend = { domain: string; points: DomainTrendPoint[] };
 
 export type ProtocolTabData = {
@@ -101,36 +101,6 @@ function computeDomainTrends(items: ProtocolItemRow[], assessments: AssessmentPo
       return { domain, points };
     })
     .filter((d) => d.points.length > 0);
-}
-
-export type ProtocolOption = { id: string; name: string };
-
-/**
- * Versão leve de `getPatientProtocolTabs`: só id/nome dos protocolos
- * cadastrados pela clínica (licenciados ou genéricos) com item visível ao
- * usuário atual, sem carregar itens/avaliações/tendências. Usada pra montar
- * os botões de escolha de protocolo no início da intervenção (evolução da
- * sessão), antes de entrar na tela de avaliação em si.
- */
-export async function getPatientProtocolOptions(supabase: Supa, clinicId: string): Promise<ProtocolOption[]> {
-  const { data: protocols } = await supabase
-    .from("protocols")
-    .select("id, name")
-    .eq("clinic_id", clinicId)
-    .order("name");
-  const protocolList = protocols ?? [];
-  if (protocolList.length === 0) return [];
-
-  const { data: itemRows } = await supabase
-    .from("protocol_items")
-    .select("protocol_id")
-    .in(
-      "protocol_id",
-      protocolList.map((p) => p.id),
-    );
-  const visibleIds = new Set((itemRows ?? []).map((i) => i.protocol_id));
-
-  return protocolList.filter((p) => visibleIds.has(p.id));
 }
 
 /**

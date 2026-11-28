@@ -8,7 +8,7 @@
  * destaque.
  */
 
-export const PRIORITY_REASONS = ["particular_agendar", "pediu_humano"] as const;
+const PRIORITY_REASONS = ["particular_agendar", "pediu_humano"] as const;
 
 type PriorityInput = { status: string; escalationReason: string | null; assignedTo: string | null };
 

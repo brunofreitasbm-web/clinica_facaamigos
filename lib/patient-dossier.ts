@@ -62,14 +62,14 @@ export function mapDocumentRows(raw: unknown): DocumentRow[] {
   }));
 }
 
-export type UpcomingAppointment = {
+type UpcomingAppointment = {
   id: string;
   startsAt: string;
   discipline: string;
   therapistName: string;
 };
 
-export type PatientDossier = {
+type PatientDossier = {
   frequency: FrequencyDay[];
   goals: GoalRow[];
   planStatusLabel: string | null;

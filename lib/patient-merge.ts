@@ -17,7 +17,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const loose = (admin: Admin) => admin as unknown as SupabaseClient<any>;
 
-export type MergeOutcome = { kept: string; dropped: string; ok: boolean; error?: string };
+type MergeOutcome = { kept: string; dropped: string; ok: boolean; error?: string };
 
 async function loadIdentities(admin: Admin, birthDates: string[]): Promise<PatientIdentity[]> {
   if (birthDates.length === 0) return [];
@@ -103,19 +103,5 @@ export async function mergeDuplicatesOf(patientId: string): Promise<string> {
   } catch (err) {
     console.error("[Patient Merge] Exceção em mergeDuplicatesOf:", err);
     return patientId;
-  }
-}
-
-/** Varre a clínica inteira (cron/manual). Devolve o que foi mesclado. */
-export async function sweepDuplicatePatients(): Promise<MergeOutcome[]> {
-  try {
-    const admin = createAdminClient();
-    const { data } = await admin.from("patients").select("birth_date").eq("clinic_id", DEV_CLINIC_ID).not("birth_date", "is", null);
-    const dates = [...new Set((data ?? []).map((p) => p.birth_date as string))];
-    const identities = await loadIdentities(admin, dates);
-    return await runPlans(admin, planMerges(identities));
-  } catch (err) {
-    console.error("[Patient Merge] Exceção em sweepDuplicatePatients:", err);
-    return [];
   }
 }

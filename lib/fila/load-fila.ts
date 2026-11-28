@@ -11,7 +11,7 @@ import type { FilaItem } from "./fila-model-pure";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
-export type FilaData = {
+type FilaData = {
   items: FilaItem[];
   /** Famílias ocultas por terem a conversa encerrada (voltam sozinhas se a família escrever de novo). */
   hiddenCount: number;

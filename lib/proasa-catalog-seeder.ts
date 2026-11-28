@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const PROASA_PROCEDURES_SEED = [
+const PROASA_PROCEDURES_SEED = [
   {
     procedure_code: "9922200008",
     procedure_name: "Consulta/sessão de terapia ocupacional - método ABA",
@@ -277,7 +277,7 @@ export const PROASA_PROCEDURES_SEED = [
   },
 ];
 
-export const PROASA_GLOSA_REASONS_SEED = [
+const PROASA_GLOSA_REASONS_SEED = [
   { code: "PROASA-01", description: "Procedimento eletivo sem autorização prévia (Anexo V, item 1)", category: "autorizacao_previa", prevention_hint: "Nunca realizar procedimento eletivo sem autorização ativa no Autorizador Web antes do atendimento." },
   { code: "PROASA-02", description: "Cobrança em discordância com o contrato / fatura ou recurso fora do prazo (Anexo V, item 2)", category: "prazo", prevention_hint: "Faturar em até 90 dias do atendimento; recurso de glosa em até 30 dias da comunicação ou do pagamento, o que ocorrer primeiro." },
   { code: "PROASA-03", description: "Alteração ou rasura na documentação apresentada (Anexo V, item 3)", category: "documentacao", prevention_hint: "Conferir guia/laudo sem emendas antes de anexar ao faturamento; refazer documento rasurado." },

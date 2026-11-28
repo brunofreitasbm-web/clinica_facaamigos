@@ -1,6 +1,6 @@
 import type { Supa } from "@/lib/supa";
 
-export type TherapistPatientItem = {
+type TherapistPatientItem = {
   id: string;
   full_name: string;
   status: string;

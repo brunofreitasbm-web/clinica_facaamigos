@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { resolvePlanPill } from "@/lib/patient-plan-pure";
 
-export type PatientIdentitySummary = {
+type PatientIdentitySummary = {
   insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null } | null;
   emergencyContact: { name: string; phone: string } | null;
   activeAuthorization: {

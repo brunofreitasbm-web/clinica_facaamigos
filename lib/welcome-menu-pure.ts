@@ -16,7 +16,7 @@ import { JOB_INQUIRY_REPLY } from "./job-inquiry-pure.ts";
 import { stripDiacritics } from "./text-normalize.ts";
 import { CLINIC_NAME } from "./clinic-identity.ts";
 
-export const BRAND_NAME = CLINIC_NAME;
+const BRAND_NAME = CLINIC_NAME;
 
 /** Emojis do padrão FaçaAmigos (neurodiversidade). Sem arco-íris, por decisão do dono. */
 export const BRAND_EMOJIS = ["🧩", "💙", "♾️", "✨", "🌱", "🤝"] as const;
@@ -32,7 +32,6 @@ export const PARTICULAR_VALORES_INTENT = "part_valores";
 export const PARTICULAR_COLETA_INTENT = "particular_agendar_coleta";
 
 /** Motivos de escalonamento novos (texto livre em `twilio_conversations.escalation_reason`). */
-export const ESCALATION_PARTICULAR = "particular";
 export const ESCALATION_PARTICULAR_AGENDAR = "particular_agendar";
 
 export type MenuOption = { id: string; title: string; description?: string };
@@ -130,7 +129,7 @@ export function parseParticularActionReply(input: { body?: string | null; listId
 const NAV_BACK_WORDS = new Set(["voltar", "volta", "0", "menu anterior", "voltar ao menu", "retornar", "voltar menu"]);
 const MAIN_MENU_WORDS = new Set(["menu", "menu principal", "inicio", "opcoes", "ver opcoes"]);
 
-export type NavReply = "back" | "menu" | null;
+type NavReply = "back" | "menu" | null;
 
 /** "VOLTAR" (menu anterior) e "MENU" (principal): só valem com a mensagem inteira. */
 export function parseNavReply(input: { body?: string | null; listId?: string | null; buttonPayload?: string | null }): NavReply {
@@ -142,7 +141,7 @@ export function parseNavReply(input: { body?: string | null; listId?: string | n
   return null;
 }
 
-export type MenuScreen = "main" | "particular";
+type MenuScreen = "main" | "particular";
 
 /** Para onde "voltar" leva, a partir do intent da última mensagem do bot. */
 export function previousMenuFor(lastBotIntent: string | null | undefined): MenuScreen {
@@ -182,7 +181,7 @@ export const PARTICULAR_MENU_TEXT =
   "Responda apenas com o *número* da opção. ✨";
 
 export const BACK_TO_MENU_FOOTER = "Para voltar ao menu, responda *VOLTAR*. 💙";
-export const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar. 💙";
+const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar. 💙";
 
 /** Mesma mensagem que o prompt da IA usa para currículo: uma só fonte. */
 export const CURRICULO_REPLY = JOB_INQUIRY_REPLY;
@@ -214,7 +213,7 @@ export const PARTICULAR_AGENDAR_OBRIGADO =
 // ---------------------------------------------------------------------------
 // Terapias (nomes comerciais enviados pelo dono em out/2026; não vêm do banco)
 // ---------------------------------------------------------------------------
-export type CommercialTherapy = { name: string; focus: string };
+type CommercialTherapy = { name: string; focus: string };
 
 export const COMMERCIAL_THERAPIES: CommercialTherapy[] = [
   { name: "Terapia ABA", focus: "comunicação funcional, autonomia e ampliação de repertório" },
@@ -253,13 +252,9 @@ export const PARTICULAR_PLANS: ParticularPlan[] = [
   { name: "Voo Livre", sessions: 24, price: 4400 },
 ];
 
-export const NEURO_EVALUATION_PRICE = 2500;
+const NEURO_EVALUATION_PRICE = 2500;
 
 const brl = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
-
-export function formatBrl(value: number): string {
-  return brl(value);
-}
 
 /** Menor valor por sessão entre os planos (ex.: Voo Livre = R$ 183,33). */
 export function lowestPricePerSession(plans: ParticularPlan[]): number {

@@ -11,7 +11,7 @@ import type { Supa } from "@/lib/supa";
  * (repasse a terapeuta). `patient_contracts`/mensalidade recorrente NÃO
  * existe nas migrations deste repo hoje — se for criada depois, some aqui.
  */
-export type ClinicaMonthlyFigures = {
+type ClinicaMonthlyFigures = {
   receitaConvenio: number;
   receitaParticular: number;
   despesasOperacionais: number;

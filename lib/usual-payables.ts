@@ -18,7 +18,7 @@
 // `category` usa exatamente o enum de accounts_payable.category
 // (aluguel | folha | fornecedores | impostos | marketing | manutencao | outros).
 
-export type UsualPayableCategory = "aluguel" | "folha" | "fornecedores" | "impostos" | "marketing" | "manutencao" | "outros";
+type UsualPayableCategory = "aluguel" | "folha" | "fornecedores" | "impostos" | "marketing" | "manutencao" | "outros";
 
 export type UsualPayable = {
   key: string;
@@ -60,8 +60,6 @@ export const USUAL_PAYABLES: UsualPayable[] = [
   { key: "alvara", label: "Alvará, vigilância sanitária e taxas municipais", category: "impostos", dueDay: 20, recurring: false },
   { key: "supervisao", label: "Supervisão clínica e capacitação da equipe", category: "outros", dueDay: 10, recurring: true },
 ];
-
-export const USUAL_PAYABLE_KEYS = new Set(USUAL_PAYABLES.map((item) => item.key));
 
 /** Vencimento sugerido dentro da competência YYYY-MM, respeitando meses curtos. */
 export function suggestedDueDate(competenceMonth: string, dueDay: number): string {

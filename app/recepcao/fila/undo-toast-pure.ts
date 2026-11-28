@@ -10,7 +10,7 @@
 
 export const UNDO_SECONDS = 8;
 
-export type ToastPhase = "open" | "undoing" | "undone" | "error";
+type ToastPhase = "open" | "undoing" | "undone" | "error";
 
 export type ToastState = {
   id: number;
@@ -21,7 +21,7 @@ export type ToastState = {
   expiresAt: number;
 } | null;
 
-export type ToastAction =
+type ToastAction =
   | { type: "show"; id: number; draftId: string; message: string; now: number; seconds?: number }
   | { type: "tick"; now: number }
   | { type: "undo_start"; id: number; draftId: string; now: number }

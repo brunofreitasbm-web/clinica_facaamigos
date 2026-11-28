@@ -11,7 +11,7 @@ export type SociallySavvyScore = "0" | "1" | "2" | "3" | "NA";
 /** `{ "JA01": "2", "SP03": "NA", ... }` — código da habilidade -> pontuação. */
 export type SociallySavvyResponses = Record<string, SociallySavvyScore>;
 
-export type SociallySavvyItem = {
+type SociallySavvyItem = {
   /** Código da planilha (JA01, SP01, ...). Chave estável das respostas. */
   code: string;
   text: string;

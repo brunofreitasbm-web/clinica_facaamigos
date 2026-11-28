@@ -10,7 +10,7 @@ import { buildFilaItem, type FilaItem, type FilaSource } from "./fila-model-pure
 /** "Deixar para depois" empurra o prazo para mais de 7 dias à frente (mesma regra de queue-items.tsx). */
 const POSTPONED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type FilaQueueInfo = {
+type FilaQueueInfo = {
   id: string;
   patientName: string;
   assignedToId: string | null;
@@ -55,7 +55,7 @@ export function draftToFilaSource(draft: PendingRegistrationDraft, queue: FilaQu
 }
 
 /** `null` quando o item não tem rascunho (não é uma família da fila de entrada). */
-export function toFilaSource(item: PendingQueueItem, nowMs: number): FilaSource | null {
+function toFilaSource(item: PendingQueueItem, nowMs: number): FilaSource | null {
   const draft = item.draft;
   if (!draft) return null;
   return draftToFilaSource(draft, {
