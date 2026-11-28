@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createInteressadoAction } from "./actions";
+import { createInteressadoAction, listInsurersForIntake } from "./actions";
+import { PLAN_CHOICE_PARTICULAR, PLAN_CHOICE_UNDEFINED } from "@/lib/plan-choice-pure";
 import { extractLeadInfoFromChat, registerLeadAsInteressado } from "./atendimento/actions";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
@@ -45,6 +46,24 @@ export function InteressadoRapidoDialog({
   const [guardianRelationship, setGuardianRelationship] = useState("Mãe");
   const [origin, setOrigin] = useState("WhatsApp");
   const [chiefComplaint, setChiefComplaint] = useState("");
+  const [planChoice, setPlanChoice] = useState(PLAN_CHOICE_UNDEFINED);
+  const [insurers, setInsurers] = useState<{ id: string; name: string }[]>([]);
+
+  // Convênios só quando o modal abre: os 5 pontos que o usam não precisam buscar nada.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    listInsurersForIntake()
+      .then((list) => {
+        if (!cancelled) setInsurers(list);
+      })
+      .catch(() => {
+        if (!cancelled) setInsurers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const handleExtractData = useCallback(async (convId: string) => {
     setIsExtracting(true);
@@ -89,6 +108,7 @@ export function InteressadoRapidoDialog({
       guardianRelationship,
       origin,
       chiefComplaint: chiefComplaint || undefined,
+      planChoice,
     };
 
     const res = conversationId
@@ -116,15 +136,15 @@ export function InteressadoRapidoDialog({
     setGuardianPhone("");
     setGuardianEmail("");
     setChiefComplaint("");
+    setPlanChoice(PLAN_CHOICE_UNDEFINED);
     setOpen(false);
 
-    // O cadastro fica em `patients`/`guardians` na hora, mas a home da
-    // recepção (fila de pendências, lista de pacientes) só reflete isso
-    // depois de um refresh — sem isso o atendente via o modal fechar e
-    // nada mudar na tela, parecia que o cadastro não tinha ido pra lugar
-    // nenhum. Interessado não tem prontuário: manda pras Pendências, onde ele vive.
+    // Aviso que não impede o cadastro (ex.: plano não gravado): a recepção vê o que fazer.
+    if (res.success && res.error) toast(res.error, "info");
+
+    // Quem é cadastrado aqui já é paciente: abre o prontuário, onde se anexam os documentos recebidos.
     if (res.patientId) {
-      router.push("/recepcao/pacientes/pendencias");
+      router.push(`/recepcao/pacientes/${res.patientId}`);
     } else {
       router.refresh();
     }
@@ -247,6 +267,27 @@ export function InteressadoRapidoDialog({
                     <option value="Outro">Outro</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="novo-paciente-plano" className="block text-xs font-medium text-neutral-700">
+                  Plano <span className="text-red-500">*</span>
+                </label>
+                <select
+                  id="novo-paciente-plano"
+                  required
+                  value={planChoice}
+                  onChange={(e) => setPlanChoice(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value={PLAN_CHOICE_UNDEFINED}>A definir</option>
+                  <option value={PLAN_CHOICE_PARTICULAR}>Particular</option>
+                  {insurers.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

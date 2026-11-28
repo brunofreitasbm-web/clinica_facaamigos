@@ -61,7 +61,11 @@ type FilaStepKind =
   | "plan_more_docs"
   | "wait_plan"
   | "enable_scheduling"
-  | "with_supervision";
+  | "with_supervision"
+  /** Item de paciente (cadastro direto): falta definir convênio ou particular. */
+  | "patient_define_plan"
+  /** Item de paciente (cadastro direto): convênio definido, falta lançar a guia autorizada. */
+  | "patient_register_guide";
 
 type FilaStep = {
   kind: FilaStepKind;
@@ -76,6 +80,11 @@ type FilaStep = {
 
 export type FilaItem = {
   id: string;
+  /** "draft": família do WhatsApp (tem rascunho). "patient": paciente do cadastro direto, sem rascunho. */
+  kind: "draft" | "patient";
+  /** Só no item de paciente. */
+  patientId: string | null;
+  /** Vazio no item de paciente (não há rascunho). */
   draftId: string;
   /** Rascunhos mesclados nesta família: o detalhe consolida só eles (mesmo caso da lista, sem reler a fila). */
   memberDraftIds: string[];
@@ -360,6 +369,8 @@ export function buildFilaItem(src: FilaSource, nowMs: number): FilaItem {
 
   return {
     id: src.id,
+    kind: "draft",
+    patientId: null,
     draftId: src.draftId,
     memberDraftIds: memberIdsFor(src),
     child: src.patientName,
@@ -386,10 +397,77 @@ export function buildFilaItem(src: FilaSource, nowMs: number): FilaItem {
   };
 }
 
+/** Paciente do cadastro direto (sem rascunho) que espera a guia do plano. */
+export type FilaPatientSource = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  createdAt: string;
+  guardianName: string | null;
+  guardianPhone: string | null;
+  /** Nome do convênio ou "A definir". */
+  planLabel: string;
+  planKnown: boolean;
+  assignedToId: string | null;
+  assignedToName: string | null;
+  overdue: boolean;
+  postponed: boolean;
+};
+
+/**
+ * Item de paciente da Fila: sempre em "Agir agora" (a recepção tem a bola). UMA ação primária:
+ * sem plano definido é "Definir o plano"; com convênio é "Lançar guia autorizada".
+ */
+export function buildPatientFilaItem(src: FilaPatientSource): FilaItem {
+  const step: FilaStep = src.planKnown
+    ? {
+        kind: "patient_register_guide",
+        listText: `${src.planLabel}: lançar a guia autorizada`,
+        title: "Lançar a guia autorizada",
+        description: "Quando o plano autorizar, lance a guia aqui. O paciente vai para a Agenda de 1ª avaliação.",
+        primaryLabel: "Lançar guia autorizada",
+      }
+    : {
+        kind: "patient_define_plan",
+        listText: "Definir o plano: convênio ou particular",
+        title: "Definir o plano",
+        description: "Falta saber se é convênio ou particular. Particular vai direto para a Agenda de 1ª avaliação.",
+        primaryLabel: "Definir o plano",
+      };
+  return {
+    id: src.id,
+    kind: "patient",
+    patientId: src.patientId,
+    draftId: "",
+    memberDraftIds: [],
+    child: src.patientName,
+    guardian: src.guardianName,
+    plan: src.planLabel,
+    phone: src.guardianPhone,
+    createdAt: src.createdAt,
+    group: "agir",
+    step,
+    askKeys: [],
+    remindKeys: [],
+    returned: null,
+    authorization: "pendente",
+    schedulingEnabledAt: null,
+    missingCount: 0,
+    assignedToId: src.assignedToId,
+    assignedToName: src.assignedToName,
+    overdue: src.overdue,
+    postponed: src.postponed,
+    planOutcome: null,
+    planOutcomeAt: null,
+    moreDocsKeys: [],
+    searchText: normalize([src.patientName, src.guardianName ?? "", src.planLabel].join(" ")),
+  };
+}
+
 /** `?item=` da página: acha a família pelo id do item, pelo rascunho principal ou por um rascunho mesclado nela. */
 export function findFilaItem(items: FilaItem[], requested: string): FilaItem | null {
   return (
-    items.find((i) => i.id === requested || i.draftId === requested) ??
+    items.find((i) => i.id === requested || (i.draftId !== "" && i.draftId === requested)) ??
     items.find((i) => i.memberDraftIds.includes(requested)) ??
     null
   );
