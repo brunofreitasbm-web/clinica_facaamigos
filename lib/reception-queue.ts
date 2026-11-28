@@ -968,7 +968,7 @@ type DraftReadQuery<Q> = {
  *   mesclados no caso; não relê a fila inteira).
  * - `persistMerge: false`: consolida só em memória, sem gravar a mesclagem (leituras como o GET do detalhe).
  */
-async function getPendingRegistrationDrafts(
+export async function getPendingRegistrationDrafts(
   supabase: Supa,
   clinicId: string,
   opts: { onlyIds?: string[]; persistMerge?: boolean } = {},
