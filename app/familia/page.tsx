@@ -482,9 +482,6 @@ export default async function FamiliaPage({
     timeZone: "UTC",
   }).format(new Date(Date.UTC(my, mm - 1, 1)));
 
-  const notConfirmed = nextAppt?.status === "agendada";
-  const confirmed = nextAppt?.status === "confirmada";
-
   // PRD §3.9: termo de consentimento LGPD antes de qualquer interação, se
   // ainda não assinado — guardianRow só existe se este usuário for de fato
   // um responsável vinculado (a query acima já filtra por profile_id), então

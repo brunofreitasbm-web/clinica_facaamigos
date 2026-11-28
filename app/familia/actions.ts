@@ -88,34 +88,6 @@ export async function sendCoordinationMessage(
   return { success: true };
 }
 
-/**
- * "Confirmar presença" (§9.7) — delega pra `confirm_attendance` (security
- * definer, migration 20260904000030): a checagem de vínculo
- * (has_patient_access) e a guarda de status ('agendada' → 'confirmada')
- * vivem no banco, não aqui, porque RLS comum não restringe QUAIS colunas um
- * UPDATE altera — só a função evita que a família altere outra coisa da
- * sessão além da confirmação.
- */
-export async function confirmAttendance(appointmentId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
-
-  const { error } = await supabase.rpc("confirm_attendance", { p_appointment_id: appointmentId });
-
-  if (error) {
-    return { success: false, error: error.message || "Não foi possível confirmar a sessão." };
-  }
-
-  revalidatePath("/familia");
-  return { success: true };
-}
-
 const RATING_VALUES = ["ruim", "regular", "bom", "otimo"] as const;
 
 /**
@@ -179,8 +151,7 @@ export async function submitSurvey(
  * WhatsApp: só aparece pendente no portal (app/familia/page.tsx) e é
  * respondido aqui, delegando pra `submit_nps_response` (security definer,
  * 20260908030000_nps_externo_portal_only.sql), que valida posse, faixa de
- * nota por trigger_type e impede responder duas vezes — mesmo padrão de
- * confirmAttendance acima.
+ * nota por trigger_type e impede responder duas vezes.
  */
 export async function submitNpsResponse(surveyId: string, score: number, feedback: string): Promise<ActionResult> {
   const supabase = await createClient();

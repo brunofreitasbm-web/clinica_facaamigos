@@ -11,9 +11,7 @@ import {
   Loader2, 
   Send, 
   Lock, 
-  Sparkles,
-  ArrowRight,
-  Download
+  ArrowRight
 } from "lucide-react";
 import {
   getDocumentForSignature,

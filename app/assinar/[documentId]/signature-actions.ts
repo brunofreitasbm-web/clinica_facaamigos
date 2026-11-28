@@ -6,7 +6,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestFamilyOtp } from "@/app/login/otp-actions";
 import { sendEmail, renderBrandEmailHtml } from "@/lib/email";
-import { CLINIC_BRAND, CLINIC_TAGLINE, getClinicIdentity } from "@/lib/clinic-identity";
+import { getClinicIdentity } from "@/lib/clinic-identity";
 import { extractClientIp } from "@/lib/checkin-security";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { SignatureReceiptDocument } from "@/lib/signature-receipt-pdf";
