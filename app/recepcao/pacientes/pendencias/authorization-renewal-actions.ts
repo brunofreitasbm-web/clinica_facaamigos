@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/authorization-renewal-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";

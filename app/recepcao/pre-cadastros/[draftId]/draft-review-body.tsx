@@ -23,7 +23,6 @@ export async function loadDraftReview(draftId: string) {
   let { data: draft } = await supabase.from("registration_drafts").select(DRAFT_COLUMNS).eq("id", draftId).maybeSingle();
   if (!draft) notFound();
 
-  // Se o rascunho estiver pendente ao abrir, dispara o processamento da IA imediatamente.
   if (draft.status === "pending") {
     try {
       await claimAndProcessDrafts({ draftId: draft.id });

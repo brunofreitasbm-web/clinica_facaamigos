@@ -477,7 +477,6 @@ export async function transferConversationMediaToPatientDocuments(
   try {
     const admin = createAdminClient();
 
-    // 1. Telefone da conversa
     const { data: conversation } = await admin
       .from("twilio_conversations")
       .select("phone_number")
@@ -521,7 +520,6 @@ export async function transferConversationMediaToPatientDocuments(
       return docId;
     };
 
-    // 2. Rascunhos de cadastro (registration_draft_files)
     if (last8.length >= 8) {
       const { data: drafts } = await admin
         .from("registration_drafts")
@@ -559,7 +557,6 @@ export async function transferConversationMediaToPatientDocuments(
       }
     }
 
-    // 3. Arquivos do Acolhimento de Plano de Saúde (insurance_intake_lead_files)
     if (last8.length >= 8) {
       const { data: intakeLeads } = await admin
         .from("insurance_intake_leads")
@@ -592,7 +589,6 @@ export async function transferConversationMediaToPatientDocuments(
       }
     }
 
-    // 4. Mídias das mensagens da conversa que nenhum fluxo acima já guardou
     const { data: messages } = await admin
       .from("messages")
       .select("id, body, media_url, sent_at")
@@ -714,7 +710,6 @@ export async function registerLeadAsInteressado(conversationId: string, input: C
     .eq("conversation_id", conversationId)
     .is("patient_id", null);
 
-  // Transfere todos os arquivos da conversa (PDFs/imagens) para a tabela `documents` (Prontuário do Paciente)
   const media = await transferConversationMediaToPatientDocuments(conversationId, result.patientId, user?.id ?? null);
 
   revalidatePath("/recepcao/atendimento");

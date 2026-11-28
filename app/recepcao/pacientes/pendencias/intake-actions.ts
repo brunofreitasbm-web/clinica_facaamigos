@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/intake-actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";

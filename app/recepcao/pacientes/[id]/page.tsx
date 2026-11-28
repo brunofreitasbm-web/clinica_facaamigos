@@ -224,7 +224,7 @@ export default async function PacientePage({
       (Array.isArray(r.profiles) ? r.profiles[0]?.full_name : r.profiles?.full_name) ?? "Responsável",
   }));
 
-  // ── Conteúdo das abas do prontuário (Paciente.dc.html) — só vale a pena
+  // ── Conteúdo das abas do prontuário — só vale a pena
   // buscar quando o paciente já tem histórico de operação (estágio 5); um
   // interessado/avaliação ainda não tem sessão, plano ou lançamento algum.
   const [
@@ -415,7 +415,6 @@ export default async function PacientePage({
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Coluna Lateral Sticky: Identidade & Resumo Clínico */}
           <aside className="lg:col-span-4 xl:col-span-3">
             <div className="space-y-4 lg:sticky lg:top-4">
               <PatientIdentityBar
@@ -531,9 +530,7 @@ export default async function PacientePage({
             </div>
           </aside>
 
-          {/* Painel Central Conteúdo Principal */}
           <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-            {/* Header & Ações */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
               <EditRegistrationButton
                   kicker={
@@ -576,7 +573,6 @@ export default async function PacientePage({
               </div>
             </div>
 
-            {/* Próximo Passo Checklist se o paciente não for ativo ainda */}
             {journey.key !== "ativo" && (
               <div id="proximo-passo" className="card scroll-mt-6">
                 <div className="card-kicker">Próximo passo</div>
@@ -686,7 +682,6 @@ export default async function PacientePage({
               </div>
             )}
 
-            {/* Abas Principais do Prontuário */}
             <PatientTabs
               frequency={frequency}
               goals={goalRows}
@@ -705,7 +700,6 @@ export default async function PacientePage({
               initialHasPendingPtsNotice={hasPendingPtsNotice}
             />
 
-            {/* Seções Adicionais Operacionais */}
             {pendingAbsenceReports.length > 0 && (
               <div className="card">
                 <div className="card-kicker">Faltas informadas pela família</div>

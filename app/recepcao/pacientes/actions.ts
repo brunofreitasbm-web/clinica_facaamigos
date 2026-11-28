@@ -50,9 +50,6 @@ export async function registerFirstContact(
   return { success: true };
 }
 
-/**
- * Inativa o cadastro do paciente mudando o status para 'inativo'.
- */
 export async function inactivatePatient(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {

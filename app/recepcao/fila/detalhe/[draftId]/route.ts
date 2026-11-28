@@ -1,5 +1,3 @@
-// app/recepcao/fila/detalhe/[draftId]/route.ts
-//
 // Detalhe de uma família da Fila de entrada (/recepcao/fila), carregado quando o operador a seleciona.
 // A lista só leva o resumo (FilaItem); arquivos, dados lidos, cobranças e pendências vêm daqui.
 //

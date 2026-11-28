@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/[id]/documents-actions.ts
 "use server";
 
 import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";

@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/draft-adjust-actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";

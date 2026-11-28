@@ -1,4 +1,3 @@
-// app/recepcao/pre-cadastros/actions.ts
 "use server";
 
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
@@ -55,7 +54,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
   const warnings: string[] = [];
   const linkPatientId = str(formData, "link_patient_id") || draft.patient_id || null;
 
-  // --- Paciente -----------------------------------------------------
   let patientId = linkPatientId;
   if (formData.get("apply_patient") === "on") {
     const fullName = str(formData, "patient_full_name");
@@ -134,7 +132,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     if (error) warnings.push("Não foi possível salvar o endereço.");
   }
 
-  // --- Responsável ----------------------------------------------------
   let guardianId = draft.guardian_id;
   if (formData.get("apply_guardian") === "on") {
     const fullName = str(formData, "guardian_full_name");
@@ -183,7 +180,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     }
   }
 
-  // --- Convênio ---------------------------------------------------------
   let authorizationId: string | null = null;
   const insurerId = str(formData, "insurer_id");
   if (formData.get("apply_insurance") === "on" && insurerId) {
@@ -228,7 +224,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
         .eq("id", patientInsuranceId);
     }
 
-    // --- Guia de autorização ---------------------------------------
     if (formData.get("apply_authorization") === "on" && patientInsuranceId) {
       const procedureCode = str(formData, "authorization_procedure_code");
       const sessionsAuthorized = Number(str(formData, "authorization_sessions_authorized") || "0");
