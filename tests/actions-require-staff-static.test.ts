@@ -130,3 +130,21 @@ test("terapeuta: ações com client admin passam por requireStaff antes de tocar
     }
   }
 });
+
+test("at: toda ação passa por requireAtAccess (terapeuta/supervisor + is_at_professional) antes de tocar em dados", () => {
+  const src = readFileSync("app/at/pacientes/[patientId]/at-actions.ts", "utf8");
+  assert.match(src, /async function requireAtAccess[\s\S]*?requireStaff\(\["terapeuta", "supervisor"\]\)[\s\S]*?is_at_professional/);
+  const actions = exportedActions(src, 2200);
+  assert.deepEqual(actions.map((a) => a.name), [
+    "upsertSchoolContact",
+    "createSchoolMeeting",
+    "createAtSession",
+    "createTeacherOrientation",
+    "generateSchoolReport",
+  ]);
+  for (const a of actions) {
+    const gate = a.head.indexOf("await requireAtAccess()");
+    assert.ok(gate > 0, `${a.name} sem portão`);
+    assert.ok(gate < a.head.indexOf("createClient()"), `${a.name}: dados lidos antes do portão`);
+  }
+});
