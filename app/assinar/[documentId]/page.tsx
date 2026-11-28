@@ -22,6 +22,7 @@ import {
   sendSignedDocumentEmail,
   type DocumentSignatureData,
 } from "./signature-actions";
+import { maskCpf } from "@/lib/pii-mask";
 import { useBackLayers } from "@/lib/use-back-handler";
 
 export default function DocumentSignaturePage({
@@ -71,9 +72,6 @@ export default function DocumentSignaturePage({
         setError(res.error || "Não foi possível carregar o documento.");
       } else {
         setDocData(res.data);
-        if (res.data.guardianName) setSignerName(res.data.guardianName);
-        if (res.data.guardianCpf) setSignerCpf(res.data.guardianCpf);
-        if (res.data.guardianPhone) setSignerPhone(res.data.guardianPhone);
 
         if (res.data.isSigned && res.data.signatureDetails) {
           setOtpStep("confirmed");
@@ -311,6 +309,8 @@ export default function DocumentSignaturePage({
                   <input
                     type="text"
                     value={signerCpf}
+                    inputMode="numeric"
+                    autoComplete="off"
                     onChange={(e) => setSignerCpf(e.target.value)}
                     placeholder="000.000.000-00"
                     disabled={otpStep === "sent"}
@@ -325,6 +325,8 @@ export default function DocumentSignaturePage({
                   <input
                     type="text"
                     value={signerPhone}
+                    inputMode="tel"
+                    autoComplete="tel"
                     onChange={(e) => setSignerPhone(e.target.value)}
                     placeholder="(11) 99999-8888"
                     disabled={otpStep === "sent"}
@@ -436,8 +438,8 @@ export default function DocumentSignaturePage({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono bg-slate-950/70 p-4 rounded-xl border border-emerald-900/40">
                   <div>
                     <span className="text-slate-400 block">Assinado por:</span>
-                    <strong className="text-slate-200 text-sm font-sans">{signerName || docData.guardianName}</strong>
-                    <span className="text-slate-400 block mt-1">CPF: {signerCpf || docData.guardianCpf}</span>
+                    <strong className="text-slate-200 text-sm font-sans">{signerName}</strong>
+                    <span className="text-slate-400 block mt-1">CPF: {maskCpf(signerCpf)}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Data e Hora exatas:</span>

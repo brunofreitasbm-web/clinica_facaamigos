@@ -10,6 +10,7 @@ import { CLINIC_BRAND, CLINIC_TAGLINE, getClinicIdentity } from "@/lib/clinic-id
 import { extractClientIp } from "@/lib/checkin-security";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { isDevEnvironment } from "@/lib/dev-only";
+import { maskCpf } from "@/lib/pii-mask";
 import { SignatureReceiptDocument } from "@/lib/signature-receipt-pdf";
 import {
   OTP_MAX_ATTEMPTS,
@@ -50,9 +51,6 @@ export interface DocumentSignatureData {
   category: string;
   patientId: string;
   patientName: string;
-  guardianName?: string;
-  guardianCpf?: string;
-  guardianPhone?: string;
   content: string;
   validUntil?: string | null;
   uploadedAt: string;
@@ -78,6 +76,9 @@ function isDemoDocument(documentId: string): boolean {
 
 /**
  * Busca dados do documento para exibição na tela de assinatura digital.
+ *
+ * Action PÚBLICA (a página não tem sessão): nunca devolver CPF, telefone ou nome do responsável.
+ * Quem tem o link digita telefone e CPF; o servidor confere contra o cadastro antes do OTP/assinatura.
  */
 export async function getDocumentForSignature(
   documentId: string,
@@ -95,9 +96,6 @@ export async function getDocumentForSignature(
           category: "termo",
           patientId: "demo-patient-id",
           patientName: "Gabriel Santos Silva",
-          guardianName: "Maria da Silva",
-          guardianPhone: "11999998888",
-          guardianCpf: "123.456.789-00",
           content: `CONTRATO DE ADESÃO E TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO PARA TRATAMENTO MULTIDISCIPLINAR (ABA, FONOAUDIOLOGIA E TERAPIA OCUPACIONAL)
 
 1. OBJETO E FINALIDADE
@@ -148,12 +146,6 @@ A validação deste documento será efetuada mediante envio e digitação de Có
       .eq("status", "assinado")
       .maybeSingle();
 
-    const { data: guardian } = await admin
-      .from("guardians")
-      .select("full_name, cpf, phone")
-      .eq("patient_id", doc.patient_id)
-      .maybeSingle();
-
     return {
       success: true,
       data: {
@@ -162,9 +154,6 @@ A validação deste documento será efetuada mediante envio e digitação de Có
         category: doc.category,
         patientId: doc.patient_id,
         patientName: patient?.full_name || "Paciente sem nome",
-        guardianName: guardian?.full_name || undefined,
-        guardianCpf: guardian?.cpf || undefined,
-        guardianPhone: guardian?.phone || undefined,
         content: buildDocumentContent(doc.category, patient?.full_name || "N/A", doc.uploaded_at),
         validUntil: doc.valid_until,
         uploadedAt: doc.uploaded_at,
@@ -173,7 +162,7 @@ A validação deste documento será efetuada mediante envio e digitação de Có
           ? {
               signedAt: signature.signed_at,
               signerName: signature.signer_name,
-              signerCpf: signature.signer_cpf,
+              signerCpf: maskCpf(signature.signer_cpf),
               documentHash: signature.document_hash,
               validationCode: signature.otp_code_used,
               emailSentTo: signature.email_sent_to,
