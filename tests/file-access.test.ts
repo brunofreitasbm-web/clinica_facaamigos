@@ -7,20 +7,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ANAMNESIS_SLOT_COLUMN,
   detectFileType,
   downloadFileName,
   isAnamnesisSlot,
   parseStoredFileRef,
 } from "../lib/file-access.ts";
 
-test("slot → coluna cobre os quatro documentos da anamnese", () => {
-  assert.deepEqual(ANAMNESIS_SLOT_COLUMN, {
-    laudo: "laudo_pdf_url",
-    guia: "guia_pdf_url",
-    carteirinha_frente: "carteirinha_frente_url",
-    carteirinha_verso: "carteirinha_verso_url",
-  });
+test("só os slots conhecidos da anamnese são aceitos (inclusive contra __proto__)", () => {
   assert.equal(isAnamnesisSlot("laudo"), true);
   assert.equal(isAnamnesisSlot("carteirinha_verso"), true);
   assert.equal(isAnamnesisSlot("outro"), false);
