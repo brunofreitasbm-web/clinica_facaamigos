@@ -1,5 +1,3 @@
-// lib/checkin-coupon-html.ts
-//
 // Markup do cupom como STRING (não JSX): o mesmo HTML precisa ir tanto para
 // `iframe.srcdoc` (impressão real, lib/print-coupon.ts) quanto para a prévia
 // da tela de configurações (`dangerouslySetInnerHTML`). Renderizar React num

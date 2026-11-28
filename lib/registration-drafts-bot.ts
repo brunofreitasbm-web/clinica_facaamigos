@@ -1,5 +1,3 @@
-// lib/registration-drafts-bot.ts
-//
 // Faz todo lead do WhatsApp que deu algum dado ao bot de agendamento (ou mandou
 // documento pelo bot) aparecer na fila de Pendências da recepção
 // (`registration_drafts`, categoria cadastro_assistido_ia) — com o que ele

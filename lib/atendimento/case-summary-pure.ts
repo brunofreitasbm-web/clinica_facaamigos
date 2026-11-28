@@ -1,4 +1,3 @@
-// lib/atendimento/case-summary-pure.ts
 // Resumo do caso no painel lateral do Chat. PURO, sem I/O.
 //
 // Por que existe: para saber "quem é, qual plano, em que etapa está, por que veio para a equipe e o que fazer
@@ -102,14 +101,14 @@ export type CaseSummaryInput = {
   nowMs: number;
 };
 
-export type NextStep = {
+type NextStep = {
   kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "none";
   label: string;
   href?: string;
   note?: string;
 };
 
-export type CaseSummaryView = {
+type CaseSummaryView = {
   headline: string;
   details: { label: string; value: string }[];
   plan: { text: string; tone: "known" | "particular" | "unknown" };

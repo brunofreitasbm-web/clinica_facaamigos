@@ -206,11 +206,6 @@ function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): Penden
   };
 }
 
-/**
- * Converte a fila da recepção nos itens da fila (lista + painel de
- * detalhe). Compartilhado entre a Fila de pendências e a tela de pacientes.
- */
-
 export function draftStage(item: PendingQueueItem): QueueStage | null {
   if (!item.draft) return null;
   const pipeline = item.draft.pipeline;
@@ -347,7 +342,6 @@ export function buildWorkspaceItems(
           </p>
         </header>
 
-        {/* Bloco 1: Qual a pendência que precisa ser resolvida */}
         <section className="rounded-xl border border-status-pending-line bg-paper-surface p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-status-pending-soft px-2.5 py-0.5 text-xs font-bold text-status-pending-text">
@@ -366,7 +360,6 @@ export function buildWorkspaceItems(
           ) : null}
         </section>
 
-        {/* Bloco 2: Ação para fazer */}
         <section className="rounded-xl border border-paper-line-strong bg-paper p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-100)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-accent)]">

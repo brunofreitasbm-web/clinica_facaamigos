@@ -1,4 +1,3 @@
-// lib/atendimento/chat-deep-link-pure.ts
 // Link direto para uma conversa do Chat. PURO, sem I/O.
 //
 // Por que existe: Autorizações e a Fila de pendências sabem o TELEFONE do contato mas não tinham como

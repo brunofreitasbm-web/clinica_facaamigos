@@ -444,21 +444,3 @@ export async function updateGuardianCalendarOptIn(
   return { success: true };
 }
 
-export async function revokeIntakeFormLink(
-  patientId: string,
-  tokenId: string,
-): Promise<ActionResult> {
-  const staff = await requireStaff();
-  if (!staff.ok) return { success: false, error: staff.error };
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("patient_intake_form_tokens")
-    .update({ active: false, revoked_at: new Date().toISOString() })
-    .eq("id", tokenId)
-    .eq("patient_id", patientId);
-
-  if (error) return { success: false, error: "Não foi possível revogar o link." };
-
-  revalidatePatient(patientId);
-  return { success: true };
-}

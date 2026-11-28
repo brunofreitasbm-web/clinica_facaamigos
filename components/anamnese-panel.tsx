@@ -150,7 +150,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Queixa e História Atual */}
       {(s.chief_complaint || s.complaint_history) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Queixa e História Atual</h3>
@@ -169,7 +168,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico do Desenvolvimento */}
       {(s.gestational_history || s.motor_development || s.language_development || s.cognitive_development) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico do Desenvolvimento</h3>
@@ -200,7 +198,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico Médico e Saúde */}
       {(s.allergies || s.medications || s.medical_history) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico Médico e Saúde</h3>
@@ -225,7 +222,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico de Tratamentos Anteriores */}
       {(s.previous_treatments || s.treatment_outcomes) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico de Tratamentos Anteriores</h3>
@@ -244,7 +240,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Contexto Familiar e Escolar */}
       {(s.family_composition || s.routine || s.school) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Contexto Familiar e Escolar</h3>
@@ -269,7 +264,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Prioridades da Família */}
       {s.family_priorities && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Prioridades da Família</h3>

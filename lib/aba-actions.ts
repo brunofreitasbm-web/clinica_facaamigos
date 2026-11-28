@@ -1,4 +1,3 @@
-// lib/aba-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -92,7 +91,6 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
 }> {
   const supabase = await createClient();
 
-  // 1. Busca dados da sessão, paciente e disciplina
   const { data: appt } = await supabase
     .from("appointments")
     .select("id, discipline, patients(full_name)")
@@ -105,19 +103,16 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
 
   const patientName = (appt.patients as { full_name: string } | null)?.full_name || "O paciente";
 
-  // 2. Busca tentativas da sessão
   const { data: trials } = await supabase
     .from("trial_data")
     .select("result, prompt_level, programs(name)")
     .eq("appointment_id", appointmentId);
 
-  // 3. Busca registros ABC da sessão
   const { data: abcLogs } = await supabase
     .from("aba_abc_logs")
     .select("antecedent, behavior_description, consequence, intensity")
     .eq("appointment_id", appointmentId);
 
-  // 4. Busca intervenções aplicadas pelo terapeuta durante a sessão
   // (session_intervention_logs) — é essa linha do tempo que "ensejou" a
   // evolução, então ela entra na síntese por IA junto das tentativas e
   // registros ABC. Sem FK entre intervention_value e intervention_catalog
@@ -133,7 +128,6 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
   ]);
   const interventionLabelMap = new Map((interventionCatalogRows ?? []).map((c) => [c.value, c.label]));
 
-  // Processa estatísticas de tentativas
   const totalTrials = trials?.length || 0;
   const correctTrials = trials?.filter((t) => t.result === "correto").length || 0;
   const promptTrials = trials?.filter((t) => t.result === "ajuda").length || 0;
@@ -141,7 +135,6 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
 
   const pctCorrect = totalTrials > 0 ? Math.round((correctTrials / totalTrials) * 100) : 0;
 
-  // Agrupa programas trabalhados
   const programMap = new Map<string, { total: number; correct: number }>();
   trials?.forEach((t) => {
     const progName = (t.programs as { name: string } | null)?.name || "Programa";
@@ -158,7 +151,6 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
     })
     .join("\n");
 
-  // Síntese comportamental ABC
   let abcText = "";
   if (abcLogs && abcLogs.length > 0) {
     abcText = `\nComportamentos observados durante a sessão:\n` +
@@ -172,7 +164,6 @@ export async function generateAIEvolutionText(appointmentId: string): Promise<{
     abcText = "\nNão foram registrados comportamentos disruptivos significativos durante o atendimento.";
   }
 
-  // Síntese das intervenções aplicadas pelo terapeuta na sessão.
   let interventionText = "";
   if (interventionLogs && interventionLogs.length > 0) {
     interventionText =
@@ -227,7 +218,6 @@ export async function getPatientABAGraphData(patientId: string): Promise<{
 }> {
   const supabase = await createClient();
 
-  // Busca sessões do paciente
   const { data: appointments } = await supabase
     .from("appointments")
     .select("id, starts_at, discipline")

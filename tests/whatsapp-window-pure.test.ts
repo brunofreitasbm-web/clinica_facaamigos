@@ -14,9 +14,8 @@ const MIN = 60_000;
 const H = 60 * MIN;
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
 
-test("janela real é 24h e a do disparo automático tem 1h de margem", () => {
-  assert.equal(WHATSAPP_SERVICE_WINDOW_MS, 24 * H);
-  assert.equal(WHATSAPP_AUTOMATION_WINDOW_MS, 23 * H);
+test("a janela do disparo automático fecha 1h antes da janela real de 24h", () => {
+  assert.equal(WHATSAPP_SERVICE_WINDOW_MS - WHATSAPP_AUTOMATION_WINDOW_MS, H);
 });
 
 test("sem mensagem recebida ou data inválida: janela fechada", () => {

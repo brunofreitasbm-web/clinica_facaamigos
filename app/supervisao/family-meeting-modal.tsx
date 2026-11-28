@@ -22,9 +22,7 @@ export type FamilyMeetingCandidate = {
 
 /**
  * "Marcar reunião" — chamado de responsável de paciente já em acompanhamento
- * (não é a 1ª avaliação de lead novo, embora entre na mesma agenda). Reaproveita
- * o padrão de app/recepcao/agenda/reagendamento-dialog.tsx: botão-gatilho +
- * overlay próprio, sem lib de modal compartilhada.
+ * (não é a 1ª avaliação de lead novo, embora entre na mesma agenda).
  */
 export function FamilyMeetingButton({ message, rooms }: { message: FamilyMeetingCandidate; rooms: { id: string; name: string }[] }) {
   const [isOpen, setIsOpen] = useState(false);

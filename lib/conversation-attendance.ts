@@ -1,4 +1,3 @@
-// lib/conversation-attendance.ts
 // Fechamento de atendimentos (conversation_attendances, migration
 // 20260920000000). Abertura, carimbos de resposta, escalação e agendamento são
 // preenchidos por triggers no banco; aqui ficam só os fechamentos que dependem

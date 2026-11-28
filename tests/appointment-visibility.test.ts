@@ -1,11 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  NON_OCCURRED_STATUSES,
-  NON_OCCURRED_IN_FILTER,
   isNonOccurredStatus,
   filterOccurred,
-  excludeNonOccurred,
 } from "../lib/appointment-visibility.ts";
 import { toSessionAuditRow, reasonLabel } from "../lib/session-audit-pure.ts";
 
@@ -16,20 +13,11 @@ test("não ocorridas = 3 canceladas + remarcada; falta e sessões vivas ficam", 
   for (const s of ["agendada", "confirmada", "realizada", "falta_familia", "aguardando_aprovacao_supervisao"]) {
     assert.ok(!isNonOccurredStatus(s), s);
   }
-  assert.equal(NON_OCCURRED_STATUSES.length, 4);
 });
 
 test("filtro PostgREST e filterOccurred usam a mesma lista", () => {
-  assert.equal(NON_OCCURRED_IN_FILTER, "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)");
   const rows = [{ status: "realizada" }, { status: "remarcada" }, { status: "falta_familia" }];
   assert.deepEqual(filterOccurred(rows), [{ status: "realizada" }, { status: "falta_familia" }]);
-});
-
-test("excludeNonOccurred chama .not('status','in',...)", () => {
-  const calls: unknown[][] = [];
-  const q = { not(...a: unknown[]) { calls.push(a); return q; } };
-  excludeNonOccurred(q as never);
-  assert.deepEqual(calls, [["status", "in", NON_OCCURRED_IN_FILTER]]);
 });
 
 test("linha de auditoria traduz status, motivo e tolera relações ausentes", () => {

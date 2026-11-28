@@ -1,4 +1,3 @@
-// lib/twilio-intake-bot.ts
 // Máquina de estados do bot de WhatsApp do "acolhimento oriundo de plano de
 // saúde": depois que o supervisor aprova um lead extraído do PDF do
 // convênio (app/supervisao/acolhimento-actions.ts), este bot conversa com o
@@ -279,7 +278,7 @@ export async function setIntakeAwaitingSlot(leadId: string, phoneE164: string, s
   );
 }
 
-export type IntakeBotResult = { handled: boolean; replyMessage: string };
+type IntakeBotResult = { handled: boolean; replyMessage: string };
 
 /** Fecha a coleta de documentos: sessão e lead passam a aguardar o supervisor. */
 async function advanceToSupervisor(admin: AdminClient, phone: string, leadId: string): Promise<IntakeBotResult> {
@@ -516,7 +515,6 @@ export async function processIntakeBotStep(params: { from: string; body: string;
         return { handled: true, replyMessage: `⚠️ ${reason}\n\nResponda com outro número de horário vago.` };
       }
     } else if (patientId) {
-      // Conflito de agenda de terapeuta ou sala
       const { data: conflict } = await admin
         .from("appointments")
         .select("id")

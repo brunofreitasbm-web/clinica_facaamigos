@@ -22,7 +22,7 @@ import { consolidateRegistrationDrafts } from "@/lib/draft-merge";
 import { groupExpiringGuides, type ActiveGuide } from "@/lib/expiring-guides-pure";
 import type { Supa } from "@/lib/supa";
 
-export type PendingQueueCategory =
+type PendingQueueCategory =
   | "guia_vencendo"
   | "guia_poucas_sessoes"
   | "cadastro_incompleto"
@@ -137,7 +137,7 @@ const CATEGORY_LABEL: Record<PendingQueueCategory, string> = {
   paciente_aguardando_plano: "Paciente aguardando guia do plano",
 };
 
-export type ExpiringAuthorization = {
+type ExpiringAuthorization = {
   id?: string;
   patientId: string;
   patientName: string;
@@ -154,7 +154,7 @@ export type ExpiringAuthorization = {
  * por conta própria) pra poder ser reusada tanto na home da recepção quanto
  * na fila completa, sem depender do que a página já tiver carregado.
  */
-export async function getExpiringAuthorizations(supabase: Supa, clinicId: string): Promise<ExpiringAuthorization[]> {
+async function getExpiringAuthorizations(supabase: Supa, clinicId: string): Promise<ExpiringAuthorization[]> {
   const today = civilDateInTimeZone(new Date(), CLINIC_TIMEZONE);
   const fifteenDaysStr = civilDateInTimeZone(new Date(Date.now() + 15 * 86_400_000), CLINIC_TIMEZONE);
 
@@ -236,107 +236,7 @@ export type AuthorizationWizardItem = {
   } | null;
 };
 
-/**
- * Busca autorizações reais cadastradas no banco para exibir no assistente de pacotes TISS
- */
-export async function getAuthorizationWizardItems(
-  supabase: Supa,
-  clinicId: string
-): Promise<AuthorizationWizardItem[]> {
-  const { data: patients } = await supabase
-    .from("patients")
-    .select("id, full_name, birth_date")
-    .eq("clinic_id", clinicId);
-
-  const patientIds = (patients ?? []).map((p) => p.id);
-  const patientById = new Map((patients ?? []).map((p) => [p.id, p]));
-  if (patientIds.length === 0) return [];
-
-  const { data: patientInsurances } = await supabase
-    .from("patient_insurance")
-    .select("id, patient_id, insurers(name)")
-    .in("patient_id", patientIds);
-
-  const insuranceById = new Map((patientInsurances ?? []).map((pi) => [pi.id, pi]));
-  const insuranceIds = (patientInsurances ?? []).map((pi) => pi.id);
-  if (insuranceIds.length === 0) return [];
-
-  const { data: auths } = await supabase
-    .from("authorizations")
-    .select(
-      "id, patient_insurance_id, guide_number, procedure_code, sessions_authorized, sessions_used, valid_from, valid_to, status, requested_at, previous_authorization_id",
-    )
-    .in("patient_insurance_id", insuranceIds)
-    .in("status", ["ativa", "pendente"]);
-
-  // Renovação pedida (pendente com guia anterior) aparece dentro da guia
-  // anterior, não como pacote próprio; guia que já tem sucessora ativa sai da
-  // lista — a renovação já foi resolvida.
-  const pendingRenewalByPrevious = new Map<string, NonNullable<typeof auths>[number]>();
-  const renewedIds = new Set<string>();
-  for (const auth of auths ?? []) {
-    if (!auth.previous_authorization_id) continue;
-    if (auth.status === "pendente") pendingRenewalByPrevious.set(auth.previous_authorization_id, auth);
-    else renewedIds.add(auth.previous_authorization_id);
-  }
-
-  const items: AuthorizationWizardItem[] = [];
-  for (const auth of auths ?? []) {
-    if (auth.status === "pendente" && auth.previous_authorization_id) continue;
-    if (renewedIds.has(auth.id)) continue;
-    const renewal = pendingRenewalByPrevious.get(auth.id);
-    const insurance = insuranceById.get(auth.patient_insurance_id);
-    if (!insurance) continue;
-    const patient = patientById.get(insurance.patient_id);
-    const insurerName =
-      (Array.isArray(insurance.insurers) ? insurance.insurers[0]?.name : insurance.insurers?.name) ?? "Plano de Saúde";
-
-    let ageStr = "";
-    if (patient?.birth_date) {
-      const birth = new Date(patient.birth_date);
-      const age = new Date().getFullYear() - birth.getFullYear();
-      if (age >= 0 && age < 120) ageStr = ` (${age} anos)`;
-    }
-
-    const pct = auth.sessions_authorized > 0 ? Math.round((auth.sessions_used / auth.sessions_authorized) * 100) : 0;
-    let itemStatus: "regular" | "attention" | "critical" = "regular";
-    if (pct >= 90) {
-      itemStatus = "critical";
-    } else if (pct >= 70) {
-      itemStatus = "attention";
-    }
-
-    items.push({
-      id: auth.id,
-      patientId: insurance.patient_id,
-      patientName: (patient?.full_name ?? "—") + ageStr,
-      insurerName,
-      specialty: auth.procedure_code || "Atendimento",
-      authorizedHours: auth.sessions_authorized,
-      consumedHours: auth.sessions_used,
-      expiresAt: auth.valid_to,
-      status: itemStatus,
-      protocolNumber: auth.guide_number || `AUT-${auth.id.slice(0, 8)}`,
-      validFrom: auth.valid_from,
-      renewal: renewal
-        ? {
-            id: renewal.id,
-            requestedAt: renewal.requested_at,
-            sessionsRequested: renewal.sessions_authorized,
-            validFrom: renewal.valid_from,
-            validTo: renewal.valid_to,
-          }
-        : null,
-    });
-  }
-
-  return items.sort((a, b) => {
-    const priority = { critical: 0, attention: 1, regular: 2 };
-    return priority[a.status] - priority[b.status];
-  });
-}
-
-export type ExpiredDocument = {
+type ExpiredDocument = {
   patientId: string;
   patientName: string;
   categoryLabel: string;
@@ -370,7 +270,7 @@ async function getExpiredDocuments(supabase: Supa, clinicId: string): Promise<Ex
   });
 }
 
-export type UnansweredInteressado = {
+type UnansweredInteressado = {
   patientId: string;
   patientName: string;
   minutesWaiting: number;
@@ -507,7 +407,7 @@ async function getAutoFaltasSemMotivo(supabase: Supa, clinicId: string): Promise
   });
 }
 
-export type PendingRescheduleRequest = {
+type PendingRescheduleRequest = {
   id: string;
   appointmentId: string;
   patientId: string;
@@ -543,7 +443,7 @@ async function getPendingRescheduleRequests(supabase: Supa, clinicId: string): P
   });
 }
 
-export type PendingFamilyDocument = {
+type PendingFamilyDocument = {
   id: string;
   patientId: string;
   patientName: string;
@@ -578,7 +478,7 @@ export async function getPendingFamilyDocuments(supabase: Supa, clinicId: string
 }
 
 /** Guia nova já pedida ao plano, aguardando a resposta (linha "pendente" de `authorizations`). */
-export type RenewalPendingGuide = {
+type RenewalPendingGuide = {
   authorizationId: string;
   requestedAt: string | null;
   sessionsRequested: number;
@@ -586,7 +486,7 @@ export type RenewalPendingGuide = {
   validTo: string;
 };
 
-export type AuthorizationRenewalRequest = {
+type AuthorizationRenewalRequest = {
   id: string;
   patientId: string;
   patientName: string;
@@ -1376,7 +1276,7 @@ export async function getSingleRegistrationDraft(
   return base;
 }
 
-export type UnconfirmedCheckin = {
+type UnconfirmedCheckin = {
   id: string;
   patientId: string | null;
   patientName: string;

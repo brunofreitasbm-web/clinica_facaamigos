@@ -270,7 +270,6 @@ export function TodayAgendaList({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Filtros da grade e controles de visualização */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {filters.map((f) => (
@@ -331,7 +330,6 @@ export function TodayAgendaList({
         </div>
       </div>
 
-      {/* Painel de Filtros Avançados Inteligente (Leis de Hick e Miller) */}
       <details className="rounded-xl border border-slate-200 bg-white shadow-2xs transition-all" open={activeFilterCount > 0 ? true : undefined}>
         <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-slate-900 select-none">
           <div className="flex items-center gap-2">
@@ -357,7 +355,6 @@ export function TodayAgendaList({
           )}
         </summary>
         <div className="flex flex-wrap items-start gap-6 border-t border-slate-200 p-3.5 bg-slate-50/40 rounded-b-xl">
-          {/* Terapeutas */}
           <details className="min-w-[170px]" open={selectedTherapistIds.size > 0 ? true : undefined}>
             <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
               Terapeutas {selectedTherapistIds.size > 0 ? `(${selectedTherapistIds.size})` : ""}
@@ -381,7 +378,6 @@ export function TodayAgendaList({
             </div>
           </details>
 
-          {/* Disciplinas */}
           <details className="min-w-[170px]" open={selectedDisciplines.size > 0 ? true : undefined}>
             <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
               Especialidades {selectedDisciplines.size > 0 ? `(${selectedDisciplines.size})` : ""}
@@ -405,7 +401,6 @@ export function TodayAgendaList({
             </div>
           </details>
 
-          {/* Validação de Guias */}
           <details className="min-w-[170px]" open={selectedGuiaStatus.size > 0 ? true : undefined}>
             <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
               Status da Guia {selectedGuiaStatus.size > 0 ? `(${selectedGuiaStatus.size})` : ""}
@@ -428,7 +423,6 @@ export function TodayAgendaList({
             </div>
           </details>
 
-          {/* Turno de Atendimento */}
           <details className="min-w-[150px]" open={selectedTurnos.size > 0 ? true : undefined}>
             <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
               Turno {selectedTurnos.size > 0 ? `(${selectedTurnos.size})` : ""}
@@ -462,7 +456,6 @@ export function TodayAgendaList({
           </div>
         ) : filtered.length === 0 ? (
           hasActiveFilters ? (
-            /* Fluxo 1: Filtros Restritivos Ativos */
             <div className="my-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center shadow-2xs">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-200/80 text-slate-600">
                 <Search className="h-6 w-6" />
@@ -478,7 +471,6 @@ export function TodayAgendaList({
               </button>
             </div>
           ) : (
-            /* Fluxo 2: Dia Vazio Sem Sessões */
             <div className="my-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center shadow-2xs">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-700">
                 <CalendarClock className="h-6 w-6" />
@@ -544,7 +536,6 @@ export function TodayAgendaList({
           <RoomGrid rooms={rooms} sessions={filtered} onSelect={setSelectedRoomSessionId} />
         )}
 
-        {/* Modal de Ação Rápida de Guias */}
         {modalPatient && (
           <GuiaQuickActionModal
             isOpen={showGuiaModal}
@@ -783,7 +774,6 @@ function SessionRow({
           size="md"
         />
 
-        {/* Guia status & Quick action */}
         {session.authorizationId ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
             <FileText className="h-3 w-3" /> Guia Vinculada

@@ -1,6 +1,6 @@
 "use client";
 
-// Diálogo "Nova sessão" da home da recepção (Recepcao.dc.html) — mesma
+// Diálogo "Nova sessão" da home da recepção — mesma
 // Server Action `createAppointment` da agenda (app/recepcao/agenda/actions.ts),
 // só que apresentada como modal e com o preview de guia vigente por paciente
 // (PRD §9.3: "bloqueio de agendamento sem guia vigente" vira aviso + checkbox
@@ -24,7 +24,7 @@ export type GuideSummary = {
   validTo: string;
 };
 
-export type AppointmentTypeOption = {
+type AppointmentTypeOption = {
   id: string;
   name: string;
   durationMinutes: number;

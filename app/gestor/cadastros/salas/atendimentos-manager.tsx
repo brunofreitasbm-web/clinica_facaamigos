@@ -34,7 +34,6 @@ export function AtendimentosManager({
         />
 
         <PageContainer>
-          {/* Abas Superiores */}
           <div className="flex border-b border-paper-line gap-6">
             <button
               onClick={() => setActiveTab("salas")}
@@ -118,10 +117,8 @@ export function AtendimentosManager({
             </div>
           )}
 
-          {/* Aba Turmas: cadastro das turmas fixas de Treino ABA (tabela `aba_training_classes`) */}
           {activeTab === "turmas-aba" && <TurmasAbaPanel classes={abaClasses} rooms={rooms} />}
 
-          {/* Aba Recursos: cadastro real (brinquedos sensoriais, testes, pranchas) */}
           {activeTab === "recursos" && (
             <div className="flex flex-col gap-4">
               <div className="flex justify-between items-center">

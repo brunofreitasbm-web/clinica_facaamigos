@@ -106,7 +106,6 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
 
   const supabase = await createClient();
 
-  // Busca o maior due_at atual entre as pendências da clínica
   const { data: latest } = await supabase
     .from("pending_queue_assignments")
     .select("due_at")
@@ -171,9 +170,6 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
   return { success: true };
 }
 
-/**
- * Restaura o item para o topo da fila (define due_at para agora).
- */
 export async function restoreQueueItemToTop(itemId: string): Promise<ActionResult> {
   if (!itemId) return { success: false, error: "Item inválido." };
   const supabase = await createClient();

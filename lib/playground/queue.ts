@@ -16,7 +16,7 @@ export type QueueKind =
 
 const KIND_ORDER: QueueKind[] = ["atrasada", "conclusao_pendente", "confirmar_saida", "nao_feita", "faltou", "rascunho"];
 
-export interface QueueSeries {
+interface QueueSeries {
   id: string;
   status: "rascunho" | "liberada" | "concluida" | "cancelada";
   patientName: string;
@@ -48,7 +48,7 @@ export interface QueueItem {
 }
 
 /** Visitas perdidas há mais que isso saem da fila (viram histórico). */
-export const QUEUE_LOOKBACK_DAYS = 14;
+const QUEUE_LOOKBACK_DAYS = 14;
 
 export function buildSupervisorQueue(args: {
   series: QueueSeries[];
@@ -117,7 +117,7 @@ export function buildSupervisorQueue(args: {
   });
 }
 
-export interface SlaRow {
+interface SlaRow {
   month: string;
   onTime: boolean;
 }

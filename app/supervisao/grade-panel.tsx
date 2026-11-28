@@ -215,7 +215,6 @@ export function GradePanel({
     }
   }
 
-  // Extrai lista única de disciplinas para filtro
   const disciplines = useMemo(() => {
     const set = new Set<string>();
     appointments.forEach((a) => {
@@ -486,7 +485,6 @@ export function GradePanel({
         </div>
       </div>
 
-      {/* Legenda com correspondência visual 1:1 com os cards no grid */}
       <div className="mt-6 rounded-lg border border-divider/60 bg-paper/50 p-3.5 shadow-xs">
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-soft">
           Legenda de Horários na Grade
@@ -516,7 +514,6 @@ export function GradePanel({
         </div>
       </div>
 
-      {/* Modal de Inspeção de Agendamento */}
       {selectedAppt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -633,7 +630,6 @@ export function GradePanel({
               <div className="text-xs text-ink-soft">Provisórias · sem guia</div>
             </div>
             
-            {/* KPI Evolução em 24h com cores semânticas e tooltip educativo */}
             <div>
               <div
                 className="tabular-figure text-3xl font-semibold flex items-center gap-1 transition-colors"

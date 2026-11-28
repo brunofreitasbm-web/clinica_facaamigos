@@ -1,4 +1,3 @@
-// lib/draft-pipeline-steps-pure.ts
 // Trilha do contato na fila de Autorizações, do recebimento dos arquivos até o agendamento:
 //
 //   ① Documentos recebidos → ② Guia enviada ao plano → ③ Plano autorizou → ④ Habilitado p/ agendamento

@@ -90,7 +90,6 @@ export async function getDocumentForSignature(
   try {
     const admin = createAdminClient();
 
-    // Caso de Teste / Exemplo amigável para demonstração
     if (isDemoDocument(documentId)) {
       return {
         success: true,
@@ -119,7 +118,6 @@ A validação deste documento será efetuada mediante envio e digitação de Có
       };
     }
 
-    // Busca real no Supabase
     const { data: doc, error: docError } = await admin
       .from("documents")
       .select("id, category, storage_path, uploaded_at, valid_until, patient_id")
@@ -257,7 +255,6 @@ export async function confirmDocumentSignature(params: {
   const admin = createAdminClient();
   const isDemo = isDemoDocument(params.documentId);
 
-  // 1. Amarra o telefone ao responsável do documento
   let loaded: Extract<Awaited<ReturnType<typeof loadSignableDocument>>, { ok: true }> | null = null;
   let matchedGuardian: SigningGuardianRow | null = null;
   if (!isDemo) {
@@ -271,7 +268,6 @@ export async function confirmDocumentSignature(params: {
     }
   }
 
-  // 2. Validar OTP em family_otp_codes
   const { data: otpRecords, error: otpError } = await admin
     .from("family_otp_codes")
     .select("*")
@@ -308,10 +304,8 @@ export async function confirmDocumentSignature(params: {
     };
   }
 
-  // Marcar OTP como utilizado
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
-  // 3. Gerar Hash de Integridade (SHA-256)
   const nowIso = new Date().toISOString();
   const hashPayload = `${params.documentId}|${params.signerCpf}|${params.signerName}|${digits}|${nowIso}`;
   const documentHash = crypto.createHash("sha256").update(hashPayload).digest("hex");
@@ -334,7 +328,6 @@ export async function confirmDocumentSignature(params: {
     const requestHeaders = await headers();
     const signerIp = extractClientIp(requestHeaders);
 
-    // 4. Registrar Assinatura Eletrônica em document_signatures
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (admin as any).from("document_signatures").insert({
       document_id: params.documentId,

@@ -5,7 +5,7 @@ import type { Database } from "@/lib/database.types";
 export const TRIAL_RESULTS = ["correto", "incorreto", "ajuda", "nao_aplicado"] as const;
 export type TrialResult = (typeof TRIAL_RESULTS)[number];
 
-export type ProgramTrial = {
+type ProgramTrial = {
   trialIndex: number;
   result: TrialResult;
 };

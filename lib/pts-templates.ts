@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
-export type ProgramDefault = {
+type ProgramDefault = {
   name: string;
   targetType: "tentativa" | "duracao" | "frequencia" | "tarefa";
   masteryCriterion: string;

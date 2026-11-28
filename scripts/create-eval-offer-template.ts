@@ -1,5 +1,3 @@
-// scripts/create-eval-offer-template.ts
-//
 // Cria na Twilio (Content API) os conteúdos do fluxo automático de oferta da
 // 1ª avaliação (lib/evaluation-offer.ts) e envia os que exigem aprovação para
 // a Meta como UTILITY:
@@ -84,7 +82,6 @@ const CONFIRM_BODY =
 
 // Abertura de contato (janela de 24h fechada), assunto livre. Sem variável: a recepção
 // escolhe o modelo na conversa e a família só precisa responder para reabrir a janela.
-// Idêntico a lib/contact-opener-pure.ts::CONTACT_OPENER_MESSAGE.
 const OPENER_BODY =
   "Olá! 💙\n\n" +
   "Aqui é do FaçaAmigos. Temos um assunto para tratar com você e queremos conversar com calma, por aqui mesmo.\n\n" +

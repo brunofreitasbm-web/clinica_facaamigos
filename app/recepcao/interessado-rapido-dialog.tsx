@@ -130,7 +130,6 @@ export function InteressadoRapidoDialog({
       }
     }
 
-    // Limpar formulário e fechar modal
     setFullName("");
     setBirthDate("");
     setGuardianName("");

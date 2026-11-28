@@ -20,14 +20,14 @@ export function buildEmergencyMessage(patientName: string, time: string): string
   return EMERGENCY_MESSAGE_TEMPLATE.replace("{NOME_PACIENTE}", patientName).replace("{HORARIO}", time);
 }
 
-export interface CreateEmergencyVoiceCallOptions {
+interface CreateEmergencyVoiceCallOptions {
   to: string;
   logId: string;
   patientName: string;
   time: string;
 }
 
-export interface VoiceCallResult {
+interface VoiceCallResult {
   success: boolean;
   callSid?: string;
   error?: string;
@@ -108,7 +108,7 @@ export async function createEmergencyVoiceCall(
   }
 }
 
-export interface SendEmergencyFallbackOptions {
+interface SendEmergencyFallbackOptions {
   to: string;
   patientName: string;
   time: string;

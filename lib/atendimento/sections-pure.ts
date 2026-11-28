@@ -1,4 +1,3 @@
-// lib/atendimento/sections-pure.ts
 // Seções da lista de conversas do Chat (desktop e celular). PURO, sem I/O.
 //
 // Por que existe: a fila misturava quem espera a equipe com quem o bot já resolve, e o

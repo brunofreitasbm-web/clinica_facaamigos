@@ -4,7 +4,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { normalizeSearchText } from "@/lib/text-normalize";
 
-export interface SearchablePatient {
+interface SearchablePatient {
   id: string;
   fullName: string;
   birthDate?: string | null;

@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/draft-pipeline-actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -33,7 +32,7 @@ type ActionResult =
     }
   | { success: false; error: string };
 
-export type AuthorizedGuideInput = {
+type AuthorizedGuideInput = {
   guideNumber: string;
   /** Validade da senha = validade da guia (campo 6 da guia SP/SADT). */
   validTo: string;

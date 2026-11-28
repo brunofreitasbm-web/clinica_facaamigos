@@ -1,4 +1,3 @@
-// lib/whatsapp-window-pure.ts
 // Regras PURAS da janela de serviço de 24h do WhatsApp (conta desde a última mensagem
 // RECEBIDA do contato). Sem import com alias `@/` para rodar em
 // `node --test --experimental-strip-types` (tests/whatsapp-window-pure.test.ts) e
@@ -35,7 +34,7 @@ export function isWindowClosed(
 }
 
 /** Aviso só nas últimas 2h, para não virar ruído o resto do tempo. */
-export const WINDOW_CLOSING_SOON_MS = 2 * 60 * 60 * 1000;
+const WINDOW_CLOSING_SOON_MS = 2 * 60 * 60 * 1000;
 
 /** "1h20" / "45 min" quando a janela está para fechar; `null` fora das últimas 2h ou se já fechou. */
 export function windowClosingLabel(lastInboundAt: string | null | undefined, nowMs: number): string | null {

@@ -1,5 +1,3 @@
-// lib/pii-mask.ts
-//
 // Máscaras de dado pessoal só para EXIBIÇÃO (LGPD). Sem dependências de Node/Next: usável no cliente
 // e nas Server Actions públicas. Nunca devolver o valor completo em rota sem sessão.
 

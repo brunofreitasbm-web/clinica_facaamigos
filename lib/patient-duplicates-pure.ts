@@ -1,4 +1,3 @@
-// lib/patient-duplicates-pure.ts
 // Decisões PURAS de duplicidade de paciente: quando dois cadastros são a mesma
 // criança e qual deles fica. Sem imports com alias `@/` para rodar em
 // `node --test --experimental-strip-types` (tests/patient-duplicates-pure.test.ts).

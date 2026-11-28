@@ -1,5 +1,3 @@
-// scripts/backfill-bot-drafts.mts
-//
 // BACKFILL dos leads que passaram pelo bot de agendamento ANTES de o bot
 // espelhar cada passo em `registration_drafts` (lib/registration-drafts-bot.ts)
 // e que por isso não aparecem na fila de Pendências da recepção:

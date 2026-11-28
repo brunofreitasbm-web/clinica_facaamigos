@@ -4,7 +4,7 @@ import { computeVisitStatus, type PlaygroundVisitStatus } from "./status.ts";
 import { latestItemEntries } from "./snapshot.ts";
 import type { Supa } from "@/lib/supa";
 
-export type PlaygroundDetailItem = {
+type PlaygroundDetailItem = {
   code: string;
   description: string;
   score: number;

@@ -1,4 +1,3 @@
-// lib/registration-drafts-ingest.ts
 // "Cadastro assistido por IA" — ponto de entrada dos dois canais (WhatsApp e
 // portal da família) que alimentam a mesma fila de rascunhos
 // (`registration_drafts`/`registration_draft_files`). Este módulo só baixa e
@@ -120,7 +119,7 @@ async function findOpenDraft(
   return { id: data.id, files_count: filesCount };
 }
 
-export type WhatsappIngestResult = {
+type WhatsappIngestResult = {
   replyMessage: string;
   /** Rascunho que recebeu os arquivos (null quando nada foi salvo). */
   draftId?: string | null;

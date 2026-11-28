@@ -1,4 +1,3 @@
-// lib/closed-chat-filter-pure.ts
 // Regra PURA: lead cuja conversa de WhatsApp já foi ENCERRADA na recepção não deve
 // poluir "Autorizações" como "não tratado". Sem import com alias `@/` para rodar em
 // `node --test --experimental-strip-types` (tests/closed-chat-filter-pure.test.ts).

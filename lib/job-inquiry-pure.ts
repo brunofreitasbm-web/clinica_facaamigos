@@ -1,4 +1,3 @@
-// lib/job-inquiry-pure.ts
 // Desambiguação PURA de "vaga" no WhatsApp da clínica. Em português a mesma
 // palavra cobre dois assuntos opostos:
 //   - vaga de EMPREGO ("vocês têm vaga pra psicóloga?", "posso mandar meu

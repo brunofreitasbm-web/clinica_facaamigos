@@ -58,7 +58,7 @@ const SETTINGS_TTL_MS = 5 * 60 * 1000;
  * tabela de preços DELE que o bot pode divulgar. */
 const PARTICULAR_INSURER_NAME = "particular";
 
-export type ChatbotSettings = {
+type ChatbotSettings = {
   botEnabled: boolean;
   dailyReplyLimit: number;
   greetingFallback: string | null;
@@ -120,14 +120,14 @@ export async function getChatbotSettings(clinicId: string): Promise<ChatbotSetti
   return settings;
 }
 
-export type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
+type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
 
 /** Público de uma entrada do `clinic_faq`: regras de paciente (portal da
  * família, faltas) não entram no prompt de um lead, e vice-versa. */
-export type FaqAudience = "lead" | "paciente" | "ambos";
-export type ConversationKind = "lead" | "patient";
+type FaqAudience = "lead" | "paciente" | "ambos";
+type ConversationKind = "lead" | "patient";
 
-export interface FaqBotResult {
+interface FaqBotResult {
   handled: boolean;
   replyMessage: string;
   intent: string;
@@ -154,7 +154,7 @@ type ParticularPriceRow = { procedure_code: string; procedure_name: string; pric
  * cada, usadas só no faturamento por sessão) ficam de fora para a IA não citar
  * preço por terapia. O número de sessões vem do início da observação ("8 sessões/mês").
  */
-export function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
+function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const plans = rows
     .filter((r) => r.procedure_code.startsWith("PART-PLANO-"))
@@ -590,7 +590,7 @@ async function saveDetectedPlan(conversationId: string, clinicId: string, rawPla
  * automaticamente. Antes, a falha virava a saudação de boas-vindas de novo
  * (77 vezes em set–out/2026) e ninguém ficava sabendo da pergunta.
  */
-export async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
+async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const supabase = createAdminClient();
 

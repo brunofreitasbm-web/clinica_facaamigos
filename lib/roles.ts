@@ -43,7 +43,7 @@ export const ROLE_HOME: Record<Role, string> = {
  */
 export const ROLE_ALLOWED_PREFIXES: Record<Role, string[]> = {
   gestor: [],
-  // A aba Fluxos da Supervisão (app/supervisao/fluxos-panel.tsx) é uma
+  // A aba Fluxos da Supervisão é uma
   // trilha de atalhos deliberada por cima de quase todo o dia a dia da
   // Recepção (agenda, ficha do paciente, fila de WhatsApp, documentos,
   // pendências) e dos relatórios do Terapeuta — por isso o acesso é ao

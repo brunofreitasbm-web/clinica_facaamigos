@@ -124,7 +124,6 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
   const [isPending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Fecha o menu ao clicar fora ou apertar Esc.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {

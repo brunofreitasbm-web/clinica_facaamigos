@@ -1,5 +1,3 @@
-// lib/signature-image-pure.ts
-//
 // Assinatura escaneada/fotografada → tinta preta com fundo transparente.
 // Sem imports com alias `@/` (testável com `node --test`).
 

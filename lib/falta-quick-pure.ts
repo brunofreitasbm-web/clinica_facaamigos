@@ -1,4 +1,3 @@
-// lib/falta-quick-pure.ts
 import { CANCEL_REASONS, NEGATIVE_STATUSES } from "./appointment-cancel-reasons.ts";
 
 /**

@@ -29,7 +29,7 @@ export const TCLE_VERSION = "1.0 (2026-09)";
 /** Marcador de campo que o sistema não tem — preencher à mão no papel. */
 export const BLANK = "________________________";
 
-export type TcleGuardian = {
+type TcleGuardian = {
   id: string;
   fullName: string;
   cpf: string | null;
@@ -41,7 +41,7 @@ export type TcleGuardian = {
   isEmergencyContact: boolean;
 };
 
-export type TclePatient = {
+type TclePatient = {
   id: string;
   fullName: string;
   birthDate: string;
@@ -92,7 +92,7 @@ function formatPatientEndereco(row: {
  * digitado errado, ex.: "0018-10-17"): num termo assinado é melhor o campo
  * sair em branco para conferência à mão do que sair "2008 anos".
  */
-export function ageLabelFrom(birthDate: string, todayIso = todayInTimeZone(CLINIC_TIMEZONE)): string | null {
+function ageLabelFrom(birthDate: string, todayIso = todayInTimeZone(CLINIC_TIMEZONE)): string | null {
   const [y] = birthDate.slice(0, 10).split("-").map(Number);
   if (!y) return null;
   const age = chronologicalAge(birthDate, todayIso);

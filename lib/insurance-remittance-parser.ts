@@ -1,4 +1,3 @@
-// lib/insurance-remittance-parser.ts
 // Reconhecimento das "notas" (demonstrativos de pagamento) que os planos de
 // saúde mandam, para o painel de recebíveis da DRE (/gestor/financeiro/dre).
 //

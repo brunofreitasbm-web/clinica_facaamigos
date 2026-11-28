@@ -81,7 +81,6 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
       return { success: false, error: patientErr?.message || "Falha ao criar paciente." };
     }
 
-    // 2. Inserir o primeiro responsável (guardian)
     const { error: guardianErr } = await supabase.from("guardians").insert({
       patient_id: patient.id,
       full_name: input.guardianName.trim() || `Responsável de ${input.fullName.trim()}`,

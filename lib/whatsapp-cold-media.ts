@@ -1,4 +1,3 @@
-// lib/whatsapp-cold-media.ts
 // Mídia (foto/PDF) que chega por WhatsApp SEM nenhum bot esperando o anexo — o
 // caso típico é a família mandar o laudo "do nada". Antes só era guardada se o
 // telefone já estivesse no fluxo de agendamento; agora TODA mídia é guardada:

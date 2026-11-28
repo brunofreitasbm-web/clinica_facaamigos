@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 export default async function DocumentosRecepcaoPage() {
   const supabase = await createClient();
 
-  // Fetch patients list
   const { data: rawPatients } = await supabase
     .from("patients")
     .select("id, full_name, birth_date, status")
@@ -19,7 +18,6 @@ export default async function DocumentosRecepcaoPage() {
 
   const patientIds = (rawPatients ?? []).map((p) => p.id);
 
-  // Fetch guardians list to map guardian info to patients
   const { data: rawGuardians } = patientIds.length
     ? await supabase
         .from("guardians")
@@ -36,7 +34,6 @@ export default async function DocumentosRecepcaoPage() {
         }[],
       };
 
-  // Map primary guardian per patient
   const guardianByPatient = new Map<
     string,
     { fullName: string; phone: string; cpf: string | null }

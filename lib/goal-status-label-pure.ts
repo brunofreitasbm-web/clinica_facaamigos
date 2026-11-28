@@ -1,5 +1,3 @@
-// lib/goal-status-label-pure.ts
-
 /**
  * Rótulo do status de uma meta do PTS no relatório de reavaliação. `ativa` = ainda em
  * análise pela coordenação; `atingida` = validada (a validação grava esse status, ver

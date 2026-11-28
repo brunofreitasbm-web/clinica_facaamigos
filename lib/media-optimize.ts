@@ -1,5 +1,3 @@
-// lib/media-optimize.ts
-//
 // Único caminho do sistema SEM navegador: mídia que chega pelo webhook do
 // Twilio (WhatsApp). Todo o resto é comprimido no cliente antes do FormData
 // (lib/compress-image.ts). Aqui o `sharp` converte JPEG/PNG/WebP em WebP;

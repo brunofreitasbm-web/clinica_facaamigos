@@ -5,11 +5,11 @@
 
 const DEFAULT_URL = "https://ivjvpdzsfjdpyabbzzuj.supabase.co/functions/v1/recuperar-senha";
 
-export function recoveryUrl(): string {
+function recoveryUrl(): string {
   return process.env.NEXT_PUBLIC_RECUPERAR_SENHA_URL || DEFAULT_URL;
 }
 
-export type RecoveryResult<T = Record<string, never>> =
+type RecoveryResult<T = Record<string, never>> =
   | ({ ok: true } & T)
   | { ok: false; error: string; restart: boolean };
 

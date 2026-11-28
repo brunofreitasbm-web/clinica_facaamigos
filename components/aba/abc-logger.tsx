@@ -76,14 +76,12 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
         </button>
       </div>
 
-      {/* Form de Inclusão de Registro ABC */}
       {isOpen && (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Nova Ocorrência Comportamental na Sessão
           </p>
 
-          {/* Antecedente */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Antecedente (A) — O que aconteceu logo antes?
@@ -110,7 +108,6 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
             </div>
           </div>
 
-          {/* Comportamento */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Comportamento (B) — Descrição objetiva da ação observada
@@ -125,7 +122,6 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
             />
           </div>
 
-          {/* Consequência */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Consequência (C) — O que ocorreu imediatamente após?
@@ -152,7 +148,6 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
             </div>
           </div>
 
-          {/* Intensidade */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Intensidade da Ocorrência
@@ -192,7 +187,6 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
         </div>
       )}
 
-      {/* Lista de Registros Gravados */}
       {logs.length > 0 ? (
         <div className="space-y-2 pt-2">
           {logs.map((log, index) => (

@@ -1,6 +1,6 @@
 export const PASSWORD_MIN_LENGTH = 6;
 
-export type PasswordRequirement = {
+type PasswordRequirement = {
   key: string;
   label: string;
   test: (password: string) => boolean;

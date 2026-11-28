@@ -28,7 +28,6 @@ export function StageChecklist({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Status real do paciente */}
       <div className="rounded-lg border border-accent-100 bg-accent-100 p-3" role="status">
         <p className="text-sm font-bold text-ink">{journey.label}</p>
         {journey.detail && <p className="mt-0.5 text-xs text-ink-soft">{journey.detail}</p>}
@@ -41,7 +40,6 @@ export function StageChecklist({
         </div>
       </div>
 
-      {/* Goal-Gradient header */}
       <div className="flex items-center justify-between text-xs">
         <span className="font-bold text-ink">Jornada do Paciente</span>
         <span className="font-semibold text-accent tabular-nums">
@@ -64,7 +62,6 @@ export function StageChecklist({
 
           return (
             <li key={s.n} className="relative flex items-center gap-3 text-sm">
-              {/* Linha vertical conectora (Law of Uniform Connectedness) */}
               {!isLast && (
                 <div
                   className={`absolute left-3.5 top-7 bottom--3 w-0.5 -translate-x-1/2 transition-colors ${

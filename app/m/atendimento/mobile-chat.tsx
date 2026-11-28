@@ -428,7 +428,6 @@ export function MobileChat({
 
   return (
     <div className="flex h-full min-h-0 flex-col" style={{ background: "var(--color-chat-bg)" }}>
-      {/* Header */}
       <header
         className="shrink-0"
         style={{
@@ -483,7 +482,6 @@ export function MobileChat({
         </div>
       </header>
 
-      {/* Status strip */}
       {conversation.status === "pending" && (
         <div
           className="flex shrink-0 items-center justify-center gap-3 text-[12px] font-bold"
@@ -517,7 +515,6 @@ export function MobileChat({
         </p>
       )}
 
-      {/* Mensagens */}
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 space-y-1.5 overflow-y-auto"
@@ -566,7 +563,6 @@ export function MobileChat({
         ))}
       </div>
 
-      {/* Input */}
       <div
         className="relative shrink-0"
         style={{

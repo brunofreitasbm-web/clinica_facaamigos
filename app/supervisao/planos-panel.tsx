@@ -202,7 +202,6 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
 
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
-      {/* Coluna Esquerda: Fila e Lista de Planos */}
       <div className="flex flex-col rounded-xl border border-paper-line bg-paper-surface p-4 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -278,7 +277,6 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
         )}
       </div>
 
-      {/* Coluna Direita: Detalhes e Revisão do Plano Selecionado */}
       <div className="flex flex-col rounded-xl border border-paper-line bg-paper-surface p-5 shadow-sm">
         {!selected ? (
           <div className="flex h-64 items-center justify-center text-sm text-ink-faint">
@@ -286,7 +284,6 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
           </div>
         ) : (
           <>
-            {/* Cabecalho de Acoes do Plano */}
             <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-paper-line pb-4">
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold text-accent">
@@ -380,7 +377,6 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
               </div>
             </div>
 
-            {/* Resumo de Metas e Status */}
             {isDraft && (
             <div className="mb-4 grid grid-cols-3 gap-3 rounded-lg border border-paper-line bg-paper p-3 text-xs">
               <div className="flex flex-col">
@@ -456,7 +452,6 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
               </div>
             )}
 
-            {/* Lista de Metas do Plano */}
             <div className="flex flex-col gap-3">
               <h3 className="m-0 text-sm font-bold text-ink">Metas Terapêuticas do Plano ({selected.goals.length})</h3>
               

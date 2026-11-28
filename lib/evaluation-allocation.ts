@@ -1,4 +1,3 @@
-// lib/evaluation-allocation.ts
 // Escolhe o avaliador da 1ª avaliação no agendamento manual da Supervisão. A
 // regra (livre no horário + menos avaliações na semana) mora em
 // lib/evaluation-offer-slots-pure.ts; aqui só carregamos os dados.

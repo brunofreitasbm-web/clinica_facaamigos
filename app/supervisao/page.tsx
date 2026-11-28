@@ -118,7 +118,6 @@ export default async function SupervisaoPage() {
       )
       .in("status", ["gerado", "em_revisao"])
       .order("created_at", { ascending: true }),
-    // Notificações / quadro de ausências informadas pela família
     supabase
       .from("absence_reports")
       .select(
@@ -151,11 +150,9 @@ export default async function SupervisaoPage() {
     supabase.from("insurers").select("id, name, intake_extraction_profile").eq("clinic_id", DEV_CLINIC_ID).order("name"),
   ]);
 
-  // ── Agenda de 1ª Avaliação (WhatsApp anamnese + PDF convênio + presencial) ──
   const evaluationPool = await getEvaluationPool(supabase, DEV_CLINIC_ID);
   const nAgenda1a = evaluationPool.length;
 
-  // ── Grade semanal ──────────────────────────────────────────────────────
   const weekAppointments = (rawAppointments ?? []).filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
 
   const gradeAppointments: GradeAppointment[] = weekAppointments
@@ -233,7 +230,6 @@ export default async function SupervisaoPage() {
     onTimePercent,
   };
 
-  // ── Cronograma do mês vigente dos pacientes com PTS (aba "Ver"/"Imprimir") ──
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   const monthStart = `${today.slice(0, 7)}-01`;
   let monthEnd = monthStart;
@@ -256,7 +252,6 @@ export default async function SupervisaoPage() {
   });
   const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
-  // ── Planos terapêuticos: rascunhos a aprovar primeiro, depois os vigentes ──
   const plans: PlanRow[] = (rawPlans ?? [])
     .map((plan): PlanRow => {
     const patient = Array.isArray(plan.patients) ? plan.patients[0] : plan.patients;
@@ -304,7 +299,6 @@ export default async function SupervisaoPage() {
     );
   const plansToApproveCount = plans.filter((p) => p.status === "rascunho").length;
 
-  // ── Caixa de entrada (mensagens do portal) ─────────────────────────────
   const inboxMessages: InboxMessageRow[] = (rawMessages ?? []).map((m) => {
     const patient = Array.isArray(m.patients) ? m.patients[0] : m.patients;
     return {
@@ -322,7 +316,6 @@ export default async function SupervisaoPage() {
     };
   });
 
-  // ── Alertas de reavaliação vencendo (reassessment_alerts) ──────────────
   const todayStr = todayInTimeZone(CLINIC_TIMEZONE);
   const reassessmentRows: ReassessmentRow[] = (rawReassessments ?? []).map((r) => {
     const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
@@ -338,7 +331,6 @@ export default async function SupervisaoPage() {
     };
   });
 
-  // ── Relatórios devolutivos aguardando validação (draft_reports) ────────
   const pendingReportRows: PendingReportRow[] = (rawDraftReports ?? []).map((r) => {
     const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
     const generatedBy = Array.isArray(r.generated_by_profile) ? r.generated_by_profile[0] : r.generated_by_profile;
@@ -351,7 +343,6 @@ export default async function SupervisaoPage() {
     };
   });
 
-  // ── Quadro de Avisos / Ausências informadas pela família ───────────────
   const absenceReportRows: AbsenceReportRow[] = (rawAbsenceReports ?? []).map((rep) => {
     const appt = Array.isArray(rep.appointments) ? rep.appointments[0] : rep.appointments;
     const patient = appt && (Array.isArray(appt.patients) ? appt.patients[0] : appt.patients);
@@ -377,7 +368,6 @@ export default async function SupervisaoPage() {
     };
   });
 
-  // ── Documentos enviados pela família aguardando conferência ─────────────
   const familyDocumentRows: FamilyDocumentRow[] = (await getPendingFamilyDocuments(supabase, DEV_CLINIC_ID)).map((d) => ({
     id: d.id,
     patientId: d.patientId,
@@ -386,7 +376,6 @@ export default async function SupervisaoPage() {
     uploadedAtLabel: fmtDateTime(d.uploadedAt),
   }));
 
-  // ── Alertas de insatisfação (NPS) ───────────────────────────────────────
   const npsAlerts: NpsAlertRow[] = (rawNpsAlerts ?? []).map((a) => {
     const patient = Array.isArray(a.patients) ? a.patients[0] : a.patients;
     const guardian = Array.isArray(a.guardians) ? a.guardians[0] : a.guardians;
@@ -406,7 +395,6 @@ export default async function SupervisaoPage() {
   const pendingAbsencesCount = absenceReportRows.filter((a) => !a.resolved).length;
   const openFamilyMessages = inboxMessages.filter((m) => !m.resolved).length + pendingAbsencesCount + npsAlerts.length;
 
-  // ── Acolhimentos oriundos de plano de saúde ────────────────────────────
   const intakeBatches: BatchRow[] = (rawIntakeBatches ?? []).map((b) => {
     const insurer = Array.isArray(b.insurers) ? b.insurers[0] : b.insurers;
     return {
@@ -477,7 +465,7 @@ export default async function SupervisaoPage() {
   const nAcolhimentos = (rawIntakeLeads ?? []).filter((l) => l.status === "extracted" || l.status === "pending_supervisor").length;
   // Piscar o badge só pro subconjunto que já tem laudo/guia esperando
   // validação humana AGORA (não o "extracted" genérico, que é só cadastro
-  // pra revisar campo a campo) — agenda de supervisão 13/09/2026.
+  // pra revisar campo a campo).
   const nPendingValidation = (rawIntakeLeads ?? []).filter((l) => l.status === "pending_supervisor").length;
   const intakeInsurers = (rawInsurers ?? []).map((i) => ({ id: i.id, name: i.name, intake_extraction_profile: i.intake_extraction_profile }));
 

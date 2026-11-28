@@ -246,7 +246,6 @@ export function PatientTabs({
 
             {notes.length > 0 ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Master Pane: Lista de Histórico */}
                 <div className="flex flex-col gap-3 lg:col-span-4 xl:col-span-4">
                   <div className="flex items-center justify-between border-b border-paper-line pb-2">
                     <div>
@@ -297,7 +296,6 @@ export function PatientTabs({
                   </div>
                 </div>
 
-                {/* Detail Pane: Visualização da Nota Estruturada Selecionada */}
                 <div className="lg:col-span-8 xl:col-span-8">
                   {activeNote ? (
                     <div className="sticky top-6 rounded-xl border border-paper-line-strong bg-paper p-6 shadow-xs">

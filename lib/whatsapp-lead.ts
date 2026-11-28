@@ -1,4 +1,3 @@
-// lib/whatsapp-lead.ts
 // Cadastro automático de LEAD a partir de documentos enviados por WhatsApp.
 // Assim que o responsável manda um arquivo (laudo, guia, carteirinha...), o
 // telefone vira um paciente-lead (`patients.status='interessado'`) com o
@@ -59,7 +58,7 @@ const LEAD_ENTRY_SOURCE = "chatbot_whatsapp";
 const MAX_ENRICH_FILES = 6;
 const MAX_ENRICH_TOTAL_BYTES = 18 * 1024 * 1024;
 
-export type LeadIdentity = {
+type LeadIdentity = {
   phone: string;
   childName?: string | null;
   childBirthDate?: string | null;
@@ -274,7 +273,7 @@ export async function upsertWhatsappLead(
 // Documentos
 // ---------------------------------------------------------------------
 
-export type AttachLeadDocumentResult =
+type AttachLeadDocumentResult =
   | { ok: true; documentId: string; storagePath: string; mime: string; duplicate: boolean }
   // `code` deixa o chamador separar formato não suportado de falha técnica.
   | { ok: false; error: string; code?: "unsupported" | "too_large" | "failed" };
@@ -426,7 +425,7 @@ async function savePendingLeadFile(params: {
  * antes de o lead ter nome+nascimento) em documentos do paciente, movendo o
  * objeto — sem baixar/subir de novo. Nunca lança.
  */
-export async function adoptPendingLeadFiles(params: {
+async function adoptPendingLeadFiles(params: {
   phone: string;
   patientId: string;
 }): Promise<{ adopted: number; documentIds: string[]; storagePaths: string[] }> {
@@ -490,7 +489,7 @@ export async function adoptPendingLeadFiles(params: {
   return result;
 }
 
-export type RegisterLeadMediaResult = {
+type RegisterLeadMediaResult = {
   saved: number;
   duplicates: number;
   /** Reenvio do mesmo arquivo (conteúdo já guardado): ignorado, não avança etapa. */

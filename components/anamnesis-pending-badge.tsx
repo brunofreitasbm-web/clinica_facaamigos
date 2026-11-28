@@ -7,7 +7,7 @@ import { getPendingAnamnesisRequestsAction } from "@/app/actions/anamnesis-chatb
 
 /**
  * Aprovar/rejeitar laudo de anamnese é decisão clínica — fica só no painel
- * de Triagens da Supervisão (AnamnesisValidationPanel). Aqui a recepção só
+ * de Triagens da Supervisão. Aqui a recepção só
  * vê quantas solicitações estão esperando, sem poder decidir.
  */
 export function AnamnesisPendingBadge() {

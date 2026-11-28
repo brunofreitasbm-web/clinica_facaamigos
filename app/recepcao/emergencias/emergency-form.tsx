@@ -32,7 +32,6 @@ function getTomorrowString(): string {
 
 export function EmergencyForm({ therapists }: { therapists: { id: string; name: string }[] }) {
   const [therapistId, setTherapistId] = useState("");
-  // P1: Default to today's date
   const [date, setDate] = useState(getTodayString());
   const [shift, setShift] = useState<EmergencyShift>("manha");
 
@@ -50,13 +49,10 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
     [therapists, therapistId],
   );
 
-  // P0 Form validation
   const isValid = Boolean(therapistId && date && shift);
 
-  // P1 Auto-select shift when therapist is selected if applicable
   function handleTherapistChange(id: string) {
     setTherapistId(id);
-    // Auto-select morning shift by default when therapist is picked
     if (id && !shift) {
       setShift("manha");
     }
@@ -128,7 +124,6 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Toast Warning para Timeout (P0) */}
       {toastWarning && (
         <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-800 shadow-xs">
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
@@ -167,7 +162,6 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
           <div className="min-w-[220px]">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Data *</label>
-              {/* P1 Chips de atalho rápido */}
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -209,7 +203,6 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
             </select>
           </div>
 
-          {/* P0 Botão com validação e loading state */}
           <button
             type="button"
             disabled={!isValid || isPending}

@@ -1,4 +1,3 @@
-// lib/handoff-resume.ts
 // Retomada do fluxo depois do pedido de atendente (ver lib/handoff-resume-pure.ts para as
 // regras e a migration 20261107120000 para as colunas).
 //

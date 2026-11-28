@@ -3,13 +3,6 @@ import { SupervisaoHeader } from "@/components/supervisao-header";
 import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
 import { createClient } from "@/lib/supabase/server";
 
-/**
- * Layout do módulo Coordenação — monta o cabeçalho (SupervisaoHeader) em
- * toda tela do módulo.
- *
- * O nome exibido no menu pessoal vem do perfil de quem está logado (antes era
- * um texto fixo com o nome do gestor, que aparecia para todos os operadores).
- */
 export default async function SupervisaoLayout({ children }: { children: React.ReactNode }) {
   let userName: string | null = null;
   try {

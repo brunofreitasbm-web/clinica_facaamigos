@@ -1,4 +1,3 @@
-// lib/after-response.ts
 // Agenda trabalho para DEPOIS de a resposta do webhook sair (`after` do Next),
 // para não segurar a Twilio (~15s) com download/IA. `after` só existe dentro
 // do escopo de uma requisição: em script, teste ou painel de teste sem

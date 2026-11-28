@@ -1,4 +1,3 @@
-// lib/evaluation-offer-slots.ts
 // Monta, a partir do banco, os horários que o bot oferece ao responsável para
 // a 1ª avaliação. A regra (preenchimento de turno, avaliadoras, feriados) mora
 // em lib/evaluation-offer-slots-pure.ts; aqui só carregamos os dados e

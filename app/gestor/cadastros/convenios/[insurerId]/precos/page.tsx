@@ -34,7 +34,6 @@ export default async function TabelaDePrecosPage({
 
   if (!insurer || insurerError) notFound();
 
-  // Garante que o catálogo PROASA esteja alimentado se o convênio for PROASA
   try {
     await ensureProasaCatalog(insurer.id, insurer.name);
   } catch (err) {

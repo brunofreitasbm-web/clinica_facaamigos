@@ -1,4 +1,3 @@
-// lib/atendimento/load-senders.ts
 // Quem da equipe enviou cada mensagem da conversa (id da mensagem → id do profissional).
 // Cliente (navegador): usado pelo chat do desktop e do celular.
 //

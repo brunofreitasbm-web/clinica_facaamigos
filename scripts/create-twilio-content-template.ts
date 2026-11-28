@@ -2,7 +2,6 @@ import fs from "fs";
 import path from "path";
 import twilio from "twilio";
 
-// Carregar .env.local nativamente
 const envPath = path.resolve(process.cwd(), ".env.local");
 if (fs.existsSync(envPath)) {
   const envConfig = fs.readFileSync(envPath, "utf-8");
@@ -33,14 +32,12 @@ async function main() {
   console.log(`Account SID: ${accountSid}`);
 
   try {
-    // 1. Listar templates existentes na Content API
     const existingContents = await client.content.v1.contents.list({ limit: 20 });
     console.log(`Templates existentes encontrados na conta Twilio: ${existingContents.length}`);
     for (const c of existingContents) {
       console.log(`- SID: ${c.sid} | Nome: ${c.friendlyName} | Idioma: ${c.language}`);
     }
 
-    // 2. Criar Novo Template de Assinatura de Termo via Content API
     const friendlyName = `termo_assinatura_digital_${Date.now().toString().slice(-4)}`;
     console.log(`\nCriando novo template via Twilio Content API: "${friendlyName}"...`);
 

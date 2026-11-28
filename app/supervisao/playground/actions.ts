@@ -174,25 +174,6 @@ export async function releaseSeries(seriesId: string): Promise<ActionResult> {
   return { success: true };
 }
 
-export async function cancelSeries(seriesId: string): Promise<ActionResult> {
-  const auth = await requireStaff();
-  if (!auth.ok) return { success: false, error: auth.error };
-  const { data, error } = await auth.supabase
-    .from("playground_series")
-    .update({ status: "cancelada" })
-    .eq("id", seriesId)
-    .in("status", ["rascunho", "liberada"])
-    .select("id");
-  if (error || !data || data.length === 0) return { success: false, error: "Não foi possível cancelar." };
-  await auth.supabase
-    .from("playground_visits")
-    .update({ cancelled_at: new Date().toISOString() })
-    .eq("series_id", seriesId)
-    .is("cancelled_at", null);
-  revalidatePath(PATH);
-  return { success: true };
-}
-
 /** Remarca uma visita que ainda não teve nenhuma entrada (nova data e horário). */
 export async function rescheduleVisit(visitId: string, date: string, time: string): Promise<ActionResult> {
   const auth = await requireStaff();

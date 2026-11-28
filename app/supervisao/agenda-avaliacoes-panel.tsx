@@ -28,9 +28,6 @@ function SubTabBadge({ value, urgent }: { value: number; urgent?: boolean }) {
  * paciente veio (WhatsApp/anamnese, PDF de convênio, presencial pela
  * Recepção). A aprovação de documentos continua em telas próprias — esta
  * aba só concentra o agendamento em si.
- *
- * "Planilha de Pacientes" (ex-aba própria na barra rosa) virou a 3ª sub-aba
- * daqui (13/09/2026). A sub-aba "Entrada via WhatsApp" foi removida.
  */
 export function AgendaAvaliacoesPanel({
   pool,

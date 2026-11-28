@@ -1,4 +1,3 @@
-// lib/evaluation-offer-reply-pure.ts
 // Interpretação PURA da resposta do responsável no fluxo de oferta de horários
 // da 1ª avaliação. A mesma resposta pode chegar de três jeitos, e o parser
 // aceita todos: toque num botão/item de lista (payload/ID), número digitado

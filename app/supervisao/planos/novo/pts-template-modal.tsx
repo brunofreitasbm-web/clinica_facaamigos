@@ -25,7 +25,6 @@ export function PtsTemplateModal({
   const [isLoaded, setIsLoaded] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  // Carrega templates do servidor ao abrir o modal ou mudar disciplina
   React.useEffect(() => {
     if (!isOpen) return;
 
@@ -52,7 +51,6 @@ export function PtsTemplateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-xl border border-paper-line-strong bg-white shadow-2xl overflow-hidden">
-        {/* Cabeçalho do Modal */}
         <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 bg-paper/50">
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-ink flex items-center gap-2 m-0">
@@ -69,7 +67,6 @@ export function PtsTemplateModal({
           </button>
         </div>
 
-        {/* Barra de Filtros */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-6 py-3 bg-white border-b border-paper-line">
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wide text-ink-soft mb-1">
@@ -103,7 +100,6 @@ export function PtsTemplateModal({
           </div>
         </div>
 
-        {/* Lista de Templates */}
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
           {isPending || !isLoaded ? (
             <div className="py-12 text-center text-xs text-ink-faint">
@@ -193,7 +189,6 @@ export function PtsTemplateModal({
           )}
         </div>
 
-        {/* Rodapé do Modal */}
         <div className="flex justify-end border-t border-paper-line px-6 py-3 bg-paper/30">
           <button
             type="button"

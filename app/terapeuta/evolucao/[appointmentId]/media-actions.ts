@@ -1,4 +1,3 @@
-// app/terapeuta/evolucao/[appointmentId]/media-actions.ts
 "use server";
 
 import { randomUUID } from "node:crypto";

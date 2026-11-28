@@ -58,7 +58,6 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Mobile: seções empilhadas por dia. */}
       <div className="flex flex-col gap-5 sm:hidden">
         {week.days.map((day, dayIndex) => {
           const dayAppointments = (byDay.get(day) ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -108,7 +107,6 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
         })}
       </div>
 
-      {/* sm+: grade horária. */}
       <div className="hidden overflow-x-auto sm:block">
         <div className="flex" style={{ minWidth: 760 }}>
           <div className="w-14 shrink-0 pt-6">

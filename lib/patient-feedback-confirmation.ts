@@ -5,7 +5,7 @@ import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CLINIC_NAME } from "@/lib/clinic-identity";
 
-export interface PatientFeedbackNotificationParams {
+interface PatientFeedbackNotificationParams {
   patientId: string;
   supervisorId: string;
   roomId: string;
@@ -15,7 +15,7 @@ export interface PatientFeedbackNotificationParams {
 }
 
 /** Espelha buildFamilyMeetingConfirmationMessage (lib/family-meeting-confirmation.ts), mas pra devolutiva do paciente marcada pela Supervisão. */
-export function buildPatientFeedbackConfirmationMessage(params: {
+function buildPatientFeedbackConfirmationMessage(params: {
   patientName: string;
   formattedDate: string;
   roomName?: string;

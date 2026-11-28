@@ -1,4 +1,3 @@
-// app/familia/actions.ts
 "use server";
 
 import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
@@ -16,7 +15,6 @@ import type { ActionResult } from "@/lib/action-result";
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).
-// Mesmo teto de tamanho de arquivo usado em documents-actions.ts.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 /**
@@ -47,7 +45,6 @@ export async function sendCoordinationMessage(
     return { success: false, error: "Mensagem muito longa." };
   }
 
-  // Validação anti-flood server-side
   const hasSingleCharFlood = /^(.)\1{4,}$/i.test(trimmed);
   const hasPatternFlood = /^(.{1,4})\1{4,}$/i.test(trimmed);
   const hasNoCoherentWords = !/[a-zA-Z0-9áàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/i.test(trimmed);

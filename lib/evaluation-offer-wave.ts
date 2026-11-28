@@ -1,4 +1,3 @@
-// lib/evaluation-offer-wave.ts
 // "1ª onda": o primeiro disparo automático da oferta de horários (lib/evaluation-offer.ts)
 // a todos os pacientes que já esperam a 1ª avaliação com o plano autorizado.
 //

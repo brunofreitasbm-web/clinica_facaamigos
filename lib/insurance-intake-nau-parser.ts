@@ -1,4 +1,3 @@
-// lib/insurance-intake-nau-parser.ts
 // Parser DETERMINÍSTICO (sem IA) da planilha "CONTROLE DE AGENDAMENTOS — NAU
 // Unimed / PORTO TERAPIAS", o PDF digital que o convênio manda com dezenas de
 // pacientes. Trabalha sobre o texto já extraído do PDF (unpdf) e devolve as

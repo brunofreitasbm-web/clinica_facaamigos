@@ -1,4 +1,3 @@
-// lib/welcome-menu.ts
 // Menu inicial do WhatsApp: envio (lista interativa da Twilio, com texto
 // numerado de reserva) e as ações de cada opção. Textos, opções e leitura das
 // respostas ficam em lib/welcome-menu-pure.ts.
@@ -52,7 +51,7 @@ import {
   type ParticularPlan,
 } from "@/lib/welcome-menu-pure";
 
-export type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
+type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
 
 const NOT_HANDLED: MenuStepResult = { handled: false, replyMessage: "", intent: "" };
 
@@ -226,7 +225,7 @@ async function isSessionIdle(phone: string): Promise<boolean> {
 }
 
 /** Valores vigentes do convênio "Particular" (planos mensais); reserva em código. */
-export async function loadParticularPlans(): Promise<ParticularPlan[]> {
+async function loadParticularPlans(): Promise<ParticularPlan[]> {
   const catalog = await loadParticularPlanCatalog(createAdminClient());
   return catalog.length > 0 ? catalog.map((p) => ({ name: p.name, sessions: p.sessions, price: p.price })) : PARTICULAR_PLANS;
 }
@@ -343,7 +342,6 @@ export async function processWelcomeMenuStep(params: {
 
   const last = await lastBotIntent(params.conversationId);
 
-  // VOLTAR / MENU
   const nav = parseNavReply(input);
   if (nav === "menu") return sendMainMenu(ctx);
   if (nav === "back") return previousMenuFor(last) === "particular" ? sendParticularMenu(ctx) : sendMainMenu(ctx);

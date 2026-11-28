@@ -3,8 +3,6 @@
 import type { CouponModel } from "./checkin-coupon";
 import { renderCouponDocument } from "./checkin-coupon-html";
 
-// lib/print-coupon.ts
-//
 // Impressão do cupom de check-in via iframe oculto + `window.print()` — sem
 // agente ESC/POS, sem PDF (decisão do usuário). Ver docs/impressao-cupom.md
 // para como eliminar o diálogo de impressão do navegador (kiosk-printing).
@@ -23,7 +21,7 @@ import { renderCouponDocument } from "./checkin-coupon-html";
  * for para impressão real (não é necessário na prévia em página, que
  * resolve o caminho relativo normalmente contra a própria origem).
  */
-export function resolveCouponModelForPrint(model: CouponModel): CouponModel {
+function resolveCouponModelForPrint(model: CouponModel): CouponModel {
   if (!model.logoUrl || /^https?:\/\//.test(model.logoUrl)) return model;
   return { ...model, logoUrl: new URL(model.logoUrl, window.location.origin).href };
 }
@@ -43,7 +41,7 @@ export function printCoupon(model: CouponModel): void {
  * oculto. Fire-and-forget — não devolve uma Promise porque o chamador não
  * precisa (nem pode, de forma confiável) esperar o fim da impressão.
  */
-export function printCouponHtml(html: string): void {
+function printCouponHtml(html: string): void {
   const iframe = document.createElement("iframe");
   // NUNCA display:none/visibility:hidden — um iframe sem layout não
   // imprime (contentWindow.print() sai em branco em Chrome/Firefox).

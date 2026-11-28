@@ -1,4 +1,3 @@
-// lib/evaluation-offer-badge-pure.ts
 // Faixa de status do card "Prontos para agendar": em que passo do fluxo
 // automático por WhatsApp o responsável está agora. Puro, sem I/O.
 

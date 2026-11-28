@@ -10,7 +10,6 @@ const CATEGORIES = ["convenios", "valores", "local", "terapias", "horarios", "re
 export type FaqCategory = (typeof CATEGORIES)[number];
 
 const AUDIENCES = ["ambos", "lead", "paciente"] as const;
-export type FaqAudienceValue = (typeof AUDIENCES)[number];
 
 /** "unimed, plano, carteirinha" -> ['unimed','plano','carteirinha'] */
 function parseKeywords(raw: string): string[] {

@@ -4,18 +4,6 @@
  * abre `wa.me` com o texto pré-preenchido, a recepção só aperta enviar.
  */
 
-export function buildD1ReminderMessage(params: {
-  guardianName: string;
-  patientName: string;
-  discipline: string;
-  appointmentDate: string; // já formatado dd/mm
-  appointmentTime: string; // já formatado HH:mm
-  roomName: string;
-}): string {
-  const { guardianName, patientName, discipline, appointmentDate, appointmentTime, roomName } = params;
-  return `Olá ${guardianName}! Confirmamos a sessão de ${discipline} de ${patientName} amanhã (${appointmentDate}) às ${appointmentTime} na ${roomName}. Responda *1* para CONFIRMAR ou *2* para REAGENDAR.`;
-}
-
 const LOWERCASE_WORDS = new Set(["e", "de", "da", "do", "das", "dos", "em", "a", "o"]);
 const KEEP_UPPERCASE = new Set(["aba", "i", "ii", "iii"]);
 
@@ -38,7 +26,7 @@ function quantityLabel(description: string, quantity: number): string {
   return `${quantity} ${quantity === 1 ? "sessão" : "sessões"}`;
 }
 
-export type PlanAuthorizedProcedure = { description: string; quantity: number };
+type PlanAuthorizedProcedure = { description: string; quantity: number };
 
 /**
  * Aviso acolhedor de que o plano autorizou o atendimento, com as terapias e as
@@ -63,7 +51,7 @@ export function buildPlanAuthorizedMessage(params: {
 }
 
 /** Normaliza telefone BR pra formato E.164 sem "+" (o que o wa.me espera). */
-export function normalizeBrazilianPhone(rawPhone: string): string {
+function normalizeBrazilianPhone(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
   if (!digits) return "";
   if (digits.startsWith("55") && digits.length >= 12) return digits;

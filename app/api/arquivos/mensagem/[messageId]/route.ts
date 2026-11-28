@@ -1,5 +1,3 @@
-// app/api/arquivos/mensagem/[messageId]/route.ts
-//
 // Anexo de uma mensagem do WhatsApp visto de dentro da conversa da recepção.
 //
 // `messages.media_url` guarda a URL CRUA do Twilio, que exige Basic Auth e

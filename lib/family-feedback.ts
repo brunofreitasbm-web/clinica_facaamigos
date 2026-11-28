@@ -1,4 +1,3 @@
-// lib/family-feedback.ts
 // Categorias e escala usadas pela página "Avalie" do portal da família
 // (app/familia/avalie) e pela leitura em app/gestor/nps — mantidas num só
 // lugar pra não divergir entre o form e a normalização do painel.
@@ -37,7 +36,6 @@ export function normalizeFeedbackToNps10(ratings: Record<string, string>): numbe
     .map((v) => FEEDBACK_RATING_SCORE[v]);
   if (values.length === 0) return null;
   const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
-  // escala 1-4 -> 0-10
   return ((avg - 1) / 3) * 10;
 }
 

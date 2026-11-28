@@ -1,5 +1,3 @@
-// lib/appointment-swap-notify.ts
-//
 // Depois de uma permuta bem-sucedida (swap_appointment_patients, ver
 // supabase/migrations/20260914000000_swap_appointment_patients.sql), avisa
 // os responsáveis de cada paciente afetado — mural da família (tabela

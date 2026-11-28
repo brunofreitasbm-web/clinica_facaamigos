@@ -1,4 +1,3 @@
-// lib/evaluation-offer.ts
 // Fluxo automático "plano autorizou → 3 horários → supervisão confirma" da 1ª
 // avaliação, via WhatsApp (Twilio):
 //

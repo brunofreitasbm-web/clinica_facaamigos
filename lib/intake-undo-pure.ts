@@ -1,4 +1,3 @@
-// lib/intake-undo-pure.ts
 // "Desfazer" das ações da Fila de entrada: guarda o estado de antes e restaura exatamente esses
 // valores, só se o caso ainda estiver como a ação o deixou (compare-and-set). PURO, sem import `@/`.
 //

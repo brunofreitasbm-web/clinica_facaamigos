@@ -11,15 +11,10 @@ export interface QuickActionItem {
 }
 
 export interface QuickActionsBarProps {
-  /** Configurações ou URLs para a ação de Financeiro */
   finance?: QuickActionItem;
-  /** Configurações ou URLs para a ação de Perfil / Ficha */
   profile?: QuickActionItem;
-  /** Configurações ou URLs para a ação de Edição Rápida */
   edit?: QuickActionItem;
-  /** Configurações ou URLs para a ação de Agenda / Horários */
   schedule?: QuickActionItem;
-  /** Configurações ou ação de Excluir / Remover */
   deleteAction?: QuickActionItem;
   className?: string;
 }

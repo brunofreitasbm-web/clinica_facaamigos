@@ -15,13 +15,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * e ainda não enviado (uso único).
  */
 
-export type IntakeTokenTarget = {
+type IntakeTokenTarget = {
   tokenId: string;
   patientId: string;
   patientName: string;
 };
 
-export type IntakeTokenFailure = "nao_encontrado" | "expirado" | "ja_enviado" | "revogado";
+type IntakeTokenFailure = "nao_encontrado" | "expirado" | "ja_enviado" | "revogado";
 
 export async function resolveIntakeToken(
   token: string,

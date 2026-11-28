@@ -1,4 +1,3 @@
-// lib/fila/fila-detail-pure.ts
 // Detalhe de uma família da Fila de entrada, carregado sob demanda pela rota GET /recepcao/fila/detalhe/[draftId].
 // PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-detail.test.ts).
 //
@@ -41,7 +40,7 @@ export type FilaDetail = {
 };
 
 /** Parte do rascunho consolidado (PendingRegistrationDraft) que o detalhe lê. */
-export type FilaDetailSource = {
+type FilaDetailSource = {
   id: string;
   patientName: string | null;
   status: string;
@@ -114,7 +113,7 @@ export function filaDetailUrl(draftId: string, memberIds: string[]): string {
   return `${FILA_DETAIL_PATH}/${encodeURIComponent(draftId)}?ids=${memberIds.map(encodeURIComponent).join(",")}`;
 }
 
-export type DetailResponseKind = "ok" | "auth" | "notfound" | "error";
+type DetailResponseKind = "ok" | "auth" | "notfound" | "error";
 
 /**
  * Lê a resposta do fetch (feito com `redirect: "manual"`). Sessão expirada quase nunca chega ao 401 da rota:
@@ -141,7 +140,7 @@ export type DetailLoad =
   | { status: "ready"; detail: FilaDetail }
   | { status: "error"; requestId: number; kind: "auth" | "other"; message: string; detail: FilaDetail | null };
 
-export type DetailLoadEvent =
+type DetailLoadEvent =
   | { type: "start"; requestId: number }
   | { type: "success"; requestId: number; detail: FilaDetail }
   | { type: "fail"; requestId: number; kind: "auth" | "other"; message: string };

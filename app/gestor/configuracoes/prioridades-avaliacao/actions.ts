@@ -32,7 +32,6 @@ export async function createPriority(
 
   const supabase = await createClient();
 
-  // Check if priority level already exists for this insurer
   const { data: existing, error: checkError } = await supabase
     .from("evaluation_appointment_priorities")
     .select("id")

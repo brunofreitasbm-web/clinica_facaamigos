@@ -24,7 +24,6 @@ export default async function BonificacaoPage() {
           </p>
         </div>
 
-        {/* ── SEÇÃO 1: INDICADORES POR CARGO (CLT → PLR) ─────────────────── */}
         <PLRSectionClient bonusRows={bonusRows} />
 
         {/* ── HISTÓRICO FECHADO (metric_snapshots, job mensal dia 1) ─────── */}
@@ -68,7 +67,6 @@ export default async function BonificacaoPage() {
           )}
         </section>
 
-        {/* ── SEÇÃO 2: PROGRESSÃO DE FAIXA PJ ───────────────────────────── */}
         <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-6">
           <div className="border-b border-paper-line pb-4">
             <span className="text-xs font-semibold text-accent uppercase tracking-wider">

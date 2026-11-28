@@ -1,4 +1,3 @@
-// lib/patient-plan-pure.ts
 // Decide o que a pílula de convênio mostra para um paciente a partir das linhas de
 // `patient_insurance`. PURO (sem alias `@/`) para rodar em node --test.
 //
@@ -17,12 +16,12 @@ export type InsuranceRowForPlan = {
     | null;
 };
 
-export type PlanPill =
+type PlanPill =
   | { kind: "plan"; name: string; color: string | null }
   | { kind: "particular"; name: "Particular"; color: string }
   | { kind: "unknown"; name: null; color: null };
 
-export const PARTICULAR_COLOR = "#64748b";
+const PARTICULAR_COLOR = "#64748b";
 
 function insurerOf(row: InsuranceRowForPlan) {
   return Array.isArray(row.insurers) ? (row.insurers[0] ?? null) : (row.insurers ?? null);

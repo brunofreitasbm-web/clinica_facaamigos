@@ -1,5 +1,5 @@
 /** "YYYY-MM" do mês atual, e resolução do parâmetro ?mes= com fallback seguro. */
-export function currentMonthKey(): string {
+function currentMonthKey(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }

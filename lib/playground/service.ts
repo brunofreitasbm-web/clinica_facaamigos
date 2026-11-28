@@ -10,8 +10,8 @@ import { isSavedAtPlausible, isSavedOnVisitDay } from "./window.ts";
 
 type Admin = SupabaseClient<Database>;
 
-export type ServiceFail = { ok: false; status: number; code: string; error: string };
-export type ServiceOk<T> = { ok: true; data: T };
+type ServiceFail = { ok: false; status: number; code: string; error: string };
+type ServiceOk<T> = { ok: true; data: T };
 export type ServiceResult<T> = ServiceOk<T> | ServiceFail;
 
 const fail = (status: number, code: string, error: string): ServiceFail => ({ ok: false, status, code, error });

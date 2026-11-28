@@ -19,7 +19,7 @@ export type ChatbotDashboardStats = {
   weekly: WeeklyKpiRow | null;
 };
 
-export type WeeklyKpiRow = {
+type WeeklyKpiRow = {
   semana: string | null;
   semana_em_andamento: boolean | null;
   msgs_familia: number | null;

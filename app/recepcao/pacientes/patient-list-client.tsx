@@ -148,7 +148,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
 /**
  * Item individual de paciente (linha de tabela clicável para abrir o prontuário)
  */
-export const PatientListItem = React.memo(function PatientListItem({
+const PatientListItem = React.memo(function PatientListItem({
   patient,
   onInactivate,
   onDelete,
@@ -184,9 +184,7 @@ export const PatientListItem = React.memo(function PatientListItem({
       tabIndex={0}
       className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-[#841B4D]/5 hover:border-[#841B4D]/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
     >
-      {/* Coluna 1 a 3: Dados e status do Paciente */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 flex-1 group/link">
-        {/* Coluna 1: Nome e Informações */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <PatientFormattedDisplay
             name={patient.full_name}
@@ -216,7 +214,6 @@ export const PatientListItem = React.memo(function PatientListItem({
           />
         </div>
 
-        {/* Coluna 2: Data de Nascimento */}
         <div className="flex items-center gap-1.5 text-xs text-ink-soft font-mono shrink-0 sm:px-3">
           <Calendar className="h-3.5 w-3.5 text-ink-faint shrink-0" />
           <span>Nasc: {displayDate}</span>
@@ -302,7 +299,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
-  // Estado para Modal de Confirmação de Inativação e Exclusão
   const [pillsPatientId, setPillsPatientId] = useState<string | null>(initialOpenId);
   const [targetPatient, setTargetPatient] = useState<PatientRow | null>(null);
   const [deleteTargetPatient, setDeleteTargetPatient] = useState<PatientRow | null>(null);
@@ -318,7 +314,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
     setCurrentPage(1);
   };
 
-  // Atalhos de teclado (Ctrl + K, Cmd + K ou /) para focar na busca
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isInputFocused =
@@ -344,10 +339,8 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   const searchTokens = useMemo(() => normalizeSearch(deferredQuery).split(/\s+/).filter(Boolean), [deferredQuery]);
 
-  // Filtragem dos pacientes por busca (nome, responsável, plano, CPF, etapa) e status
   const filteredRows = useMemo(() => {
     return rows.filter((p) => {
-      // Filtro de Status
       if (statusFilter === "pendencias") {
         if (p.pills.length === 0) return false;
       } else if (statusFilter !== "todos") {
@@ -373,7 +366,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
     });
   }, [rows, searchTokens, statusFilter]);
 
-  // Paginação dos dados filtrados
   const paginatedRows = useMemo(() => {
     if (pageSize === 0) return filteredRows; // Sem limite (exibir todos)
     const startIndex = (currentPage - 1) * pageSize;
@@ -382,7 +374,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   const totalPages = pageSize > 0 ? Math.ceil(filteredRows.length / pageSize) : 1;
 
-  // Repasse otimizado de dados via itemData para react-window
   const itemData = useMemo<VirtualizedItemData>(
     () => ({
       items: paginatedRows,
@@ -424,7 +415,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   return (
     <PageContainer>
-      {/* Modal de Confirmação de Inativação */}
       <InactivateConfirmModal
         isOpen={!!targetPatient}
         patientName={targetPatient?.full_name || ""}
@@ -433,7 +423,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         onClose={() => setTargetPatient(null)}
       />
 
-      {/* Modal de Confirmação de Exclusão (Gestor) */}
       {deleteTargetPatient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
@@ -473,9 +462,7 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         </div>
       )}
 
-      {/* Barra Superior: Botão CTA e Controles de Busca e Filtros */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        {/* Botão Primário CTA */}
         <InteressadoRapidoDialog
           triggerClassName="inline-flex items-center justify-center gap-2 rounded-lg bg-[#841B4D] hover:bg-[#6c163f] active:bg-[#541131] text-white px-5 py-2.5 text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] focus-visible:ring-offset-2 shrink-0 cursor-pointer"
           triggerContent={
@@ -487,7 +474,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         />
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl">
-          {/* Componente de Busca com Debounce de 300ms */}
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-faint pointer-events-none" />
             <input
@@ -515,7 +501,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </div>
           </div>
 
-          {/* Select de Filtro por Status */}
           <div className="relative shrink-0">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink-faint">
               <Filter className="h-3.5 w-3.5" />
@@ -538,7 +523,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         </div>
       </div>
 
-      {/* Lista de Pacientes / Virtualizada */}
       {filteredRows.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-paper-line-strong bg-paper/30 py-16 px-4 text-center">
           <div className="rounded-full bg-paper-line/50 p-3 mb-3 text-ink-faint">
@@ -574,7 +558,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </FixedSizeList>
           </div>
 
-          {/* Rodapé da Tabela: Paginação e Contador de Registros */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-paper-line-strong pt-4 px-1 text-xs text-ink-soft">
             <div>
               Exibindo <span className="font-semibold text-ink">{startRecord}</span> -{" "}
@@ -583,7 +566,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Seletor de Itens por Página */}
               <div className="flex items-center gap-2">
                 <span>Itens por página:</span>
                 <select
@@ -600,7 +582,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
                 </select>
               </div>
 
-              {/* Botões de Navegação de Página */}
               {totalPages > 1 && (
                 <div className="flex items-center gap-1.5">
                   <button

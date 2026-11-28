@@ -1,5 +1,3 @@
-// app/api/arquivos/acolhimento/[fileId]/route.ts
-//
 // Arquivo de um lead de acolhimento (`insurance_intake_lead_files`) — mesma
 // regra de getIntakeFileUrl (app/supervisao/acolhimento-actions.ts), como
 // GET + 302. A RLS da tabela (recepção/supervisão/gestor da clínica) decide.

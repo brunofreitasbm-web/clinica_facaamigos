@@ -90,7 +90,6 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
 
   return (
     <div className="space-y-8">
-      {/* ── Seletor de contexto ─────────────────────────────────────── */}
       <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap gap-4">
           <label className="flex flex-col gap-1 text-xs font-semibold text-ink-soft">
@@ -133,7 +132,6 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
         )}
       </section>
 
-      {/* ── Construtor: métricas, pesos, metas ─────────────────────── */}
       <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-paper-line pb-3">
           <h2 className="text-lg font-bold text-ink">Métricas, pesos e metas</h2>
@@ -245,10 +243,8 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
         )}
       </section>
 
-      {/* ── Simulação ───────────────────────────────────────────────── */}
       <SimulationPanel role={role} draft={selectedItems} />
 
-      {/* ── Histórico de vigências ──────────────────────────────────── */}
       <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-ink border-b border-paper-line pb-3">Histórico de vigências</h2>
         {history.length === 0 ? (

@@ -1,4 +1,3 @@
-// lib/portal-robot.ts
 // Lado servidor do robô de autorização no portal do plano (ver
 // docs/portal-robot.md e supabase/migrations/20261106120000_portal_robot.sql).
 // Usado pelas rotas /api/portal-robot/* que o AGENTE local chama. O agente se
@@ -41,7 +40,7 @@ export type PortalRobotJobRow = {
   updated_at: string;
 };
 
-export type PortalRobotAgent = { id: string; clinic_id: string; name: string };
+type PortalRobotAgent = { id: string; clinic_id: string; name: string };
 
 /** As tabelas novas ainda não estão nos tipos gerados (mesmo cast de lib/reception-queue.ts). */
 export function robotAdmin(): SupabaseClient {

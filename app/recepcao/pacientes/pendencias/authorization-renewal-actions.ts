@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/authorization-renewal-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -93,7 +92,7 @@ export async function requestAuthorizationRenewal(
   return { success: true };
 }
 
-export type RenewalResponseInput =
+type RenewalResponseInput =
   | ({ outcome: "autorizada"; guideNumber: string } & RenewalPeriodInput)
   | { outcome: "negada" };
 

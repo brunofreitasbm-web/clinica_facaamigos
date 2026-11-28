@@ -1,4 +1,3 @@
-// lib/fila/fila-model-pure.ts
 // Modelo da Fila de entrada (/recepcao/fila): famílias novas do WhatsApp, do primeiro contato até o ok de
 // agendamento. PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-model-pure.test.ts).
 //
@@ -54,7 +53,7 @@ export type FilaSource = {
   postponed: boolean;
 };
 
-export type FilaStepKind =
+type FilaStepKind =
   | "ask_documents"
   | "wait_family"
   | "review_data"
@@ -68,7 +67,7 @@ export type FilaStepKind =
   /** Item de paciente (cadastro direto): convênio definido, falta lançar a guia autorizada. */
   | "patient_register_guide";
 
-export type FilaStep = {
+type FilaStep = {
   kind: FilaStepKind;
   /** Frase da lista (uma linha). */
   listText: string;
@@ -113,14 +112,13 @@ export type FilaItem = {
   planOutcomeAt: string | null;
   /** Documentos a pedir à família quando o plano pediu mais (todos os que faltam); vazio fora desse caso. */
   moreDocsKeys: string[];
-  /** Texto normalizado para a busca. */
   searchText: string;
 };
 
 /** Dias sem resposta da família, depois da cobrança do pedido do plano, até a fila voltar para Agir agora. */
-export const FAMILY_WAIT_DAYS = 3;
+const FAMILY_WAIT_DAYS = 3;
 
-export type PlanOutcome = "denied" | "more_docs" | null;
+type PlanOutcome = "denied" | "more_docs" | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -294,7 +292,6 @@ function computeStep(
       primaryLabel: "Plano autorizou",
     };
   }
-  // Agir agora
   if (src.missingCount > 0) {
     if (unrequested.length > 0) {
       const labels = listLabels(src.missingDocs, unrequested);
@@ -498,7 +495,7 @@ export function sortFila(items: FilaItem[]): FilaItem[] {
   });
 }
 
-export type FilaFilter = { mine: boolean; userId: string | null; query: string };
+type FilaFilter = { mine: boolean; userId: string | null; query: string };
 
 function matchesFilter(item: FilaItem, f: FilaFilter): boolean {
   if (f.mine && (!f.userId || item.assignedToId !== f.userId)) return false;
@@ -548,7 +545,7 @@ export function trailStates(input: {
   return ["done", sentDone ? "done" : "current", authDone ? "done" : sentDone ? "current" : "locked", authDone ? "current" : "locked"];
 }
 
-export type FilaHistoryEvent = { at: string; text: string };
+type FilaHistoryEvent = { at: string; text: string };
 
 const DOC_LABELS: Record<string, string> = {
   laudo_medico: "laudo médico",
