@@ -1,4 +1,3 @@
-// lib/atendimento/message-author-pure.ts
 // Quem enviou cada mensagem do histórico e como mostrar o status de entrega. PURO, sem I/O.
 //
 // Por que existe: no desktop a bolha do bot e a do operador eram iguais, e o menu mandado pela

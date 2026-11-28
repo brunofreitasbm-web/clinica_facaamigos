@@ -1,5 +1,3 @@
-// lib/upload-bytes.ts
-//
 // Validação no servidor dos bytes de um upload: o `file.type` e o atributo
 // `accept` do input vêm do cliente e não são confiáveis. O tipo, o
 // content-type gravado e a extensão do path saem do conteúdo real

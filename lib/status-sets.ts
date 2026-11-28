@@ -1,4 +1,3 @@
-// lib/status-sets.ts
 // Conjuntos de status reutilizados em várias telas. "Sessão que não ocorreu"
 // fica em lib/appointment-visibility.ts (fonte única própria).
 

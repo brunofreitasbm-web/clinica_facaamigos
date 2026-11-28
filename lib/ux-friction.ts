@@ -1,5 +1,3 @@
-// lib/ux-friction.ts
-//
 // Regras PURAS (sem React, sem banco) do monitor de fricção de uso. Usado pelo
 // coletor do navegador (components/friction-tracker.tsx) e pela rota que grava
 // (app/api/ux-events/route.ts), então o mesmo saneamento vale nos dois lados.

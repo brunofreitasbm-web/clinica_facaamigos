@@ -1,4 +1,3 @@
-// lib/whatsapp-window-pure.ts
 // Regras PURAS da janela de serviço de 24h do WhatsApp (conta desde a última mensagem
 // RECEBIDA do contato). Sem import com alias `@/` para rodar em
 // `node --test --experimental-strip-types` (tests/whatsapp-window-pure.test.ts) e

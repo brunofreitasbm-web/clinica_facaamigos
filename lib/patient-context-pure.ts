@@ -1,4 +1,3 @@
-// lib/patient-context-pure.ts
 // Bloco de contexto do PACIENTE VINCULADO para o prompt do agente de FAQ. Puro (sem alias
 // `@/`) para rodar em `node --test --experimental-strip-types`
 // (tests/patient-context-pure.test.ts). A leitura do banco fica em lib/patient-context.ts.

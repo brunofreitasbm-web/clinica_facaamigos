@@ -1,4 +1,3 @@
-// lib/atendimento/quick-responses-pure.ts
 // Respostas rápidas do campo de mensagem. PURO, sem I/O.
 //
 // Bug que motivou: com o popover aberto o Enter só era tratado como "enviar", então digitar

@@ -1,4 +1,3 @@
-// lib/patient-plan-pure.ts
 // Decide o que a pílula de convênio mostra para um paciente a partir das linhas de
 // `patient_insurance`. PURO (sem alias `@/`) para rodar em node --test.
 //

@@ -1,5 +1,3 @@
-// lib/patient-pills-pure.ts
-//
 // Pílulas de pendência ao lado do nome do paciente (lista de Pacientes da
 // recepção). Substitui o menu Pendências: o que faltava lá agora aparece junto
 // do paciente. Lógica pura (sem imports "@/") para rodar em node:test

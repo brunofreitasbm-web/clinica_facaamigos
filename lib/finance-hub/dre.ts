@@ -98,7 +98,6 @@ export async function getConsolidatedFinancials(supabase: Supa, competenceMonth:
         });
       }
 
-      // clinica
       const clinica = await getClinicaMonthlyFigures(supabase, DEV_CLINIC_ID, competenceMonth);
       const receitaOperacional = clinica.receitaConvenio + clinica.receitaParticular;
       const custosDiretos = clinica.repasseTerapeutas + manual.custos_diretos_manuais;

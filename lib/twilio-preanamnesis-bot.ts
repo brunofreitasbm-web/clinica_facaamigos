@@ -136,7 +136,6 @@ export async function processPreAnamnesisStep(params: {
       return { handled: true, replyMessage: nextQuestion.prompt };
     }
 
-    // Última pergunta respondida: grava e encerra o fluxo.
     await Promise.all([
       db
         .from("anamnesis_prefill_requests")

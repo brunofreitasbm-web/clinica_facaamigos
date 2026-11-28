@@ -1,4 +1,3 @@
-// lib/welcome-menu-pure.ts
 // Menu inicial do WhatsApp (lista interativa) e submenu Particular. PURO e sem
 // import com alias `@/`, para rodar em `node --test --experimental-strip-types`
 // (tests/welcome-menu-pure.test.ts). O envio e as ações ficam em

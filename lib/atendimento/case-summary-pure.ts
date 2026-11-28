@@ -1,4 +1,3 @@
-// lib/atendimento/case-summary-pure.ts
 // Resumo do caso no painel lateral do Chat. PURO, sem I/O.
 //
 // Por que existe: para saber "quem é, qual plano, em que etapa está, por que veio para a equipe e o que fazer

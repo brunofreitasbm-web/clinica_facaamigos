@@ -1,4 +1,3 @@
-// lib/portal-metodo-pure.ts
 // Regras PURAS do Portal da Família para a 2ª etapa do Método FaçaAmigos (Avaliação em Ambiente Natural, no
 // Playground) e para o cupom de boas-vindas. Sem import com alias `@/`, para rodar em
 // `node --test --experimental-strip-types` (tests/portal-metodo-pure.test.ts).

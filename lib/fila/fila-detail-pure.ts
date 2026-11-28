@@ -1,4 +1,3 @@
-// lib/fila/fila-detail-pure.ts
 // Detalhe de uma família da Fila de entrada, carregado sob demanda pela rota GET /recepcao/fila/detalhe/[draftId].
 // PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-detail.test.ts).
 //

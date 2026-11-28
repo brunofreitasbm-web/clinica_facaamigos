@@ -1,5 +1,3 @@
-// lib/whatsapp-leads-view.ts
-//
 // Lógica pura (sem imports "@/") do painel "Leads via WhatsApp" da
 // Supervisão: máscara de CPF, link wa.me, tipo do arquivo, selo de
 // completude, rótulos de status e leitura defensiva do JSON extraído pela IA

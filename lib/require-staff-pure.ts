@@ -1,5 +1,3 @@
-// lib/require-staff-pure.ts
-//
 // Regra pura do portão de papel (sem dependência de Next/Supabase, testável
 // com `node --test`). O lado servidor fica em lib/require-staff.ts.
 import type { Role } from "./roles.ts";

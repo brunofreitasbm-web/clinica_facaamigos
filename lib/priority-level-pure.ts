@@ -1,5 +1,3 @@
-// lib/priority-level-pure.ts
-
 /** Níveis de prioridade de agendamento da 1ª avaliação por plano de saúde: de 1 a 10. */
 const MIN_PRIORITY_LEVEL = 1;
 const MAX_PRIORITY_LEVEL = 10;

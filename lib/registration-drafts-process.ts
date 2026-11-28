@@ -1,4 +1,3 @@
-// lib/registration-drafts-process.ts
 // Executa a extração de verdade (chamada ao Gemini) sobre um rascunho de
 // "cadastro assistido por IA": baixa os arquivos do Storage, chama
 // extractRegistrationFromFiles e normaliza o resultado. Reivindicação

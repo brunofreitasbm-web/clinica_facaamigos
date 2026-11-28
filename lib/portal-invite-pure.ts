@@ -1,4 +1,3 @@
-// lib/portal-invite-pure.ts
 // Regras PURAS do convite ao Portal da Família por WhatsApp: quem é elegível, o intervalo aleatório entre
 // envios, o teto diário e quando pausar. Sem import com alias `@/`, para rodar em
 // `node --test --experimental-strip-types` (tests/portal-invite-pure.test.ts).

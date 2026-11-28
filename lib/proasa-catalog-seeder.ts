@@ -298,7 +298,6 @@ export async function ensureProasaCatalog(insurerId: string, insurerName: string
     dbClient = await createClient();
   }
 
-  // Verificar se a tabela de preços está vazia para este convênio
   const { data: existingPrices } = await dbClient
     .from("insurer_price_tables")
     .select("id")
@@ -314,7 +313,6 @@ export async function ensureProasaCatalog(insurerId: string, insurerName: string
     if (error) throw new Error(`Falha ao importar tabela de preços PROASA: ${error.message}`);
   }
 
-  // Verificar se o catálogo de glosas está vazio para este convênio
   const { data: existingGlosas } = await dbClient
     .from("glosa_reason_catalog")
     .select("id")

@@ -1,4 +1,3 @@
-// lib/text-normalize.ts
 // Fonte única das normalizações de texto sem acento. Sem dependências e sem
 // alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/text-normalize-single-source.test.ts).

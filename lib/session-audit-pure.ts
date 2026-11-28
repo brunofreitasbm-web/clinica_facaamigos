@@ -1,4 +1,3 @@
-// lib/session-audit-pure.ts
 import { CANCEL_REASONS } from "./appointment-cancel-reasons.ts";
 
 const SESSION_AUDIT_STATUS_LABEL: Record<string, string> = {

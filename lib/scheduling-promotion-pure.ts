@@ -1,4 +1,3 @@
-// lib/scheduling-promotion-pure.ts
 // Agendar a 1ª avaliação NÃO autoriza o paciente: só o plano autorizado (ou a
 // dispensa, no particular) o torna "paciente" (status "avaliacao"). Antes,
 // scheduleEvaluation promovia sempre; isso tirava da tela de Autorizações quem
