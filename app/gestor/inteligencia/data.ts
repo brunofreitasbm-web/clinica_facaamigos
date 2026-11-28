@@ -311,7 +311,6 @@ export async function getInteligenciaMetrics(
     { data: therapistsList },
     { data: billingItems },
     { data: patientsList },
-    { data: profilesList },
     { data: roomsList },
     { data: roomAppointments },
     { data: clinicCapacityAppointments },
@@ -374,13 +373,6 @@ export async function getInteligenciaMetrics(
       .from("patients")
       .select("id, full_name, birth_date, status, created_at")
       .eq("clinic_id", clinicId),
-
-    // Equipe/Perfis para Aniversariantes
-    supabase
-      .from("profiles")
-      .select("id, full_name, role, active")
-      .eq("clinic_id", clinicId)
-      .eq("active", true),
 
     // Salas da clínica
     supabase
@@ -866,12 +858,6 @@ export async function getInteligenciaMetrics(
         formattedDate: `${String(bDay).padStart(2, "0")}/${String(bMonth).padStart(2, "0")}`,
         age: age > 0 && age < 120 ? age : undefined,
       });
-    }
-  }
-
-  for (const prof of profilesList ?? []) {
-    if (prof.role === "terapeuta") {
-      // Simulação para terapeutas
     }
   }
 

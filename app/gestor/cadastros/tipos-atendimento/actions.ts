@@ -106,25 +106,6 @@ export async function updateAppointmentType(id: string, formData: FormData): Pro
   return { success: true };
 }
 
-export async function toggleAppointmentTypeActive(id: string, active: boolean): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("appointment_types")
-    .update({
-      active,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) {
-    return { success: false, error: "Não foi possível alterar o status do tipo de atendimento." };
-  }
-
-  invalidateKnowledgeCache(DEV_CLINIC_ID);
-  revalidatePath("/gestor/cadastros/tipos-atendimento");
-  return { success: true };
-}
-
 export async function deleteAppointmentType(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.from("appointment_types").delete().eq("id", id);
