@@ -58,3 +58,31 @@ for (const file of ["app/supervisao/disponibilidade/actions.ts", "app/supervisao
     assert.match(src, /if \(!profile\?\.role \|\| !MANAGER_ROLES\.includes\(profile\.role\)\)/);
   });
 }
+
+// ---- Portões por papel (gestor / supervisão / terapeuta / AT / conta) ----
+
+/** Ações exportadas de um arquivo "use server": nome e trecho inicial do corpo. */
+function exportedActions(src: string, window = 1200): { name: string; head: string }[] {
+  const re = /^export async function (\w+)\(/gm;
+  const out: { name: string; head: string }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) out.push({ name: m[1], head: src.slice(m.index, m.index + window) });
+  return out;
+}
+
+test("gestor/relatorios: exportação CSV exige gestor antes de ler dados", () => {
+  const src = readFileSync("app/gestor/relatorios/actions.ts", "utf8");
+  const [action] = exportedActions(src, 1800);
+  assert.equal(action.name, "generateReportData");
+  const gate = action.head.indexOf('requireStaff(["gestor"])');
+  assert.ok(gate > 0, "sem requireStaff(['gestor'])");
+  assert.ok(gate < action.head.indexOf("createClient()"), "portão deve vir antes de ler dados");
+});
+
+test("gestor/colaboradores: toda ação exportada passa pelo portão próprio só-gestor", () => {
+  const src = readFileSync("app/gestor/cadastros/colaboradores/actions.ts", "utf8");
+  assert.match(src, /callerProfile\?\.role !== "gestor"/);
+  const actions = exportedActions(src, 2500);
+  assert.ok(actions.length > 0);
+  for (const a of actions) assert.match(a.head, /await requireCallerIsGestor\(\)/, `${a.name} sem portão de gestor`);
+});
