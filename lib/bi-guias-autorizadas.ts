@@ -12,7 +12,24 @@ export type GuiaAutorizadaRow = {
   /** Mês civil (America/Sao_Paulo) da autorização, formato YYYY-MM. */
   month: string;
   sessions: number;
+  /** Sessões autorizadas × preço vigente do procedimento; null = sem preço na tabela do plano. */
+  value: number | null;
 };
+
+export type PriceRow = { insurerId: string; procedureCode: string; price: number; validFrom: string; validTo: string | null };
+
+/** Preço vigente (por sessão) do procedimento no plano, na data civil da autorização. */
+export function priceFor(prices: PriceRow[], insurerId: string | null, procedureCode: string, civilDate: string): number | null {
+  if (!insurerId) return null;
+  const hit = prices.find(
+    (p) =>
+      p.insurerId === insurerId &&
+      p.procedureCode === procedureCode &&
+      p.validFrom <= civilDate &&
+      (!p.validTo || p.validTo >= civilDate),
+  );
+  return hit ? hit.price : null;
+}
 
 export type GuiasFilter = { scope: "total" | "month"; insurerId: string | "all" };
 
@@ -24,7 +41,13 @@ export type GuiasSummary = {
   prevMonth: number;
   /** null quando o mês anterior não tem base de comparação. */
   deltaPct: number | null;
-  byInsurer: { insurerId: string | null; insurerName: string; guides: number; sessions: number }[];
+  /** Valor autorizado (guias com preço) no filtro, e comparativo mensal no mesmo plano. */
+  value: number;
+  unpricedGuides: number;
+  valueThisMonth: number;
+  valuePrevMonth: number;
+  valueDeltaPct: number | null;
+  byInsurer: { insurerId: string | null; insurerName: string; guides: number; sessions: number; value: number }[];
 };
 
 export function monthKey(instant: Date): string {
@@ -44,6 +67,7 @@ export function toGuiaRow(r: {
   sessions_authorized: number;
   insurerId: string | null;
   insurerName: string | null;
+  price: number | null;
 }): GuiaAutorizadaRow {
   return {
     id: r.id,
@@ -51,8 +75,11 @@ export function toGuiaRow(r: {
     insurerName: r.insurerName ?? "Particular / sem plano",
     month: monthKey(new Date(r.approved_at ?? r.created_at)),
     sessions: r.sessions_authorized,
+    value: r.price == null ? null : r.price * r.sessions_authorized,
   };
 }
+
+const sumValue = (rows: GuiaAutorizadaRow[]) => rows.reduce((s, r) => s + (r.value ?? 0), 0);
 
 export function summarizeGuias(rows: GuiaAutorizadaRow[], filter: GuiasFilter, now: Date): GuiasSummary {
   const cur = monthKey(now);
@@ -63,12 +90,19 @@ export function summarizeGuias(rows: GuiaAutorizadaRow[], filter: GuiasFilter, n
   const thisMonth = byPlan.filter((r) => r.month === cur).length;
   const prevMonth = byPlan.filter((r) => r.month === prev).length;
 
-  const acc = new Map<string, { insurerId: string | null; insurerName: string; guides: number; sessions: number }>();
+  const valueThisMonth = sumValue(byPlan.filter((r) => r.month === cur));
+  const valuePrevMonth = sumValue(byPlan.filter((r) => r.month === prev));
+
+  const acc = new Map<
+    string,
+    { insurerId: string | null; insurerName: string; guides: number; sessions: number; value: number }
+  >();
   for (const r of scoped) {
     const k = r.insurerId ?? "none";
-    const a = acc.get(k) ?? { insurerId: r.insurerId, insurerName: r.insurerName, guides: 0, sessions: 0 };
+    const a = acc.get(k) ?? { insurerId: r.insurerId, insurerName: r.insurerName, guides: 0, sessions: 0, value: 0 };
     a.guides += 1;
     a.sessions += r.sessions;
+    a.value += r.value ?? 0;
     acc.set(k, a);
   }
 
@@ -78,6 +112,11 @@ export function summarizeGuias(rows: GuiaAutorizadaRow[], filter: GuiasFilter, n
     thisMonth,
     prevMonth,
     deltaPct: prevMonth > 0 ? Math.round(((thisMonth - prevMonth) / prevMonth) * 100) : null,
+    value: sumValue(scoped),
+    unpricedGuides: scoped.filter((r) => r.value == null).length,
+    valueThisMonth,
+    valuePrevMonth,
+    valueDeltaPct: valuePrevMonth > 0 ? Math.round(((valueThisMonth - valuePrevMonth) / valuePrevMonth) * 100) : null,
     byInsurer: [...acc.values()].sort((a, b) => b.guides - a.guides),
   };
 }
