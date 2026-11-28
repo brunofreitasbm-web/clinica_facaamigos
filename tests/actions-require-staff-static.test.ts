@@ -166,3 +166,23 @@ test("prontuario/notify-pts-actions: aviso de PTS exige equipe antes do client a
     assert.ok(gate < a.head.indexOf("createAdminClient()") || a.head.indexOf("createAdminClient()") < 0, `${a.name}: admin antes do portão`);
   }
 });
+
+test("familia: toda ação exige requireGuardian (não requireStaff) e confere o vínculo antes de escrever no storage", () => {
+  const src = readFileSync("app/familia/actions.ts", "utf8");
+  assert.doesNotMatch(src, /requireStaff/);
+  const actions = exportedActions(src, 400);
+  assert.equal(actions.length, 13);
+  for (const a of actions) assert.match(a.head, /await requireGuardian\(\)/, `${a.name} sem requireGuardian`);
+
+  const body = (name: string) => {
+    const i = src.indexOf(`export async function ${name}(`);
+    const next = src.indexOf("\nexport async function ", i + 10);
+    return src.slice(i, next < 0 ? undefined : next);
+  };
+  // upsert no bucket com service_role: o vínculo com a criança vem antes
+  const photo = body("uploadPatientPhoto");
+  assert.ok(photo.indexOf('.from("guardians")') > 0 && photo.indexOf('.from("guardians")') < photo.indexOf("createAdminClient()"));
+  // anexo da falta: a sessão precisa ser do responsável antes do upload
+  const absence = body("reportAbsence");
+  assert.ok(absence.indexOf('.from("appointments")') > 0 && absence.indexOf('.from("appointments")') < absence.indexOf("createAdminClient()"));
+});

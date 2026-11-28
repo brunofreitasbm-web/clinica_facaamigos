@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isStaffProfile } from "../lib/require-staff-pure.ts";
+import { isGuardianProfile, isStaffProfile } from "../lib/require-staff-pure.ts";
 import { safeSecretEqual } from "../lib/cron-auth.ts";
 import { isUuid } from "../lib/uuid.ts";
 
@@ -35,4 +35,15 @@ test("isUuid barra injeção em filtros do PostgREST", () => {
   assert.equal(isUuid("x,patient_id.neq.0"), false);
   assert.equal(isUuid(""), false);
   assert.equal(isUuid(undefined), false);
+});
+
+test("portão da família: só responsável ativo passa", () => {
+  assert.equal(isGuardianProfile({ role: "responsavel", active: true }), true);
+  assert.equal(isGuardianProfile({ role: "responsavel" }), true);
+  assert.equal(isGuardianProfile({ role: "responsavel", active: false }), false);
+  for (const role of ["gestor", "supervisor", "terapeuta", "recepcao", "faturamento"]) {
+    assert.equal(isGuardianProfile({ role, active: true }), false, role);
+  }
+  assert.equal(isGuardianProfile({ role: null }), false);
+  assert.equal(isGuardianProfile(null), false);
 });

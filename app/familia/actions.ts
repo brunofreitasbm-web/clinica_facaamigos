@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireGuardian } from "@/lib/require-guardian";
 import { ABSENCE_REASON_CATEGORIES } from "@/lib/absence-reasons";
 import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
@@ -39,6 +40,9 @@ export async function sendCoordinationMessage(
   guardianId: string | null,
   body: string,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const trimmed = body.trim();
   if (!trimmed || trimmed.length < 3) {
     return { success: false, error: "Escreva uma mensagem válida de pelo menos 3 caracteres." };
@@ -97,6 +101,9 @@ export async function sendCoordinationMessage(
  * sessão além da confirmação.
  */
 export async function confirmAttendance(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -131,6 +138,9 @@ export async function submitSurvey(
   guardianId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const npsRaw = formData.get("nps_score");
   const npsScore = Number(npsRaw);
   if (!Number.isInteger(npsScore) || npsScore < 0 || npsScore > 10) {
@@ -183,6 +193,9 @@ export async function submitSurvey(
  * confirmAttendance acima.
  */
 export async function submitNpsResponse(surveyId: string, score: number, feedback: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -213,6 +226,9 @@ export async function submitNpsResponse(surveyId: string, score: number, feedbac
  * responsável. Mês já respondido devolve um aviso em vez de gravar de novo.
  */
 export async function submitAvalieNps(patientId: string, score: number, feedback: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!Number.isInteger(score) || score < 0 || score > 10) {
     return { success: false, error: "Escolha uma nota de 0 a 10." };
   }
@@ -285,6 +301,9 @@ export async function submitFamilyFeedback(
   guardianId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const categoryRatings: Record<string, FeedbackRatingValue> = {};
   for (const cat of FEEDBACK_CATEGORIES) {
     const raw = formData.get(`rating_${cat.key}`);
@@ -339,6 +358,9 @@ export async function submitFamilyFeedback(
  * justificada" com um anexo que não existe.
  */
 export async function reportAbsence(appointmentId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const reasonCategory = String(formData.get("reason_category") ?? "");
   const reasonText = String(formData.get("reason_text") ?? "").trim();
   const file = formData.get("attachment");
@@ -354,6 +376,13 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
 
   if (!user) {
     return { success: false, error: "Sessão expirada. Faça login de novo." };
+  }
+
+  // A sessão precisa ser deste responsável ANTES de qualquer escrita com service_role no storage
+  // (a RLS do INSERT em absence_reports só roda depois do upload).
+  const { data: ownAppointment } = await supabase.from("appointments").select("id").eq("id", appointmentId).maybeSingle();
+  if (!ownAppointment) {
+    return { success: false, error: "Não foi possível registrar a falta. Verifique se esta sessão é sua." };
   }
 
   const hasFile = file instanceof File && file.size > 0;
@@ -434,6 +463,9 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
  * de nenhum id de guardian aqui.
  */
 export async function acceptLgpdConsent(): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -458,6 +490,9 @@ export async function acceptLgpdConsent(): Promise<ActionResult> {
  * tela. Mesmo padrão de RPC security definer do aceite de LGPD acima.
  */
 export async function setImageConsent(consent: boolean): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -484,6 +519,9 @@ export async function setImageConsent(consent: boolean): Promise<ActionResult> {
  * Action só valida entrada e formata o insert.
  */
 export async function requestReschedule(appointmentId: string, message: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const trimmed = message.trim();
   if (!trimmed) {
     return { success: false, error: "Descreva o que você gostaria de remarcar." };
@@ -529,6 +567,9 @@ export async function requestReschedule(appointmentId: string, message: string):
  * admin, com rollback se o upload falhar.
  */
 export async function uploadFamilyDocument(patientId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const file = formData.get("file");
   const note = String(formData.get("note") ?? "").trim().slice(0, 200);
 
@@ -644,6 +685,9 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
  * outro campo do cadastro.
  */
 export async function uploadPatientPhoto(patientId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const file = formData.get("photo");
 
   if (!(file instanceof File) || file.size === 0) {
@@ -667,6 +711,18 @@ export async function uploadPatientPhoto(patientId: string, formData: FormData):
 
   if (!user) {
     return { success: false, error: "Sessão expirada. Faça login de novo." };
+  }
+
+  // O upload abaixo usa service_role com upsert:true no caminho fixo da criança: sem conferir o vínculo
+  // ANTES, qualquer login trocaria a foto de qualquer paciente (o set_patient_photo só barra depois).
+  const { data: guardianLink } = await supabase
+    .from("guardians")
+    .select("id")
+    .eq("patient_id", patientId)
+    .eq("profile_id", gate.userId)
+    .maybeSingle();
+  if (!guardianLink) {
+    return { success: false, error: "Verifique se esta criança é sua e tente de novo." };
   }
 
   let admin;
@@ -719,6 +775,9 @@ export async function uploadPatientPhoto(patientId: string, formData: FormData):
  * real, o filtro é só defensivo/documentação.
  */
 export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();
