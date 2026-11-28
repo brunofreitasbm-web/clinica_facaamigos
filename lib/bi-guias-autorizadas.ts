@@ -1,0 +1,83 @@
+import { CLINIC_TIMEZONE } from "./constants.ts";
+import { civilDateInTimeZone } from "./timezone.ts";
+
+// Guia "autorizada" = já aprovada pelo plano. Pendente e negada ficam de fora;
+// ativa, esgotada e vencida são guias que o plano autorizou em algum momento.
+export const AUTHORIZED_GUIDE_STATUSES = ["ativa", "esgotada", "vencida"] as const;
+
+export type GuiaAutorizadaRow = {
+  id: string;
+  insurerId: string | null;
+  insurerName: string;
+  /** Mês civil (America/Sao_Paulo) da autorização, formato YYYY-MM. */
+  month: string;
+  sessions: number;
+};
+
+export type GuiasFilter = { scope: "total" | "month"; insurerId: string | "all" };
+
+export type GuiasSummary = {
+  guides: number;
+  sessions: number;
+  /** Guias autorizadas no mês atual / anterior, no mesmo filtro de plano. */
+  thisMonth: number;
+  prevMonth: number;
+  /** null quando o mês anterior não tem base de comparação. */
+  deltaPct: number | null;
+  byInsurer: { insurerId: string | null; insurerName: string; guides: number; sessions: number }[];
+};
+
+export function monthKey(instant: Date): string {
+  return civilDateInTimeZone(instant, CLINIC_TIMEZONE).slice(0, 7);
+}
+
+export function previousMonthKey(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 2, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function toGuiaRow(r: {
+  id: string;
+  approved_at: string | null;
+  created_at: string;
+  sessions_authorized: number;
+  insurerId: string | null;
+  insurerName: string | null;
+}): GuiaAutorizadaRow {
+  return {
+    id: r.id,
+    insurerId: r.insurerId,
+    insurerName: r.insurerName ?? "Particular / sem plano",
+    month: monthKey(new Date(r.approved_at ?? r.created_at)),
+    sessions: r.sessions_authorized,
+  };
+}
+
+export function summarizeGuias(rows: GuiaAutorizadaRow[], filter: GuiasFilter, now: Date): GuiasSummary {
+  const cur = monthKey(now);
+  const prev = previousMonthKey(cur);
+  const byPlan = filter.insurerId === "all" ? rows : rows.filter((r) => (r.insurerId ?? "none") === filter.insurerId);
+  const scoped = filter.scope === "month" ? byPlan.filter((r) => r.month === cur) : byPlan;
+
+  const thisMonth = byPlan.filter((r) => r.month === cur).length;
+  const prevMonth = byPlan.filter((r) => r.month === prev).length;
+
+  const acc = new Map<string, { insurerId: string | null; insurerName: string; guides: number; sessions: number }>();
+  for (const r of scoped) {
+    const k = r.insurerId ?? "none";
+    const a = acc.get(k) ?? { insurerId: r.insurerId, insurerName: r.insurerName, guides: 0, sessions: 0 };
+    a.guides += 1;
+    a.sessions += r.sessions;
+    acc.set(k, a);
+  }
+
+  return {
+    guides: scoped.length,
+    sessions: scoped.reduce((s, r) => s + r.sessions, 0),
+    thisMonth,
+    prevMonth,
+    deltaPct: prevMonth > 0 ? Math.round(((thisMonth - prevMonth) / prevMonth) * 100) : null,
+    byInsurer: [...acc.values()].sort((a, b) => b.guides - a.guides),
+  };
+}

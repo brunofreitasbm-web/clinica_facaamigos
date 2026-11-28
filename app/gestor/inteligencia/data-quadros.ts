@@ -5,6 +5,7 @@ import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Supa } from "@/lib/supa";
+import { AUTHORIZED_GUIDE_STATUSES, toGuiaRow, type GuiaAutorizadaRow } from "@/lib/bi-guias-autorizadas";
 
 type AppointmentRow = {
   id: string;
@@ -554,4 +555,41 @@ export function buildInsurerConcentration(
   const riskLevel: "baixa" | "media" | "alta" = top3SharePct >= 80 ? "alta" : top3SharePct >= 60 ? "media" : "baixa";
 
   return { rows, total, top3SharePct, riskLevel };
+}
+
+// ── QUADRO: Guias autorizadas ────────────────────────────────────────────
+// Todas as guias já aprovadas pelo plano (não só as ativas). O filtro
+// (total/mês e plano) roda no cliente sobre estas linhas compactas.
+
+export async function getGuiasAutorizadas(supabase: Supa, clinicId: string): Promise<GuiaAutorizadaRow[]> {
+  const out: GuiaAutorizadaRow[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("authorizations")
+      .select(
+        "id, approved_at, created_at, sessions_authorized, patient_insurance!inner(insurer_id, insurers(name), patients!inner(clinic_id))",
+      )
+      .eq("patient_insurance.patients.clinic_id", clinicId)
+      .in("status", [...AUTHORIZED_GUIDE_STATUSES])
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) break;
+    for (const r of data) {
+      const pi = Array.isArray(r.patient_insurance) ? r.patient_insurance[0] : r.patient_insurance;
+      const ins = pi ? (Array.isArray(pi.insurers) ? pi.insurers[0] : pi.insurers) : null;
+      out.push(
+        toGuiaRow({
+          id: r.id,
+          approved_at: r.approved_at,
+          created_at: r.created_at,
+          sessions_authorized: r.sessions_authorized,
+          insurerId: pi?.insurer_id ?? null,
+          insurerName: ins?.name ?? null,
+        }),
+      );
+    }
+    if (data.length < PAGE) break;
+  }
+  return out;
 }
