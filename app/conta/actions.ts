@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import { isPasswordStrong } from "@/lib/password";
 import { normalizeCpfDigits, normalizeEmail } from "@/lib/whatsapp-lead-pure";
@@ -18,6 +19,10 @@ type ContaResult = { success: true } | { success: false; error: string };
  * restringe o usuário à própria linha e mantém role/clínica intactos.
  */
 export async function uploadOwnAvatar(formData: FormData): Promise<ContaResult> {
+  // Menu do usuário só existe nos módulos da equipe; a família não passa.
+  const gate = await requireStaff();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const file = formData.get("avatar");
   if (!(file instanceof File) || file.size === 0) {
     return { success: false, error: "Selecione uma imagem." };
@@ -34,10 +39,6 @@ export async function uploadOwnAvatar(formData: FormData): Promise<ContaResult> 
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
   let admin;
   try {
@@ -46,7 +47,7 @@ export async function uploadOwnAvatar(formData: FormData): Promise<ContaResult> 
     return { success: false, error: "Servidor sem SUPABASE_SERVICE_ROLE_KEY configurada — avise o time técnico." };
   }
 
-  const storagePath = `${user.id}/avatar`;
+  const storagePath = `${gate.userId}/avatar`;
   const { error: uploadError } = await admin.storage
     .from("profile-avatars")
     .upload(storagePath, bytes, { contentType: sniffed.mime, upsert: true });
@@ -55,7 +56,7 @@ export async function uploadOwnAvatar(formData: FormData): Promise<ContaResult> 
   const { error: updateError } = await supabase
     .from("profiles")
     .update({ avatar_storage_path: storagePath })
-    .eq("id", user.id);
+    .eq("id", gate.userId);
   if (updateError) return { success: false, error: "Foto enviada, mas não foi possível salvar no seu perfil." };
 
   revalidatePath("/", "layout");
@@ -72,6 +73,9 @@ export type OwnProfile = {
 
 /** Dados cadastrais do próprio operador, para o diálogo "Meu cadastro". */
 export async function getOwnProfile(): Promise<{ success: true; profile: OwnProfile } | { success: false; error: string }> {
+  const gate = await requireStaff();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -103,6 +107,10 @@ export async function getOwnProfile(): Promise<{ success: true; profile: OwnProf
  * dígitos (formato já usado em profiles).
  */
 export async function saveOwnProfile(formData: FormData): Promise<ContaResult> {
+  // Menu do usuário só existe nos módulos da equipe; a família não passa.
+  const gate = await requireStaff();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const fullName = String(formData.get("fullName") ?? "").trim().replace(/\s+/g, " ");
   const cpfRaw = String(formData.get("cpf") ?? "").trim();
   const emailRaw = String(formData.get("email") ?? "").trim();
@@ -128,10 +136,6 @@ export async function saveOwnProfile(formData: FormData): Promise<ContaResult> {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
   const { error } = await supabase
     .from("profiles")
@@ -142,7 +146,7 @@ export async function saveOwnProfile(formData: FormData): Promise<ContaResult> {
       phone: phoneDigits || null,
       birth_date: birthDate || null,
     })
-    .eq("id", user.id);
+    .eq("id", gate.userId);
   if (error) {
     return {
       success: false,
@@ -162,6 +166,10 @@ export async function saveOwnProfile(formData: FormData): Promise<ContaResult> {
  * Mesmas regras de força de isPasswordStrong.
  */
 export async function changeOwnPassword(formData: FormData): Promise<ContaResult> {
+  // Menu do usuário só existe nos módulos da equipe; a família não passa.
+  const gate = await requireStaff();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
@@ -174,10 +182,6 @@ export async function changeOwnPassword(formData: FormData): Promise<ContaResult
   if (password !== confirmPassword) return { success: false, error: "As senhas não conferem." };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { success: false, error: "Não foi possível trocar a senha. Tente novamente." };

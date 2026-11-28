@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -34,6 +35,9 @@ function mapAuthorizationGuardError(message: string): string {
  * a `therapist_id = auth.uid()` (ou recepcao/supervisor/gestor).
  */
 export async function startAttendance(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
 
   const { data: appointment } = await supabase
@@ -78,15 +82,10 @@ export async function startAttendance(appointmentId: string): Promise<ActionResu
  * devemos) contornar com admin client aqui.
  */
 export async function checkOut(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
 
   const { data: appointment } = await supabase
     .from("appointments")
@@ -97,7 +96,7 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.therapist_id !== user.id) {
+  if (appointment.therapist_id !== gate.userId) {
     return { success: false, error: "Esta sessão não pertence a este terapeuta." };
   }
   if (!appointment.checkin_at) {

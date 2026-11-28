@@ -2,24 +2,25 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { revalidatePath } from "next/cache";
 
 export async function notifySupervisorMissingPtsAction(
   patientId: string
 ): Promise<{ success: boolean; error?: string }> {
+  // A ficha com este botão abre para toda a equipe (recepção, terapeuta, supervisão e, via
+  // /recepcao/pacientes, faturamento); a família não. O INSERT abaixo usa service_role.
+  const gate = await requireStaff();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!patientId) return { success: false, error: "Paciente inválido." };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { success: false, error: "Sessão expirada. Faça login novamente." };
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role")
-    .eq("id", user.id)
+    .eq("id", gate.userId)
     .maybeSingle();
 
   const requesterName = profile?.full_name ?? "Profissional da clínica";
@@ -71,7 +72,8 @@ export async function notifySupervisorMissingPtsAction(
 }
 
 export async function checkHasPendingPtsNotice(patientId: string): Promise<boolean> {
-  if (!patientId) return false;
+  const gate = await requireStaff();
+  if (!gate.ok || !patientId) return false;
   try {
     const admin = createAdminClient();
     const { data } = await admin

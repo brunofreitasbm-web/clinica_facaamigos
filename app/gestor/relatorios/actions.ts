@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { REPORT_CONFIGS, type ReportFilterState } from "./types";
 
 function escapeCsv(val: unknown): string {
@@ -77,6 +78,10 @@ export async function generateReportData(
   csv?: string;
   filename?: string;
 }> {
+  // Exporta dados de pacientes (CSV com CPF etc.): só gestão. O audit_log usa service_role.
+  const gate = await requireStaff(["gestor"]);
+  if (!gate.ok) return { success: false, error: gate.error, count: 0, headers: [], sampleRows: [] };
+
   try {
     const supabase = await createClient();
     const config = REPORT_CONFIGS[filter.reportType];

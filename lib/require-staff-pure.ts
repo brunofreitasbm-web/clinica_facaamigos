@@ -15,3 +15,8 @@ export function isStaffProfile(
   if (allowed && allowed.length > 0 && !allowed.includes(profile.role as Role)) return false;
   return true;
 }
+
+/** Responsável (família) ativo. Qualquer outro papel, sem perfil ou inativo = negado. */
+export function isGuardianProfile(profile: { role?: string | null; active?: boolean | null } | null | undefined): boolean {
+  return profile?.role === "responsavel" && profile.active !== false;
+}
