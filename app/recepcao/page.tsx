@@ -414,7 +414,9 @@ export default async function RecepcaoPage({
   });
 
   // ── Rastro do dia — trilha de atividade derivada dos timestamps de cada
-  // sessão de hoje (confirmação/check-in/check-out/cancelamento).
+  // sessão de hoje (confirmação/check-in/check-out/cancelamento). Não existe
+  // uma tabela `audit_log` genérica ainda no schema; quando houver, trocar
+  // esta derivação por uma consulta a ela.
   const logEvents = buildTrailEvents(
     appointments,
     (status) => APPOINTMENT_STATUS_STYLE[status]?.label ?? status,

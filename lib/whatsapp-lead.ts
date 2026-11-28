@@ -295,7 +295,7 @@ async function findExistingDocument(db: LooseClient, patientId: string, sourceKe
  * arquivo (mesmo `sourceKey`) devolve o documento existente com
  * `duplicate: true`, sem objeto órfão no Storage.
  */
-async function attachLeadDocument(params: {
+export async function attachLeadDocument(params: {
   patientId: string;
   phone: string;
   buffer: Buffer | Uint8Array;

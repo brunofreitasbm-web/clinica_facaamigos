@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { banDurationFor, isProfileBlocked } from "../lib/profile-access.ts";
+import { BAN_LEVANTADO, BAN_PERMANENTE, banDurationFor, isProfileBlocked } from "../lib/profile-access.ts";
 
 test("colaborador desativado é bloqueado; ativo, nulo ou sem perfil segue como antes", () => {
   for (const role of ["gestor", "supervisor", "terapeuta", "recepcao", "faturamento"]) {
@@ -18,5 +18,7 @@ test("a família (responsavel) nunca é bloqueada por `active`", () => {
 });
 
 test("desativar bane o login; reativar levanta o banimento", () => {
-  assert.notEqual(banDurationFor(false), banDurationFor(true));
+  assert.equal(banDurationFor(false), BAN_PERMANENTE);
+  assert.equal(banDurationFor(true), BAN_LEVANTADO);
+  assert.equal(BAN_LEVANTADO, "none");
 });

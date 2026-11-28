@@ -53,6 +53,7 @@ export function useDraftMessage(chatId: string | null | undefined, type: "chat" 
       try {
         sessionStorage.removeItem(key);
       } catch {
+        // sessionStorage indisponível: ignora
       }
     }
   }, [key]);

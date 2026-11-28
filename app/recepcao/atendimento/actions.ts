@@ -589,6 +589,7 @@ async function transferConversationMediaToPatientDocuments(
       }
     }
 
+    // Mídias das mensagens da conversa que nenhum fluxo acima já guardou
     const { data: messages } = await admin
       .from("messages")
       .select("id, body, media_url, sent_at")
