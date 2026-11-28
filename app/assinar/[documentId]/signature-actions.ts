@@ -9,6 +9,7 @@ import { sendEmail, renderBrandEmailHtml } from "@/lib/email";
 import { CLINIC_BRAND, CLINIC_TAGLINE, getClinicIdentity } from "@/lib/clinic-identity";
 import { extractClientIp } from "@/lib/checkin-security";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
+import { isDevEnvironment } from "@/lib/dev-only";
 import { SignatureReceiptDocument } from "@/lib/signature-receipt-pdf";
 import {
   OTP_MAX_ATTEMPTS,
@@ -72,7 +73,7 @@ export interface DocumentSignatureData {
  * a página pública servir de relay de OTP sem documento real).
  */
 function isDemoDocument(documentId: string): boolean {
-  return (documentId === "doc-9823" || documentId === "demo") && process.env.NODE_ENV !== "production";
+  return (documentId === "doc-9823" || documentId === "demo") && isDevEnvironment();
 }
 
 /**

@@ -104,7 +104,7 @@ test("login da família: sem senha derivável, sem Math.random, sem OTP em texto
 test("assinatura: sem fallback por CPF para achar o responsável e demo fora de produção", () => {
   assert.doesNotMatch(signature, /g\.cpf && g\.cpf\.replace/);
   assert.match(signature, /findGuardianByPhone\(/);
-  assert.match(signature, /NODE_ENV !== "production"/);
+  assert.match(signature, /isDevEnvironment\(\)/);
   assert.doesNotMatch(signature, /params\.documentId !== "doc-9823"/);
 });
 
