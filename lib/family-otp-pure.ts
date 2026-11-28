@@ -1,5 +1,3 @@
-// lib/family-otp-pure.ts
-//
 // Regras puras do OTP da família e da assinatura eletrônica (sem Next/Supabase, testáveis com
 // `node --test`). Os lados de servidor ficam em app/login/otp-actions.ts e
 // app/assinar/[documentId]/signature-actions.ts.

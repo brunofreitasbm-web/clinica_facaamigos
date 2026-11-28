@@ -1,5 +1,3 @@
-// lib/non-patient-contacts-pure.ts
-//
 // Regras puras (sem imports "@/") do botão "Não é paciente" de Autorizações e
 // do chat. Testadas em tests/non-patient-contacts-pure.test.ts.
 

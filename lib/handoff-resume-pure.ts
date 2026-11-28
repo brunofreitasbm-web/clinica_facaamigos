@@ -1,4 +1,3 @@
-// lib/handoff-resume-pure.ts
 // Regras PURAS da retomada do fluxo depois de um pedido de atendente. Sem import com
 // alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/handoff-resume-pure.test.ts).

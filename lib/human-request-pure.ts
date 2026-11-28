@@ -1,4 +1,3 @@
-// lib/human-request-pure.ts
 // Regra PURA: o contato está PEDINDO para falar com uma pessoa? Sem import com alias
 // `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/human-request-pure.test.ts).

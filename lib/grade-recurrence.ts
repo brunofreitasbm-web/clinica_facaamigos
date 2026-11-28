@@ -1,5 +1,3 @@
-// lib/grade-recurrence.ts
-//
 // Camada TS fina sobre as funções SQL de supabase/migrations/
 // 20260906000017_grade_recurrence_generation.sql. Toda a lógica de geração
 // (cálculo de datas, pulo de duplicata, tratamento de conflito por sessão)

@@ -1,8 +1,3 @@
-/**
- * Módulo de Integração com Google Gemini AI API
- * Suporta modelos de texto e visão/multimodal via REST API oficial (gemini-1.5-flash / gemini-2.0-flash)
- */
-
 import { BEHAVIOR_INTENSITIES, FAMILY_GUIDANCE_OPTIONS } from "@/lib/session-note-fields";
 import { logAiUsage, type AiFeature } from "@/lib/ai-usage";
 
@@ -44,9 +39,6 @@ export interface SessionNoteVoiceSuggestion {
   error?: string;
 }
 
-/**
-  * Verifica se a chave de API do Gemini está configurada no ambiente.
-  */
 export function isGeminiConfigured(): boolean {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(key && key.trim().length > 5);
@@ -55,18 +47,13 @@ export function isGeminiConfigured(): boolean {
 /**
  * Endpoint padrão da API Gemini (REST API v1beta)
  *
- * NOTA (validado nesta entrega com chamadas reais à API, ver relatório):
- * "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
- * na chave de API real do projeto — mesmo destino de "gemini-2.5-flash" e
+ * NOTA: "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
+ * na chave de API do projeto, assim como "gemini-2.5-flash" e
  * "gemini-2.5-flash-lite" ("no longer available to new users"). O alias
- * "gemini-flash-latest" existe e aceita a chamada, mas devolveu 503 (alta
- * demanda) em todas as tentativas durante os testes desta entrega — não é
- * confiável como padrão agora. "gemini-3.5-flash-lite" foi testado de
- * verdade (texto e multimodal com áudio, ver relatório) e respondeu 200
- * de forma rápida e estável, então é o modelo fixado aqui. Isso corrige
- * TODAS as funções deste módulo, não só a nova de voz — as existentes
- * (chat, classificação de intenção, análise de documento) estavam
- * quebradas em produção com o nome antigo.
+ * "gemini-flash-latest" aceita a chamada, mas devolveu 503 (alta demanda) em
+ * todas as tentativas, então não serve de padrão. "gemini-3.5-flash-lite"
+ * (texto e multimodal com áudio) respondeu 200, rápido e estável, e por isso
+ * é o modelo fixado.
  */
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -142,9 +129,6 @@ export async function geminiFetch(
   return res;
 }
 
-/**
- * Gera uma resposta de chat inteligente usando o Google Gemini AI.
- */
 export async function generateGeminiChatResponse(options: GeminiChatOptions): Promise<GeminiResponse> {
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -158,7 +142,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
   try {
     const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
 
-    // Adicionar histórico de conversa caso exista
     if (options.conversationHistory && options.conversationHistory.length > 0) {
       for (const msg of options.conversationHistory) {
         contents.push({
@@ -168,7 +151,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       }
     }
 
-    // Adicionar mensagem atual do usuário
     contents.push({
       role: "user",
       parts: [{ text: options.prompt }],
@@ -183,7 +165,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       },
     };
 
-    // Adicionar instrução de sistema (persona)
     if (options.systemInstruction) {
       payload["systemInstruction"] = {
         parts: [{ text: options.systemInstruction }],

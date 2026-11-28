@@ -1,4 +1,3 @@
-// lib/menu-reset-pure.ts
 // Regra PURA: quem ficou muito tempo sem escrever recebe o menu inicial do zero,
 // e qualquer sessão de fluxo esquecida (AGENDAR, pré-anamnese, acolhimento...) é
 // descartada. Sem import com alias `@/` para rodar em
