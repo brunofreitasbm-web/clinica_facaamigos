@@ -1,7 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 // Escala padrão de pontuação por marco (PRD §8/§9.4-A: "checklist por
 // marco; pontuação por avaliação"), usada por protocolos licenciados sem

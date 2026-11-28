@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getPatientProtocolTabs } from "@/lib/protocol-assessments";
 import { findProtocolCatalogEntry } from "@/lib/protocol-catalog";
 import { getLatestConcludedByInstrument } from "@/lib/fono-assessments";
@@ -18,8 +16,7 @@ import {
 } from "@/lib/fono-instruments";
 import { getLatestConcludedSociallySavvy } from "@/lib/socially-savvy-assessments";
 import { SOCIALLY_SAVVY_CATALOG, SOCIALLY_SAVVY_LABEL, computeSociallySavvyResults } from "@/lib/socially-savvy";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type SuggestedGoal = {
   key: string;

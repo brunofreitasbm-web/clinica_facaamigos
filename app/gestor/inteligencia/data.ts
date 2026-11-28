@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { APPOINTMENT_STATUS_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone } from "@/lib/timezone";
@@ -23,8 +21,7 @@ import {
   type PlrTrend,
   type InsurerConcentration,
 } from "./data-quadros";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type StatusDonutItem = {
   status: string;

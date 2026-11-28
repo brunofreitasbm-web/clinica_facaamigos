@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAnthropicClient, DEVOLUTION_REPORT_MODEL } from "@/lib/anthropic";
 import { logAiUsage } from "@/lib/ai-usage";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type GenerateResult = { success: true; reportId: string; draft: string } | { success: false; error: string };
 
 const SYSTEM_PROMPT = `Você ajuda uma clínica de terapia infantil (TEA) a redigir um "Relatório Devolutivo Familiar" —

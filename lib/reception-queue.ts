@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import {
   TEMPLATE_KEY_PREFIX,
   parseTemplateKey,
@@ -16,8 +15,7 @@ import { isMissingIntakeColumnError } from "@/lib/intake-columns-pure";
 import { draftReadFilters, pickConsolidatedDraft } from "@/lib/intake-detail-pick-pure";
 import { consolidateRegistrationDrafts } from "@/lib/draft-merge";
 import { groupExpiringGuides, type ActiveGuide } from "@/lib/expiring-guides-pure";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type PendingQueueCategory =
   | "guia_vencendo"

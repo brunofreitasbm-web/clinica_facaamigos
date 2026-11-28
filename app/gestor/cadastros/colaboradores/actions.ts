@@ -6,8 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLES, type Role } from "@/lib/roles";
 import { isPasswordStrong } from "@/lib/password";
 import { banDurationFor } from "@/lib/profile-access";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 async function requireCallerIsGestor() {
   const session = await createClient();

@@ -1,12 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { listFinUnits, getMonthlyEntries } from "./repo";
 import { getPosUnitMonthlyFigures } from "./pos-data";
 import { getClinicaMonthlyFigures } from "./clinica-data";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { FinUnit, FinMonthlyEntry } from "./types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type UnitDreRow = {
   unit: FinUnit;

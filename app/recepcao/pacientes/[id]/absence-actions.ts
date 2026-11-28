@@ -4,8 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 const SIGNED_URL_TTL_SECONDS = 900;

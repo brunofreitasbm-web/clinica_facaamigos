@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const CATEGORIES = ["convenios", "valores", "local", "terapias", "horarios", "regras", "outro"] as const;
 export type FaqCategory = (typeof CATEGORIES)[number];

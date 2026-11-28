@@ -1,12 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone, weekdayInTimeZone, civilDateInTimeZone } from "@/lib/timezone";
 import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 type AppointmentRow = {
   id: string;

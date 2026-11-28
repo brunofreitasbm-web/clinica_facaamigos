@@ -6,8 +6,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_MAX_VISITS } from "@/lib/playground/constants";
 import { findPlaygroundUnit, PLAYGROUND_UNIT_HELP } from "@/lib/playground/units";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const PATH = "/supervisao/playground";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

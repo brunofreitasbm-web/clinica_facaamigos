@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const MODALITIES = ["presencial", "remoto"] as const;
 const RECURRENCES = ["unica", "semanal", "quinzenal", "mensal"] as const;

@@ -1,10 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { findMetricDef, formatMetricValue } from "@/lib/metric-catalog";
 import { getActiveRuleSets } from "@/lib/bonus-rules";
 import { computeLiveMetric, computeMetricActual } from "@/lib/metric-compute";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 // ── Utilidades de período ────────────────────────────────────────────────
 // Mês corrente em UTC — mesma simplificação usada no resto do app (nenhuma

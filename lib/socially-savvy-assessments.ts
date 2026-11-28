@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import type { SociallySavvyResponses, SociallySavvyResults, SociallySavvyStatus } from "@/lib/socially-savvy";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type SociallySavvyAssessmentRow = {
   id: string;

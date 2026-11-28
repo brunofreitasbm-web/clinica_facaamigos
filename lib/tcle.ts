@@ -1,9 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getClinicIdentity, type ClinicIdentity } from "@/lib/clinic-identity";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { chronologicalAge, formatChronologicalAge } from "@/lib/age";
 import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
+import type { Supa } from "@/lib/supa";
 
 /**
  * TCLE — Termo de Consentimento Livre e Esclarecido, específico para clínica
@@ -19,8 +18,6 @@ import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
  * pontilhada para preencher à caneta — documento assinado não pode carregar
  * CPF, endereço ou parentesco chutado pelo sistema.
  */
-
-type Supa = SupabaseClient<Database>;
 
 /**
  * Versão do texto do termo. Sai impressa no rodapé para que a clínica saiba,
