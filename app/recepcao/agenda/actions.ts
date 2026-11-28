@@ -41,7 +41,7 @@ export async function createAppointment(
   // era lido aqui — o valor escolhido pela recepção era descartado e toda
   // sessão ficava com o default 'individual' da coluna.
   const modality = String(formData.get("modality") ?? "individual").trim() || "individual";
-  // "Provisória" (Recepcao.dc.html): recepção agenda mesmo sem guia vigente;
+  // "Provisória": recepção agenda mesmo sem guia vigente;
   // is_provisional=true isola essa sessão do guard de autorização quando ela
   // for fechada como 'realizada' (ver appointments_authorization_guard e o
   // checkOut em session-actions.ts, que preserva essa marcação).

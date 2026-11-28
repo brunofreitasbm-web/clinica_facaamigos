@@ -1,4 +1,3 @@
-// app/recepcao/agenda/coupon-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";

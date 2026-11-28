@@ -379,7 +379,6 @@ export function GuiaQuickActionModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-xl border border-paper-line bg-paper shadow-2xl transition-all">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-paper-line p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart/10 text-chart">
@@ -399,7 +398,6 @@ export function GuiaQuickActionModal({
           </button>
         </div>
 
-        {/* Content Body - Scrollable */}
         <div className="p-5 overflow-y-auto flex-1">
           <GuiaSection
             patientId={patientId}
@@ -409,7 +407,6 @@ export function GuiaQuickActionModal({
           />
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-end border-t border-paper-line p-4 bg-paper-line-strong/10">
           <button
             type="button"

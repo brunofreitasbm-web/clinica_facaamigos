@@ -125,8 +125,7 @@ export default async function RecepcaoPage({
 
   // Nota: `appointments` tem duas FKs pra `profiles` (therapist_id e
   // cancelled_by) — o embed `profiles(...)` sem alias é ambíguo pro
-  // PostgREST, então usamos `profiles!coluna` (mesmo padrão de
-  // app/recepcao/agenda/page.tsx).
+  // PostgREST, então usamos `profiles!coluna`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rawAppointments } = await (supabase as any)
     .from("appointments")
@@ -415,9 +414,7 @@ export default async function RecepcaoPage({
   });
 
   // ── Rastro do dia — trilha de atividade derivada dos timestamps de cada
-  // sessão de hoje (confirmação/check-in/check-out/cancelamento). Não existe
-  // uma tabela `audit_log` genérica ainda no schema; quando houver, trocar
-  // esta derivação por uma consulta a ela.
+  // sessão de hoje (confirmação/check-in/check-out/cancelamento).
   const logEvents = buildTrailEvents(
     appointments,
     (status) => APPOINTMENT_STATUS_STYLE[status]?.label ?? status,
@@ -430,8 +427,6 @@ export default async function RecepcaoPage({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Cabeçalho + atalhos globais vêm do layout (RecepcaoNav); aqui só a
-          navegação de data, específica da agenda do dia. */}
       <nav
         aria-label="Navegação de datas da agenda"
         className="flex items-center justify-end px-6 py-2.5 sm:px-10 text-[13px] border-b border-teal-900/10 shadow-2xs"
@@ -518,10 +513,8 @@ export default async function RecepcaoPage({
         </section>
 
         <aside className="flex flex-col gap-6 pt-2">
-          {/* Card: Guias Vencendo */}
           <ExpiringGuidesCard rows={expiringRows} />
 
-          {/* Card: Outras Pendências */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <div className="mb-3.5 flex items-center justify-between">
               <h6 className="text-xs font-bold uppercase tracking-wide text-slate-700">Outras pendências</h6>
@@ -560,7 +553,6 @@ export default async function RecepcaoPage({
             </div>
           </div>
 
-          {/* Card: Salas Agora com Chips Semânticos */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <h6 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-slate-700">
               Salas agora
@@ -594,7 +586,6 @@ export default async function RecepcaoPage({
             </div>
           </div>
 
-          {/* Card: Rastro do Dia com Rolagem Independente */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <h6 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-slate-700">
               Rastro do dia
