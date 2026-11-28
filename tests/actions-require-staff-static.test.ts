@@ -102,3 +102,31 @@ test("supervisao/prontuario-unificado: ações exigem requireStaff(['supervisor'
   for (const a of actions) assert.match(a.head, /requireStaff\(\["supervisor"\]\)/, `${a.name} sem portão`);
   assert.doesNotMatch(src, /profile\?\.role &&/); // antigo: perfil ausente passava
 });
+
+test("terapeuta: ações com client admin passam por requireStaff antes de tocar em dados", () => {
+  const casos: [string, Record<string, RegExp>][] = [
+    ["app/terapeuta/session-actions.ts", { startAttendance: /requireStaff\(\["terapeuta"\]\)/, checkOut: /requireStaff\(\["terapeuta"\]\)/ }],
+    [
+      "app/terapeuta/evolucao/[appointmentId]/media-actions.ts",
+      {
+        uploadSessionNoteMedia: /requireStaff\(\["terapeuta"\]\)/,
+        getSessionNoteMediaUrl: /requireStaff\(\["terapeuta", "supervisor"\]\)/,
+      },
+    ],
+    [
+      "app/terapeuta/paciente/[patientId]/relatorio-convenio/actions.ts",
+      {
+        generateInsurerReport: /requireStaff\(\["terapeuta", "supervisor"\]\)/,
+        listInsurerReports: /requireStaff\(\["terapeuta", "supervisor"\]\)/,
+      },
+    ],
+  ];
+  for (const [file, esperado] of casos) {
+    const actions = exportedActions(readFileSync(file, "utf8"), 700);
+    assert.deepEqual(actions.map((a) => a.name).sort(), Object.keys(esperado).sort(), `${file}: ações exportadas mudaram`);
+    for (const a of actions) {
+      assert.match(a.head, esperado[a.name], `${file}: ${a.name} sem o portão esperado`);
+      assert.doesNotMatch(a.head.split("requireStaff")[0], /createClient\(\)|createAdminClient\(\)/, `${a.name}: dados lidos antes do portão`);
+    }
+  }
+});

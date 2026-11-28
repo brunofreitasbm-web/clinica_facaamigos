@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { sanitizeFileName } from "@/lib/file-name";
 import { IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 
@@ -27,6 +28,10 @@ export async function uploadSessionNoteMedia(
   patientId: string,
   formData: FormData,
 ): Promise<UploadResult> {
+  // Só o terapeuta anexa (a RLS do INSERT exige ser o dono da sessão).
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!appointmentId || !patientId) {
     return { success: false, error: "Sessão inválida." };
   }
@@ -57,13 +62,6 @@ export async function uploadSessionNoteMedia(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
 
   const mediaId = randomUUID();
   const storagePath = `${patientId}/${appointmentId}/${mediaId}/${fileName}`;
@@ -79,7 +77,7 @@ export async function uploadSessionNoteMedia(
       id: mediaId,
       appointment_id: appointmentId,
       patient_id: patientId,
-      uploaded_by: user.id,
+      uploaded_by: gate.userId,
       storage_path: storagePath,
       mime_type: contentType,
     })
@@ -126,16 +124,13 @@ export async function uploadSessionNoteMedia(
 }
 
 export async function getSessionNoteMediaUrl(mediaId: string): Promise<UrlResult> {
+  // Mesmo conjunto da RLS de leitura (terapeuta com acesso, supervisor, gestor).
+  const gate = await requireStaff(["terapeuta", "supervisor"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!mediaId) return { success: false, error: "Anexo inválido." };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
 
   // SELECT com o client de sessão — a RLS (session_note_media_read) é o
   // portão real; vazio cobre tanto "não existe" quanto "sem acesso".
