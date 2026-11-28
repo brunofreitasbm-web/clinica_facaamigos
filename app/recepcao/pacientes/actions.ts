@@ -4,68 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { DEV_CLINIC_ID } from "@/lib/constants";
-import { mergeDuplicatesOf } from "@/lib/patient-merge";
 import { logRecordAccess } from "@/lib/record-access-log";
-
-export async function createInteressado(
-  formData: FormData,
-): Promise<{ success: true; patientId: string } | { success: false; error: string }> {
-  const childName = String(formData.get("child_name") ?? "").trim();
-  const guardianName = String(formData.get("guardian_name") ?? "").trim();
-  const guardianPhone = String(formData.get("guardian_phone") ?? "").trim();
-  const entrySource = String(formData.get("entry_source") ?? "").trim();
-  const complaint = String(formData.get("complaint") ?? "").trim();
-  const birthDate = String(formData.get("birth_date") ?? "");
-
-  if (!childName || !guardianName || !guardianPhone || !birthDate) {
-    return { success: false, error: "Nome da criança, responsável, telefone e data de nascimento são obrigatórios." };
-  }
-
-  const supabase = await createClient();
-
-  const { data: patient, error: patientError } = await supabase
-    .from("patients")
-    .insert({
-      clinic_id: DEV_CLINIC_ID,
-      full_name: childName,
-      birth_date: birthDate,
-      status: "interessado",
-      entry_source: entrySource || null,
-      complaint: complaint || null,
-      // first_contact_at NÃO é gravado aqui de propósito: §10.1 mede
-      // first_response_min = primeiro retorno humano − criação do interessado. Se
-      // gravássemos no cadastro, a métrica seria sempre ~0 e o alerta "interessado
-      // sem retorno > 15 min" (§9.1) nunca dispararia. Fica null até alguém
-      // de fato retornar o contato via registerFirstContact().
-    })
-    .select("id")
-    .single();
-
-  if (patientError || !patient) {
-    return { success: false, error: "Não foi possível salvar o paciente. Tente de novo." };
-  }
-
-  // is_financial/is_emergency_contact = true: único responsável cadastrado
-  // no intake é o contato padrão até um segundo ser adicionado (mesma regra
-  // do cadastro rápido em app/recepcao/actions.ts). Sem isso, a ficha do
-  // paciente só oferece o seletor de contato de emergência quando já existem
-  // 2+ responsáveis — o primeiro cadastro nunca tinha nenhum marcado.
-  const { error: guardianError } = await supabase.from("guardians").insert({
-    patient_id: patient.id,
-    full_name: guardianName,
-    phone: guardianPhone,
-    is_financial: true,
-    is_emergency_contact: true,
-  });
-
-  if (guardianError) {
-    return { success: false, error: "Paciente salvo, mas houve erro ao salvar o responsável." };
-  }
-
-  // Mesma criança já cadastrada por outro caminho? Fica um só, no ponto mais avançado.
-  return { success: true, patientId: await mergeDuplicatesOf(patient.id) };
-}
 
 /**
  * Registra o primeiro retorno humano ao interessado (§9.1/§10.1 first_response_min).
