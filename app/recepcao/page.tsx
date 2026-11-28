@@ -1,4 +1,5 @@
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { computeAppointmentUiState } from "@/lib/appointment-ui-state";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -342,7 +343,7 @@ export default async function RecepcaoPage({
   for (const c of renewalContacts ?? []) if (!lastContactByPatient.has(c.patient_id)) lastContactByPatient.set(c.patient_id, c.contacted_at);
   const expiringRows: ExpiringGuideRow[] = expiringGroups.map((group) => {
     const list = (expiringGuardians ?? []).filter((g) => g.patient_id === group.patientId && g.phone);
-    const guardian = list.find((g) => g.is_financial) ?? list[0];
+    const guardian = pickFinancialOrFirst(list);
     const first = group.guides.find((g) => g.validTo === group.nextValidTo) ?? group.guides[0];
     const message = buildRenewalRequestMessage({
       guardianName: guardian?.full_name,

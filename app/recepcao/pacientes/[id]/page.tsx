@@ -1,4 +1,5 @@
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { PatientTabs, type FrequencyDay, type GoalRow, type EvolutionNote, type BillingRow } from "@/components/prontuario/patient-tabs";
@@ -399,7 +400,7 @@ export default async function PacientePage({
     .join("");
 
   const primaryGuardian =
-    (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0] ?? null;
+    pickFinancialOrFirst(guardians) ?? null;
 
   return (
     <main className="flex flex-1 flex-col">

@@ -1,4 +1,5 @@
 import { isValidCronSecret } from "@/lib/cron-auth";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentMonthlyNpsPeriod } from "@/lib/survey-period";
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
         .select("id, phone, is_financial")
         .eq("patient_id", patientId);
 
-      const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+      const guardian = pickFinancialOrFirst(guardians);
       if (!guardian) continue;
 
       const { error: insertError } = await (admin as any).from("nps_surveys").insert({

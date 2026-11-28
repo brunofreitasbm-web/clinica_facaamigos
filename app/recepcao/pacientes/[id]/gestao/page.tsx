@@ -1,4 +1,5 @@
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -124,7 +125,7 @@ export default async function GestaoPacientePage({
   }));
 
   const primaryGuardian =
-    (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0] ?? null;
+    pickFinancialOrFirst(guardians) ?? null;
 
   const tags: PatientTagRow[] = (tagsRaw ?? []).map((t) => ({ id: t.id, label: t.label }));
 

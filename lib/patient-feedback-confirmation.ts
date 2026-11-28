@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { formatE164Phone, type SendMessageResult } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -50,7 +51,7 @@ export async function sendPatientFeedbackConfirmationNotification(
     ]);
 
     const patientName = patient?.full_name ?? "Paciente";
-    const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+    const guardian = pickFinancialOrFirst(guardians);
     const formattedPhone = formatE164Phone(guardian?.phone ?? "");
     if (!formattedPhone) {
       console.log("[Twilio Patient Feedback Notification] Telefone de contato não encontrado.");
