@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
 import { sanitizeFileName } from "@/lib/file-name";
@@ -40,6 +41,8 @@ export async function uploadDocument(
   patientId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!patientId) return { success: false, error: "Paciente inválido." };
 
   const file = formData.get("file");
@@ -136,6 +139,8 @@ export async function uploadDocument(
 }
 
 export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();

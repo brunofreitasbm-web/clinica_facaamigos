@@ -24,9 +24,9 @@ async function assertManager(supabase: Awaited<ReturnType<typeof createClient>>)
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return "Sessão expirada. Faça login de novo.";
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role && !MANAGER_ROLES.includes(profile.role)) {
+  if (!profile?.role || !MANAGER_ROLES.includes(profile.role)) {
     return "Somente supervisão ou gestão pode cadastrar feriados e fechamentos.";
   }
   return null;

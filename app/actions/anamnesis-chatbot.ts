@@ -6,6 +6,7 @@ import { sendWhatsApp } from "@/lib/whatsapp";
 import { buildStoragePointer } from "@/lib/whatsapp-media-pure";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/require-staff";
+import { isDevEnvironment } from "@/lib/dev-only";
 
 export interface AnamnesisRequestItem {
   id: string;
@@ -77,6 +78,7 @@ export async function createMockWhatsAppAnamnesisRequestAction(): Promise<{
   error?: string;
 }> {
   try {
+    if (!isDevEnvironment()) return { success: false, error: "Disponível só em ambiente de desenvolvimento." };
     const staff = await requireStaff();
     if (!staff.ok) return { success: false, error: staff.error };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,9 +145,13 @@ export async function createMockWhatsAppAnamnesisRequestAction(): Promise<{
 }
 
 /**
- * Auxiliar: gera slots vagos simulados baseados na agenda dos terapeutas/supervisores.
+ * Auxiliar de DESENVOLVIMENTO: horários simulados (dias e horas fixos, primeiro perfil como terapeuta).
+ * Em produção devolve vazio: esses horários não consultam a agenda real e reservariam com um
+ * profissional qualquer. Em produção a aprovação não oferece horário; a Central de Atendimento combina
+ * com a família.
  */
 async function generateAvailableSlotsForSupervisor() {
+  if (!isDevEnvironment()) return [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
 
@@ -160,8 +166,9 @@ async function generateAvailableSlotsForSupervisor() {
     .select("id, name")
     .limit(1);
 
-  const defaultTherapistId = therapists?.[0]?.id || "p0000000-0000-0000-0000-000000000002";
-  const defaultRoomId = rooms?.[0]?.id || "r0000000-0000-0000-0000-000000000001";
+  const defaultTherapistId = therapists?.[0]?.id;
+  const defaultRoomId = rooms?.[0]?.id;
+  if (!defaultTherapistId || !defaultRoomId) return [];
 
   const slots = [];
   const now = new Date();
@@ -240,6 +247,24 @@ export async function approveAnamnesisDocumentAction(
     const slots = await generateAvailableSlotsForSupervisor();
 
     const formattedPhone = formatE164Phone(req.guardian_phone);
+
+    // Sem horários reais para oferecer (produção): avisa a aprovação e deixa a Central combinar o horário.
+    // A sessão do bot não vai para "escolha de horário" (não haveria opção válida para responder).
+    if (slots.length === 0) {
+      const sentNoSlots = await sendWhatsApp({
+        to: formattedPhone.replace("whatsapp:", ""),
+        message:
+          `🎉 *DOCUMENTAÇÃO APROVADA!*\n\n` +
+          `Olá, *${req.guardian_name}*! Os documentos de *${req.child_name}* foram validados. 💙\n\n` +
+          `Nossa equipe vai combinar com você o melhor horário para a avaliação por aqui mesmo.`,
+      });
+      revalidatePath("/supervisao");
+      revalidatePath("/recepcao");
+      if (!sentNoSlots.success) {
+        return { success: false, error: "A documentação foi aprovada, mas o WhatsApp não foi entregue. Avise o responsável pela Central de Atendimento e combine o horário." };
+      }
+      return { success: true };
+    }
 
     // 4. Atualizar sessão do chatbot para aguardar a escolha do slot
     const { data: session } = await supabase

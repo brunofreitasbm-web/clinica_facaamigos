@@ -4,7 +4,7 @@ import { ROLE_HOME, isPathAllowedForRole, type Role } from "@/lib/roles";
 import { isNextError } from "@/lib/next-utils";
 import { isProfileBlocked } from "@/lib/profile-access";
 import { sessaoVencidaPeloCorte } from "@/lib/session-cutoff";
-import { PUBLIC_PREFIXES } from "@/lib/public-paths";
+import { PUBLIC_PREFIXES, isSessionOnlyPath } from "@/lib/public-paths";
 import {
   COOKIE_RECADASTRO,
   decidirRedirecionamentoRecadastro,
@@ -14,17 +14,6 @@ import {
 
 const LOGIN_PATH = "/login";
 const CHANGE_PASSWORD_PATH = "/trocar-senha";
-
-// Rotas que só exigem sessão válida, sem o guard de papel abaixo: os links de
-// "abrir arquivo" (/api/arquivos/*) aparecem em telas de vários papéis
-// (prontuário do terapeuta, ficha da recepção, acolhimento da supervisão...)
-// e nenhum prefixo de ROLE_ALLOWED_PREFIXES cobre todos. A decisão de acesso
-// de verdade é do próprio route handler (RLS via client de sessão).
-const SESSION_ONLY_PREFIXES = ["/api/arquivos", "/api/ux-events"];
-
-function isSessionOnlyPath(pathname: string): boolean {
-  return SESSION_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-}
 
 function isPublicRequestPath(pathname: string): boolean {
   return (

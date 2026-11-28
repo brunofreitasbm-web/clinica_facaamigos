@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeFileName } from "@/lib/file-name";
 import { IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
@@ -21,6 +22,8 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
  * feed_posts_insert é o portão real), Storage só depois via admin.
  */
 export async function createFeedPost(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const body = String(formData.get("body") ?? "").trim();
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
 

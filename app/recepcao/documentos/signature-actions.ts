@@ -8,6 +8,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sniffAllowed } from "@/lib/upload-bytes";
 import { inkAlpha, inkBounds } from "@/lib/signature-image-pure";
@@ -59,6 +60,8 @@ async function toTransparentSignature(input: Uint8Array): Promise<Buffer | null>
 }
 
 export async function uploadMySignature(formData: FormData): Promise<{ success: true } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const user = await sessionUser();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
@@ -107,6 +110,8 @@ export async function uploadMySignature(formData: FormData): Promise<{ success: 
 }
 
 export async function removeMySignature(): Promise<{ success: true } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const user = await sessionUser();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 

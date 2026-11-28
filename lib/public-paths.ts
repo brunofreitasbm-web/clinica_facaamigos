@@ -47,9 +47,27 @@ export const PUBLIC_PREFIXES = [
   // seguro. Sem isso o middleware redirecionava para /login e a ponte nunca
   // funcionava.
   "/api/playground",
+  // Reconciliador do Google Calendar, chamado pelo pg_cron/pg_net sem cookie de
+  // sessão (migration 20260913250000). A rota exige o header x-cron-secret e
+  // devolve 401 sem ele. Sem este prefixo o middleware respondia a tela de login
+  // com 200 e o cron "tinha sucesso" sem reconciliar nada.
+  "/api/google-calendar",
   // Porta de entrada do Hub de Gestão (app/auth/sso): chega sem sessão por
   // definição — é ela que cria a sessão a partir do token de uso único.
   "/auth/sso",
   "/esqueci-senha",
   "/primeiro-acesso",
 ];
+
+// Rotas que só exigem sessão válida, sem o guard de papel (lib/supabase/middleware.ts):
+// nenhum prefixo de ROLE_ALLOWED_PREFIXES cobre todos os papéis que as chamam.
+// A decisão de acesso de verdade é do próprio route handler.
+//  - /api/arquivos: links de "abrir arquivo" em telas de vários papéis (RLS via client de sessão).
+//  - /api/ux-events: telemetria de UX de qualquer papel.
+//  - /api/aba: evolução por voz do terapeuta (a rota confere a sessão e responde 401 sem ela);
+//    "/api" não está nos prefixos do terapeuta, então o guard redirecionava o fetch para /terapeuta.
+export const SESSION_ONLY_PREFIXES = ["/api/arquivos", "/api/ux-events", "/api/aba"];
+
+export function isSessionOnlyPath(pathname: string): boolean {
+  return SESSION_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}

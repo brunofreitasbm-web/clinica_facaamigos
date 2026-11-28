@@ -5,6 +5,17 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTwilioSMS, isTwilioConfigured, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
+import {
+  OTP_MAX_ATTEMPTS,
+  OTP_TTL_MS,
+  canIssueOtp,
+  generateOtpCode,
+  generateSessionPassword,
+  getOtpHashKey,
+  hashOtpCode,
+  normalizeDigits,
+  otpMatches,
+} from "@/lib/family-otp-pure";
 
 interface FamilyOtpRecord {
   id: string;
@@ -14,15 +25,6 @@ interface FamilyOtpRecord {
   attempts: number;
   used: boolean;
   created_at?: string;
-}
-
-function normalizeDigits(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  // Se começar com 55 e tiver 12 ou 13 dígitos, remove o código de país para normalizar busca local
-  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
-    return digits.slice(2);
-  }
-  return digits;
 }
 
 const INVITE_TOKEN_RE = /^[a-hj-km-zA-HJ-NP-Z2-9]{16}$/;
@@ -102,14 +104,26 @@ export async function requestFamilyOtp(
     }
   }
 
-  // Gerar código numérico aleatório de 6 dígitos
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutos
+  // Um código por minuto por telefone: sem isso a ação pública vira disparador de SMS e deixa
+  // chutar 3 códigos novos a cada clique.
+  const { data: lastOtp } = await admin
+    .from("family_otp_codes")
+    .select("created_at")
+    .eq("phone", digits)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!canIssueOtp(lastOtp?.created_at, Date.now())) {
+    return { success: false, error: "Um código acabou de ser enviado. Aguarde 1 minuto para pedir outro." };
+  }
 
-  // Inserir registro de OTP no banco
+  // Código de 6 dígitos de fonte criptográfica; no banco fica só o HMAC (a tabela sozinha não revela o código).
+  const code = generateOtpCode();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+
   const { error: insertError } = await admin.from("family_otp_codes").insert({
     phone: digits,
-    code,
+    code: hashOtpCode(code, getOtpHashKey(), digits),
     expires_at: expiresAt,
   });
 
@@ -190,7 +204,7 @@ export async function verifyFamilyOtp(
   const otp = (otpRecords as FamilyOtpRecord[])[0];
 
   // Checar expiração ou limite de tentativas
-  if (new Date(otp.expires_at) < new Date() || otp.attempts >= 3) {
+  if (new Date(otp.expires_at) < new Date() || otp.attempts >= OTP_MAX_ATTEMPTS) {
     return {
       success: false,
       error: "Código expirado ou limite de tentativas excedido. Solicite um novo código.",
@@ -198,7 +212,7 @@ export async function verifyFamilyOtp(
   }
 
   // Validar o código digitado
-  if (otp.code !== cleanCode) {
+  if (!otpMatches(otp.code, cleanCode, getOtpHashKey(), digits)) {
     await admin
       .from("family_otp_codes")
       .update({ attempts: otp.attempts + 1 })
@@ -270,12 +284,14 @@ export async function verifyFamilyOtp(
     return { success: false, error: "Paciente vinculado não encontrado." };
   }
 
-  const email = guardian.email
+  let email = guardian.email
     ? guardian.email.toLowerCase().trim()
     : `responsavel_${digits}@familia.clinica.local`;
 
-  // Chave determinística de autenticação segura para o perfil responsavel
-  const secretPassword = `OtpAuth_Resp_${digits}_${patient.clinic_id.slice(0, 8)}`;
+  // Senha da conta de auth: aleatória a cada login e nunca guardada. Antes era montada com telefone +
+  // clinic_id (derivável), o que dava login sem OTP a quem soubesse o telefone. O OTP acima é a única
+  // prova de identidade; a senha só existe para abrir esta sessão e já nasce descartada.
+  const secretPassword = generateSessionPassword();
 
   let targetUserId = guardian.profile_id;
 
@@ -344,10 +360,17 @@ export async function verifyFamilyOtp(
       });
     }
   } else {
-    // Atualizar senha determinística para garantir login
-    await admin.auth.admin.updateUserById(targetUserId, {
+    // Troca a senha por uma nova aleatória (invalida a anterior, inclusive a derivável de versões antigas).
+    const { error: pwError } = await admin.auth.admin.updateUserById(targetUserId, {
       password: secretPassword,
     });
+    if (pwError) {
+      console.error("Erro ao renovar credencial da família:", pwError);
+      return { success: false, error: "Falha ao iniciar sessão. Tente novamente." };
+    }
+    // O e-mail de login é o da conta de auth, que pode divergir do cadastro do responsável.
+    const { data: authUser } = await admin.auth.admin.getUserById(targetUserId);
+    if (authUser?.user?.email) email = authUser.user.email;
   }
 
   // Marca o 1º acesso ao Portal (convite por WhatsApp e KPI de adesão). Só a primeira vez grava.

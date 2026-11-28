@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { normalizeCpf, normalizePhone } from "@/lib/document-extraction";
@@ -82,6 +83,8 @@ function refresh(patientId?: string | null) {
 export async function loadDraftAdjustment(
   draftId: string,
 ): Promise<{ success: true; data: DraftAdjustData } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -154,6 +157,8 @@ export async function loadDraftAdjustment(
  * antigo mesmo com o prontuário já corrigido.
  */
 export async function saveDraftAdjustment(draftId: string, formData: FormData): Promise<Result> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -356,6 +361,8 @@ export async function saveDraftAdjustment(draftId: string, formData: FormData): 
  * Depende da migration 20261114130000 (um rascunho aberto por telefone E por criança).
  */
 export async function splitSiblingFromDraft(draftId: string, formData: FormData): Promise<Result> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },

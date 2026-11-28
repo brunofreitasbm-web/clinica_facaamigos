@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { claimAndProcessDrafts } from "@/lib/registration-drafts-process";
@@ -37,6 +38,8 @@ function str(formData: FormData, key: string): string {
  * sozinha.
  */
 export async function validateRegistrationDraft(draftId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -405,6 +408,8 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
  * document_id) permanecem como estavam.
  */
 export async function rejectRegistrationDraft(draftId: string, reason: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -456,6 +461,8 @@ export async function rejectRegistrationDraft(draftId: string, reason: string): 
 
 /** Reprocessa um rascunho específico (botão "Reprocessar com IA" da tela de revisão). */
 export async function reprocessRegistrationDraft(draftId: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { data: draft } = await supabase.from("registration_drafts").select("id").eq("id", draftId).maybeSingle();
   if (!draft) return { success: false, error: "Rascunho não encontrado." };
@@ -472,6 +479,8 @@ export async function reprocessRegistrationDraft(draftId: string): Promise<Simpl
 
 /** Link assinado de um arquivo do rascunho — mesmo padrão de getDocumentUrl. */
 export async function getDraftFileUrl(fileId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
