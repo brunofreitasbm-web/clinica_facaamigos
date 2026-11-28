@@ -1,4 +1,3 @@
-// lib/welcome-menu-contents-pure.ts
 // Definições dos 4 conteúdos da Twilio (Content API) do menu inicial do WhatsApp.
 // Usadas pelo botão "Criar menu interativo" (app/recepcao/atendimento/chatbot/settings-actions.ts)
 // e pelo script de linha de comando (scripts/create-welcome-menu-template.ts), para os dois
@@ -16,9 +15,9 @@ import {
   type MenuOption,
 } from "./welcome-menu-pure.ts";
 
-export type WelcomeContentKey = "main" | "particular" | "navback" | "actions";
+type WelcomeContentKey = "main" | "particular" | "navback" | "actions";
 
-export type WelcomeContentDefinition = {
+type WelcomeContentDefinition = {
   key: WelcomeContentKey;
   /** Nome na Twilio. O prefixo `fa_clinica_` separa de Playground/Circuito, que usam a mesma conta. */
   friendlyName: string;

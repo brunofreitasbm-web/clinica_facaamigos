@@ -9,15 +9,6 @@
 //    como na planilha (decisão do usuário: reproduzir fielmente).
 import type { ProcSection } from "./types";
 
-// Escala 0 (ausente) / 1 (presente raramente) / 2 (presente frequentemente),
-// usada em 1a e 1b (decisão do usuário — a planilha original não define
-// escala para essas duas subseções).
-const SCALE_012 = [
-  { key: "0", label: "Ausente", value: 0 },
-  { key: "1", label: "Presente raramente", value: 1 },
-  { key: "2", label: "Presente frequentemente", value: 2 },
-];
-
 export const PROC_CATALOG: ProcSection[] = [
   {
     key: "1",
@@ -307,4 +298,3 @@ export const PROC_REFERENCE_VALUES: Record<
   },
 };
 
-export const PROC_SCALE_012 = SCALE_012;

@@ -75,7 +75,6 @@ export async function POST(req: NextRequest) {
       mediaContentType0 = json.MediaContentType0 || json.mediaContentType0 || "";
       media = collectMedia((key) => (json[key] ?? null) as string | null);
     } else {
-      // Fallback: tentar ler como FormData primeiro, depois como texto se falhar
       try {
         const formData = await req.formData();
         from = formData.get("From")?.toString() || "";

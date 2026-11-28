@@ -221,7 +221,6 @@ export function LeadContextPanel({
             onPatch({ nonPatient: reason !== null });
             setDraft(null);
             if (reason === null) {
-              // Volta a ser lead: refaz a leitura da conversa e o resumo do caso.
               void handleExtractFromChat();
             }
             setSummaryRefresh((n) => n + 1);

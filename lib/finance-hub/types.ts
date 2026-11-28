@@ -7,7 +7,7 @@
  * app/api/arquivos/mensagem/[messageId]/route.ts e lib/reception-queue.ts).
  */
 
-export type FinUnitSlug = "playground" | "circuito" | "clinica";
+type FinUnitSlug = "playground" | "circuito" | "clinica";
 
 export type FinUnit = {
   id: string;

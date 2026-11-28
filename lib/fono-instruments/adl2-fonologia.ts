@@ -20,7 +20,7 @@ export const FONOLOGIA_CODE_LABEL: Record<FonologiaCode, string> = {
   NR: "Não repete",
 };
 
-export type FonologiaWord = {
+type FonologiaWord = {
   number: number;
   word: string;
   phonemes: string;

@@ -52,9 +52,6 @@ export async function resolveInviteToken(token: string): Promise<{ phone: string
   return { phone: normalizeDigits(data.phone_e164) };
 }
 
-/**
- * Solicita envio de código OTP para telefone de um responsável cadastrado.
- */
 export async function requestFamilyOtp(
   rawPhone: string,
 ): Promise<{ success: boolean; error?: string; message?: string }> {
@@ -69,31 +66,29 @@ export async function requestFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar todos os responsáveis cadastrados na clínica
-  const { data: guardians, error: gError } = await admin
+  // Responsável com esse telefone, direto no índice de guardians.phone_digits (mesma regra de
+  // normalizeDigits, ver migration 20261128120000). Só precisamos saber se existe.
+  const { data: matchingGuardian, error: gError } = await admin
     .from("guardians")
-    .select("id, patient_id, profile_id, full_name, phone, email");
+    .select("id")
+    .eq("phone_digits", digits)
+    .limit(1)
+    .maybeSingle();
 
   if (gError) {
     console.error("Erro ao buscar responsáveis:", gError);
     return { success: false, error: "Erro interno ao buscar cadastro. Tente novamente." };
   }
 
-  // Filtrar responsáveis que coincidem com o número informado
-  const matchingGuardian = (guardians ?? []).find(
-    (g) => normalizeDigits(g.phone) === digits,
-  );
-
   if (!matchingGuardian) {
     // Também verificar na tabela de profiles por segurança
-    const { data: profiles } = await admin
+    const { data: matchingProfile } = await admin
       .from("profiles")
-      .select("id, phone, full_name")
-      .eq("role", "responsavel");
-
-    const matchingProfile = (profiles ?? []).find(
-      (p) => p.phone && normalizeDigits(p.phone) === digits,
-    );
+      .select("id")
+      .eq("role", "responsavel")
+      .eq("phone_digits", digits)
+      .limit(1)
+      .maybeSingle();
 
     if (!matchingProfile) {
       return {
@@ -168,9 +163,6 @@ export async function requestFamilyOtp(
   };
 }
 
-/**
- * Valida o código OTP e efetua o login da sessão do responsável.
- */
 export async function verifyFamilyOtp(
   rawPhone: string,
   code: string,
@@ -185,7 +177,6 @@ export async function verifyFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar último OTP ativo para o número
   const { data: otpRecords, error: otpError } = await admin
     .from("family_otp_codes")
     .select("*")
@@ -203,7 +194,6 @@ export async function verifyFamilyOtp(
 
   const otp = (otpRecords as FamilyOtpRecord[])[0];
 
-  // Checar expiração ou limite de tentativas
   if (new Date(otp.expires_at) < new Date() || otp.attempts >= OTP_MAX_ATTEMPTS) {
     return {
       success: false,
@@ -211,7 +201,6 @@ export async function verifyFamilyOtp(
     };
   }
 
-  // Validar o código digitado
   if (!otpMatches(otp.code, cleanCode, getOtpHashKey(), digits)) {
     await admin
       .from("family_otp_codes")
@@ -226,12 +215,17 @@ export async function verifyFamilyOtp(
 
   // Localizar o responsável no sistema — antes de marcar o OTP como usado,
   // pra permitir reenviar/reconferir o CPF (abaixo) sem gastar o código.
-  const { data: guardians } = await admin
+  // Vários responsáveis podem ter o mesmo telefone (ex.: pai e mãe, irmãos). Escolha determinística:
+  // primeiro quem já tem conta vinculada (profile_id), depois o menor id, para o mesmo telefone cair
+  // sempre no mesmo cadastro.
+  const { data: guardian } = await admin
     .from("guardians")
     .select("id, patient_id, profile_id, full_name, email, phone, cpf")
-    .order("created_at", { ascending: true });
-
-  const guardian = (guardians ?? []).find((g) => normalizeDigits(g.phone) === digits);
+    .eq("phone_digits", digits)
+    .order("profile_id", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!guardian) {
     return {
@@ -270,10 +264,8 @@ export async function verifyFamilyOtp(
     }
   }
 
-  // Marcar código como utilizado
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
-  // Buscar dados da clínica vinculada ao paciente
   const { data: patient } = await admin
     .from("patients")
     .select("clinic_id")
@@ -295,7 +287,6 @@ export async function verifyFamilyOtp(
 
   let targetUserId = guardian.profile_id;
 
-  // Se não possuir profile_id ou usuário auth, obter ou criar
   if (!targetUserId) {
     const { data: userList } = await admin.auth.admin.listUsers();
     const existingUser = userList?.users?.find((u) => u.email === email);
@@ -320,7 +311,6 @@ export async function verifyFamilyOtp(
       targetUserId = newUser.user.id;
     }
 
-    // Criar perfil em `profiles` se não existir
     const { data: existingProfile } = await admin
       .from("profiles")
       .select("id")
@@ -338,13 +328,11 @@ export async function verifyFamilyOtp(
       });
     }
 
-    // Vincular `profile_id` na tabela `guardians`
     await admin
       .from("guardians")
       .update({ profile_id: targetUserId, portal_enabled: true })
       .eq("id", guardian.id);
 
-    // Conceder permissão na tabela `patient_access` se necessário
     const { data: access } = await admin
       .from("patient_access")
       .select("id")
@@ -382,7 +370,6 @@ export async function verifyFamilyOtp(
     .eq("id", guardian.id)
     .is("portal_first_login_at", null);
 
-  // Efetuar o login do cliente na sessão da requisição Next.js
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email,

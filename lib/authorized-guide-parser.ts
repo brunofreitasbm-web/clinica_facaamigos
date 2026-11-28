@@ -1,4 +1,3 @@
-// lib/authorized-guide-parser.ts
 // Parser DETERMINÍSTICO (sem IA) da guia SP/SADT autorizada que o plano devolve
 // (PDF digital "Guia_Solicit_SPSADT_*.pdf"). Trabalha sobre o texto já extraído
 // do PDF (unpdf) e devolve só o que a recepção confere na etapa "Plano

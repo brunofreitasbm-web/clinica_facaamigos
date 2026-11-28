@@ -4,15 +4,17 @@
  * horário. O nome completo nunca sai da clínica.
  */
 
+import { normalizeSearchText } from "../text-normalize.ts";
+
 function normalize(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return normalizeSearchText(s);
 }
 
 function capitalize(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s;
 }
 
-export interface DisplayNameInput {
+interface DisplayNameInput {
   id: string;
   fullName: string;
   /** Início da visita (ISO). Homônimos só colidem no mesmo horário. */

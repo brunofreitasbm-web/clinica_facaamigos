@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { currentMonthRange } from "@/app/gestor/data";
 import type { PayoutStatementData, PayoutItemRow } from "@/components/payout-statement";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 function monthLabel(competenceMonth: string): string {
   const [year, month] = competenceMonth.split("-").map(Number);

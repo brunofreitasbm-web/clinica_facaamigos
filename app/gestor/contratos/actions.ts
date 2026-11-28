@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { billingModeForPlan } from "@/lib/particular-plans-pure";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const PLAN_TYPES = ["particular", "reembolso_assistido", "coparticipacao"] as const;
 
@@ -82,21 +81,6 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
 
   if (error) {
     return { success: false, error: "Não foi possível criar o contrato — verifique se você tem permissão de gestor." };
-  }
-
-  revalidatePath("/gestor/contratos");
-  return { success: true };
-}
-
-export async function updateContractStatus(contractId: string, status: "ativo" | "suspenso" | "cancelado" | "encerrado"): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("patient_contracts")
-    .update({ status, end_date: status === "cancelado" || status === "encerrado" ? new Date().toISOString().slice(0, 10) : null })
-    .eq("id", contractId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível atualizar o status do contrato." };
   }
 
   revalidatePath("/gestor/contratos");

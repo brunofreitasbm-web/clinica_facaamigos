@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export type QuickResponseRow = { id: string; shortcut: string; title: string; contentText: string };
 
-export type QuickResponsesStatus = "loading" | "ready" | "error";
+type QuickResponsesStatus = "loading" | "ready" | "error";
 
 // As respostas rápidas mudam raramente e o campo de mensagem é recriado a cada troca de conversa:
 // um cache curto evita uma ida ao banco por conversa aberta.

@@ -1,4 +1,3 @@
-// lib/messages-insert.ts
 // Insert em `messages` tolerante à migration de `sent_by` ainda não aplicada.
 // Ver lib/messages-insert-pure.ts: REMOVER depois de aplicar a migration em produção.
 

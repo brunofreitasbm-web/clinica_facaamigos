@@ -1,5 +1,3 @@
-// lib/ux-friction-report.ts
-//
 // Regras PURAS de apresentação da tela "Facilidade de uso"
 // (app/gestor/facilidade-de-uso). Sem React e sem banco, para poder testar.
 //

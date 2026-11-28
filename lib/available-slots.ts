@@ -1,4 +1,3 @@
-// lib/available-slots.ts
 // Cálculo puro de horários livres (sala+terapeuta), extraído de
 // app/recepcao/agenda/session-actions.ts:getAvailableSlots para ser
 // reaproveitado pelo bot de acolhimento de plano de saúde

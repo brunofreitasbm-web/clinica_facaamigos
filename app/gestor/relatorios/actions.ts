@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
@@ -178,7 +179,7 @@ export async function generateReportData(
           phone: string | null;
           is_financial: boolean;
         }>;
-        const mainGuardian = guardians.find((g) => g.is_financial) ?? guardians[0];
+        const mainGuardian = pickFinancialOrFirst(guardians);
 
         return {
           full_name: p.full_name ?? "—",

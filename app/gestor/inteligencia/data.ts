@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { APPOINTMENT_STATUS_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone } from "@/lib/timezone";
@@ -16,6 +14,7 @@ import {
   getOnboardingFunnel,
   getTeamProductivity,
   getPlrTrend,
+  getGuiasAutorizadas,
   buildInsurerConcentration,
   type WeekHourHeatmap,
   type OnboardingFunnel,
@@ -23,8 +22,8 @@ import {
   type PlrTrend,
   type InsurerConcentration,
 } from "./data-quadros";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
+import type { GuiaAutorizadaRow } from "@/lib/bi-guias-autorizadas";
 
 export type StatusDonutItem = {
   status: string;
@@ -143,28 +142,22 @@ export type InteligenciaMetrics = {
   prevMonthAppointments: number;
   growthPct: number;
 
-  // Leads (cadastros sem check-in)
   leads: LeadsStat;
 
-  // Financeiro KPIs
   totalCobrancas: number;
   valorTotalCobrancas: number;
   valorRecebido: number;
   valorPendente: number;
   
-  // Contagens por Status (Sessões)
   statusDonut: StatusDonutItem[];
   statusTotalCount: number;
   
-  // Histórico por Semana
   weeklyVolume: WeeklyVolumeItem[];
   
-  // Métricas Gerais
   pacientesAtivos: number;
   equipeCount: number;
   horasEconomizadas: number;
   
-  // 7 Novos Quadros Solicitados
   hourlyFlow: HourlyFlowItem[];
   peakHourLabel: string;
   liveRooms: LiveRoomItem[];
@@ -174,29 +167,25 @@ export type InteligenciaMetrics = {
   newPatientsWeekly: NewPatientsWeeklyItem[];
   evadedPatientsStat: EvadedPatientsStat;
 
-  // Aniversariantes
   aniversariantes: AniversarianteItem[];
 
-  // Ranking de Salas
   roomRanking: RoomRankingItem[];
   roomsTotalRevenue: number;
   roomsAvgOccupancyPct: number;
 
-  // Capacidade Operacional da Clínica (indicador em destaque)
   clinicCapacity: ClinicCapacityItem[];
   roomCapacityAlerts: RoomCapacityAlert[];
 
-  // Necessidade de Estagiário (indicador em destaque)
   internShortageAlerts: InternShortageAlert[];
   internCoverage: InternCoverageItem[];
   internCoverageOverallPct: number;
 
-  // Novos quadros
   weekHourHeatmap: WeekHourHeatmap;
   onboardingFunnel: OnboardingFunnel;
   teamProductivity: TeamProductivity;
   plrTrend: PlrTrend;
   insurerConcentration: InsurerConcentration;
+  guiasAutorizadas: GuiaAutorizadaRow[];
 };
 
 export type ClinicCapacityPeriodKey = "manha" | "tarde" | "dia" | "semana" | "mes";
@@ -296,14 +285,12 @@ export async function getInteligenciaMetrics(
   const capacityQueryStart = new Date(Math.min(weekStart.getTime(), monthStart.getTime()));
   const capacityQueryEnd = new Date(Math.max(weekEnd.getTime(), monthEnd.getTime()));
 
-  // Datas período anterior
   const currentStart = new Date(startISO);
   const currentEnd = new Date(endISO);
   const durationMs = Math.max(86400000, currentEnd.getTime() - currentStart.getTime());
   const prevStartISO = new Date(currentStart.getTime() - durationMs).toISOString();
   const prevEndISO = startISO;
 
-  // Promessas paralelas
   const [
     { data: currentAppointments },
     { data: prevAppointments },
@@ -311,7 +298,6 @@ export async function getInteligenciaMetrics(
     { data: therapistsList },
     { data: billingItems },
     { data: patientsList },
-    { data: profilesList },
     { data: roomsList },
     { data: roomAppointments },
     { data: clinicCapacityAppointments },
@@ -325,7 +311,6 @@ export async function getInteligenciaMetrics(
     { count: faqResolvedCount },
     { count: intakeScheduledCount },
   ] = await Promise.all([
-    // Atendimentos no período
     supabase
       .from("appointments")
       .select(
@@ -335,7 +320,6 @@ export async function getInteligenciaMetrics(
       .gte("starts_at", startISO)
       .lt("starts_at", endISO),
 
-    // Atendimentos período anterior
     supabase
       .from("appointments")
       .select("id, status, checkin_at, patients!inner(clinic_id)")
@@ -348,7 +332,6 @@ export async function getInteligenciaMetrics(
     // pacientes (ativos, planos, aniversários, funil) derivam daqui.
     fetchAppointmentHistory(supabase, clinicId),
 
-    // Equipe/Terapeutas
     supabase
       .from("profiles")
       .select("id, full_name, role, active")
@@ -369,20 +352,11 @@ export async function getInteligenciaMetrics(
       .gte("appointments.starts_at", startISO)
       .lt("appointments.starts_at", endISO),
 
-    // Pacientes com Data de Nascimento e Criados
     supabase
       .from("patients")
       .select("id, full_name, birth_date, status, created_at")
       .eq("clinic_id", clinicId),
 
-    // Equipe/Perfis para Aniversariantes
-    supabase
-      .from("profiles")
-      .select("id, full_name, role, active")
-      .eq("clinic_id", clinicId)
-      .eq("active", true),
-
-    // Salas da clínica
     supabase
       .from("rooms")
       .select("id, name, capacity, specialty_id, is_evaluation_room")
@@ -409,7 +383,6 @@ export async function getInteligenciaMetrics(
       .gte("starts_at", capacityQueryStart.toISOString())
       .lt("starts_at", capacityQueryEnd.toISOString()),
 
-    // Check-ins da semana atual
     supabase
       .from("appointments")
       .select(
@@ -420,7 +393,6 @@ export async function getInteligenciaMetrics(
       .gte("checkin_at", weekStart.toISOString())
       .lt("checkin_at", weekEnd.toISOString()),
 
-    // Especialidades da clínica
     supabase.from("specialties").select("id, label, intern_count").eq("clinic_id", clinicId).eq("active", true),
 
     // Atendimentos EM TEMPO REAL: só quem já fez check-in e ainda não saiu
@@ -435,7 +407,6 @@ export async function getInteligenciaMetrics(
       .lte("starts_at", now.toISOString())
       .gte("ends_at", now.toISOString()),
 
-    // Convênios cadastrados na clínica
     supabase
       .from("insurers")
       .select("id, name")
@@ -508,7 +479,6 @@ export async function getInteligenciaMetrics(
     growthPct = 100;
   }
 
-  // 1. Sessões por Status para Donut Chart
   const statusCounts = new Map<string, number>();
   for (const app of appointments) {
     statusCounts.set(app.status, (statusCounts.get(app.status) ?? 0) + 1);
@@ -557,7 +527,6 @@ export async function getInteligenciaMetrics(
     pct: statusTotalCount > 0 ? Math.round((item.count / statusTotalCount) * 1000) / 10 : 0,
   }));
 
-  // 2. Histórico Semanal de Sessões e Novos Pacientes
   const weeklyVolume: WeeklyVolumeItem[] = [];
   const newPatientsWeekly: NewPatientsWeeklyItem[] = [];
 
@@ -609,7 +578,6 @@ export async function getInteligenciaMetrics(
     weekIndex++;
   }
 
-  // 3. Faturamento & Cobranças Consolidadas
   const totalCobrancas = items.length;
   let valorTotalCobrancas = 0;
   let valorRecebido = 0;
@@ -625,7 +593,6 @@ export async function getInteligenciaMetrics(
     }
   }
 
-  // 4. Horas Economizadas com Automação
   // Baseado em volume real de eventos tratados ponta-a-ponta pelos bots Twilio no
   // período, sem intervenção humana — não numa proporção fixa por agendamento.
   // Tempos manuais estimados por evento (contexto de recepção de clínica):
@@ -645,9 +612,7 @@ export async function getInteligenciaMetrics(
         60
     );
 
-  // --- 7 NOVOS QUADROS SOLICITADOS ---
 
-  // QUADRO 1: Fluxo de Pacientes por Horário (08:00 às 18:00)
   const hourlyMap = new Map<number, number>();
   for (let h = 8; h <= 18; h++) {
     hourlyMap.set(h, 0);
@@ -684,7 +649,6 @@ export async function getInteligenciaMetrics(
   }
   const peakHourLabel = maxCheckins > 0 ? `${String(peakHour).padStart(2, "0")}:00` : "08:00";
 
-  // QUADRO 2: Salas em Tempo Real (Top 8 salas com atendimentos agora)
   const liveRoomCounts = new Map<string, number>();
   for (const app of liveAppointmentsData ?? []) {
     if (app.room_id) {
@@ -720,7 +684,6 @@ export async function getInteligenciaMetrics(
   liveRoomsRaw.sort((a, b) => b.activePatientsCount - a.activePatientsCount);
   const liveRooms = liveRoomsRaw.slice(0, 8);
 
-  // QUADRO 3: Primeiros Agendamentos via WhatsApp
   // Cohort real: pacientes NOVOS no período (1º check-in na recepção dentro do
   // período), com origem de entrada via chatbot Twilio (entry_source). Cadastro
   // sem check-in é lead e não entra aqui.
@@ -749,7 +712,6 @@ export async function getInteligenciaMetrics(
     whatsappPct: totalFirst > 0 ? Math.round((whatsappCount / totalFirst) * 100) : 0,
   };
 
-  // QUADRO 4: Pacientes por Plano de Saúde / Convênio
   const insurerPatientMap = new Map<string, { name: string; count: number }>();
   for (const ins of insurersList ?? []) {
     insurerPatientMap.set(ins.id, { name: ins.name, count: 0 });
@@ -818,7 +780,6 @@ export async function getInteligenciaMetrics(
   // deriva do mesmo `items` já filtrado por período, join real.
   const insurerConcentration = buildInsurerConcentration(items);
 
-  // QUADRO 7: Pacientes Evadidos
   // Só pacientes (com check-in) podem "evadir"; lead que sumiu não é evasão.
   const evadedList: EvadedPatientItem[] = patientRows
     .filter((p) => (BI_EVADED_PATIENT_STATUSES as readonly string[]).includes(p.status))
@@ -837,7 +798,6 @@ export async function getInteligenciaMetrics(
     list: evadedList.slice(0, 10),
   };
 
-  // 5. Aniversariantes do Mês
   const targetMonth = currentStart.getMonth() + 1;
   const aniversariantes: AniversarianteItem[] = [];
 
@@ -869,15 +829,8 @@ export async function getInteligenciaMetrics(
     }
   }
 
-  for (const prof of profilesList ?? []) {
-    if (prof.role === "terapeuta") {
-      // Simulação para terapeutas
-    }
-  }
-
   aniversariantes.sort((a, b) => a.birthDay - b.birthDay);
 
-  // 6. Ranking de Salas (faturamento + taxa de ocupação)
   const HOURS_PER_BUSINESS_DAY = 10;
   let businessDaysInPeriod = 0;
   for (let d = new Date(currentStart); d < currentEnd; d.setDate(d.getDate() + 1)) {
@@ -956,7 +909,6 @@ export async function getInteligenciaMetrics(
       ? Math.round((roomRanking.reduce((sum, r) => sum + r.occupancyPct, 0) / roomRanking.length) * 10) / 10
       : 0;
 
-  // 7. Capacidade Operacional da Clínica
   function countBusinessDays(start: Date, end: Date): number {
     let count = 0;
     for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
@@ -1154,10 +1106,11 @@ export async function getInteligenciaMetrics(
     newInPrevPeriod: allPats.filter((p) => isInPeriod(p.created_at, prevStartISO, prevEndISO)).length,
   };
 
-  const [onboardingFunnel, teamProductivity, plrTrend] = await Promise.all([
+  const [onboardingFunnel, teamProductivity, plrTrend, guiasAutorizadas] = await Promise.all([
     getOnboardingFunnel(supabase, clinicId, startISO, endISO, allPats, checkinIndex),
     getTeamProductivity(supabase, clinicId, appointments, therapistsList ?? [], startISO, endISO),
     getPlrTrend(supabase, clinicId),
+    getGuiasAutorizadas(supabase, clinicId),
   ]);
 
   return {
@@ -1177,7 +1130,6 @@ export async function getInteligenciaMetrics(
     equipeCount: (therapistsList ?? []).length,
     horasEconomizadas,
 
-    // 7 novos quadros
     hourlyFlow,
     peakHourLabel,
     liveRooms,
@@ -1202,5 +1154,6 @@ export async function getInteligenciaMetrics(
     teamProductivity,
     plrTrend,
     insurerConcentration,
+    guiasAutorizadas,
   };
 }

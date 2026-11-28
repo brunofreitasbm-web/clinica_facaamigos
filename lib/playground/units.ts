@@ -5,19 +5,19 @@
  * com o código já preenchido. O Circuito não entra: a avaliação é só nos playgrounds.
  * Se abrir um playground novo, acrescente a unidade aqui.
  */
+import { isUuid } from "../uuid.ts";
+
 export const PLAYGROUND_UNITS = [
   { posUnitId: "11111111-1111-1111-1111-111111111111", name: "Parque Shopping" },
   { posUnitId: "5fc99a57-81ee-4232-a105-1fcb4634cef4", name: "Bosque Grão-Pará" },
 ] as const;
 
-export type PlaygroundUnit = (typeof PLAYGROUND_UNITS)[number];
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type PlaygroundUnit = (typeof PLAYGROUND_UNITS)[number];
 
 /** Devolve o código normalizado (minúsculo, sem espaços) ou `null` se não for um UUID. */
 export function normalizePosUnitId(raw: string): string | null {
   const t = (raw ?? "").trim().toLowerCase();
-  return UUID_RE.test(t) ? t : null;
+  return isUuid(t) ? t : null;
 }
 
 /** A unidade de playground com esse código, ou `null` (inclui o Circuito e qualquer código digitado). */

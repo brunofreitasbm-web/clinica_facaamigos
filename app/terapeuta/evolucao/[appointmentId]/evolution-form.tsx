@@ -789,13 +789,11 @@ export function EvolutionForm({
               </div>
             </div>
 
-            {/* Registro Funcional ABC (Antecedente - Comportamento - Consequência) */}
             <ABCLogger appointmentId={appointmentId} />
 
             {stepError && <p className="text-sm text-status-negative-text">{stepError}</p>}
           </div>
 
-          {/* Passo 3 — mídia, texto livre + resumo antes de assinar. */}
           <div className={step === 3 ? "flex flex-col gap-6" : "hidden"}>
             {/* Anexo de foto/vídeo (PRD §9.4), condicionado ao consentimento
                 de imagem do responsável (guardians.image_consent) — o banco

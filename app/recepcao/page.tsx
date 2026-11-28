@@ -1,4 +1,5 @@
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { computeAppointmentUiState } from "@/lib/appointment-ui-state";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -124,8 +125,7 @@ export default async function RecepcaoPage({
 
   // Nota: `appointments` tem duas FKs pra `profiles` (therapist_id e
   // cancelled_by) — o embed `profiles(...)` sem alias é ambíguo pro
-  // PostgREST, então usamos `profiles!coluna` (mesmo padrão de
-  // app/recepcao/agenda/page.tsx).
+  // PostgREST, então usamos `profiles!coluna`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rawAppointments } = await (supabase as any)
     .from("appointments")
@@ -194,18 +194,6 @@ export default async function RecepcaoPage({
       relationship: g.relationship,
       isEmergencyContact: g.is_emergency_contact,
     });
-  }
-
-  // Tags do paciente (filtro "Tags do paciente") — mesma tabela usada em
-  // app/recepcao/pacientes/[id]/gestao/patient-tags.tsx, aqui só leitura pra filtrar
-  // a agenda do dia por paciente marcado.
-  const { data: tagRows } = todaysPatientIds.length
-    ? await supabase.from("patient_tags").select("patient_id, label").in("patient_id", todaysPatientIds)
-    : { data: [] as { patient_id: string; label: string }[] };
-
-  const tagsByPatient: Record<string, string[]> = {};
-  for (const t of tagRows ?? []) {
-    (tagsByPatient[t.patient_id] ??= []).push(t.label);
   }
 
   // Convênios dos pacientes do dia pra exibir pílula colorida ao lado do nome
@@ -354,7 +342,7 @@ export default async function RecepcaoPage({
   for (const c of renewalContacts ?? []) if (!lastContactByPatient.has(c.patient_id)) lastContactByPatient.set(c.patient_id, c.contacted_at);
   const expiringRows: ExpiringGuideRow[] = expiringGroups.map((group) => {
     const list = (expiringGuardians ?? []).filter((g) => g.patient_id === group.patientId && g.phone);
-    const guardian = list.find((g) => g.is_financial) ?? list[0];
+    const guardian = pickFinancialOrFirst(list);
     const first = group.guides.find((g) => g.validTo === group.nextValidTo) ?? group.guides[0];
     const message = buildRenewalRequestMessage({
       guardianName: guardian?.full_name,
@@ -441,8 +429,6 @@ export default async function RecepcaoPage({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Cabeçalho + atalhos globais vêm do layout (RecepcaoNav); aqui só a
-          navegação de data, específica da agenda do dia. */}
       <nav
         aria-label="Navegação de datas da agenda"
         className="flex items-center justify-end px-6 py-2.5 sm:px-10 text-[13px] border-b border-teal-900/10 shadow-2xs"
@@ -525,15 +511,12 @@ export default async function RecepcaoPage({
             rooms={rooms ?? []}
             appointmentTypes={appointmentTypes}
             guardiansByPatient={guardiansByPatient}
-            tagsByPatient={tagsByPatient}
           />
         </section>
 
         <aside className="flex flex-col gap-6 pt-2">
-          {/* Card: Guias Vencendo */}
           <ExpiringGuidesCard rows={expiringRows} />
 
-          {/* Card: Outras Pendências */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <div className="mb-3.5 flex items-center justify-between">
               <h6 className="text-xs font-bold uppercase tracking-wide text-slate-700">Outras pendências</h6>
@@ -572,7 +555,6 @@ export default async function RecepcaoPage({
             </div>
           </div>
 
-          {/* Card: Salas Agora com Chips Semânticos */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <h6 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-slate-700">
               Salas agora
@@ -606,7 +588,6 @@ export default async function RecepcaoPage({
             </div>
           </div>
 
-          {/* Card: Rastro do Dia com Rolagem Independente */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
             <h6 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-slate-700">
               Rastro do dia

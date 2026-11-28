@@ -1,4 +1,3 @@
-// lib/pre-anamnesis-questions.ts
 // Perguntas da pré-anamnese por WhatsApp (lib/twilio-preanamnesis-bot.ts) e a
 // leitura das respostas para as telas de 1ª avaliação. PURO, sem import com
 // alias `@/`, para rodar em `node --test --experimental-strip-types`
@@ -38,7 +37,6 @@ export const PRE_ANAMNESIS_QUESTIONS: { key: string; label: string; prompt: stri
 ];
 
 /** Ids dos botões do template de convite (chegam ao webhook como `ButtonPayload`). */
-export const PREANAM_BUTTON_YES = "preanam_yes";
 export const PREANAM_BUTTON_NO = "preanam_no";
 
 /** Colunas de `anamnesis_prefill_requests` que a tela usa. */
@@ -50,7 +48,7 @@ export type PrefillRow = {
   declined_at: string | null;
 };
 
-export type PrefillView =
+type PrefillView =
   | { kind: "answered"; respondedAt: string | null; items: { label: string; value: string }[] }
   | { kind: "waiting"; sentAt: string | null; reminded: boolean }
   | { kind: "declined"; declinedAt: string | null };

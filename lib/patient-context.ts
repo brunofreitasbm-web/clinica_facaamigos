@@ -1,9 +1,9 @@
-// lib/patient-context.ts
 // Carrega o contexto do paciente vinculado (ver lib/patient-context-pure.ts) e devolve o
 // bloco do prompt. Nunca lança: sem contexto o bot responde como antes.
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildPatientContextBlock, type PatientContext } from "@/lib/patient-context-pure";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
@@ -17,7 +17,7 @@ function formatSessionLabel(startsAt: string): string {
   return `${day} às ${time}`;
 }
 
-export async function loadPatientContext(patientId: string): Promise<PatientContext | null> {
+async function loadPatientContext(patientId: string): Promise<PatientContext | null> {
   try {
     const admin = createAdminClient() as Loose;
     const nowIso = new Date().toISOString();
@@ -29,7 +29,7 @@ export async function loadPatientContext(patientId: string): Promise<PatientCont
         .from("appointments")
         .select("starts_at, is_evaluation")
         .eq("patient_id", patientId)
-        .in("status", ["agendada", "confirmada"])
+        .in("status", BOOKED_APPOINTMENT_STATUSES)
         .gte("starts_at", nowIso)
         .order("starts_at", { ascending: true })
         .limit(1),

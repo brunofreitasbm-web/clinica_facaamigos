@@ -1,4 +1,3 @@
-// lib/signature-pin.ts
 // Hash/verificação do PIN de assinatura digital (PRD §9.4). Usa scrypt do
 // Node (sem dependência nova) — nunca grava o PIN em texto puro, só
 // `salt:hash` em profiles.signature_pin_hash.

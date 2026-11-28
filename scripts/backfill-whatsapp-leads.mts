@@ -1,5 +1,3 @@
-// scripts/backfill-whatsapp-leads.mts
-//
 // BACKFILL do "cadastro automático de lead a partir de documentos enviados por
 // WhatsApp" (lib/whatsapp-lead.ts). Recupera o que os responsáveis JÁ mandaram
 // antes desse sistema existir e que hoje está "perdido": objetos do bucket
@@ -56,10 +54,6 @@ import {
   type SessionFileSlot,
 } from "./backfill-whatsapp-leads-pure";
 
-// ---------------------------------------------------------------------
-// Ambiente / argumentos
-// ---------------------------------------------------------------------
-
 function loadEnvLocal(): void {
   const envPath = path.resolve(process.cwd(), ".env.local");
   if (!existsSync(envPath)) return;
@@ -80,10 +74,6 @@ const REPORT_PATH =
   "C:\\Users\\bruno\\AppData\\Local\\Temp\\claude\\c--Users-bruno-Documents-Projetos-Clinica-Fa-a-Amigos\\e870cb9b-bcf8-4560-a083-5f265a0e5b8c\\scratchpad\\backfill-report.json";
 
 const ACTIVE_REQUEST_STATUSES = new Set(["pendente_supervisor", "aprovado", "agendado"]);
-
-// ---------------------------------------------------------------------
-// Tipos do relatório
-// ---------------------------------------------------------------------
 
 type Row = Record<string, unknown>;
 type Loose = SupabaseClient;
@@ -603,10 +593,6 @@ async function stepDrafts(db: Loose): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------
-// Relatório
-// ---------------------------------------------------------------------
-
 function printReport(): Record<string, unknown> {
   const leadList = [...leads.values()];
   const counters = {
@@ -649,10 +635,6 @@ function printReport(): Record<string, unknown> {
 
   return { generatedAt: new Date().toISOString(), counters, leads: leadList, changes, notMigrated, drafts: draftEntries, errors };
 }
-
-// ---------------------------------------------------------------------
-// main
-// ---------------------------------------------------------------------
 
 async function main(): Promise<void> {
   loadEnvLocal();

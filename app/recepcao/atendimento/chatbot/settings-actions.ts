@@ -6,8 +6,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
 import { getTwilioClient } from "@/lib/twilio";
 import { WELCOME_CONTENTS, contentCreatePayload, type WelcomeContentColumn } from "@/lib/welcome-menu-contents-pure";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Configurações globais do bot (`chatbot_settings`, uma linha por clínica).
@@ -84,7 +83,7 @@ export async function updateChatbotSettings(formData: FormData): Promise<ActionR
   return { success: true };
 }
 
-export type CreateMenuContentsResult =
+type CreateMenuContentsResult =
   | { success: true; created: string[]; skipped: string[]; failed: { label: string; error: string }[] }
   | { success: false; error: string };
 

@@ -1,4 +1,3 @@
-// lib/handoff-resume-pure.ts
 // Regras PURAS da retomada do fluxo depois de um pedido de atendente. Sem import com
 // alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/handoff-resume-pure.test.ts).
@@ -7,6 +6,8 @@
 // avaliação), o bot fica mudo e a etapa se perde. Aqui ficam as decisões de: o que
 // guardar, quando oferecer "quer continuar de onde parou?", como ler a resposta e qual
 // pergunta repetir. O envio e o banco ficam em lib/handoff-resume.ts.
+
+import { stripDiacritics } from "./text-normalize.ts";
 
 export const DEFAULT_HANDOFF_RESUME_MINUTES = 15;
 export const DEFAULT_PENDING_SLA_MINUTES = 30;
@@ -129,10 +130,7 @@ export type ResumeReply = "yes" | "menu" | "other";
 
 /** Leitura da resposta ao convite: SIM continua, MENU/NÃO volta às opções, o resto segue o fluxo normal. */
 export function parseResumeReply(raw: string | null | undefined): ResumeReply {
-  const text = (raw ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  const text = stripDiacritics((raw ?? "").toLowerCase())
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

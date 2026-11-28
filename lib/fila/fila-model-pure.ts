@@ -1,4 +1,3 @@
-// lib/fila/fila-model-pure.ts
 // Modelo da Fila de entrada (/recepcao/fila): famílias novas do WhatsApp, do primeiro contato até o ok de
 // agendamento. PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-model-pure.test.ts).
 //
@@ -8,6 +7,7 @@
 // A etapa segue a mesma prioridade da tela atual (draftStage): documento faltando vem antes da guia.
 
 import { MAX_MEMBER_IDS } from "./fila-detail-pure.ts";
+import { normalizeSearchText } from "../text-normalize.ts";
 
 export type FilaGroup = "agir" | "familia" | "plano" | "concluidos";
 
@@ -53,7 +53,7 @@ export type FilaSource = {
   postponed: boolean;
 };
 
-export type FilaStepKind =
+type FilaStepKind =
   | "ask_documents"
   | "wait_family"
   | "review_data"
@@ -61,9 +61,13 @@ export type FilaStepKind =
   | "plan_more_docs"
   | "wait_plan"
   | "enable_scheduling"
-  | "with_supervision";
+  | "with_supervision"
+  /** Item de paciente (cadastro direto): falta definir convênio ou particular. */
+  | "patient_define_plan"
+  /** Item de paciente (cadastro direto): convênio definido, falta lançar a guia autorizada. */
+  | "patient_register_guide";
 
-export type FilaStep = {
+type FilaStep = {
   kind: FilaStepKind;
   /** Frase da lista (uma linha). */
   listText: string;
@@ -76,6 +80,11 @@ export type FilaStep = {
 
 export type FilaItem = {
   id: string;
+  /** "draft": família do WhatsApp (tem rascunho). "patient": paciente do cadastro direto, sem rascunho. */
+  kind: "draft" | "patient";
+  /** Só no item de paciente. */
+  patientId: string | null;
+  /** Vazio no item de paciente (não há rascunho). */
   draftId: string;
   /** Rascunhos mesclados nesta família: o detalhe consolida só eles (mesmo caso da lista, sem reler a fila). */
   memberDraftIds: string[];
@@ -103,14 +112,13 @@ export type FilaItem = {
   planOutcomeAt: string | null;
   /** Documentos a pedir à família quando o plano pediu mais (todos os que faltam); vazio fora desse caso. */
   moreDocsKeys: string[];
-  /** Texto normalizado para a busca. */
   searchText: string;
 };
 
 /** Dias sem resposta da família, depois da cobrança do pedido do plano, até a fila voltar para Agir agora. */
-export const FAMILY_WAIT_DAYS = 3;
+const FAMILY_WAIT_DAYS = 3;
 
-export type PlanOutcome = "denied" | "more_docs" | null;
+type PlanOutcome = "denied" | "more_docs" | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -177,7 +185,7 @@ const fact = (facts: FilaSource["facts"], label: string): string | null =>
 
 /** minúsculas e sem acento. */
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return normalizeSearchText(text);
 }
 
 const digitsOf = (text: string): string => text.replace(/\D/g, "");
@@ -284,7 +292,6 @@ function computeStep(
       primaryLabel: "Plano autorizou",
     };
   }
-  // Agir agora
   if (src.missingCount > 0) {
     if (unrequested.length > 0) {
       const labels = listLabels(src.missingDocs, unrequested);
@@ -362,6 +369,8 @@ export function buildFilaItem(src: FilaSource, nowMs: number): FilaItem {
 
   return {
     id: src.id,
+    kind: "draft",
+    patientId: null,
     draftId: src.draftId,
     memberDraftIds: memberIdsFor(src),
     child: src.patientName,
@@ -388,10 +397,77 @@ export function buildFilaItem(src: FilaSource, nowMs: number): FilaItem {
   };
 }
 
+/** Paciente do cadastro direto (sem rascunho) que espera a guia do plano. */
+export type FilaPatientSource = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  createdAt: string;
+  guardianName: string | null;
+  guardianPhone: string | null;
+  /** Nome do convênio ou "A definir". */
+  planLabel: string;
+  planKnown: boolean;
+  assignedToId: string | null;
+  assignedToName: string | null;
+  overdue: boolean;
+  postponed: boolean;
+};
+
+/**
+ * Item de paciente da Fila: sempre em "Agir agora" (a recepção tem a bola). UMA ação primária:
+ * sem plano definido é "Definir o plano"; com convênio é "Lançar guia autorizada".
+ */
+export function buildPatientFilaItem(src: FilaPatientSource): FilaItem {
+  const step: FilaStep = src.planKnown
+    ? {
+        kind: "patient_register_guide",
+        listText: `${src.planLabel}: lançar a guia autorizada`,
+        title: "Lançar a guia autorizada",
+        description: "Quando o plano autorizar, lance a guia aqui. O paciente vai para a Agenda de 1ª avaliação.",
+        primaryLabel: "Lançar guia autorizada",
+      }
+    : {
+        kind: "patient_define_plan",
+        listText: "Definir o plano: convênio ou particular",
+        title: "Definir o plano",
+        description: "Falta saber se é convênio ou particular. Particular vai direto para a Agenda de 1ª avaliação.",
+        primaryLabel: "Definir o plano",
+      };
+  return {
+    id: src.id,
+    kind: "patient",
+    patientId: src.patientId,
+    draftId: "",
+    memberDraftIds: [],
+    child: src.patientName,
+    guardian: src.guardianName,
+    plan: src.planLabel,
+    phone: src.guardianPhone,
+    createdAt: src.createdAt,
+    group: "agir",
+    step,
+    askKeys: [],
+    remindKeys: [],
+    returned: null,
+    authorization: "pendente",
+    schedulingEnabledAt: null,
+    missingCount: 0,
+    assignedToId: src.assignedToId,
+    assignedToName: src.assignedToName,
+    overdue: src.overdue,
+    postponed: src.postponed,
+    planOutcome: null,
+    planOutcomeAt: null,
+    moreDocsKeys: [],
+    searchText: normalize([src.patientName, src.guardianName ?? "", src.planLabel].join(" ")),
+  };
+}
+
 /** `?item=` da página: acha a família pelo id do item, pelo rascunho principal ou por um rascunho mesclado nela. */
 export function findFilaItem(items: FilaItem[], requested: string): FilaItem | null {
   return (
-    items.find((i) => i.id === requested || i.draftId === requested) ??
+    items.find((i) => i.id === requested || (i.draftId !== "" && i.draftId === requested)) ??
     items.find((i) => i.memberDraftIds.includes(requested)) ??
     null
   );
@@ -419,7 +495,7 @@ export function sortFila(items: FilaItem[]): FilaItem[] {
   });
 }
 
-export type FilaFilter = { mine: boolean; userId: string | null; query: string };
+type FilaFilter = { mine: boolean; userId: string | null; query: string };
 
 function matchesFilter(item: FilaItem, f: FilaFilter): boolean {
   if (f.mine && (!f.userId || item.assignedToId !== f.userId)) return false;
@@ -469,7 +545,7 @@ export function trailStates(input: {
   return ["done", sentDone ? "done" : "current", authDone ? "done" : sentDone ? "current" : "locked", authDone ? "current" : "locked"];
 }
 
-export type FilaHistoryEvent = { at: string; text: string };
+type FilaHistoryEvent = { at: string; text: string };
 
 const DOC_LABELS: Record<string, string> = {
   laudo_medico: "laudo médico",

@@ -1,4 +1,3 @@
-// lib/atendimento/quick-responses-pure.ts
 // Respostas rápidas do campo de mensagem. PURO, sem I/O.
 //
 // Bug que motivou: com o popover aberto o Enter só era tratado como "enviar", então digitar
@@ -27,7 +26,7 @@ export function moveActiveIndex(current: number, delta: number, length: number):
   return (((clamped + delta) % length) + length) % length;
 }
 
-export type EnterDecision = "select" | "ignore" | "send" | "newline";
+type EnterDecision = "select" | "ignore" | "send" | "newline";
 
 /**
  * O que a tecla Enter faz no campo de mensagem.

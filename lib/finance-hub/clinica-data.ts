@@ -1,7 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 /**
  * Números ao vivo da Clínica pro módulo financeiro HUB, em regime de caixa
@@ -14,7 +11,7 @@ type Supa = SupabaseClient<Database>;
  * (repasse a terapeuta). `patient_contracts`/mensalidade recorrente NÃO
  * existe nas migrations deste repo hoje — se for criada depois, some aqui.
  */
-export type ClinicaMonthlyFigures = {
+type ClinicaMonthlyFigures = {
   receitaConvenio: number;
   receitaParticular: number;
   despesasOperacionais: number;

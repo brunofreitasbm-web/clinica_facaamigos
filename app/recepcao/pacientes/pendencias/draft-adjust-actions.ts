@@ -1,10 +1,10 @@
-// app/recepcao/pacientes/pendencias/draft-adjust-actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
+import { isUuid } from "@/lib/uuid";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { normalizeCpf, normalizePhone } from "@/lib/document-extraction";
@@ -55,7 +55,6 @@ function text(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Teto de rascunhos mesclados que uma correção atualiza de uma vez (mesmo teto da rota de detalhe da Fila). */
 const MAX_MEMBER_IDS = 20;
 
@@ -67,7 +66,7 @@ function parseMemberIds(raw: string, primaryId: string): string[] {
   const ids = raw
     .split(",")
     .map((id) => id.trim())
-    .filter((id) => UUID_RE.test(id) && id !== primaryId);
+    .filter((id) => isUuid(id) && id !== primaryId);
   return [...new Set(ids)].slice(0, MAX_MEMBER_IDS);
 }
 

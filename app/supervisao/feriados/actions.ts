@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -46,7 +47,7 @@ async function findCollisions(supabase: LooseClient, date: string, start: string
     .select("starts_at, patients(full_name)")
     .lt("starts_at", to)
     .gt("ends_at", from)
-    .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)")
+    .not("status", "in", NON_OCCURRED_IN_FILTER)
     .order("starts_at")
     .limit(200);
   const rows = (data ?? []) as unknown as { starts_at: string; patients: { full_name: string } | null }[];

@@ -1,3 +1,4 @@
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -9,7 +10,6 @@ export const dynamic = "force-dynamic";
 export default async function DocumentosRecepcaoPage() {
   const supabase = await createClient();
 
-  // Fetch patients list
   const { data: rawPatients } = await supabase
     .from("patients")
     .select("id, full_name, birth_date, status")
@@ -18,7 +18,6 @@ export default async function DocumentosRecepcaoPage() {
 
   const patientIds = (rawPatients ?? []).map((p) => p.id);
 
-  // Fetch guardians list to map guardian info to patients
   const { data: rawGuardians } = patientIds.length
     ? await supabase
         .from("guardians")
@@ -35,7 +34,6 @@ export default async function DocumentosRecepcaoPage() {
         }[],
       };
 
-  // Map primary guardian per patient
   const guardianByPatient = new Map<
     string,
     { fullName: string; phone: string; cpf: string | null }
@@ -70,7 +68,7 @@ export default async function DocumentosRecepcaoPage() {
       .maybeSingle();
     const path = sigError ? null : (sig as { signature_path?: string | null } | null)?.signature_path;
     if (path) {
-      const { data: signed } = await createAdminClient().storage.from("clinic-documents").createSignedUrl(path, 60 * 60);
+      const { data: signed } = await createAdminClient().storage.from(CLINIC_DOCUMENTS_BUCKET).createSignedUrl(path, 60 * 60);
       signatureUrl = signed?.signedUrl ?? null;
     }
   }

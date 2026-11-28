@@ -1,5 +1,3 @@
-// lib/invoice-overdue-pure.ts
-//
 // Faturas de contratos particulares (Gestor > Contratos). A tela só mostrava o mês
 // corrente: fatura vencida em mês anterior sumia e ficava sem baixa (CTR-01).
 

@@ -1,4 +1,3 @@
-// lib/portal-invite-pure.ts
 // Regras PURAS do convite ao Portal da Família por WhatsApp: quem é elegível, o intervalo aleatório entre
 // envios, o teto diário e quando pausar. Sem import com alias `@/`, para rodar em
 // `node --test --experimental-strip-types` (tests/portal-invite-pure.test.ts).
@@ -6,7 +5,7 @@
 import { pickEvaluationRecipient, type GuardianContact } from "./evaluation-recipient-pure.ts";
 import { isAnamneseRealizada } from "./portal-metodo-pure.ts";
 
-export type InviteGuardian = GuardianContact & { id: string; portal_first_login_at: string | null };
+type InviteGuardian = GuardianContact & { id: string; portal_first_login_at: string | null };
 
 export type InvitePatient = {
   id: string;
@@ -17,7 +16,7 @@ export type InvitePatient = {
   guardians: InviteGuardian[];
 };
 
-export type InviteCandidate = {
+type InviteCandidate = {
   patientId: string;
   childName: string;
   guardianId: string;
@@ -90,7 +89,7 @@ export function underDailyCap(sentToday: number, dailyCap: number): boolean {
 }
 
 /** Códigos da Twilio/Meta que indicam limite, qualidade ou bloqueio do número: pausam o disparo todo. */
-export const QUALITY_ERROR_CODES = new Set([63018, 63049, 63032, 63038]);
+const QUALITY_ERROR_CODES = new Set([63018, 63049, 63032, 63038]);
 
 /**
  * Pausa o disparo quando as últimas 3 tentativas falharam ou quando a última falhou por limite/qualidade.
@@ -112,7 +111,7 @@ export function generateInviteToken(rng: () => number = Math.random): string {
   return t;
 }
 
-export const PARAR_WORDS = new Set(["parar", "pare", "sair", "stop", "cancelar", "descadastrar"]);
+const PARAR_WORDS = new Set(["parar", "pare", "sair", "stop", "cancelar", "descadastrar"]);
 
 /** A mensagem recebida é um pedido de parada ("PARAR", "Sair."...)? */
 export function isStopMessage(body: string | null | undefined): boolean {

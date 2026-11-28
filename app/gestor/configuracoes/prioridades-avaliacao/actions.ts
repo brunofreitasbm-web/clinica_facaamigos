@@ -4,8 +4,7 @@ import { isValidPriorityLevel } from "@/lib/priority-level-pure";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 export async function createPriority(
   formData: FormData
@@ -33,7 +32,6 @@ export async function createPriority(
 
   const supabase = await createClient();
 
-  // Check if priority level already exists for this insurer
   const { data: existing, error: checkError } = await supabase
     .from("evaluation_appointment_priorities")
     .select("id")

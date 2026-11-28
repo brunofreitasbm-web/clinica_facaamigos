@@ -1,4 +1,3 @@
-// lib/scheduling-promotion-pure.ts
 // Agendar a 1ª avaliação NÃO autoriza o paciente: só o plano autorizado (ou a
 // dispensa, no particular) o torna "paciente" (status "avaliacao"). Antes,
 // scheduleEvaluation promovia sempre; isso tirava da tela de Autorizações quem
@@ -8,7 +7,7 @@
 // (tests/scheduling-promotion-pure.test.ts).
 
 /** Mesma união de EvaluationSchedulingGate (lib/evaluation-agenda.ts). */
-export type SchedulingGate = "aguardando_envio_guia" | "aguardando_autorizacao" | "aguardando_habilitacao" | "habilitado";
+type SchedulingGate = "aguardando_envio_guia" | "aguardando_autorizacao" | "aguardando_habilitacao" | "habilitado";
 
 /**
  * `gate` undefined = paciente sem contato na esteira de documentos (cadastrado
@@ -19,7 +18,7 @@ export function shouldPromoteOnScheduling(gate: SchedulingGate | undefined): boo
   return gate === undefined || gate === "habilitado";
 }
 
-export type DraftGateInput = {
+type DraftGateInput = {
   guide_sent_at: string | null;
   plan_authorized_at: string | null;
   authorization_waived: boolean | null;

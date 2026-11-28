@@ -23,7 +23,6 @@ export function RouteProgressBar() {
   const [showOverlay, setShowOverlay] = useState(false);
 
   useEffect(() => {
-    // When path or query params change, hide progress bar
     queueMicrotask(() => setLoading(false));
     setShowOverlay(false);
   }, [pathname, searchParams]);

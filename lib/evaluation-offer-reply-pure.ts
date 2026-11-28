@@ -1,4 +1,3 @@
-// lib/evaluation-offer-reply-pure.ts
 // Interpretação PURA da resposta do responsável no fluxo de oferta de horários
 // da 1ª avaliação. A mesma resposta pode chegar de três jeitos, e o parser
 // aceita todos: toque num botão/item de lista (payload/ID), número digitado
@@ -7,12 +6,12 @@
 // (tests/evaluation-offer-reply-pure.test.ts).
 
 import { detectHumanRequest } from "./human-request-pure.ts";
+import { stripDiacritics } from "./text-normalize.ts";
 
 export const EVAL_BUTTON_YES = "eval_yes";
 export const EVAL_BUTTON_NO = "eval_no";
 export const EVAL_LIST_NONE = "none";
 export const EVAL_LIST_HUMAN = "human";
-export const evalListSlotId = (index: number) => `slot_${index}`;
 
 export type OfferReply =
   | { kind: "yes" }
@@ -34,10 +33,7 @@ export type OfferReplyInput = {
 export type OfferedSlotLabel = { index: number; label: string };
 
 export function normalizeReply(raw: string): string {
-  return raw
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(raw.toLowerCase())
     .replace(/[^a-z0-9 :/]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

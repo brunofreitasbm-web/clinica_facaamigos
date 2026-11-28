@@ -5,8 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { getActiveAuthorizationId } from "@/lib/active-authorization";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 type GeneratedSessionInput = {
   date?: string;
@@ -269,9 +268,8 @@ export async function createTreatmentPlan(
   }
 
   // Persiste o "Calendário de Sessões Conciliado" como appointments reais.
-  // Até aqui `pts_generated_sessions` era serializado pelo client
-  // (plan-form.tsx) mas nunca lido aqui — o calendário gerado era só visual,
-  // nada virava sessão de verdade. Linhas sem terapeuta/sala reais
+  // `pts_generated_sessions` vem serializado pelo client (plan-form.tsx).
+  // Linhas sem terapeuta/sala reais
   // (conflictStatus MANUAL_REQUIRED, ou therapistId/roomId nulos) ficam de
   // fora — o supervisor ajusta manualmente na agenda depois.
   //

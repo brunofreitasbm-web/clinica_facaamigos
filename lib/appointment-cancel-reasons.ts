@@ -1,4 +1,3 @@
-// lib/appointment-cancel-reasons.ts
 import { NON_OCCURRED_STATUSES } from "./appointment-visibility.ts";
 /**
  * Lista fechada de motivos de falta/cancelamento — PRD §9.2. Usada tanto na

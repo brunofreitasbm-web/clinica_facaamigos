@@ -1,3 +1,4 @@
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -34,10 +35,9 @@ import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { ImageConsentToggle } from "./image-consent-toggle";
 import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
 import { BrandLockup } from "@/components/brand/brand-lockup";
+import { WEEKDAY_SHORT_MON_FRI as WEEKDAY_ABBR } from "@/lib/weekday-labels";
 
 export const dynamic = "force-dynamic";
-
-const WEEKDAY_ABBR = ["Seg", "Ter", "Qua", "Qui", "Sex"];
 
 
 function fmtTime(iso: string) {
@@ -162,7 +162,7 @@ export default async function FamiliaPage({
       const admin = createAdminClient();
       const { data: signed } = await admin.storage
         .from("patient-photos")
-        .createSignedUrl(patient.photo_storage_path, 900);
+        .createSignedUrl(patient.photo_storage_path, SIGNED_URL_TTL_SECONDS);
       patientPhotoUrl = signed?.signedUrl ?? null;
     } catch {
       patientPhotoUrl = null;
@@ -189,7 +189,6 @@ export default async function FamiliaPage({
     CLINIC_TIMEZONE,
   ).toISOString();
 
-  // Mês corrente (datas civis).
   const monthStart = `${today.slice(0, 7)}-01`;
   const [my, mm] = monthStart.split("-").map(Number);
   const nextMonthStart = new Date(Date.UTC(my, mm, 1)).toISOString().slice(0, 10);
@@ -239,7 +238,6 @@ export default async function FamiliaPage({
       .eq("patient_id", patientId)
       .eq("profile_id", user.id)
       .maybeSingle(),
-    // Plano aprovado
     supabase
       .from("treatment_plans")
       .select("id")
@@ -248,7 +246,6 @@ export default async function FamiliaPage({
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Documentos liberados
     supabase
       .from("documents")
       .select("id, category, uploaded_at, valid_until")
@@ -277,7 +274,6 @@ export default async function FamiliaPage({
       .or("template_key.is.null,template_key.neq.relatorio_solicitado")
       .order("sent_at", { ascending: false })
       .limit(30),
-    // Próximas sessões com justificativa de ausência (se houver)
     supabase
       .from("appointments")
       .select("id, starts_at, status, discipline, therapist:profiles!therapist_id(full_name)")
@@ -481,9 +477,6 @@ export default async function FamiliaPage({
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(my, mm - 1, 1)));
-
-  const notConfirmed = nextAppt?.status === "agendada";
-  const confirmed = nextAppt?.status === "confirmada";
 
   // PRD §3.9: termo de consentimento LGPD antes de qualquer interação, se
   // ainda não assinado — guardianRow só existe se este usuário for de fato

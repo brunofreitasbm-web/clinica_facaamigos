@@ -1,4 +1,5 @@
 import { isValidCronSecret } from "@/lib/cron-auth";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
         .select("id, full_name, phone, is_financial")
         .eq("patient_id", alert.patient_id);
 
-      const guardian = ((guardians as any[]) ?? []).find((g) => g.is_financial) ?? ((guardians as any[]) ?? [])[0];
+      const guardian = pickFinancialOrFirst(guardians as any[] | null);
       if (!guardian) {
         failed += 1;
         continue;

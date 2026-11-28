@@ -35,7 +35,7 @@ export function DoorListAutoPrint() {
       try {
         localStorage.setItem(STORAGE_KEY, today);
       } catch {
-        // idem acima
+        // localStorage indisponível: segue sem lembrar o dia
       }
       setPending(false);
     }

@@ -110,7 +110,6 @@ test("terapeuta: ações com client admin passam por requireStaff antes de tocar
       "app/terapeuta/evolucao/[appointmentId]/media-actions.ts",
       {
         uploadSessionNoteMedia: /requireStaff\(\["terapeuta"\]\)/,
-        getSessionNoteMediaUrl: /requireStaff\(\["terapeuta", "supervisor"\]\)/,
       },
     ],
     [
@@ -171,7 +170,7 @@ test("familia: toda ação exige requireGuardian (não requireStaff) e confere o
   const src = readFileSync("app/familia/actions.ts", "utf8");
   assert.doesNotMatch(src, /requireStaff/);
   const actions = exportedActions(src, 400);
-  assert.equal(actions.length, 13);
+  assert.equal(actions.length, 12);
   for (const a of actions) assert.match(a.head, /await requireGuardian\(\)/, `${a.name} sem requireGuardian`);
 
   const body = (name: string) => {

@@ -1,4 +1,3 @@
-// lib/anamnesis-bot-pure.ts
 // Validação/parse PUROS das respostas do bot de anamnese por WhatsApp
 // (lib/twilio-anamnesis-bot.ts). Sem imports com alias `@/`, para que
 // `node --test --experimental-strip-types` (tests/anamnesis-bot-pure.test.ts)
@@ -7,14 +6,12 @@
 // entram por parâmetro: o tsconfig não permite import relativo com extensão
 // `.ts`, e assim a regra do lead continua definida num só lugar.
 
+import { normalizeSearchText } from "./text-normalize.ts";
+
 export type Normalizer = (raw: string | null | undefined) => string | null;
 
 function stripAccents(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**

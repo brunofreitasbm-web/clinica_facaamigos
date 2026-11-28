@@ -1,4 +1,3 @@
-// lib/greeting-pure.ts
 // Saudação inicial do WhatsApp SEM IA. A maioria dos primeiros contatos é a
 // mensagem pré-preenchida do botão do site ("Olá! Gostaria de informações
 // sobre o FaçaAmigos...") ou um "Oi"/"Bom dia" solto — nada disso precisa de
@@ -11,26 +10,28 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/greeting-pure.test.ts).
 
+import { CLINIC_NAME } from "./clinic-identity.ts";
+
 /** Resposta padrão da primeira saudação. "AGENDAR" é gatilho real da máquina de
  * estados de anamnese (lib/twilio-anamnesis-bot.ts); o resto é texto livre,
  * que cai no agente de FAQ. */
+import { stripDiacritics } from "./text-normalize.ts";
+
 export const INITIAL_GREETING_REPLY =
-  "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+  `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
   "Como podemos te ajudar hoje?\n" +
   "• Para marcar uma avaliação, responda *AGENDAR*.\n" +
   "• Ou escreva sua dúvida por aqui (planos de saúde, terapias, valores...) que já respondemos! ✨";
 
 /** Intent gravado em `messages.intent` para a resposta fixa. */
-export const INITIAL_GREETING_INTENT = "saudacao_padrao";
+const INITIAL_GREETING_INTENT = "saudacao_padrao";
 
 /** Janela em que uma resposta anterior da clínica/bot na mesma conversa
  * impede repetir as boas-vindas. */
 export const GREETING_REPEAT_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -47,7 +48,7 @@ const SITE_PREFILL =
  * lista de espera" caía no Gemini (que não sabe o que é a lista) ou no
  * fallback de boas-vindas (em 7 conversas de set–out/2026).
  */
-export type SitePrefillKind = "info" | "lista_espera" | "mapeamento" | "menor_4";
+type SitePrefillKind = "info" | "lista_espera" | "mapeamento" | "menor_4";
 
 const SITE_PREFILL_LISTA_ESPERA = /^(ola|oi) quero entrar na lista de espera da clinica faca ?amigos/;
 // "Acabei de fazer o Mapeamento Comportamental do(a) Arthur. Gostaria de
@@ -75,7 +76,7 @@ export function detectSitePrefill(text: string): SitePrefillKind | null {
  * segue para a IA). */
 export const SITE_PREFILL_REPLIES: Record<Exclude<SitePrefillKind, "info">, string> = {
   lista_espera:
-    "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+    `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
     "Para entrar na lista de espera, me conta em uma única mensagem:\n" +
     "• nome e idade da criança;\n" +
     "• plano de saúde (ou particular);\n" +
@@ -87,7 +88,7 @@ export const SITE_PREFILL_REPLIES: Record<Exclude<SitePrefillKind, "info">, stri
     "Se quiser conversar com a nossa equipe sobre ele, me conta o nome e a idade da criança e o plano de saúde " +
     "(ou particular), que a recepção retorna por aqui em horário comercial. ✨",
   menor_4:
-    "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+    `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
     "Me conta em poucas palavras o que você tem observado, a idade da criança e o plano de saúde (ou particular), " +
     "que a gente te orienta por aqui. ✨",
 };

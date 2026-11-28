@@ -16,7 +16,7 @@ export interface ExceptionCase {
   solution: string;
 }
 
-export interface TherapistKBArticle {
+interface TherapistKBArticle {
   id: string;
   category: "agenda" | "coleta" | "evolucao" | "midias" | "assinatura" | "prontuario" | "metricas";
   categoryLabel: string;

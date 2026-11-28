@@ -3,6 +3,7 @@ import { isStopMessage } from "@/lib/portal-invite-pure";
 import type { NextRequest } from "next/server";
 
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import {
   AUDIO_NOT_SUPPORTED_REPLY,
   collectMediaItems,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/greeting-pure";
 import { decideMenuReset, isInactiveForMenuReset } from "@/lib/menu-reset-pure";
 import { detectHumanRequest } from "@/lib/human-request-pure";
+import { lastPhoneDigits8, normalizeBrLocalPhone } from "@/lib/phone";
 
 /**
  * Cliente Twilio configurado via variáveis de ambiente.
@@ -102,9 +104,6 @@ export function buildMessagePreview(body: string | null | undefined, hasMedia = 
   return trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed;
 }
 
-/**
- * Formata número de telefone para o padrão E.164 (ex: +5511999999999)
- */
 export function formatE164Phone(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
   if (!digits) return "";
@@ -195,9 +194,6 @@ export function getTwilioContentSidForCategory(category: string): string | undef
   }
 }
 
-/**
- * Envia mensagem SMS via Twilio
- */
 export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   const fromNumber = process.env.TWILIO_PHONE_NUMBER;
@@ -252,9 +248,6 @@ export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMe
   }
 }
 
-/**
- * Envia mensagem via WhatsApp usando o Twilio WhatsApp API / Sandbox
- */
 export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   let fromNumber = process.env.TWILIO_WHATSAPP_NUMBER || process.env.TWILIO_PHONE_NUMBER;
@@ -275,7 +268,6 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
     };
   }
 
-  // Garantir prefixo 'whatsapp:' no remetente e destinatário
   if (!fromNumber.startsWith("whatsapp:")) {
     const cleanFrom = formatE164Phone(fromNumber);
     fromNumber = `whatsapp:${cleanFrom}`;
@@ -322,55 +314,7 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
   }
 }
 
-/**
- * Consulta no banco os convênios cadastrados na clínica e formata a resposta para o WhatsApp/SMS.
- */
-export async function getAcceptedInsurersFormatted(clinicId = DEV_CLINIC_ID): Promise<string> {
-  try {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
-
-    const { data: insurers, error } = await supabase
-      .from("insurers")
-      .select("id, name, ans_code")
-      .eq("clinic_id", clinicId)
-      .eq("active", true)
-      .order("name");
-
-    if (error) {
-      console.error("[Twilio Chatbot] Erro ao buscar convênios:", error);
-    }
-
-    if (!insurers || insurers.length === 0) {
-      return (
-        "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-        "Atualmente nossos atendimentos são na modalidade *Particular* com nota fiscal para *Reembolso* junto ao plano de saúde.\n\n" +
-        "Responda por aqui se quiser agendar uma avaliação ou precisar de ajuda com a documentação! 🧩✨"
-      );
-    }
-
-    const planList = insurers
-      .map((ins) => `🔹 *${ins.name.trim()}*${ins.ans_code ? ` (ANS: ${ins.ans_code})` : ""}`)
-      .join("\n");
-
-    return (
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-      "Atendemos os seguintes planos de saúde:\n\n" +
-      `${planList}\n\n` +
-      "Emitimos também nota fiscal e relatório para *Reembolso* caso o seu plano não esteja na lista.\n\n" +
-      "Como podemos te ajudar hoje? 🧩✨"
-    );
-  } catch (err) {
-    console.error("[Twilio Chatbot Exception]:", err);
-    return (
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos*!\n\n" +
-      "Atendemos planos de saúde parceiros e modalidade particular com reembolso.\n\n" +
-      "Um de nossos atendentes responderá em instantes com todas as informações! 🤝✨"
-    );
-  }
-}
-
-export interface FindOrCreateConversationParams {
+interface FindOrCreateConversationParams {
   phoneNumber: string;
   /** Ausente quando o número ainda não casa com nenhum `guardians.phone` — a
    * conversa nasce como `kind='lead'` para a recepção enxergar quem procurou a
@@ -432,25 +376,6 @@ export async function findOrCreateConversation(params: FindOrCreateConversationP
 }
 
 /**
- * Normaliza um telefone BR para DDD + 8 dígitos, descartando o "9" extra que
- * o celular ganhou por convenção (ex: (11) 98888-7777 e (11) 8888-7777 são o
- * mesmo número). Sem isso, um cadastro antigo sem o 9 nunca reconhece a
- * mensagem do WhatsApp (que sempre manda com o 9), e a conversa cai como
- * lead mesmo sendo paciente.
- */
-function normalizeBrLocalPhone(rawPhone: string): string {
-  let digits = rawPhone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) {
-    digits = digits.slice(2);
-  }
-  if (digits.length === 11) {
-    // DDD (2 dígitos) + 9 + número (8 dígitos) -> descarta o 9.
-    return digits.slice(0, 2) + digits.slice(3);
-  }
-  return digits;
-}
-
-/**
  * Resolve o paciente (e responsável, quando possível) a partir de um número
  * de telefone — mesma lógica de resolução já usada pela máquina de estados de
  * anamnese (busca em `guardians.phone`).
@@ -466,7 +391,7 @@ export async function resolvePatientFromPhone(phone: string): Promise<{ patientI
   // DDD + 8 dígitos, ignorando o "9" opcional de celular dos dois lados, pra
   // não colar números diferentes que só coincidem no sufixo nem perder um
   // cadastro antigo sem o 9.
-  const last8 = phone.replace(/\D/g, "").slice(-8);
+  const last8 = lastPhoneDigits8(phone);
   if (last8.length < 8) return null;
 
   const { data: guardians } = await supabase
@@ -577,9 +502,6 @@ async function notifyStaff(conversationId: string): Promise<void> {
   await notifyStaffOfConversation(conversationId);
 }
 
-/**
- * Processa a mensagem recebida e retorna a resposta gerada pelo Chatbot.
- */
 export async function handleTwilioIncomingMessage(params: {
   from: string;
   body: string;
@@ -885,7 +807,6 @@ export async function handleTwilioIncomingMessage(params: {
     return { replyMessage: "", intent: "pipeline_error" };
   }
 
-  // 0.4 Tentar processar via Máquina de Estados de Faltas (Remarcação Automática)
   try {
     const { processAbsenceBotStep } = await import("./twilio-absence-bot");
     const sessionRes = await (await import("@/lib/supabase/admin")).createAdminClient().from("chatbot_sessions").select("current_step, collected_data").eq("phone_number", phone).maybeSingle();
@@ -904,8 +825,7 @@ export async function handleTwilioIncomingMessage(params: {
   }
 
   // 0.5 Tentar processar via Máquina de Estados do PRÉ-preenchimento de
-  // Anamnese assíncrona (disparado no agendamento da avaliação, ver
-  // lib/anamnesis-prefill.ts). Roda antes do fluxo de agendamento porque os
+  // Anamnese assíncrona (disparado no agendamento da avaliação). Roda antes do fluxo de agendamento porque os
   // dois compartilham `chatbot_sessions` por telefone — só um fluxo ativo
   // por vez, e este só "pega" a mensagem se o telefone já estiver numa
   // sessão pre_anamnesis_*.
@@ -923,7 +843,6 @@ export async function handleTwilioIncomingMessage(params: {
     console.error("[Twilio Pre-Anamnesis Bot Error]:", err);
   }
 
-  // 1. Tentar processar via Máquina de Estados do Agendamento de Anamnese (WhatsApp)
   try {
     const { processAnamnesisChatbotStep } = await import("./twilio-anamnesis-bot");
     const anamnesisResult = await processAnamnesisChatbotStep({
@@ -1046,7 +965,7 @@ export async function handleTwilioIncomingMessage(params: {
   return {
     intent: "atendimento_geral",
     replyMessage:
-      "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
+      `Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩\n\n` +
       "• Para ver as opções, responda *MENU*.\n\n" +
       "Ou escreva sua dúvida por aqui! ✨",
   };

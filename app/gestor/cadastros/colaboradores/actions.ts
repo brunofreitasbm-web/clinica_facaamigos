@@ -6,8 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLES, type Role } from "@/lib/roles";
 import { isPasswordStrong } from "@/lib/password";
 import { banDurationFor } from "@/lib/profile-access";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 async function requireCallerIsGestor() {
   const session = await createClient();
@@ -293,9 +292,6 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
   return { success: true };
 }
 
-// ---------------------------------------------------------------------------
-// Reset de credenciais (senha de login e PIN de assinatura)
-// ---------------------------------------------------------------------------
 
 // Alfabeto sem caracteres ambíguos (0/O, 1/l/I): a senha temporária é lida em
 // voz alta ou digitada à mão pela recepção antes do primeiro login.

@@ -1,5 +1,3 @@
-// app/api/arquivos/documento/[id]/route.ts
-//
 // Abre um documento do prontuário (tabela `documents`) — mesma regra de
 // getDocumentUrl (app/recepcao/pacientes/[id]/documents-actions.ts), mas como
 // GET + 302 para funcionar num <a target="_blank"> (ver lib/file-access-server.ts).

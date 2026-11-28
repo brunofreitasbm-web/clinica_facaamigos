@@ -70,7 +70,6 @@ export function MessageInput({
   }, []);
   const closingLabel = !windowClosed && now !== null ? windowClosingLabel(lastInboundAt, now) : null;
 
-  // Aplica substituidores em respostas rápidas como {nome}
   const applyPlaceholders = (text: string): string => {
     const source = guardianName ?? contactName;
     const firstName = source?.trim().split(/\s+/)[0];
@@ -155,7 +154,6 @@ export function MessageInput({
 
   return (
     <div className="relative border-t border-paper-line-strong p-3 bg-white dark:bg-slate-900">
-      {/* Alerta de Aviso de Envio */}
       {warningMessage && (
         <div className="mb-2 flex items-center justify-between rounded-md bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
           <span>ℹ️ {warningMessage}</span>
@@ -169,7 +167,6 @@ export function MessageInput({
         </div>
       )}
 
-      {/* Alerta de Falha de Envio com Opção de Reenvio Impróprio/Imediato (Preservação de Dados) */}
       {errorMessage && (
         <div className="mb-2 flex items-center justify-between rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:border-red-800 dark:text-red-300">
           <div className="flex items-center gap-2">
@@ -229,7 +226,6 @@ export function MessageInput({
             />
           )}
 
-          {/* Input de Mensagem */}
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}

@@ -255,7 +255,6 @@ export function ConversationList({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Debounce de 250ms no input de busca para digitação extremamente fluida sem atraso de frames
   const [searchInput, setSearchInput] = useState(search);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 

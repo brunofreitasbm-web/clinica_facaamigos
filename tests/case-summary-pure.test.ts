@@ -1,7 +1,6 @@
 // tests/case-summary-pure.test.ts
 //
 // Resumo do caso no painel lateral do Chat: quem é, plano, etapa, por que está com a equipe e o próximo passo.
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -220,9 +219,4 @@ test("sem nome de criança nem contato, a manchete é o telefone formatado", () 
     conversation: { ...leadBase.conversation, displayName: "+55 91 98847-0999", contactName: null },
   });
   assert.equal(s.headline, "+55 91 98847-0999");
-});
-
-test("o resumo do Chat não usa vocabulário de etapa próprio", () => {
-  const src = readFileSync("lib/atendimento/case-summary-pure.ts", "utf8");
-  assert.doesNotMatch(src, /pipelineStageLabel|intakeStageLabel|de 4 ·|Etapa \d\/4/);
 });

@@ -1,4 +1,3 @@
-// lib/human-request-pure.ts
 // Regra PURA: o contato está PEDINDO para falar com uma pessoa? Sem import com alias
 // `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/human-request-pure.test.ts).
@@ -10,11 +9,10 @@
 // palavra "atendente" não basta ("o atendente me ajudou muito" não escala), e o
 // que for ambíguo continua indo para a IA como antes.
 
+import { stripDiacritics } from "./text-normalize.ts";
+
 function normalize(raw: string | null | undefined): string {
-  return (raw ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics((raw ?? "").toLowerCase())
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

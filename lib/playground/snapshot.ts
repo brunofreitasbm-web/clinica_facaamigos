@@ -2,7 +2,7 @@
  * Estado atual da ficha a partir das entradas (append-only): a última entrada
  * de cada item vale; entradas anteriores ficam só no histórico.
  */
-export interface PlaygroundEntryLike {
+interface PlaygroundEntryLike {
   kind: "item" | "evolution";
   protocolItemId: string | null;
   /** `null` = o item foi limpo pelo terapeuta (volta a "não observado"). */

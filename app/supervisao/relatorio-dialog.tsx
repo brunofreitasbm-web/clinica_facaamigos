@@ -57,7 +57,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm print:p-0 print:bg-white print:static">
           <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl bg-paper shadow-2xl overflow-hidden print:max-h-none print:shadow-none print:w-full print:rounded-none">
-            {/* Header de Ações no Modal (Escondido ao imprimir) */}
             <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 bg-paper-subtle print:hidden">
               <div>
                 <h2 className="text-lg font-bold text-ink">
@@ -80,9 +79,7 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
               </div>
             </div>
 
-            {/* Conteúdo do Relatório Imprimível */}
             <div className="flex-1 overflow-y-auto p-8 text-ink space-y-6 print:overflow-visible print:p-6 print:space-y-4">
-              {/* Estilos específicos de impressão */}
               <style>{`
                 @media print {
                   body * { visibility: hidden; }
@@ -92,7 +89,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
               `}</style>
 
               <div className="print-document space-y-6 print:space-y-4">
-                {/* Timbre da Clínica */}
                 <div className="flex items-center justify-between border-b-2 border-accent pb-4">
                   <div>
                     <Logo variant="horizontal" height={36} className="print:grayscale mb-2" />
@@ -110,7 +106,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
                   </div>
                 </div>
 
-                {/* Título do Relatório */}
                 <div className="text-center bg-paper-subtle py-3 rounded-md border border-paper-line">
                   <h2 className="text-base font-bold uppercase tracking-wider text-ink">
                     RELATÓRIO DE EVOLUÇÃO E REAVALIAÇÃO CLÍNICA MULTIDISCIPLINAR
@@ -125,7 +120,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
                   relatório. Preencha à mão depois de imprimir.
                 </p>
 
-                {/* Tabela de Dados do Paciente */}
                 <div className="rounded-lg border border-paper-line p-4 bg-paper/50 space-y-3 text-xs">
                   <h3 className="font-semibold text-ink uppercase tracking-wide border-b border-paper-line pb-1">
                     1. Identificação do Paciente
@@ -158,7 +152,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
                   </div>
                 </div>
 
-                {/* Progresso de Metas Terapêuticas */}
                 <div className="rounded-lg border border-paper-line p-4 space-y-3 text-xs">
                   <h3 className="font-semibold text-ink uppercase tracking-wide border-b border-paper-line pb-1">
                     3. Progresso das Metas Terapêuticas (Plano Terapêutico Singular)
@@ -204,7 +197,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
                   </table>
                 </div>
 
-                {/* Parecer e Recomendação Médica/Clínica */}
                 <div className="rounded-lg border border-paper-line p-4 space-y-2 text-xs">
                   <h3 className="font-semibold text-ink uppercase tracking-wide border-b border-paper-line pb-1">
                     4. Parecer Técnico e Recomendação de Continuidade (a preencher pelo supervisor)
@@ -217,7 +209,6 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
                   </div>
                 </div>
 
-                {/* Assinatura do Supervisor */}
                 <div className="pt-8 text-center space-y-1">
                   <div className="mx-auto w-64 border-b border-ink"></div>
                   <p className="font-bold text-sm text-ink">{BLANK}</p>

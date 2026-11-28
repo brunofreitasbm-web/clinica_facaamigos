@@ -1,5 +1,3 @@
-// lib/file-access-server.ts
-//
 // Peças compartilhadas pelos route handlers de /api/arquivos/*. Cada rota
 // autentica com o client de sessão, deixa a RLS decidir se a linha existe
 // para este usuário (vazio = 404, sem revelar se o arquivo existe), gera a
@@ -10,21 +8,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
-
-// Teto do PRD §11 — nunca aumentar.
-export const SIGNED_URL_TTL_SECONDS = 900;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: string): boolean {
-  return UUID_RE.test(value);
-}
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
+import { escapeHtmlDoubleQuotes as escapeHtml } from "@/lib/html-escape";
+export { isUuidFormat as isUuid } from "@/lib/uuid";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Página mínima em português — o link abre em aba nova, então o usuário precisa ler o motivo ali mesmo. */
 export function messagePage(status: number, message: string): NextResponse {

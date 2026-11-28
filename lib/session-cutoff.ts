@@ -3,7 +3,7 @@
 // `last_sign_in_at` do Auth (que NÃO muda na renovação do token, só em login
 // novo) com o corte mais recente. Sem cron, vale para todas as contas.
 
-export const CORTE_HORA_BRASILIA = 19;
+const CORTE_HORA_BRASILIA = 19;
 const BRASILIA_OFFSET_H = 3; // America/Sao_Paulo é UTC-3 fixo (sem horário de verão desde 2019)
 
 /** Instante (UTC) do corte das 19h de Brasília mais recente que já passou em `agora`. */

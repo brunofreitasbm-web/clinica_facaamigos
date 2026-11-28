@@ -1,8 +1,6 @@
-// Helpers só usados pela aba "Grade" do painel de supervisão — cálculo de
-// semana civil (Seg–Sex) e classificação visual de sessões. Ficam locais a
-// `app/supervisao/**` (não em lib/) porque não há outra tela que precise de
-// grade semanal por enquanto; `app/recepcao/agenda/day-grid.tsx` resolve o
-// caso de "um dia, várias salas" com sua própria lógica mais simples.
+// Cálculo de semana civil (Seg–Sex) e classificação visual de sessões da grade
+// semanal. Ficam locais a `app/supervisao/**` (não em lib/) porque não há
+// outra tela que precise de grade semanal.
 
 /** `YYYY-MM-DD` + `n` dias corridos, aritmética de calendário pura (sem fuso). */
 function addDays(dateStr: string, n: number): string {
@@ -39,7 +37,7 @@ function shortDate(dateStr: string): string {
   );
 }
 
-export const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex"] as const;
+export const WEEKDAY_LABEL = WEEKDAY_SHORT_MON_FRI;
 
 export type WeekInfo = {
   /** `YYYY-MM-DD` de Segunda a Sexta desta semana. */
@@ -75,6 +73,7 @@ export {
   KIND_STYLE,
   GRID_EXCLUDED_STATUSES,
 } from "@/lib/appointment-status-style";
+import { WEEKDAY_SHORT_MON_FRI } from "@/lib/weekday-labels";
 
 /** "HH:mm" de um instante ISO, no fuso da clínica. */
 export function timeLabel(isoInstant: string, timeZone: string): string {

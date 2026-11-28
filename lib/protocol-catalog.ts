@@ -16,8 +16,6 @@ export const PROTOCOL_AREAS = [
   { value: "musical", label: "Musical" },
 ] as const;
 
-export type ProtocolArea = (typeof PROTOCOL_AREAS)[number]["value"];
-
 export const AREA_LABEL: Record<string, string> = Object.fromEntries(
   PROTOCOL_AREAS.map((a) => [a.value, a.label]),
 );
@@ -60,7 +58,7 @@ export const PROTOCOL_CATALOG = [
   { name: "outro", displayName: "Outro protocolo", area: null, discipline: "outra" },
 ] as const;
 
-export type ProtocolCatalogEntry = (typeof PROTOCOL_CATALOG)[number];
+type ProtocolCatalogEntry = (typeof PROTOCOL_CATALOG)[number];
 
 export const PROTOCOL_LABEL: Record<string, string> = Object.fromEntries(
   PROTOCOL_CATALOG.map((p) => [p.name, p.displayName]),

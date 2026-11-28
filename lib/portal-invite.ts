@@ -1,4 +1,3 @@
-// lib/portal-invite.ts
 // Convite ao Portal da Família por WhatsApp para quem JÁ fez a 1ª Avaliação (anamnese). O Portal entrega o
 // cupom de boas-vindas (BEMVINDO-) e a tela do Método FaçaAmigos.
 //
@@ -16,7 +15,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
-import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { minuteOfDayInTimeZone, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { weekdayOf } from "@/lib/clinic-calendar-pure";
 import { canDispatchNow } from "@/lib/evaluation-offer-wave-pure";
@@ -38,7 +37,7 @@ type Loose = SupabaseClient<any>;
 /** Convites só a partir das 09h (a janela geral de disparo começa às 08h). */
 const INVITE_FROM_MIN = 9 * 60;
 
-export type InviteRunResult =
+type InviteRunResult =
   | { status: "disabled" }
   | { status: "paused"; reason: string }
   | { status: "template_missing" }
@@ -50,15 +49,10 @@ export type InviteRunResult =
   | { status: "sent"; remaining: number }
   | { status: "failed"; error: string; paused: string | null };
 
-function minuteOfDayInClinic(instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(instant);
-  return (Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24) * 60 + Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-}
-
 const cryptoRng = () => randomBytes(4).readUInt32BE(0) / 2 ** 32;
 
 /** Texto do convite (igual ao template aprovado na Meta; usado também no registro da conversa). */
-export function buildInviteText(v: { guardianFirstName: string; childName: string; link: string }): string {
+function buildInviteText(v: { guardianFirstName: string; childName: string; link: string }): string {
   return (
     `Olá, ${v.guardianFirstName}. Aqui é a Isabella, do FaçaAmigos. A próxima etapa do Método FaçaAmigos para ${v.childName} ` +
     `está no Portal da Família, e lá tem um cupom de boas-vindas para o Playground e o Circuito (segunda a quinta). ` +
@@ -149,7 +143,7 @@ export async function runPortalInviteTick(opts: { dryRun?: boolean; nowMs?: numb
 
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   const calendar = await loadClinicCalendar(db, today, today, clinicId);
-  const minutes = minuteOfDayInClinic(now);
+  const minutes = minuteOfDayInTimeZone(now, CLINIC_TIMEZONE);
   const window = canDispatchNow({ date: today, minutes, weekday: weekdayOf(today), businessHours: calendar.businessHours, closures: calendar.closures });
   if (!window.ok) return { status: "outside_window", reason: window.reason };
   if (minutes < INVITE_FROM_MIN) return { status: "outside_window", reason: "antes das 09h" };

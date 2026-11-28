@@ -1,9 +1,9 @@
 "use server";
 
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * `messages` (PRD §7) não tem uma coluna "resolvido" própria — só
@@ -121,7 +121,7 @@ export async function getAbsenceAttachmentUrl(
 
   const { data: signed, error: signedError } = await admin.storage
     .from("absence-attachments")
-    .createSignedUrl(storagePath, 900);
+    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {
     return { success: false, error: "Não foi possível gerar link do comprovante." };

@@ -1,4 +1,3 @@
-// lib/session-note-fields.ts
 /**
  * Campos estruturados da evolução clínica — PRD §9.4. A lista de
  * comportamentos era fixa aqui; agora é configurável pelo supervisor

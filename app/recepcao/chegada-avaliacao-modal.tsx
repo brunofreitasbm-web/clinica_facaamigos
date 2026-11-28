@@ -80,7 +80,6 @@ export function ChegadaAvaliacaoModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-xl border border-paper-line bg-paper shadow-2xl transition-all">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-paper-line p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart/10 text-chart">
@@ -100,7 +99,6 @@ export function ChegadaAvaliacaoModal({
           </button>
         </div>
 
-        {/* Content Body - Scrollable */}
         <div className="p-5 overflow-y-auto space-y-6 flex-1">
           <div>
             <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-ink-soft flex items-center gap-1.5">
@@ -159,7 +157,6 @@ export function ChegadaAvaliacaoModal({
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex flex-col gap-2 border-t border-paper-line p-4 bg-paper-line-strong/10">
           {checkinError && <p className="text-xs text-status-negative-text">{checkinError}</p>}
           <div className="flex items-center justify-end gap-2">

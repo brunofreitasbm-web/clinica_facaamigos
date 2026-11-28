@@ -1,4 +1,3 @@
-// lib/faq-rules-pure.ts
 // Camada de REGRAS (sem IA) que roda ANTES do agente de FAQ do WhatsApp
 // (lib/twilio-faq-bot.ts). Só responde perguntas simples e inequívocas, com
 // texto que já está no banco (convênios ativos e `clinic_faq`, escrito pelo
@@ -11,7 +10,9 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/faq-rules-pure.test.ts).
 
-export type FaqRuleEntry = { question: string; answer: string; keywords: string[]; category?: string | null };
+import { stripDiacritics } from "./text-normalize.ts";
+
+type FaqRuleEntry = { question: string; answer: string; keywords: string[]; category?: string | null };
 
 export type FaqRuleData = {
   /** Convênios ativos (sem o "Particular"). */
@@ -19,14 +20,12 @@ export type FaqRuleData = {
   faq: FaqRuleEntry[];
 };
 
-export type FaqRuleMatch = { reply: string; intent: "faq_regra_convenio" | "faq_regra_lista_convenios" | "faq_regra_faq" };
+type FaqRuleMatch = { reply: string; intent: "faq_regra_convenio" | "faq_regra_lista_convenios" | "faq_regra_faq" };
 
 const MAX_TOKENS = 10;
 
-export function normalizeForRules(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+function normalizeForRules(text: string): string {
+  return stripDiacritics(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -175,7 +174,7 @@ export function isPlaceholderAnswer(answer: string): boolean {
 
 /** Categorias de `clinic_faq` que são FATO fixo (onde fica, horário): o bot pode
  * responder mesmo com humano na conversa, porque não há decisão nem promessa. */
-export const FIXED_FACT_CATEGORIES = ["local", "horarios"];
+const FIXED_FACT_CATEGORIES = ["local", "horarios"];
 
 /**
  * Conversa com humano (bot pausado): só endereço/horário cadastrados pelo gestor

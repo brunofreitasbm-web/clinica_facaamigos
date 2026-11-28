@@ -1,4 +1,3 @@
-// lib/twilio-intake-bot.ts
 // Máquina de estados do bot de WhatsApp do "acolhimento oriundo de plano de
 // saúde": depois que o supervisor aprova um lead extraído do PDF do
 // convênio (app/supervisao/acolhimento-actions.ts), este bot conversa com o
@@ -9,6 +8,7 @@
 // lib/twilio-anamnesis-bot.ts (chatbot_sessions por telefone), mas com
 // `flow`/`lead_id` (migration 20260907170006) pra não colidir com os outros
 // bots que também usam chatbot_sessions.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildMessagePreview, formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -17,8 +17,8 @@ import { downloadTwilioMedia, ALLOWED_MIME_TYPES, extensionFor, MAX_FILE_BYTES }
 import { sanitizeFileName } from "@/lib/file-name";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { runLaudoExtraction } from "@/lib/laudo-extraction";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 const MIN_FILES_TO_AUTO_ADVANCE = 3;
 
 type IntakeStep = "intake_awaiting_documents" | "intake_awaiting_card_number" | "intake_pending_supervisor" | "intake_awaiting_slot" | "intake_completed";
@@ -278,7 +278,7 @@ export async function setIntakeAwaitingSlot(leadId: string, phoneE164: string, s
   );
 }
 
-export type IntakeBotResult = { handled: boolean; replyMessage: string };
+type IntakeBotResult = { handled: boolean; replyMessage: string };
 
 /** Fecha a coleta de documentos: sessão e lead passam a aguardar o supervisor. */
 async function advanceToSupervisor(admin: AdminClient, phone: string, leadId: string): Promise<IntakeBotResult> {
@@ -515,12 +515,11 @@ export async function processIntakeBotStep(params: { from: string; body: string;
         return { handled: true, replyMessage: `⚠️ ${reason}\n\nResponda com outro número de horário vago.` };
       }
     } else if (patientId) {
-      // Conflito de agenda de terapeuta ou sala
       const { data: conflict } = await admin
         .from("appointments")
         .select("id")
         .or(`therapist_id.eq.${selected.therapist_id},room_id.eq.${selected.room_id}`)
-        .in("status", ["agendada", "confirmada"])
+        .in("status", BOOKED_APPOINTMENT_STATUSES)
         .lt("starts_at", selected.ends_at)
         .gt("ends_at", selected.starts_at)
         .limit(1);

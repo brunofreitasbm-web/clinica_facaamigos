@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { requireStaff } from "@/lib/require-staff";
 import { isUuid } from "@/lib/uuid";
 import { randomUUID } from "node:crypto";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { buildMessagePreview } from "@/lib/twilio";
+import { lastPhoneDigits8 } from "@/lib/phone";
 import { sendWhatsApp, getWhatsAppTemplateForCategory, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { createInteressadoAction, type CreateInteressadoInput } from "../actions";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
@@ -38,7 +40,7 @@ export type ExtractedLeadInfo = {
 };
 
 /** Arquivo que a família mandou por WhatsApp, já guardado no nosso Storage. */
-export type LeadDraftFile = {
+type LeadDraftFile = {
   id: string;
   originalName: string | null;
   mimeType: string | null;
@@ -446,7 +448,7 @@ function toDocumentCategory(raw: string | null | undefined, mime: string): strin
   return "outro";
 }
 
-export type MediaTransferSummary = { transferred: number; failed: number };
+type MediaTransferSummary = { transferred: number; failed: number };
 
 /**
  * Transfere todos os arquivos (PDFs e imagens) enviados pelo responsável na conversa,
@@ -457,7 +459,7 @@ export type MediaTransferSummary = { transferred: number; failed: number };
  * entrava duas vezes no prontuário. Esses registros guardam `twilio_media_url`,
  * então as mensagens só baixam o que ainda não foi coberto.
  */
-export async function transferConversationMediaToPatientDocuments(
+async function transferConversationMediaToPatientDocuments(
   conversationId: string,
   patientId: string,
   actorId?: string | null,
@@ -475,7 +477,6 @@ export async function transferConversationMediaToPatientDocuments(
   try {
     const admin = createAdminClient();
 
-    // 1. Telefone da conversa
     const { data: conversation } = await admin
       .from("twilio_conversations")
       .select("phone_number")
@@ -483,7 +484,7 @@ export async function transferConversationMediaToPatientDocuments(
       .maybeSingle();
 
     const rawPhone = conversation?.phone_number || "";
-    const last8 = rawPhone.replace(/\D/g, "").slice(-8);
+    const last8 = lastPhoneDigits8(rawPhone);
     const { downloadTwilioMedia, extensionFor } = await import("@/lib/registration-drafts-ingest");
 
     const copyToPatient = async (
@@ -495,7 +496,7 @@ export async function transferConversationMediaToPatientDocuments(
       const baseName = sourcePath.split("/").pop() ?? `arquivo_${Date.now()}`;
       const destPath = `${patientId}/${docId}/${baseName}`;
 
-      const { error: copyErr } = await admin.storage.from("clinic-documents").copy(sourcePath, destPath);
+      const { error: copyErr } = await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).copy(sourcePath, destPath);
       if (copyErr) {
         console.error("Erro ao copiar arquivo para o prontuário:", copyErr.message);
         return null;
@@ -513,13 +514,12 @@ export async function transferConversationMediaToPatientDocuments(
       if (insertErr) {
         console.error("Erro ao registrar documento no prontuário:", insertErr.message);
         // Não deixa o arquivo órfão no Storage sem linha em `documents`.
-        await admin.storage.from("clinic-documents").remove([destPath]);
+        await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([destPath]);
         return null;
       }
       return docId;
     };
 
-    // 2. Rascunhos de cadastro (registration_draft_files)
     if (last8.length >= 8) {
       const { data: drafts } = await admin
         .from("registration_drafts")
@@ -557,7 +557,6 @@ export async function transferConversationMediaToPatientDocuments(
       }
     }
 
-    // 3. Arquivos do Acolhimento de Plano de Saúde (insurance_intake_lead_files)
     if (last8.length >= 8) {
       const { data: intakeLeads } = await admin
         .from("insurance_intake_leads")
@@ -590,7 +589,7 @@ export async function transferConversationMediaToPatientDocuments(
       }
     }
 
-    // 4. Mídias das mensagens da conversa que nenhum fluxo acima já guardou
+    // Mídias das mensagens da conversa que nenhum fluxo acima já guardou
     const { data: messages } = await admin
       .from("messages")
       .select("id, body, media_url, sent_at")
@@ -618,7 +617,7 @@ export async function transferConversationMediaToPatientDocuments(
           const storagePath = `${patientId}/${docId}/${fileName}`;
 
           const { error: uploadErr } = await admin.storage
-            .from("clinic-documents")
+            .from(CLINIC_DOCUMENTS_BUCKET)
             .upload(storagePath, downloaded.buffer, { contentType: downloaded.mime, upsert: false });
           if (uploadErr) {
             console.error("Erro ao subir mídia da conversa:", uploadErr.message);
@@ -645,7 +644,7 @@ export async function transferConversationMediaToPatientDocuments(
           });
           if (insertErr) {
             console.error("Erro ao registrar mídia da conversa no prontuário:", insertErr.message);
-            await admin.storage.from("clinic-documents").remove([storagePath]);
+            await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([storagePath]);
             summary.failed += 1;
             continue;
           }
@@ -712,7 +711,6 @@ export async function registerLeadAsInteressado(conversationId: string, input: C
     .eq("conversation_id", conversationId)
     .is("patient_id", null);
 
-  // Transfere todos os arquivos da conversa (PDFs/imagens) para a tabela `documents` (Prontuário do Paciente)
   const media = await transferConversationMediaToPatientDocuments(conversationId, result.patientId, user?.id ?? null);
 
   revalidatePath("/recepcao/atendimento");

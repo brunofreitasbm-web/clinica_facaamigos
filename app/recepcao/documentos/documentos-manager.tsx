@@ -32,7 +32,7 @@ export interface PatientOption {
   guardianCpf?: string | null;
 }
 
-export interface ReceptionistProfile {
+interface ReceptionistProfile {
   id?: string;
   fullName: string;
   role?: string;
@@ -64,7 +64,7 @@ const DEFAULT_CLINIC: ClinicInfo = {
   endereco: "",
 };
 
-export type DocumentType =
+type DocumentType =
   | "comparecimento_paciente"
   | "acompanhamento_responsavel"
   | "vinculo_terapeutico"
@@ -194,7 +194,6 @@ export function DocumentosManager({
   const activeTemplate = DOCUMENT_TEMPLATES.find((t) => t.id === selectedTemplateId)!;
   const currentPatient = patients.find((p) => p.id === selectedPatientId);
 
-  // Dynamic Form Fields State
   const todayIso = new Date().toISOString().split("T")[0];
   const [issueDate, setIssueDate] = useState<string>(todayIso);
   const [attendanceDate, setAttendanceDate] = useState<string>(todayIso);
@@ -220,7 +219,6 @@ export function DocumentosManager({
   const [referenceMonth, setReferenceMonth] = useState<string>("Setembro / 2026");
   const [observations, setObservations] = useState<string>("");
 
-  // When patient selection changes, auto-fill names and birthdate
   const handleSelectPatient = (id: string) => {
     setSelectedPatientId(id);
     const p = patients.find((pat) => pat.id === id);
@@ -242,14 +240,12 @@ export function DocumentosManager({
     setGuardianCpf("");
   };
 
-  // Switch template reset defaults
   const handleSelectTemplate = (template: DocumentTemplateConfig) => {
     setSelectedTemplateId(template.id);
     setPurpose(template.defaultPurpose);
     setValidity(template.defaultValidity);
   };
 
-  // Funções de Cálculo de Idade e Menoridade
   const calculateIsMinor = (bDateIso?: string | null) => {
     if (!bDateIso) return true; // Por padrão em clínica infantil/neurodivergente considera menor se não informado
     const birth = new Date(bDateIso + "T00:00:00");
@@ -320,7 +316,6 @@ export function DocumentosManager({
 
   return (
     <div className="flex flex-1 flex-col min-h-screen bg-[var(--color-bg)]">
-      {/* Estilos CSS dedicados para Impressão limpa no papel A4 */}
       <style jsx global>{`
         @media print {
           /* Esconde todo o layout do sistema */
@@ -353,11 +348,8 @@ export function DocumentosManager({
         }
       `}</style>
 
-      {/* Cabeçalho + atalhos globais da recepção vêm do layout (RecepcaoNav). */}
 
-      {/* Main Container */}
       <PageContainer className="print:p-0">
-        {/* Banner de Apresentação / Instrução */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm border border-black/5 print:hidden">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
@@ -404,11 +396,8 @@ export function DocumentosManager({
           </div>
         )}
 
-        {/* Layout Grid: Seleção + Editor + Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start print:block">
-          {/* Coluna Esquerda: Catálogo de Documentos + Formulário de Dados */}
           <div className="lg:col-span-5 flex flex-col gap-6 print:hidden">
-            {/* Seção 1: Escolha do Modelo */}
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
@@ -460,14 +449,12 @@ export function DocumentosManager({
               </div>
             </div>
 
-            {/* Seção 2: Seleção do Paciente e Variáveis do Documento */}
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
                 <User className="h-4 w-4 text-pink-500" />
                 2. Paciente & Dados da Emissão
               </h2>
 
-              {/* Busca e Seletor de Paciente */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-1">
                   <label className="text-xs font-semibold text-gray-700">
@@ -483,7 +470,6 @@ export function DocumentosManager({
                 />
               </div>
 
-              {/* Formulários dinâmicos baseados no tipo de documento */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-gray-100">
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label className="text-xs font-semibold text-gray-700">
@@ -728,9 +714,7 @@ export function DocumentosManager({
             </div>
           </div>
 
-          {/* Coluna Direita: Visualização do Documento A4 (Pronto para Impressão) */}
           <div className="lg:col-span-7 flex flex-col items-center">
-            {/* Container da Folha A4 com Sombra e Borda Institucional */}
             <div
               id="printable-document"
               className="w-full max-w-[794px] min-h-[1050px] bg-white rounded-2xl p-10 sm:p-14 shadow-xl border border-gray-200/80 flex flex-col justify-between text-gray-900 transition-all font-sans relative"
@@ -742,7 +726,6 @@ export function DocumentosManager({
                 <span>Pré-visualização A4</span>
               </div>
 
-              {/* Cabeçalho Oficial / Timbre da Clínica */}
               <div>
                 <div className="border-b-2 border-pink-600 pb-6 flex items-start justify-between gap-6">
                   <div className="flex items-center gap-4">
@@ -768,16 +751,13 @@ export function DocumentosManager({
                   </div>
                 </div>
 
-                {/* Título do Documento */}
                 <div className="my-10 text-center">
                   <h2 className="text-xl font-bold uppercase tracking-widest text-gray-900 border-b border-gray-200 pb-3 inline-block px-6">
                     {activeTemplate.title}
                   </h2>
                 </div>
 
-                {/* Corpo do Documento - Texto Formal por Modelo */}
                 <div className="space-y-6 text-base text-gray-800 leading-loose text-justify font-normal px-2">
-                  {/* Bloco Qualificação do Paciente / Menor de Idade */}
                   <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-200/80 text-sm space-y-1 font-sans">
                     <p>
                       <strong className="font-bold text-gray-950">Paciente:</strong>{" "}
@@ -950,7 +930,6 @@ export function DocumentosManager({
                 </div>
               </div>
 
-              {/* Data de Emissão + Bloco de Assinatura e Carimbo */}
               <div className="mt-16 pt-8 border-t border-gray-200">
                 <div className="text-right text-sm font-semibold text-gray-800 mb-12">
                   Belém/PA, {fmtExtensoDate(issueDate)}.
@@ -1024,7 +1003,6 @@ export function DocumentosManager({
                   )}
                 </div>
 
-                {/* Nota Explicativa Legal / Aviso de Não-Validade de Atestado Médico */}
                 <div className="mt-8 p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-[11px] text-amber-900 leading-relaxed font-sans">
                   <p className="font-bold uppercase tracking-wider text-[10px] text-amber-950 mb-0.5 flex items-center gap-1">
                     <span>⚠️ Nota Explicativa / Aviso Legal:</span>
@@ -1035,7 +1013,6 @@ export function DocumentosManager({
                   </p>
                 </div>
 
-                {/* Rodapé de Validade e Autenticidade */}
                 <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                   <span>Documento gerado pelo Sistema de Gestão {CLINIC_NAME}</span>
                   <span>Validade: {validity}</span>

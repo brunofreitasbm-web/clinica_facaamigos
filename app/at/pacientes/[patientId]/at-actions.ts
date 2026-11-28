@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
@@ -8,8 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, type StaffContext } from "@/lib/require-staff";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { AtSchoolReportDocument, type AtSchoolReportSession } from "@/lib/at-school-report-pdf";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Mesmo critério do app/at/layout.tsx: gestor, supervisor, ou terapeuta com
@@ -328,7 +328,7 @@ export async function generateSchoolReport(
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
   if (uploadError) {

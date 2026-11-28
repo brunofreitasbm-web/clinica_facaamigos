@@ -66,7 +66,7 @@ export function computeVisitStatus(
   return late ? "atrasada" : "avaliar_agora";
 }
 
-export interface PlaygroundSeriesInput {
+interface PlaygroundSeriesInput {
   status: "rascunho" | "liberada" | "concluida" | "cancelada";
   /** Início agendado das visitas não canceladas. */
   activeVisitStarts: string[];

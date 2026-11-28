@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Reserva de recurso (PRD §10) — bloqueio de concorrência é o

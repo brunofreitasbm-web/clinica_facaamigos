@@ -1,7 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import type { Supa } from "@/lib/supa";
 
-type Supa = SupabaseClient<Database>;
 type Views = Database["public"]["Views"];
 
 export type KpiRow = Views["metabase_ux_friction_kpis"]["Row"];

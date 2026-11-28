@@ -1,4 +1,3 @@
-// lib/whatsapp-media-pure.ts
 // Decisões PURAS do recebimento de mídia (foto/PDF) por WhatsApp: se uma
 // mensagem com anexo deve ser ingerida "a frio", como o resultado de salvar os
 // anexos vira resposta/avanço de etapa no bot de anamnese e como se monta o
@@ -6,10 +5,12 @@
 // import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/whatsapp-media-pure.test.ts).
 
+import { CLINIC_DOCUMENTS_BUCKET } from "./file-access.ts";
+
 export type MediaItem = { url: string; contentType?: string };
 
 /** Bucket privado onde `lib/whatsapp-lead.ts` guarda os documentos. */
-export const LEAD_DOCUMENTS_BUCKET = "clinic-documents";
+const LEAD_DOCUMENTS_BUCKET = CLINIC_DOCUMENTS_BUCKET;
 
 /**
  * Ponteiro gravado em `anamnesis_scheduling_requests.laudo_pdf_url` & cia.
@@ -68,7 +69,7 @@ export function isAudioOnlyMessage(media: MediaItem[], body: string): boolean {
   return media.every((m) => (m.contentType ?? "").split(";")[0].trim().toLowerCase().startsWith("audio/"));
 }
 
-export type ColdMediaPlan =
+type ColdMediaPlan =
   | { action: "skip" }
   /**
    * Outro bot (anamnese/acolhimento/oferta) é dono do anexo e segue respondendo,
@@ -116,7 +117,7 @@ export function isDuplicateContent(existingHashes: ReadonlyArray<string | null |
   return existingHashes.some((h) => h === hash);
 }
 
-export type MediaSaveCounts = {
+type MediaSaveCounts = {
   saved: number;
   duplicates: number;
   /**
@@ -132,7 +133,7 @@ export type MediaSaveCounts = {
   storagePaths: string[];
 };
 
-export type MediaSaveSummary =
+type MediaSaveSummary =
   | { status: "saved"; pointers: string[]; unsupportedNote: boolean }
   | { status: "unsupported" }
   | { status: "content_duplicate" }

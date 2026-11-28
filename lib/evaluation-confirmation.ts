@@ -45,7 +45,6 @@ export async function sendEvaluationConfirmationNotification(
     let guardianFirstName = "";
         let loggedPatientId: string | null = null;
 
-    // 1. Obter nome do paciente e telefone com base na origem ou patientId
     if (params.patientId) {
       const [{ data: patient }, { data: guardians }] = await Promise.all([
         admin.from("patients").select("full_name").eq("id", params.patientId).maybeSingle(),
@@ -120,12 +119,11 @@ export async function sendEvaluationConfirmationNotification(
       return { sent: false, reason: "Sem telefone do responsável cadastrado." };
     }
 
-    // 2. (O nome do profissional não vai na mensagem ao responsável.)
+    // O nome do profissional não vai na mensagem ao responsável.
 
-    // 3. Data/hora curta ("sex, 30/10 às 14h30"); `date`/`time` já estão no fuso da clínica.
+    // Data/hora curta ("sex, 30/10 às 14h30"); `date`/`time` já estão no fuso da clínica.
     const formattedDate = formatEvaluationDateShort(params.date, params.time);
 
-    // 4. Construir mensagem (única: confirmação + orientações do dia)
     const messageParams = {
       guardianFirstName: guardianFirstName || "família",
       patientName,
@@ -176,7 +174,7 @@ export async function sendEvaluationConfirmationNotification(
       }
     };
 
-    // 5. Disparar via Twilio WhatsApp. Remarcação vai em texto livre: o template diz "confirmado".
+    // Remarcação vai em texto livre: o template diz "confirmado".
     const contentSid = params.isReschedule ? undefined : getWhatsAppTemplateForCategory("confirmacao_d1");
     const result = await sendWhatsApp({
       to: formattedPhone,

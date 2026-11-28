@@ -1,15 +1,17 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import crypto from "crypto";
 import { headers } from "next/headers";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestFamilyOtp } from "@/app/login/otp-actions";
 import { sendEmail, renderBrandEmailHtml } from "@/lib/email";
-import { CLINIC_BRAND, CLINIC_TAGLINE, getClinicIdentity } from "@/lib/clinic-identity";
+import { getClinicIdentity } from "@/lib/clinic-identity";
 import { extractClientIp } from "@/lib/checkin-security";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { isDevEnvironment } from "@/lib/dev-only";
+import { maskPersonName, signatureValidationCode } from "@/lib/pii-mask";
 import { SignatureReceiptDocument } from "@/lib/signature-receipt-pdf";
 import {
   OTP_MAX_ATTEMPTS,
@@ -33,7 +35,11 @@ function isSignableCategory(category: string): boolean {
   return (SIGNABLE_CATEGORIES as readonly string[]).includes(category);
 }
 
-/** Mesmo texto mostrado na tela de assinatura e gravado no comprovante em PDF — nunca gerar dois textos diferentes para o mesmo documento. */
+/**
+ * Mesmo texto na tela de assinatura e no comprovante em PDF. Única diferença permitida: a tela pública
+ * (sem sessão) recebe o nome do paciente abreviado (`maskPersonName`); o comprovante, gerado depois de
+ * provada a identidade do responsável, leva o nome completo.
+ */
 function buildDocumentContent(category: string, patientName: string, uploadedAtIso: string): string {
   return `TERMO E DOCUMENTO DE ACOMPANHAMENTO CLÍNICO
 
@@ -49,18 +55,14 @@ export interface DocumentSignatureData {
   title: string;
   category: string;
   patientId: string;
+  /** Abreviado (`Gabriel S. S.`): a página é pública. */
   patientName: string;
-  guardianName?: string;
-  guardianCpf?: string;
-  guardianPhone?: string;
   content: string;
   validUntil?: string | null;
   uploadedAt: string;
   isSigned: boolean;
   signatureDetails?: {
     signedAt: string;
-    signerName: string;
-    signerCpf: string;
     documentHash: string;
     validationCode: string;
     emailSentTo?: string | null;
@@ -78,6 +80,9 @@ function isDemoDocument(documentId: string): boolean {
 
 /**
  * Busca dados do documento para exibição na tela de assinatura digital.
+ *
+ * Action PÚBLICA (a página não tem sessão): nunca devolver CPF, telefone ou nome do responsável.
+ * Quem tem o link digita telefone e CPF; o servidor confere contra o cadastro antes do OTP/assinatura.
  */
 export async function getDocumentForSignature(
   documentId: string,
@@ -85,7 +90,6 @@ export async function getDocumentForSignature(
   try {
     const admin = createAdminClient();
 
-    // Caso de Teste / Exemplo amigável para demonstração
     if (isDemoDocument(documentId)) {
       return {
         success: true,
@@ -95,9 +99,6 @@ export async function getDocumentForSignature(
           category: "termo",
           patientId: "demo-patient-id",
           patientName: "Gabriel Santos Silva",
-          guardianName: "Maria da Silva",
-          guardianPhone: "11999998888",
-          guardianCpf: "123.456.789-00",
           content: `CONTRATO DE ADESÃO E TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO PARA TRATAMENTO MULTIDISCIPLINAR (ABA, FONOAUDIOLOGIA E TERAPIA OCUPACIONAL)
 
 1. OBJETO E FINALIDADE
@@ -117,7 +118,6 @@ A validação deste documento será efetuada mediante envio e digitação de Có
       };
     }
 
-    // Busca real no Supabase
     const { data: doc, error: docError } = await admin
       .from("documents")
       .select("id, category, storage_path, uploaded_at, valid_until, patient_id")
@@ -148,12 +148,6 @@ A validação deste documento será efetuada mediante envio e digitação de Có
       .eq("status", "assinado")
       .maybeSingle();
 
-    const { data: guardian } = await admin
-      .from("guardians")
-      .select("full_name, cpf, phone")
-      .eq("patient_id", doc.patient_id)
-      .maybeSingle();
-
     return {
       success: true,
       data: {
@@ -161,22 +155,17 @@ A validação deste documento será efetuada mediante envio e digitação de Có
         title: `Documento Terapêutico — Categoria: ${doc.category.toUpperCase()}`,
         category: doc.category,
         patientId: doc.patient_id,
-        patientName: patient?.full_name || "Paciente sem nome",
-        guardianName: guardian?.full_name || undefined,
-        guardianCpf: guardian?.cpf || undefined,
-        guardianPhone: guardian?.phone || undefined,
-        content: buildDocumentContent(doc.category, patient?.full_name || "N/A", doc.uploaded_at),
+        patientName: maskPersonName(patient?.full_name) || "Paciente",
+        content: buildDocumentContent(doc.category, maskPersonName(patient?.full_name) || "N/A", doc.uploaded_at),
         validUntil: doc.valid_until,
         uploadedAt: doc.uploaded_at,
         isSigned: Boolean(signature),
         signatureDetails: signature
           ? {
               signedAt: signature.signed_at,
-              signerName: signature.signer_name,
-              signerCpf: signature.signer_cpf,
-              documentHash: signature.document_hash,
-              validationCode: signature.otp_code_used,
-              emailSentTo: signature.email_sent_to,
+              documentHash: String(signature.document_hash).substring(0, 16).toUpperCase(),
+              validationCode: signatureValidationCode(signature.document_hash),
+              emailSentTo: signature.email_sent_to ? maskEmail(signature.email_sent_to) : null,
             }
           : null,
       },
@@ -266,7 +255,6 @@ export async function confirmDocumentSignature(params: {
   const admin = createAdminClient();
   const isDemo = isDemoDocument(params.documentId);
 
-  // 1. Amarra o telefone ao responsável do documento
   let loaded: Extract<Awaited<ReturnType<typeof loadSignableDocument>>, { ok: true }> | null = null;
   let matchedGuardian: SigningGuardianRow | null = null;
   if (!isDemo) {
@@ -280,7 +268,6 @@ export async function confirmDocumentSignature(params: {
     }
   }
 
-  // 2. Validar OTP em family_otp_codes
   const { data: otpRecords, error: otpError } = await admin
     .from("family_otp_codes")
     .select("*")
@@ -317,13 +304,13 @@ export async function confirmDocumentSignature(params: {
     };
   }
 
-  // Marcar OTP como utilizado
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
-  // 3. Gerar Hash de Integridade (SHA-256)
   const nowIso = new Date().toISOString();
   const hashPayload = `${params.documentId}|${params.signerCpf}|${params.signerName}|${digits}|${nowIso}`;
   const documentHash = crypto.createHash("sha256").update(hashPayload).digest("hex");
+
+  const validationCode = signatureValidationCode(documentHash);
 
   if (loaded && matchedGuardian) {
     const { doc } = loaded;
@@ -341,7 +328,6 @@ export async function confirmDocumentSignature(params: {
     const requestHeaders = await headers();
     const signerIp = extractClientIp(requestHeaders);
 
-    // 4. Registrar Assinatura Eletrônica em document_signatures
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (admin as any).from("document_signatures").insert({
       document_id: params.documentId,
@@ -351,7 +337,8 @@ export async function confirmDocumentSignature(params: {
       signer_cpf: params.signerCpf,
       signer_phone: digits,
       signer_ip: signerIp,
-      otp_code_used: cleanCode,
+      // Coluna legada NOT NULL: guarda o código de validação público, nunca o OTP digitado.
+      otp_code_used: validationCode,
       document_hash: documentHash,
       signed_at: nowIso,
       status: "assinado",
@@ -373,7 +360,7 @@ export async function confirmDocumentSignature(params: {
       signerIp,
       signedAtIso: nowIso,
       documentHash,
-      otpCode: cleanCode,
+      validationCode,
     });
   }
 
@@ -382,7 +369,7 @@ export async function confirmDocumentSignature(params: {
     signatureDetails: {
       signedAt: nowIso,
       documentHash: documentHash.substring(0, 16).toUpperCase(),
-      validationCode: `OTP-FA-${cleanCode}`,
+      validationCode,
     },
   };
 }
@@ -405,7 +392,7 @@ async function attachSignatureReceipt(params: {
   signerIp: string;
   signedAtIso: string;
   documentHash: string;
-  otpCode: string;
+  validationCode: string;
 }): Promise<void> {
   const { admin, patientId, category, uploadedBy } = params;
 
@@ -437,7 +424,7 @@ async function attachSignatureReceipt(params: {
         signerIp: params.signerIp,
         signedAtFormatted,
         documentHash: params.documentHash,
-        validationCode: `OTP-FA-${params.otpCode}`,
+        validationCode: params.validationCode,
       }),
     );
 
@@ -456,7 +443,7 @@ async function attachSignatureReceipt(params: {
     if (insertError) return;
 
     const { error: uploadError } = await admin.storage
-      .from("clinic-documents")
+      .from(CLINIC_DOCUMENTS_BUCKET)
       .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
     if (uploadError) {

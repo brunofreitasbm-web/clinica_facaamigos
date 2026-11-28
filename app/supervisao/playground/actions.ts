@@ -6,8 +6,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_MAX_VISITS } from "@/lib/playground/constants";
 import { findPlaygroundUnit, PLAYGROUND_UNIT_HELP } from "@/lib/playground/units";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const PATH = "/supervisao/playground";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,25 +170,6 @@ export async function releaseSeries(seriesId: string): Promise<ActionResult> {
     .eq("status", "rascunho")
     .select("id");
   if (error || !data || data.length === 0) return { success: false, error: "Não foi possível liberar. Atualize a página." };
-  revalidatePath(PATH);
-  return { success: true };
-}
-
-export async function cancelSeries(seriesId: string): Promise<ActionResult> {
-  const auth = await requireStaff();
-  if (!auth.ok) return { success: false, error: auth.error };
-  const { data, error } = await auth.supabase
-    .from("playground_series")
-    .update({ status: "cancelada" })
-    .eq("id", seriesId)
-    .in("status", ["rascunho", "liberada"])
-    .select("id");
-  if (error || !data || data.length === 0) return { success: false, error: "Não foi possível cancelar." };
-  await auth.supabase
-    .from("playground_visits")
-    .update({ cancelled_at: new Date().toISOString() })
-    .eq("series_id", seriesId)
-    .is("cancelled_at", null);
   revalidatePath(PATH);
   return { success: true };
 }

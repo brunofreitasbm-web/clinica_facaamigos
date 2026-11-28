@@ -129,7 +129,6 @@ export async function setLineConsolidated(lineId: string, consolidated: boolean)
   return { success: true };
 }
 
-/** Marca/desmarca a nota inteira de uma vez. */
 export async function setBatchConsolidated(batchId: string, consolidated: boolean): Promise<ActionResult<{ updated: number }>> {
   const supabase = await createClient();
   const query = supabase.from("insurance_remittance_lines").update({ consolidated }).eq("batch_id", batchId);

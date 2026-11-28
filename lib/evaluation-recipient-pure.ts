@@ -1,4 +1,3 @@
-// lib/evaluation-recipient-pure.ts
 // Quem recebe o WhatsApp de confirmação da 1ª avaliação. Puro, sem I/O: o
 // diálogo da supervisão e o envio no servidor usam a MESMA regra, pra tela
 // nunca mostrar um responsável e a mensagem sair pra outro.
@@ -35,7 +34,6 @@ function extractFirstName(rawName: string | null | undefined): string {
 export function pickEvaluationRecipient(guardians: GuardianContact[]): EvaluationRecipient | null {
   if (!guardians || guardians.length === 0) return null;
 
-  // Filtra apenas guardiões com telefone preenchido
   const withPhone = guardians.filter((g) => cleanPhone(g.phone).length > 0);
   if (withPhone.length === 0) return null;
 

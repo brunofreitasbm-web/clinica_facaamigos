@@ -1,13 +1,13 @@
 import { listFinUnits, listBalanceAccounts, getBalanceEntries, type AnySupabase } from "./repo";
 import type { FinUnit, FinBalanceAccount } from "./types";
 
-export type BalancoAccountRow = {
+type BalancoAccountRow = {
   account: FinBalanceAccount;
   porUnidade: Record<string, number>; // unitId -> valor
   total: number;
 };
 
-export type BalancoData = {
+type BalancoData = {
   units: FinUnit[];
   linhasPorGrupo: Record<FinBalanceAccount["grupo"], BalancoAccountRow[]>;
   totalPorGrupo: Record<FinBalanceAccount["grupo"], number>;

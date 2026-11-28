@@ -63,7 +63,6 @@ export function GestorDrilldownDrawer({ isOpen, onClose, data }: GestorDrilldown
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="flex h-full w-full max-w-2xl flex-col bg-surface shadow-2xl border-l border-paper-line animate-in slide-in-from-right duration-300">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-paper-line px-6 py-5">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-accent">
@@ -81,7 +80,6 @@ export function GestorDrilldownDrawer({ isOpen, onClose, data }: GestorDrilldown
           </button>
         </div>
 
-        {/* Metric Summary Bar if present */}
         {data.metricValue && (
           <div className="flex items-center justify-between bg-paper-subtle px-6 py-3 border-b border-paper-line">
             <span className="text-xs font-medium text-ink-soft">{data.metricLabel || "Total consolidado"}</span>
@@ -89,7 +87,6 @@ export function GestorDrilldownDrawer({ isOpen, onClose, data }: GestorDrilldown
           </div>
         )}
 
-        {/* Filter Input */}
         <div className="px-6 py-3 border-b border-paper-line">
           <input
             type="text"
@@ -100,7 +97,6 @@ export function GestorDrilldownDrawer({ isOpen, onClose, data }: GestorDrilldown
           />
         </div>
 
-        {/* Items List */}
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
           {filteredItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -151,7 +147,6 @@ export function GestorDrilldownDrawer({ isOpen, onClose, data }: GestorDrilldown
           )}
         </div>
 
-        {/* Footer */}
         <div className="border-t border-paper-line px-6 py-4 flex items-center justify-between text-xs text-ink-faint bg-paper-subtle">
           <span>
             {visibleItems.length} de {filteredItems.length} registros auditados

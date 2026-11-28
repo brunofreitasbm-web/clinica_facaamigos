@@ -1,5 +1,3 @@
-// lib/patient-pills-pure.ts
-//
 // Pílulas de pendência ao lado do nome do paciente (lista de Pacientes da
 // recepção). Substitui o menu Pendências: o que faltava lá agora aparece junto
 // do paciente. Lógica pura (sem imports "@/") para rodar em node:test
@@ -45,7 +43,7 @@ const CADASTRO_PILLS = {
   email: { key: "email", label: "E-mail", tone: "missing", detail: "Falta o e-mail do responsável" },
 } as const satisfies Record<string, PatientPill>;
 
-export type RegistrationInput = {
+type RegistrationInput = {
   /** Categorias de `documents` do paciente. */
   docCategories: string[];
   /** E-mails dos responsáveis (vazios já descartados ou não). */

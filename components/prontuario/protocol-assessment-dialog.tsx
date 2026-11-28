@@ -50,7 +50,6 @@ export function ProtocolAssessmentDialog({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-paper shadow-2xl overflow-hidden border border-paper-line">
-            {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 bg-paper-subtle">
               <div>
                 <h3 className="text-base font-bold text-ink">
@@ -68,9 +67,7 @@ export function ProtocolAssessmentDialog({
               </button>
             </div>
 
-            {/* Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* Seleção de Instrumento e Nível */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-semibold text-ink-soft uppercase tracking-wide">
@@ -108,7 +105,6 @@ export function ProtocolAssessmentDialog({
                 <span className="font-bold">Salvaguarda RLS:</span> Este conteúdo é estritamente de uso interno para acompanhamento clínico. Nunca é exposto ao portal da família ou exportado em PDF.
               </div>
 
-              {/* Tabela de Itens de Avaliação */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <h4 className="text-xs font-semibold text-ink uppercase tracking-wider">
@@ -169,7 +165,6 @@ export function ProtocolAssessmentDialog({
               </div>
             </div>
 
-            {/* Modal Footer */}
             <div className="flex items-center justify-end gap-3 border-t border-paper-line px-6 py-4 bg-paper-subtle">
               <button
                 onClick={() => setIsOpen(false)}

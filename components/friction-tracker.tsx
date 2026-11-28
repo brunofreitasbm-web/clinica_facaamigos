@@ -127,7 +127,6 @@ export function FrictionTracker() {
     return end;
   }, [pathname]);
 
-  // Listeners globais (uma vez).
   useEffect(() => {
     sessionRef.current = newSessionId();
     let stopped = false;

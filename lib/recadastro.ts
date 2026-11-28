@@ -6,18 +6,18 @@
 // (rede, timeout, status != 200, JSON inválido) vira `null`, e `null` nunca bloqueia nem redireciona.
 import { PUBLIC_PREFIXES } from "./public-paths.ts";
 
-export type StatusRecadastro = { pendente: boolean; bloquear: boolean; dias_restantes: number };
-export type CookieRecadastro = "ok" | "pendente" | "bloquear";
+type StatusRecadastro = { pendente: boolean; bloquear: boolean; dias_restantes: number };
+type CookieRecadastro = "ok" | "pendente" | "bloquear";
 
 export const COOKIE_RECADASTRO = "fa_recad";
-export const COOKIE_RECADASTRO_MAX_AGE = 12 * 60 * 60; // 12 h, em segundos
+const COOKIE_RECADASTRO_MAX_AGE = 12 * 60 * 60; // 12 h, em segundos
 export const RECADASTRO_PATH = "/recadastro";
-export const HUB_GESTAO_FUNCTION_URL = "https://ivjvpdzsfjdpyabbzzuj.supabase.co/functions/v1/gestao-hub";
-export const HUB_GESTAO_HOST = "gestao.institutofacaamigos.com.br";
+const HUB_GESTAO_FUNCTION_URL = "https://ivjvpdzsfjdpyabbzzuj.supabase.co/functions/v1/gestao-hub";
+const HUB_GESTAO_HOST = "gestao.institutofacaamigos.com.br";
 const TIMEOUT_MS = 3000;
 
 // Lida a cada chamada (não em tempo de build): ligar e desligar só exige mudar a configuração.
-export function recadastroLigado(): boolean {
+function recadastroLigado(): boolean {
   return process.env.GESTAO_RECADASTRO === "1";
 }
 
@@ -127,7 +127,7 @@ export function contaIsentaDeRecadastro(
   return perfilRole === "responsavel" || app.endsWith("_unit") || app === "intern";
 }
 
-export type DestinoRecadastro =
+type DestinoRecadastro =
   | { destino: "inicio"; cookie: "ok" }
   | { destino: "hub"; cookie: CookieRecadastro; url: string };
 

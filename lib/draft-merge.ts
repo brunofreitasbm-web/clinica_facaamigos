@@ -1,5 +1,3 @@
-// lib/draft-merge.ts
-//
 // Identifica e mescla rascunhos de cadastramento ("cadastro_assistido_ia")
 // que pertencem ao mesmo paciente e responsável, mesmo quando enviados por
 // diferentes conversas do WhatsApp ou números de telefone distintos.
@@ -13,6 +11,7 @@
 //   observações e recalcula pendências unificadas.
 
 import { computeLeadPendencies, type LeadPendencies } from "./lead-pendencies.ts";
+import { stripDiacritics } from "./text-normalize.ts";
 
 export type PendingDraftFile = {
   id: string;
@@ -94,10 +93,7 @@ const asText = (v: unknown): string | null => (typeof v === "string" && v.trim()
 /** Normaliza nomes removendo acentos, pontuações e espaços extras. */
 export function normalizeName(name?: string | null): string {
   if (!name) return "";
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return stripDiacritics(name.toLowerCase())
     .replace(/[^a-z0-9\s]/g, " ")
     .trim()
     .replace(/\s+/g, " ");
@@ -357,7 +353,6 @@ export function groupMatchingDrafts(
   return Array.from(groupsByRoot.values());
 }
 
-/** Escolhe o rascunho principal do grupo (mais avançado / mais antigo). */
 export function pickPrimaryDraft(group: PendingRegistrationDraft[]): PendingRegistrationDraft {
   return group.slice().sort((a, b) => {
     // 1. Já vinculado a paciente existente
@@ -448,7 +443,6 @@ export function mergeExtractedData(base: unknown, extra: unknown): Record<string
   };
 }
 
-/** Mescla dados coletados pelo chatbot. */
 export function mergeBotCollected(base: unknown, extra: unknown): Record<string, unknown> {
   const b = (base && typeof base === "object" && !Array.isArray(base) ? base : {}) as Record<string, unknown>;
   const e = (extra && typeof extra === "object" && !Array.isArray(extra) ? extra : {}) as Record<string, unknown>;
@@ -516,7 +510,6 @@ export function mergeRegistrationDraftGroup(
   const primary = pickPrimaryDraft(group);
   const others = group.filter((d) => d.id !== primary.id);
 
-  // 1. Mescla dados extraídos
   let mergedExtracted: Record<string, unknown> = rawExtractedByDraft?.get(primary.id)
     ? (rawExtractedByDraft.get(primary.id) as Record<string, unknown>)
     : {};
@@ -527,7 +520,6 @@ export function mergeRegistrationDraftGroup(
     }
   }
 
-  // 2. Mescla dados do bot
   let mergedBot: Record<string, unknown> = (pendencySources.botByDraft.get(primary.id) as Record<string, unknown>) ?? {};
   for (const other of others) {
     const otherBot = pendencySources.botByDraft.get(other.id);
@@ -536,7 +528,6 @@ export function mergeRegistrationDraftGroup(
     }
   }
 
-  // 3. Mescla arquivos únicos
   const seenFileIds = new Set<string>();
   const mergedFiles: PendingDraftFile[] = [];
   for (const d of group) {
@@ -548,7 +539,6 @@ export function mergeRegistrationDraftGroup(
     }
   }
 
-  // 4. Mescla mensagens de conversas de WhatsApp
   const seenMessages = new Set<string>();
   const mergedMessages: PendingDraftMessage[] = [];
   for (const d of group) {
@@ -562,7 +552,6 @@ export function mergeRegistrationDraftGroup(
   }
   mergedMessages.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 
-  // 5. Mescla solicitações de documentos
   const seenReqs = new Set<string>();
   const mergedDocRequests: PendingDraftDocumentRequest[] = [];
   for (const d of group) {
@@ -574,22 +563,18 @@ export function mergeRegistrationDraftGroup(
     }
   }
 
-  // 6. Mensagens do responsável
   const guardianMessages = group
     .map((d) => d.guardianMessage?.trim())
     .filter((m): m is string => Boolean(m));
   const uniqueGuardianMessages = [...new Set(guardianMessages)];
   const mergedGuardianMessage = uniqueGuardianMessages.length > 0 ? uniqueGuardianMessages.join(" · ") : null;
 
-  // 7. Fatos consolidados
   const facts = buildDraftFacts(mergedExtracted);
 
-  // 8. Nome do paciente
   const patientExtName = asText((mergedExtracted.patient as Record<string, unknown> | undefined)?.full_name);
   const botChildName = asText(mergedBot.child_name);
   const resolvedPatientName = primary.patientName ?? patientExtName ?? botChildName ?? null;
 
-  // 9. Pipeline
   const guideSentAt = group.map((d) => d.pipeline.guideSentAt).filter(Boolean).sort().reverse()[0] ?? null;
   const authorizedAt = group.map((d) => d.pipeline.authorizedAt).filter(Boolean).sort().reverse()[0] ?? null;
   const schedulingEnabledAt =
@@ -610,7 +595,6 @@ export function mergeRegistrationDraftGroup(
   const allPhones = [...new Set(group.map((d) => d.sourcePhone).filter((p): p is string => Boolean(p)))];
   const patientId = primary.patientId ?? group.find((d) => d.patientId)?.patientId ?? null;
 
-  // 10. Recalcula pendências com dados unificados
   const pendencies = computeLeadPendencies({
     extracted: mergedExtracted,
     bot: mergedBot,
@@ -672,13 +656,11 @@ export async function persistDraftMergeInDb(
   if (secondaryDraftIds.length === 0) return;
 
   try {
-    // 1. Move os arquivos para o rascunho principal
     await adminSupabase
       .from("registration_draft_files")
       .update({ draft_id: primaryDraftId })
       .in("draft_id", secondaryDraftIds);
 
-    // 2. Marca rascunhos secundários como rejeitados/mesclados
     await adminSupabase
       .from("registration_drafts")
       .update({
@@ -687,7 +669,6 @@ export async function persistDraftMergeInDb(
       })
       .in("id", secondaryDraftIds);
 
-    // 3. Atualiza o rascunho principal com os dados mesclados
     const updatePayload: Record<string, unknown> = {
       extracted: mergedExtracted,
       bot_collected: mergedBotCollected,

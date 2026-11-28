@@ -1,4 +1,3 @@
-// lib/clinic-calendar.ts
 // Carrega do banco o que a regra pura (lib/clinic-calendar-pure.ts) precisa:
 // grade de clinic_business_hours e fechamentos cadastrados num intervalo.
 // Feriados nacionais não vêm do banco — são calculados em código.

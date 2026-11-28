@@ -3,8 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DISCIPLINES } from "./planos/novo/disciplines";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Mapeamento de status usado nas ações abaixo — `plan_goals.status` só tem
@@ -27,7 +26,6 @@ const RETURNED_GOAL_STATUS = "suspensa";
 // aqui para quem for mexer depois.
 const VALIDATED_GOAL_STATUS = "atingida";
 
-/** Valida uma meta individual: fica `atingida`, com quem validou e quando. */
 export async function validateGoal(planId: string, goalId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -50,8 +48,7 @@ export async function validateGoal(planId: string, goalId: string): Promise<Acti
 /**
  * Devolve uma meta individual: vira `suspensa` (ver mapeamento acima).
  * `notes` grava em `plan_goals.supervisor_notes` (migration
- * 20260906000003_pdi_completo.sql) — antes não existia coluna pra isso e a
- * observação do supervisor era descartada silenciosamente.
+ * 20260906000003_pdi_completo.sql).
  */
 export async function returnGoal(planId: string, goalId: string, notes?: string): Promise<ActionResult> {
   const supabase = await createClient();
@@ -76,7 +73,7 @@ export async function returnGoal(planId: string, goalId: string, notes?: string)
  * "Devolver com notas" (botão no nível do plano): devolve em lote todas as
  * metas ainda `ativa` do plano, gravando a mesma observação em
  * `supervisor_notes` de cada uma — desde a migration 20260906000003 o schema
- * tem onde persistir esse texto (antes era descartado, ver git history).
+ * tem onde persistir esse texto.
  */
 export async function returnAllPendingGoals(planId: string, notes?: string): Promise<ActionResult> {
   const supabase = await createClient();

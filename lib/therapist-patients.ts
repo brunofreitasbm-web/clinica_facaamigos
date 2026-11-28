@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import type { Supa } from "@/lib/supa";
 
-type Supa = SupabaseClient<Database>;
-
-export type TherapistPatientItem = {
+type TherapistPatientItem = {
   id: string;
   full_name: string;
   status: string;
@@ -42,7 +39,6 @@ export async function getTherapistPatients(
 
   const patientMap = new Map<string, TherapistPatientItem>();
 
-  // 1. patient_access
   if (accessRes.data) {
     for (const item of accessRes.data) {
       const p = Array.isArray(item.patients) ? item.patients[0] : item.patients;
@@ -52,7 +48,6 @@ export async function getTherapistPatients(
     }
   }
 
-  // 2. appointments
   if (apptsRes.data) {
     for (const item of apptsRes.data) {
       const p = Array.isArray(item.patients) ? item.patients[0] : item.patients;
@@ -62,7 +57,6 @@ export async function getTherapistPatients(
     }
   }
 
-  // 3. session_notes
   if (notesRes.data) {
     for (const item of notesRes.data) {
       const appt = Array.isArray(item.appointments) ? item.appointments[0] : item.appointments;

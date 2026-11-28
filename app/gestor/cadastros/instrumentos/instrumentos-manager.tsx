@@ -65,7 +65,6 @@ export function InstrumentosManager({ instruments: initialInstruments }: { instr
   const [instruments, setInstruments] = useState<InstrumentRow[]>(initialInstruments);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Formulário individual
   const [shortLabel, setShortLabel] = useState("");
   const [label, setLabel] = useState("");
   const [discipline, setDiscipline] = useState<string>(DISCIPLINES[0]?.value ?? "aba");
@@ -133,7 +132,6 @@ export function InstrumentosManager({ instruments: initialInstruments }: { instr
           </tbody>
         </table>
 
-        {/* Modal de Inserção Individual */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
             <div className="w-full max-w-lg rounded-xl border border-paper-line bg-paper p-6 shadow-xl animate-in fade-in zoom-in-95">

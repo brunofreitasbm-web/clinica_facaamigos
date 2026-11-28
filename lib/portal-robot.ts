@@ -1,16 +1,16 @@
-// lib/portal-robot.ts
 // Lado servidor do robô de autorização no portal do plano (ver
 // docs/portal-robot.md e supabase/migrations/20261106120000_portal_robot.sql).
 // Usado pelas rotas /api/portal-robot/* que o AGENTE local chama. O agente se
 // identifica com um token próprio (Authorization: Bearer …); aqui só existe o
 // SHA-256 dele. Tudo com o client service-role, sempre filtrando pela clínica
 // do agente — nunca pela clínica que vier no corpo da requisição.
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PortalRobotMode, PortalRobotPayload, PortalRobotStatus } from "@/lib/portal-robot-pure";
 
-export const DOCUMENTS_BUCKET = "clinic-documents";
+export const DOCUMENTS_BUCKET = CLINIC_DOCUMENTS_BUCKET;
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
 
 export type PortalRobotJobRow = {
@@ -40,7 +40,7 @@ export type PortalRobotJobRow = {
   updated_at: string;
 };
 
-export type PortalRobotAgent = { id: string; clinic_id: string; name: string };
+type PortalRobotAgent = { id: string; clinic_id: string; name: string };
 
 /** As tabelas novas ainda não estão nos tipos gerados (mesmo cast de lib/reception-queue.ts). */
 export function robotAdmin(): SupabaseClient {

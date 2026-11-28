@@ -1,4 +1,3 @@
-// lib/registration-drafts-process.ts
 // Executa a extração de verdade (chamada ao Gemini) sobre um rascunho de
 // "cadastro assistido por IA": baixa os arquivos do Storage, chama
 // extractRegistrationFromFiles e normaliza o resultado. Reivindicação
@@ -9,6 +8,7 @@
 // um rascunho específico) e, em segundo plano logo após o webhook do WhatsApp,
 // por lib/whatsapp-cold-media.ts (extração imediata, sem esperar o cron).
 // Toda extração bem-sucedida promove o rascunho a lead (promoteDraftToLead).
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extractRegistrationFromFiles, applyNormalization } from "@/lib/document-extraction";
 import { promoteDraftToLead } from "@/lib/whatsapp-lead";
@@ -18,12 +18,11 @@ import { applyManualOverrides } from "@/lib/draft-adjust-pure";
 import type { Json } from "@/lib/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 // Teto prático de payload inline pro Gemini (base64 de 25MB de arquivos vira
 // ~33MB de JSON) — soma dos arquivos originais antes de virar base64.
 const MAX_TOTAL_INLINE_BYTES = 18 * 1024 * 1024;
 
-export type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
+type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
 
 async function downloadFileAsBase64(
   admin: ReturnType<typeof createAdminClient>,

@@ -35,10 +35,12 @@
  */
 
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { formatBusinessHours } from "@/lib/business-hours-pure";
 import { hasExplicitJobSignal, hasStrongJobSignal, JOB_AMBIGUOUS_REPLY, JOB_INQUIRY_REPLY } from "@/lib/job-inquiry-pure";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
 import { expandFaqTokens, isPlaceholderAnswer, matchFaqRule, matchFixedFactRule, type FaqRuleData } from "@/lib/faq-rules-pure";
+import { stripDiacritics } from "@/lib/text-normalize";
 
 /** Quantas mensagens da thread vão como contexto (~6 turnos). */
 const HISTORY_LIMIT = 12;
@@ -56,7 +58,7 @@ const SETTINGS_TTL_MS = 5 * 60 * 1000;
  * tabela de preços DELE que o bot pode divulgar. */
 const PARTICULAR_INSURER_NAME = "particular";
 
-export type ChatbotSettings = {
+type ChatbotSettings = {
   botEnabled: boolean;
   dailyReplyLimit: number;
   greetingFallback: string | null;
@@ -118,14 +120,14 @@ export async function getChatbotSettings(clinicId: string): Promise<ChatbotSetti
   return settings;
 }
 
-export type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
+type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
 
 /** Público de uma entrada do `clinic_faq`: regras de paciente (portal da
  * família, faltas) não entram no prompt de um lead, e vice-versa. */
-export type FaqAudience = "lead" | "paciente" | "ambos";
-export type ConversationKind = "lead" | "patient";
+type FaqAudience = "lead" | "paciente" | "ambos";
+type ConversationKind = "lead" | "patient";
 
-export interface FaqBotResult {
+interface FaqBotResult {
   handled: boolean;
   replyMessage: string;
   intent: string;
@@ -152,7 +154,7 @@ type ParticularPriceRow = { procedure_code: string; procedure_name: string; pric
  * cada, usadas só no faturamento por sessão) ficam de fora para a IA não citar
  * preço por terapia. O número de sessões vem do início da observação ("8 sessões/mês").
  */
-export function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
+function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const plans = rows
     .filter((r) => r.procedure_code.startsWith("PART-PLANO-"))
@@ -314,12 +316,12 @@ async function loadFaqKnowledge(
 }
 
 function buildSystemInstruction(knowledge: string, patientContext = ""): string {
-  return `Você é a assistente virtual acolhedora do FaçaAmigos - Centro de Terapia Comportamental, uma clínica multidisciplinar especializada no desenvolvimento de crianças e adolescentes. Você conversa pelo WhatsApp com pais, mães e responsáveis legais.
+  return `Você é a assistente virtual acolhedora do ${CLINIC_NAME}, uma clínica multidisciplinar especializada no desenvolvimento de crianças e adolescentes. Você conversa pelo WhatsApp com pais, mães e responsáveis legais.
 
 ${knowledge}
 ${patientContext ? `\n${patientContext}\n` : ""}
 REGRAS OBRIGATÓRIAS:
-1. MENSAGEM INICIAL DE BOAS-VINDAS: Na primeira interação de saudação, cite obrigatoriamente a marca completa: *FaçaAmigos - Centro de Terapia Comportamental*. Demonstre acolhimento. Exemplo de saudação ideal: "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩 Como podemos te ajudar hoje? (Ex: agendar avaliação, consultar planos de saúde ou tirar dúvidas)."
+1. MENSAGEM INICIAL DE BOAS-VINDAS: Na primeira interação de saudação, cite obrigatoriamente a marca completa: *${CLINIC_NAME}*. Demonstre acolhimento. Exemplo de saudação ideal: "Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩 Como podemos te ajudar hoje? (Ex: agendar avaliação, consultar planos de saúde ou tirar dúvidas)."
 2. MENSAGENS CURTAS E DIRETAS: Seja extremamente objetivo, rápido de ler e direto ao ponto no celular (máximo 2 a 3 frases curtas ou tópicos breves). Evite explicações longas, parágrafos extensos ou enrolação.
 3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: Fale diretamente com o pai, mãe ou responsável legal. Trate a família com carinho, respeito, clareza e acolhimento.
 4. EMOJIS ACOLHEDORES: Use emojis integrativos e carinhosos (ex.: 💙, 🧩, 🎈, 🌱, 🤝, ✨) de forma harmoniosa nas mensagens.
@@ -549,9 +551,7 @@ async function notifySupervisorReportRequest(params: {
 }
 
 function normalizePlanName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -590,7 +590,7 @@ async function saveDetectedPlan(conversationId: string, clinicId: string, rawPla
  * automaticamente. Antes, a falha virava a saudação de boas-vindas de novo
  * (77 vezes em set–out/2026) e ninguém ficava sabendo da pergunta.
  */
-export async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
+async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const supabase = createAdminClient();
 

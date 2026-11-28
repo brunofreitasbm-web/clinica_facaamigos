@@ -1,6 +1,6 @@
-// app/familia/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -11,13 +11,11 @@ import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import { currentSurveyPeriod, currentMonthlyNpsPeriod } from "@/lib/survey-period";
 import { FEEDBACK_CATEGORIES, FEEDBACK_RATING_VALUES, type FeedbackRatingValue } from "@/lib/family-feedback";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).
-const SIGNED_URL_TTL_SECONDS = 900;
-// Mesmo teto de tamanho de arquivo usado em documents-actions.ts.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 /**
@@ -51,7 +49,6 @@ export async function sendCoordinationMessage(
     return { success: false, error: "Mensagem muito longa." };
   }
 
-  // Validação anti-flood server-side
   const hasSingleCharFlood = /^(.)\1{4,}$/i.test(trimmed);
   const hasPatternFlood = /^(.{1,4})\1{4,}$/i.test(trimmed);
   const hasNoCoherentWords = !/[a-zA-Z0-9áàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/i.test(trimmed);
@@ -86,37 +83,6 @@ export async function sendCoordinationMessage(
       success: false,
       error: "Não foi possível enviar a mensagem. Tente de novo.",
     };
-  }
-
-  revalidatePath("/familia");
-  return { success: true };
-}
-
-/**
- * "Confirmar presença" (§9.7) — delega pra `confirm_attendance` (security
- * definer, migration 20260904000030): a checagem de vínculo
- * (has_patient_access) e a guarda de status ('agendada' → 'confirmada')
- * vivem no banco, não aqui, porque RLS comum não restringe QUAIS colunas um
- * UPDATE altera — só a função evita que a família altere outra coisa da
- * sessão além da confirmação.
- */
-export async function confirmAttendance(appointmentId: string): Promise<ActionResult> {
-  const gate = await requireGuardian();
-  if (!gate.ok) return { success: false, error: gate.error };
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
-
-  const { error } = await supabase.rpc("confirm_attendance", { p_appointment_id: appointmentId });
-
-  if (error) {
-    return { success: false, error: error.message || "Não foi possível confirmar a sessão." };
   }
 
   revalidatePath("/familia");
@@ -189,8 +155,7 @@ export async function submitSurvey(
  * WhatsApp: só aparece pendente no portal (app/familia/page.tsx) e é
  * respondido aqui, delegando pra `submit_nps_response` (security definer,
  * 20260908030000_nps_externo_portal_only.sql), que valida posse, faixa de
- * nota por trigger_type e impede responder duas vezes — mesmo padrão de
- * confirmAttendance acima.
+ * nota por trigger_type e impede responder duas vezes.
  */
 export async function submitNpsResponse(surveyId: string, score: number, feedback: string): Promise<ActionResult> {
   const gate = await requireGuardian();
@@ -632,7 +597,7 @@ export async function uploadFamilyDocument(patientId: string, formData: FormData
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
       contentType: sniffed.mime,
       upsert: false,
@@ -811,7 +776,7 @@ export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResul
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {

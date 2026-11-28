@@ -1,5 +1,3 @@
-// lib/draft-split.ts
-//
 // Divide na entrada um rascunho de "cadastro assistido por IA" que trouxe
 // documentos de mais de uma criança (irmãos/gêmeos no mesmo contato).
 // É o inverso de lib/draft-merge.ts: aquele junta conversas da MESMA criança,

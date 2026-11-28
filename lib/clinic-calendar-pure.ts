@@ -1,4 +1,3 @@
-// lib/clinic-calendar-pure.ts
 // Calendário de funcionamento da clínica, PURO: feriados nacionais (fixos e
 // móveis, calculados a partir da Páscoa), fechamentos cadastrados à mão e a
 // grade de `clinic_business_hours`. É a mesma regra que a função SQL

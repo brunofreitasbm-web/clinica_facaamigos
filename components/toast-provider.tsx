@@ -48,7 +48,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* Container de Toasts flutuantes (Peak-End Rule & Fitts's Law) */}
       <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-6 z-50 flex flex-col gap-2.5 sm:max-w-md pointer-events-none">
         {toasts.map((t) => (
           <div

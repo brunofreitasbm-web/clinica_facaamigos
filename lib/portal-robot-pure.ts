@@ -1,4 +1,3 @@
-// lib/portal-robot-pure.ts
 // Regras do robô de autorização no portal do plano (etapa 2 de Autorizações) que
 // não dependem de banco: formato do pedido, validação do que a recepção digita,
 // transições de status e "o agente está ligado?". Puro e sem import com alias
@@ -34,7 +33,7 @@ export const STATUS_LABEL: Record<PortalRobotStatus, string> = {
 };
 
 export type PortalRobotProfessional = { name: string; council: string; register: string; uf: string; cbo: string };
-export type PortalRobotProcedure = { code: string; description: string; quantity: number };
+type PortalRobotProcedure = { code: string; description: string; quantity: number };
 
 export type PortalRobotPayload = {
   patient_name: string | null;
@@ -63,7 +62,7 @@ const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 // CID-10: letra + 2 dígitos, decimal opcional (F84, F84.0, F840). O portal da IASEP usa CID-10.
 const CID10 = /^[A-Z]\d{2}(\.?\d{1,2})?$/;
 
-export type NormalizedRequest = Omit<PortalRobotPayload, "patient_name" | "laudo"> & { mode: PortalRobotMode; laudoFileId: string };
+type NormalizedRequest = Omit<PortalRobotPayload, "patient_name" | "laudo"> & { mode: PortalRobotMode; laudoFileId: string };
 
 /** Limpa e valida o formulário. Devolve a mensagem para a recepção quando algo falta. */
 export function normalizeRequest(input: PortalRobotRequestInput): { ok: true; value: NormalizedRequest } | { ok: false; error: string } {

@@ -1,4 +1,3 @@
-// lib/fila/fila-action-policy-pure.ts
 // Política das ações da Fila de entrada. PURO, sem import com alias `@/`.
 //
 // Regra do dono do projeto:
@@ -21,7 +20,7 @@ export type FilaActionKey =
   | "authorize_and_enable"
   | "enable_scheduling";
 
-export type FilaActionPolicy = { sendsWhatsApp: boolean; confirm: boolean; undo: boolean };
+type FilaActionPolicy = { sendsWhatsApp: boolean; confirm: boolean; undo: boolean };
 
 const whatsapp: FilaActionPolicy = { sendsWhatsApp: true, confirm: true, undo: false };
 const reversible: FilaActionPolicy = { sendsWhatsApp: false, confirm: false, undo: true };

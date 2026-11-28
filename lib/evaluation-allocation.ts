@@ -1,14 +1,13 @@
-// lib/evaluation-allocation.ts
 // Escolhe o avaliador da 1ª avaliação no agendamento manual da Supervisão. A
 // regra (livre no horário + menos avaliações na semana) mora em
 // lib/evaluation-offer-slots-pure.ts; aqui só carregamos os dados.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { civilDateInTimeZone, nextCalendarDay, previousCalendarDay, zonedDateTimeToUtc } from "@/lib/timezone";
 import { timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
 import { pickEvaluatorForSlot, type BusyRange, type OfferTherapist } from "@/lib/evaluation-offer-slots-pure";
 
-const CANCELLED = "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)";
 
 function minuteOfDay(instant: Date): number {
   const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false })
@@ -61,7 +60,7 @@ export async function allocateEvaluator(
       .gte("starts_at", weekStartIso)
       .lt("starts_at", weekEndIso)
       .in("therapist_id", therapistIds)
-      .not("status", "in", CANCELLED),
+      .not("status", "in", NON_OCCURRED_IN_FILTER),
   ]);
   if (availabilityRes.error) throw new Error(`Falha ao ler a disponibilidade: ${availabilityRes.error.message}`);
   if (weekRes.error) throw new Error(`Falha ao ler a agenda: ${weekRes.error.message}`);

@@ -1,4 +1,3 @@
-// lib/fila/fila-detail-pure.ts
 // Detalhe de uma família da Fila de entrada, carregado sob demanda pela rota GET /recepcao/fila/detalhe/[draftId].
 // PURO, sem I/O e sem imports com alias `@/` (testado em tests/fila-detail.test.ts).
 //
@@ -8,6 +7,7 @@
 
 import type { LeadPill } from "../lead-pendencies.ts";
 import type { DraftAuthorizedGuide } from "../draft-merge.ts";
+import { isUuid } from "../uuid.ts";
 
 /** O que o detalhe da Fila precisa de um contato (mais leve que o rascunho inteiro: sem mensagens). */
 export type FilaDetail = {
@@ -40,7 +40,7 @@ export type FilaDetail = {
 };
 
 /** Parte do rascunho consolidado (PendingRegistrationDraft) que o detalhe lê. */
-export type FilaDetailSource = {
+type FilaDetailSource = {
   id: string;
   patientName: string | null;
   status: string;
@@ -88,7 +88,6 @@ export function toFilaDetail(draft: FilaDetailSource): FilaDetail {
 /** Teto de rascunhos mesclados num caso que a rota aceita (evita consultas enormes por URL forjada). */
 export const MAX_MEMBER_IDS = 20;
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * `?ids=` da rota: os rascunhos mesclados no caso. Sem o parâmetro, só o próprio caso. Devolve null (pedido
@@ -98,7 +97,7 @@ export function parseMemberIds(raw: string | null, draftId: string): string[] | 
   if (raw === null) return [draftId];
   const ids = raw.split(",");
   if (ids.length < 1 || ids.length > MAX_MEMBER_IDS) return null;
-  if (!ids.every((id) => UUID_RE.test(id))) return null;
+  if (!ids.every((id) => isUuid(id))) return null;
   if (!ids.includes(draftId)) return null;
   return [...new Set(ids)];
 }
@@ -114,7 +113,7 @@ export function filaDetailUrl(draftId: string, memberIds: string[]): string {
   return `${FILA_DETAIL_PATH}/${encodeURIComponent(draftId)}?ids=${memberIds.map(encodeURIComponent).join(",")}`;
 }
 
-export type DetailResponseKind = "ok" | "auth" | "notfound" | "error";
+type DetailResponseKind = "ok" | "auth" | "notfound" | "error";
 
 /**
  * Lê a resposta do fetch (feito com `redirect: "manual"`). Sessão expirada quase nunca chega ao 401 da rota:
@@ -141,7 +140,7 @@ export type DetailLoad =
   | { status: "ready"; detail: FilaDetail }
   | { status: "error"; requestId: number; kind: "auth" | "other"; message: string; detail: FilaDetail | null };
 
-export type DetailLoadEvent =
+type DetailLoadEvent =
   | { type: "start"; requestId: number }
   | { type: "success"; requestId: number; detail: FilaDetail }
   | { type: "fail"; requestId: number; kind: "auth" | "other"; message: string };

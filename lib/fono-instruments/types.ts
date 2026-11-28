@@ -6,8 +6,6 @@
 
 export type FonoInstrument = "adl" | "adl2" | "proc";
 
-export type FonoAssessmentStatus = "rascunho" | "concluida";
-
 /** Um item pontuável dentro de uma faixa etária (ADL/ADL-2). */
 export type FonoItem = {
   key: string;
@@ -80,22 +78,22 @@ export type AdlResults = {
 };
 
 /** Modo de pontuação de uma subseção do PROC. */
-export type ProcSectionMode = "scale012" | "single" | "multi";
+type ProcSectionMode = "scale012" | "single" | "multi";
 
-export type ProcOption = {
+type ProcOption = {
   key: string;
   label: string;
   value: number;
 };
 
-export type ProcItem = {
+type ProcItem = {
   key: string;
   label: string;
   /** Presente só quando mode = "scale012": as 3 opções 0/1/2 são implícitas (ver proc.ts). */
   options?: ProcOption[];
 };
 
-export type ProcSubsection = {
+type ProcSubsection = {
   key: string;
   label: string;
   mode: ProcSectionMode;

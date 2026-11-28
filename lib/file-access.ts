@@ -1,5 +1,3 @@
-// lib/file-access.ts
-//
 // Lógica pura (sem I/O, sem imports com alias) por trás de /api/arquivos/*:
 // interpretar o valor gravado nas colunas *_url da anamnese, mapear slot →
 // coluna e descobrir o tipo real de um arquivo pelos primeiros bytes. Fica
@@ -7,7 +5,10 @@
 // (tests/file-access.test.ts).
 
 export const CLINIC_DOCUMENTS_BUCKET = "clinic-documents";
-export const LEGACY_PUBLIC_BUCKET = "patient-documents";
+
+// Teto do PRD §11 — nunca aumentar.
+export const SIGNED_URL_TTL_SECONDS = 900;
+const LEGACY_PUBLIC_BUCKET = "patient-documents";
 
 /** Teto (bytes) para o handler servir o arquivo ele mesmo, corrigindo o Content-Type. Acima disso, redireciona. */
 export const MAX_INLINE_BYTES = 4 * 1024 * 1024;
@@ -19,14 +20,14 @@ export const ANAMNESIS_SLOT_COLUMN = {
   carteirinha_verso: "carteirinha_verso_url",
 } as const;
 
-export type AnamnesisSlot = keyof typeof ANAMNESIS_SLOT_COLUMN;
-export type AnamnesisColumn = (typeof ANAMNESIS_SLOT_COLUMN)[AnamnesisSlot];
+type AnamnesisSlot = keyof typeof ANAMNESIS_SLOT_COLUMN;
+type AnamnesisColumn = (typeof ANAMNESIS_SLOT_COLUMN)[AnamnesisSlot];
 
 export function isAnamnesisSlot(value: string): value is AnamnesisSlot {
   return Object.prototype.hasOwnProperty.call(ANAMNESIS_SLOT_COLUMN, value);
 }
 
-export type StoredFileRef =
+type StoredFileRef =
   /** Padrão novo: `storage://clinic-documents/<path>` — bucket privado, vira URL assinada. */
   | { kind: "private"; bucket: string; path: string }
   /** Legado: URL pública do bucket `patient-documents` — o path é lido pelo admin (mesmo com o bucket privado). */
@@ -88,7 +89,7 @@ export function parseStoredFileRef(value: string | null | undefined): StoredFile
   return path ? { kind: "legacy", bucket: LEGACY_PUBLIC_BUCKET, path } : UNSUPPORTED;
 }
 
-export type DetectedFileType = { mime: string; ext: string };
+type DetectedFileType = { mime: string; ext: string };
 
 function startsWith(bytes: Uint8Array, signature: number[], offset = 0): boolean {
   if (bytes.length < offset + signature.length) return false;

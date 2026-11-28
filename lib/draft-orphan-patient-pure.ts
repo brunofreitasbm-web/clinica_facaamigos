@@ -1,4 +1,3 @@
-// lib/draft-orphan-patient-pure.ts
 // Regra PURA: um rascunho de WhatsApp SEM paciente (`patient_id` nulo) cujo telefone
 // já pertence a uma criança cadastrada é a MESMA criança? Sem import com alias `@/`
 // para rodar em `node --test --experimental-strip-types`

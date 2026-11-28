@@ -1,4 +1,4 @@
-// lib/cron-auth.ts — comparação em tempo constante do segredo dos crons.
+// comparação em tempo constante do segredo dos crons.
 import { createHash, timingSafeEqual } from "node:crypto";
 
 /** Falha fechada: sem env ou sem header = inválido. Hash antes de comparar para igualar o tamanho. */

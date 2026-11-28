@@ -1,4 +1,3 @@
-// lib/agenda-trail.ts
 /**
  * "Rastro do dia": trilha derivada dos timestamps de cada sessão. Cada linha
  * cita o horário da sessão — o mesmo paciente pode ter duas sessões no dia

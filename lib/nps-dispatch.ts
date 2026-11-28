@@ -1,8 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { getWhatsAppTemplateForCategory, sendWhatsApp } from "@/lib/whatsapp";
 import { buildAnamneseNpsPayload } from "./nps-dispatch-pure";
-
-export { buildAnamneseNpsPayload };
 
 export interface DispatchAnamneseNpsResult {
   success: boolean;
@@ -11,17 +10,12 @@ export interface DispatchAnamneseNpsResult {
   reason?: string;
 }
 
-/**
- * Dispara a pesquisa NPS (via Twilio WhatsApp) para o responsável do paciente
- * após a conclusão da Anamnese / 1ª Avaliação.
- */
 export async function dispatchAnamneseNps(
   patientId: string,
   appointmentId?: string
 ): Promise<DispatchAnamneseNpsResult> {
   const admin = createAdminClient();
 
-  // 1. Busca os responsáveis do paciente (preferindo o financeiro/principal)
   const { data: guardians, error: guardianErr } = await admin
     .from("guardians")
     .select("id, full_name, phone, is_financial")
@@ -31,12 +25,11 @@ export async function dispatchAnamneseNps(
     return { success: false, reason: "no_guardian_found" };
   }
 
-  const guardian = guardians.find((g) => g.is_financial) ?? guardians[0];
+  const guardian = pickFinancialOrFirst(guardians);
   if (!guardian || !guardian.phone) {
     return { success: false, reason: "no_guardian_phone" };
   }
 
-  // 2. Se não foi passado appointmentId, tenta encontrar um agendamento de avaliação recente
   let targetAppointmentId = appointmentId;
   if (!targetAppointmentId) {
     const { data: appt } = await admin
@@ -53,7 +46,6 @@ export async function dispatchAnamneseNps(
     }
   }
 
-  // 3. Verifica se já existe um disparo de NPS de avaliação para este appointment/paciente
   let alreadyExists = false;
   if (targetAppointmentId) {
     const { data: existingAppt } = await admin
@@ -83,7 +75,6 @@ export async function dispatchAnamneseNps(
     return { success: false, reason: "already_dispatched" };
   }
 
-  // 4. Cria o registro pendente em nps_surveys
   const { data: survey, error: insertErr } = await admin
     .from("nps_surveys")
     .insert({
@@ -101,7 +92,6 @@ export async function dispatchAnamneseNps(
     return { success: false, reason: insertErr?.message || "insert_failed" };
   }
 
-  // 5. Envia mensagem via WhatsApp usando Twilio
   const { data: patient } = await admin
     .from("patients")
     .select("full_name")

@@ -36,8 +36,6 @@ export type PTSGridRow = {
   therapistId: string;
 };
 
-export { generate40MinSlotsForShift };
-
 const DAY_LABELS: Record<DayOfWeek, string> = {
   SEG: "Seg",
   TER: "Ter",
@@ -138,7 +136,7 @@ export function PlanForm({
 }) {
   const formId = useId();
   const router = useRouter();
-  // Pré-seleção via ?paciente= (atalho "Montar PTS" da aba Fluxos da supervisão);
+  // Pré-seleção via ?paciente= por query string;
   // só vale se o id estiver na lista elegível (ativo/avaliacao).
   const [patientId, setPatientId] = useState(() =>
     patients.some((p) => p.id === initialPatientId) ? initialPatientId : "",
@@ -157,7 +155,6 @@ export function PlanForm({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Templates do PTS & Autocompletes
   const [allTemplates, setAllTemplates] = useState<PtsTemplate[]>([]);
   const [activeModalGoalKey, setActiveModalGoalKey] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -228,7 +225,6 @@ export function PlanForm({
     }
   }
 
-  // Grade semanal dinâmica de atendimento
   const [gridRows, setGridRows] = useState<PTSGridRow[]>([
     {
       id: crypto.randomUUID(),
@@ -240,7 +236,6 @@ export function PlanForm({
     },
   ]);
 
-  // Calendário Conciliado de 6 Meses
   const [generatedSessions, setGeneratedSessions] = useState<CalendarSessionEvent[]>([]);
   const [showPrintModal, setShowPrintModal] = useState(false);
 
@@ -258,7 +253,6 @@ export function PlanForm({
     new Date().toISOString().substring(0, 10)
   );
 
-  // Calcula validade de 6 meses
   const validUntilStr = React.useMemo(() => {
     const d = new Date(startDateStr + "T00:00:00");
     d.setMonth(d.getMonth() + 6);
@@ -298,7 +292,6 @@ export function PlanForm({
     );
   }
 
-  // Atualização manual de sessão pelo supervisor
   function handleUpdateSession(updatedSession: CalendarSessionEvent) {
     setGeneratedSessions((prev) =>
       prev.map((s) => (s.id === updatedSession.id ? updatedSession : s))
@@ -660,7 +653,6 @@ export function PlanForm({
       return;
     }
 
-    // Gerar mix de disciplinas a partir da grade
     const disciplineMix: Record<string, { sessoesSemana: number; dias: DayOfWeek[]; turno: string; terapeuta?: string }> = {};
     gridRows.forEach((r) => {
       disciplineMix[r.discipline] = {
@@ -717,9 +709,7 @@ export function PlanForm({
 
   return (
     <div className="space-y-6">
-      {/* SEÇÃO SUPERIOR: Grid 2 colunas equilibradas no Desktop (6 colunas / 6 colunas) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* COLUNA ESQUERDA (Informações Principais & Equipe) */}
         <div className="lg:col-span-6 flex flex-col gap-6">
           <div className="rounded-lg border border-paper-line-strong bg-white p-5 shadow-sm space-y-4 flex-1">
             <h2 className="text-sm font-bold uppercase tracking-wider text-ink flex items-center gap-2 border-b border-paper-line pb-2.5 m-0">
@@ -809,7 +799,6 @@ export function PlanForm({
           )}
         </div>
 
-        {/* COLUNA DIREITA (Sugestões da Avaliação expandidas) */}
         <div className="lg:col-span-6 flex flex-col">
           {suggestedGoals.length > 0 ? (
             <div className="rounded-lg border border-paper-line-strong bg-white p-5 shadow-sm space-y-3 flex-1 flex flex-col">
@@ -846,7 +835,6 @@ export function PlanForm({
         </div>
       </div>
 
-      {/* GRADE SEMANAL DE ATENDIMENTO E CONCILIAÇÃO DE CALENDÁRIO DO PTS */}
       <div className="rounded-lg border border-paper-line-strong bg-white p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-paper-line">
           <div>
@@ -864,7 +852,6 @@ export function PlanForm({
           </button>
         </div>
 
-        {/* Lista de Linhas da Grade (Cada Linha uma Sessão/Especialidade) */}
         <div className="space-y-3">
           {gridRows.map((row, index) => (
             <div
@@ -887,7 +874,6 @@ export function PlanForm({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {/* 1. Especialidade / Terapia */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
                     Especialidade / Terapia
@@ -905,7 +891,6 @@ export function PlanForm({
                   </select>
                 </div>
 
-                {/* 2. Número de Sessões Semanal */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
                     Sessões / Semana
@@ -920,7 +905,6 @@ export function PlanForm({
                   />
                 </div>
 
-                {/* 3. Turno e Período de 40min */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
                     Turno Disponível
@@ -936,7 +920,6 @@ export function PlanForm({
                   </select>
                 </div>
 
-                {/* 4. Terapeuta Direcionado (Opcional) */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
                     Terapeuta Direcionado (Opcional)
@@ -956,7 +939,6 @@ export function PlanForm({
                 </div>
               </div>
 
-              {/* 5. Dias da Semana (Segunda a Sábado) */}
               <div>
                 <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1.5">
                   Disponibilidade de Dias da Semana (Segunda a Sábado)
@@ -984,7 +966,6 @@ export function PlanForm({
                 </div>
               </div>
 
-              {/* 6. Período Atinente à Duração de Sessão de 40 minutos */}
               <div className="mt-2.5 pt-2.5 border-t border-paper-line">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft flex items-center gap-1">
@@ -1019,7 +1000,6 @@ export function PlanForm({
           ))}
         </div>
 
-        {/* Data de Início e Ação de Gerar Calendário de 6 Meses */}
         {canGenerateCalendar && (
         <div className="pt-3 border-t border-paper-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -1045,7 +1025,6 @@ export function PlanForm({
         )}
       </div>
 
-      {/* VISUALIZAÇÃO DO CALENDÁRIO CONCILIADO DOS 6 MESES INSERIDO NO PTS */}
       {generatedSessions.length > 0 && (
         <PTSCalendarView
           sessions={generatedSessions}
@@ -1058,7 +1037,6 @@ export function PlanForm({
         />
       )}
 
-      {/* MODAL DE IMPRESSÃO TIMBRADA */}
       {showPrintModal && (
         <PTSPrintableCalendar
           patientName={patients.find((p) => p.id === patientId)?.full_name || "Paciente Selecionado"}
@@ -1070,14 +1048,12 @@ export function PlanForm({
         />
       )}
 
-      {/* TOAST FEEDBACK PARA OPERAÇÕES DE TEMPLATE */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 rounded-lg border border-chart/30 bg-chart/90 text-white px-4 py-3 shadow-xl backdrop-blur-md text-xs font-semibold animate-in slide-in-from-top duration-300">
           {toastMessage}
         </div>
       )}
 
-      {/* DATALISTS DE AUTOCOMPLETE (Domínio, Linha de Base, Estratégia) */}
       <datalist id="pts-domains-list">
         {autocompleteOptions.domains.map((d) => (
           <option key={d} value={d} />
@@ -1096,7 +1072,6 @@ export function PlanForm({
         ))}
       </datalist>
 
-      {/* METAS SMART (Layout Grid Responsivo de 2 colunas no Desktop grande) */}
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-paper-line pb-2">
           <div>
@@ -1330,7 +1305,6 @@ export function PlanForm({
         </div>
       </div>
 
-      {/* MODAL SELETOR DE TEMPLATES */}
       {activeModalGoalKey && (
         <PtsTemplateModal
           isOpen={!!activeModalGoalKey}
@@ -1340,7 +1314,6 @@ export function PlanForm({
         />
       )}
 
-      {/* BARRA DE AÇÃO FIXA / RODAPÉ DO FORMULÁRIO */}
       <div className="sticky bottom-4 z-20 rounded-xl border border-paper-line-strong bg-white/95 backdrop-blur-md p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex-1">
           {error ? (

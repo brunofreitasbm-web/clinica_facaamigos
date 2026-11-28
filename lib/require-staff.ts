@@ -1,5 +1,3 @@
-// lib/require-staff.ts
-//
 // Portão de papel para Server Actions que usam o client admin (service_role,
 // sem RLS). O `proxy.ts` só filtra por caminho; uma Server Action pode ser
 // invocada por POST direto, então cada action que ignora a RLS precisa

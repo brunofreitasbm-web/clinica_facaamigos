@@ -8,7 +8,7 @@ import type { Database } from "@/lib/database.types";
  * supabase/migrations/20260906000001_intake_journey.sql), então os dois
  * prazos do §2.3 ficam medidos a partir do mesmo evento.
  */
-export const PTS_DEADLINE_DAYS = 50;
+const PTS_DEADLINE_DAYS = 50;
 
 // Pacientes fora do fluxo ativo de PTS não geram alerta de atraso.
 const PTS_EXCLUDED_PATIENT_STATUSES = ["evadido", "alta"];
@@ -57,7 +57,7 @@ export async function countOverduePlans(
   return (await overduePlanCandidates(supabase, thresholdDays)).length;
 }
 
-export type OverduePlan = {
+type OverduePlan = {
   patientId: string;
   patientName: string;
   conductedAt: string;

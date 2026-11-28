@@ -1,16 +1,15 @@
-// lib/fila/fila-source.ts
 // Converte um item da fila de Autorizações (PendingQueueItem) no que o modelo da Fila de entrada
 // (lib/fila/fila-model-pure.ts) consome. Sem I/O: só mapeia campos que a fila já carrega.
 
 import type { PendingQueueItem, PendingRegistrationDraft } from "@/lib/reception-queue";
 import { missingChaseKeys } from "@/lib/lead-pendencies";
 import { findMissingDocumentTemplate } from "@/lib/document-request-templates";
-import { buildFilaItem, type FilaItem, type FilaSource } from "./fila-model-pure";
+import { buildFilaItem, buildPatientFilaItem, type FilaItem, type FilaSource } from "./fila-model-pure";
 
 /** "Deixar para depois" empurra o prazo para mais de 7 dias à frente (mesma regra de queue-items.tsx). */
 const POSTPONED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type FilaQueueInfo = {
+type FilaQueueInfo = {
   id: string;
   patientName: string;
   assignedToId: string | null;
@@ -55,7 +54,7 @@ export function draftToFilaSource(draft: PendingRegistrationDraft, queue: FilaQu
 }
 
 /** `null` quando o item não tem rascunho (não é uma família da fila de entrada). */
-export function toFilaSource(item: PendingQueueItem, nowMs: number): FilaSource | null {
+function toFilaSource(item: PendingQueueItem, nowMs: number): FilaSource | null {
   const draft = item.draft;
   if (!draft) return null;
   return draftToFilaSource(draft, {
@@ -71,6 +70,25 @@ export function toFilaSource(item: PendingQueueItem, nowMs: number): FilaSource 
 
 export function buildFilaItems(queue: PendingQueueItem[], nowMs: number): FilaItem[] {
   return queue.flatMap((item) => {
+    if (item.directPatient && item.patientId) {
+      const p = item.directPatient;
+      return [
+        buildPatientFilaItem({
+          id: item.id,
+          patientId: item.patientId,
+          patientName: item.patientName,
+          createdAt: p.createdAt,
+          guardianName: p.guardianName,
+          guardianPhone: p.guardianPhone,
+          planLabel: p.planLabel,
+          planKnown: p.planKnown,
+          assignedToId: item.assignedToId ?? null,
+          assignedToName: item.assignedToName ?? null,
+          overdue: Boolean(item.escalatedAt) || Boolean(item.overdue),
+          postponed: item.dueAt ? new Date(item.dueAt).getTime() > nowMs + POSTPONED_AFTER_MS : false,
+        }),
+      ];
+    }
     const source = toFilaSource(item, nowMs);
     return source ? [buildFilaItem(source, nowMs)] : [];
   });

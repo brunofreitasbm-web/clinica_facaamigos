@@ -1,4 +1,3 @@
-// lib/evaluation-offer-slots-pure.ts
 // Ordenação PURA dos horários que o bot oferece ao responsável para a 1ª
 // avaliação. Regra de negócio: completar turnos — acabar a manhã inteira,
 // depois a tarde, depois passar ao dia seguinte — para a agenda das

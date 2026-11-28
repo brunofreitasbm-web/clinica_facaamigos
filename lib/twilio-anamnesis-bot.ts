@@ -35,8 +35,9 @@ import {
   summarizeMediaSave,
   type MediaItem,
 } from "@/lib/whatsapp-media-pure";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
-export interface TwilioIncomingParams {
+interface TwilioIncomingParams {
   from: string;
   body: string;
   mediaUrl0?: string;
@@ -48,7 +49,7 @@ export interface TwilioIncomingParams {
 }
 
 /** `escalate`: o lead pediu ATENDENTE — o roteador (lib/twilio.ts) passa a conversa para a equipe. */
-export type AnamnesisStepResult = {
+type AnamnesisStepResult = {
   handled: boolean;
   replyMessage: string;
   escalate?: boolean;
@@ -56,20 +57,10 @@ export type AnamnesisStepResult = {
   resume?: ResumeSnapshot | null;
 };
 
-/**
- * Remove acentos e padroniza texto para comparação de intenções.
- */
 function normalizeText(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
-/**
- * Formata CPF simples para validação visual.
- */
 function cleanCPF(raw: string): string {
   return raw.replace(/\D/g, "");
 }
@@ -606,7 +597,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
 
-  // 1. Buscar ou inicializar sessão do usuário
   let { data: session } = await supabase
     .from("chatbot_sessions")
     .select("*")
@@ -733,7 +723,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     return { handled: true, replyMessage: `Anotado! ✅\n\n${CHILD_NAME_QUESTION}` };
   }
 
-  // 5. Nome da criança/adolescente (nome completo)
   if (currentStep === "awaiting_child_name") {
     const childName = parseFullNameAnswer(rawBody, normalizeFullName);
     if (!childName) {
@@ -748,7 +737,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     return { handled: true, replyMessage: `Qual a *data de nascimento* de ${childName}? (DD/MM/AAAA)` };
   }
 
-  // 5b. Data de nascimento
   if (currentStep === "awaiting_child_birth_date") {
     const isoDate = parseBrazilianDate(rawBody);
     if (!isoDate) {

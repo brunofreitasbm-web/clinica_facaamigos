@@ -1,4 +1,3 @@
-// lib/bi-checkin.ts
 // Regra única do BI (decisão do dono, 2026-11-11): só é PACIENTE quem fez
 // check-in na recepção (appointments.checkin_at preenchido). Quem tem cadastro,
 // agendamento ou guia mas nunca deu check-in é LEAD. Toda métrica de "pacientes"
@@ -6,6 +5,8 @@
 // divergirem entre si.
 //
 // Módulo puro (sem imports) para ser testável com `node --test`.
+
+import { stripDiacritics } from "./text-normalize.ts";
 
 export type BiAppointmentRow = {
   patient_id: string | null;
@@ -53,9 +54,7 @@ export const BI_EVADED_PATIENT_STATUSES = ["inativo", "evadido", "desligado"] as
 
 /** Chave para detectar cadastro duplicado da mesma criança (nome + nascimento). */
 export function patientDedupeKey(fullName: string, birthDate: string | null): string {
-  const name = fullName
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  const name = stripDiacritics(fullName)
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();

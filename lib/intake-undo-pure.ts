@@ -1,4 +1,3 @@
-// lib/intake-undo-pure.ts
 // "Desfazer" das ações da Fila de entrada: guarda o estado de antes e restaura exatamente esses
 // valores, só se o caso ainda estiver como a ação o deixou (compare-and-set). PURO, sem import `@/`.
 //
@@ -7,6 +6,8 @@
 //   - EXPECT: colunas que precisam estar iguais ao que se leu logo depois da ação. Se alguém mexeu
 //     no caso nesse meio tempo, nada é desfeito.
 // O desfazer é um update direto das colunas guardadas e nunca chama as ações de origem.
+
+import { isUuid } from "./uuid.ts";
 
 // Só ações que NÃO mandam WhatsApp têm desfazer: uma mensagem enviada não se recolhe.
 export type UndoKind = "guide_sent" | "waive" | "plan_denied" | "plan_more_docs";
@@ -30,7 +31,7 @@ export type DraftStateRow = {
   plan_more_docs_by: string | null;
 };
 
-export type DraftColumn = keyof DraftStateRow;
+type DraftColumn = keyof DraftStateRow;
 
 /** Colunas lidas para montar e conferir o desfazer (select do servidor). */
 export const DRAFT_STATE_COLUMNS: DraftColumn[] = [
@@ -52,14 +53,14 @@ export const DRAFT_STATE_COLUMNS: DraftColumn[] = [
   "plan_more_docs_by",
 ];
 
-export const RESTORE_COLUMNS: Record<UndoKind, DraftColumn[]> = {
+const RESTORE_COLUMNS: Record<UndoKind, DraftColumn[]> = {
   guide_sent: ["guide_sent_at", "guide_sent_by"],
   waive: ["authorization_waived", "plan_authorized_at", "plan_authorized_by", "authorized_guide"],
   plan_denied: ["plan_denied_at", "plan_denied_by", "guide_sent_at", "guide_sent_by"],
   plan_more_docs: ["plan_more_docs_at", "plan_more_docs_by", "guide_sent_at", "guide_sent_by"],
 };
 
-export const EXPECT_COLUMNS: Record<UndoKind, DraftColumn[]> = {
+const EXPECT_COLUMNS: Record<UndoKind, DraftColumn[]> = {
   guide_sent: ["guide_sent_at", "plan_authorized_at", "authorization_waived", "scheduling_enabled_at", "plan_denied_at", "plan_more_docs_at"],
   waive: ["authorization_waived", "plan_authorized_at", "authorization_id", "scheduling_enabled_at"],
   plan_denied: ["plan_denied_at", "guide_sent_at", "plan_authorized_at", "authorization_waived", "scheduling_enabled_at"],
@@ -67,10 +68,10 @@ export const EXPECT_COLUMNS: Record<UndoKind, DraftColumn[]> = {
 };
 
 /** Só a promoção automática "interessado/aguardando" para "avaliacao" (promoteToPatient) é desfeita. */
-export const PROMOTABLE_STATUSES = ["interessado", "aguardando"];
-export const PROMOTED_STATUS = "avaliacao";
+const PROMOTABLE_STATUSES = ["interessado", "aguardando"];
+const PROMOTED_STATUS = "avaliacao";
 
-export type PatientUndo = { id: string; previous: string; applied: string };
+type PatientUndo = { id: string; previous: string; applied: string };
 
 export type UndoToken = {
   kind: UndoKind;
@@ -100,15 +101,13 @@ const COLUMN_TYPE: Record<DraftColumn, Kind> = {
   plan_more_docs_by: "uuid",
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function validValue(col: DraftColumn, v: unknown): boolean {
   if (v === null) return COLUMN_TYPE[col] !== "bool";
   switch (COLUMN_TYPE[col]) {
     case "ts":
       return typeof v === "string" && !Number.isNaN(Date.parse(v));
     case "uuid":
-      return typeof v === "string" && UUID.test(v);
+      return typeof v === "string" && isUuid(v);
     case "bool":
       return typeof v === "boolean";
     case "text":
@@ -178,7 +177,7 @@ export function validateUndoToken(raw: unknown): UndoToken | null {
     const p = t.patient as Record<string, unknown>;
     if (
       typeof p.id !== "string" ||
-      !UUID.test(p.id) ||
+      !isUuid(p.id) ||
       typeof p.previous !== "string" ||
       !PROMOTABLE_STATUSES.includes(p.previous) ||
       p.applied !== PROMOTED_STATUS
@@ -190,7 +189,7 @@ export function validateUndoToken(raw: unknown): UndoToken | null {
   return { kind, previous, applied, patient };
 }
 
-export type RestoreDecision = { ok: true; update: Partial<DraftStateRow> } | { ok: false; reason: "changed" };
+type RestoreDecision = { ok: true; update: Partial<DraftStateRow> } | { ok: false; reason: "changed" };
 
 /** Compare-and-set: só restaura se as colunas EXPECT ainda estão como a ação deixou. */
 export function decideRestore(token: UndoToken, current: DraftStateRow): RestoreDecision {

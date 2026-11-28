@@ -26,6 +26,7 @@ import {
 import type { EvaluationCalendarAppointment, EvaluationPoolItem } from "@/lib/evaluation-agenda";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { aguardaConfirmacao } from "@/lib/evaluation-pending-pure";
+import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
 
 /**
@@ -43,7 +44,6 @@ import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
  * horário de funcionamento da clínica inclui sábado de manhã.
  */
 
-const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 /** Hora de fechamento por dia da semana (índice 0=Seg..5=Sáb) — Seg–Sex 19h, Sáb 12h. */
 const CLOSING_HOUR_BY_DAY = [19, 19, 19, 19, 19, 12];
 const DAY_START_HOUR = 8;
@@ -58,13 +58,11 @@ const EVALUATION_DURATION_MINUTES = 50;
 /** Cores da legenda de avaliadores — distintas entre si e fora do verde/vermelho/âmbar usados pelo status da grade. */
 const THERAPIST_COLORS = ["#2563eb", "#9333ea", "#db2777", "#0891b2", "#ea580c", "#4f46e5", "#0d9488", "#65a30d", "#7c3aed", "#475569"];
 
-/** `YYYY-MM-DD` + `n` dias corridos, aritmética de calendário pura (sem fuso). */
 function addDaysStr(dateStr: string, n: number): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + n)).toISOString().slice(0, 10);
 }
 
-/** Segunda-feira (`YYYY-MM-DD`) da semana civil que contém `dateStr`. */
 function mondayOfStr(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=dom..6=sáb
@@ -1036,7 +1034,6 @@ export function EvaluationCalendar({
 
       <div className="flex gap-4">
 
-        {/* Grade semanal */}
         <div className={`relative flex-1 overflow-x-auto ${hasEvaluators ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!hasEvaluators}>
           {!hasEvaluators && !loading && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center pt-10">

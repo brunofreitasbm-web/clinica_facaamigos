@@ -13,7 +13,7 @@ import {
   templateKeyFor,
 } from "@/lib/document-request-templates";
 
-export type DocumentRequestResult =
+type DocumentRequestResult =
   | { success: true; sentAt: string; warning?: string }
   | { success: false; error: string };
 

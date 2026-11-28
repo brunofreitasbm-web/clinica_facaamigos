@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/draft-pipeline-actions.ts
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -6,6 +5,7 @@ import { extractText } from "unpdf";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { promoteToPatient } from "@/lib/patient-stage";
+import { lastPhoneDigits8 } from "@/lib/phone";
 import { parseAuthorizedGuideText, type GuideProcedure, type ParsedAuthorizedGuide } from "@/lib/authorized-guide-parser";
 import { startEvaluationOffer } from "@/lib/evaluation-offer";
 import { pickPatientForOrphanDraft } from "@/lib/draft-orphan-patient-pure";
@@ -32,7 +32,7 @@ type ActionResult =
     }
   | { success: false; error: string };
 
-export type AuthorizedGuideInput = {
+type AuthorizedGuideInput = {
   guideNumber: string;
   /** Validade da senha = validade da guia (campo 6 da guia SP/SADT). */
   validTo: string;
@@ -349,11 +349,11 @@ async function draftHasPlan(supabase: Awaited<ReturnType<typeof createClient>>, 
   // Sem isso o contato do Théo foi dispensado como particular tendo PROASA no cadastro.
   const patientIds = new Set<string>();
   if (draft.patient_id) patientIds.add(draft.patient_id);
-  const phoneTail = typeof draft.source_phone === "string" ? draft.source_phone.replace(/\D/g, "").slice(-8) : "";
+  const phoneTail = typeof draft.source_phone === "string" ? lastPhoneDigits8(draft.source_phone) : "";
   if (!draft.patient_id && phoneTail.length === 8) {
     const { data: guardians } = await supabase.from("guardians").select("patient_id, phone").not("phone", "is", null).limit(5000);
     for (const g of guardians ?? []) {
-      if (g.patient_id && (g.phone ?? "").replace(/\D/g, "").slice(-8) === phoneTail) patientIds.add(g.patient_id);
+      if (g.patient_id && lastPhoneDigits8(g.phone ?? "") === phoneTail) patientIds.add(g.patient_id);
     }
   }
   if (patientIds.size > 0) {

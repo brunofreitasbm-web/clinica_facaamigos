@@ -1,9 +1,3 @@
-/**
- * Base de Conhecimento Estruturada para a Recepção da Clínica FaçaAmigos
- * Módulo: Recepção (Anti-Erro, Didático e Atualizado)
- * Versão 2.0 - Alinhada com as Funcionalidades Recentes do Sistema
- */
-
 export interface ProcessStep {
   step: number;
   actor: string; // ex: "Recepcionista", "Sistema/QR", "Responsável", "Terapeuta"

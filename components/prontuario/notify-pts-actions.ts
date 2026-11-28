@@ -17,7 +17,6 @@ export async function notifySupervisorMissingPtsAction(
 
   const supabase = await createClient();
 
-  // Buscar perfil do usuário solicitante
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role")
@@ -26,7 +25,6 @@ export async function notifySupervisorMissingPtsAction(
 
   const requesterName = profile?.full_name ?? "Profissional da clínica";
 
-  // Buscar paciente
   const { data: patient } = await supabase
     .from("patients")
     .select("id, full_name, clinic_id")
@@ -38,7 +36,6 @@ export async function notifySupervisorMissingPtsAction(
   // Usar admin client para inserção de notificação
   const admin = createAdminClient();
 
-  // Verificar se já existe notificação pendente (não lida)
   const { data: existing } = await admin
     .from("messages")
     .select("id")

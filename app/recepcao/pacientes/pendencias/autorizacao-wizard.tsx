@@ -10,7 +10,7 @@ import { finishWhatsappWindow, preOpenWhatsappWindow } from "./open-whatsapp";
 import { suggestedRenewalPeriod, validateRenewalPeriod } from "./authorization-renewal-pure";
 import { PortalRobotPanel } from "./portal-robot-panel";
 
-export type AuthorizationItem = AuthorizationWizardItem;
+type AuthorizationItem = AuthorizationWizardItem;
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";

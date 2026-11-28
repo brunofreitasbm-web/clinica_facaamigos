@@ -5,8 +5,7 @@ import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { RESOURCE_CATEGORIES } from "@/lib/resource-categories";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Cadastro de recurso (PRD §10) — RLS (resources_manage_gestor_supervisor)

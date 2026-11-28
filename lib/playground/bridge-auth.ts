@@ -9,7 +9,7 @@ export function signBridgeBody(secret: string, timestampSeconds: number, rawBody
   return createHmac("sha256", secret).update(`${timestampSeconds}.${rawBody}`).digest("hex");
 }
 
-export type BridgeVerifyResult = { ok: true } | { ok: false; reason: "missing" | "expired" | "invalid" };
+type BridgeVerifyResult = { ok: true } | { ok: false; reason: "missing" | "expired" | "invalid" };
 
 export function verifyBridgeSignature(args: {
   secret: string | undefined;

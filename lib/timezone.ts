@@ -133,3 +133,9 @@ export function hourInTimeZone(isoInstant: string, timeZone: string): number {
     return 0;
   }
 }
+
+/** Minuto do dia (0-1439) de um instante, no fuso `timeZone`. */
+export function minuteOfDayInTimeZone(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(instant);
+  return (Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24) * 60 + Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+}

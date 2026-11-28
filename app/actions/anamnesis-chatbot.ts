@@ -3,7 +3,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
-import { buildStoragePointer } from "@/lib/whatsapp-media-pure";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/require-staff";
 import { isDevEnvironment } from "@/lib/dev-only";
@@ -26,9 +25,6 @@ export interface AnamnesisRequestItem {
   selected_slot_starts_at?: string | null;
 }
 
-/**
- * Busca todas as solicitações de agendamento de anamnese/avaliação.
- */
 export async function getPendingAnamnesisRequestsAction(): Promise<{
   success: boolean;
   requests?: AnamnesisRequestItem[];
@@ -59,91 +55,6 @@ export async function getPendingAnamnesisRequestsAction(): Promise<{
   }
 }
 
-// PDF mínimo (uma página em branco) para o mock: mesmo formato de ponteiro que o
-// bot grava de verdade (`storage://clinic-documents/<path>`), sem depender de
-// URL externa. Um único objeto fixo, regravado a cada chamada (upsert).
-const MOCK_PDF_PATH = "mock/anamnese-teste.pdf";
-const MOCK_PDF_BYTES = Buffer.from(
-  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
-    "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
-    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\n" +
-    "trailer<</Root 1 0 R/Size 4>>\n%%EOF\n",
-);
-
-/**
- * Cria uma solicitação de paciente fictício vindo do WhatsApp para testes na fila de validação.
- */
-export async function createMockWhatsAppAnamnesisRequestAction(): Promise<{
-  success: boolean;
-  error?: string;
-}> {
-  try {
-    if (!isDevEnvironment()) return { success: false, error: "Disponível só em ambiente de desenvolvimento." };
-    const staff = await requireStaff();
-    if (!staff.ok) return { success: false, error: staff.error };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const supabase = createAdminClient() as any;
-
-    const mockPhone = "+5511987654321";
-    const mockChild = "Lucas Gabriel Santana";
-    const mockGuardian = "Mariana Santana";
-    const mockCpf = "123.456.789-00";
-
-    // Sem o arquivo no Storage o ponteiro não abriria — nesse caso fica sem anexo.
-    const { error: mockUploadError } = await supabase.storage
-      .from("clinic-documents")
-      .upload(MOCK_PDF_PATH, MOCK_PDF_BYTES, { contentType: "application/pdf", upsert: true });
-    const mockPointer = mockUploadError ? null : buildStoragePointer(MOCK_PDF_PATH);
-
-    const { data: inserted, error } = await supabase
-      .from("anamnesis_scheduling_requests")
-      .insert({
-        guardian_name: mockGuardian,
-        guardian_phone: mockPhone,
-        guardian_cpf: mockCpf,
-        child_name: mockChild,
-        status: "pendente_supervisor",
-        laudo_pdf_url: mockPointer,
-        guia_pdf_url: mockPointer,
-        carteirinha_frente_url: mockPointer,
-        carteirinha_verso_url: mockPointer,
-        card_number: "0088123456789001",
-        created_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    // Criar ou atualizar sessão fictícia no chatbot
-    await supabase.from("chatbot_sessions").upsert(
-      {
-        phone_number: mockPhone,
-        current_step: "awaiting_laudo",
-        collected_data: {
-          child_name: mockChild,
-          guardian_name: mockGuardian,
-          guardian_cpf: mockCpf,
-          request_id: inserted.id,
-          canal: "WhatsApp Direct",
-        },
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "phone_number" }
-    );
-
-    revalidatePath("/supervisao");
-    revalidatePath("/recepcao");
-
-    return { success: true };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { success: false, error: msg };
-  }
-}
-
 /**
  * Auxiliar de DESENVOLVIMENTO: horários simulados (dias e horas fixos, primeiro perfil como terapeuta).
  * Em produção devolve vazio: esses horários não consultam a agenda real e reservariam com um
@@ -155,7 +66,6 @@ async function generateAvailableSlotsForSupervisor() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
 
-  // Buscar um terapeuta/supervisor padrão e sala
   const { data: therapists } = await supabase
     .from("profiles")
     .select("id, full_name")
@@ -173,7 +83,6 @@ async function generateAvailableSlotsForSupervisor() {
   const slots = [];
   const now = new Date();
   
-  // Criar 4 opções de horários para os próximos dias
   const offsetsDays = [1, 2, 3, 4];
   const hours = [9, 14, 15, 16];
 
@@ -221,7 +130,6 @@ export async function approveAnamnesisDocumentAction(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const supabase = createAdminClient() as any;
 
-    // 1. Buscar dados da requisição
     const { data: req, error: reqErr } = await supabase
       .from("anamnesis_scheduling_requests")
       .select("*")
@@ -232,7 +140,6 @@ export async function approveAnamnesisDocumentAction(
       return { success: false, error: "Solicitação não encontrada." };
     }
 
-    // 2. Atualizar status da requisição
     await supabase
       .from("anamnesis_scheduling_requests")
       .update({
@@ -243,7 +150,6 @@ export async function approveAnamnesisDocumentAction(
       })
       .eq("id", requestId);
 
-    // 3. Gerar slots disponíveis
     const slots = await generateAvailableSlotsForSupervisor();
 
     const formattedPhone = formatE164Phone(req.guardian_phone);
@@ -266,7 +172,6 @@ export async function approveAnamnesisDocumentAction(
       return { success: true };
     }
 
-    // 4. Atualizar sessão do chatbot para aguardar a escolha do slot
     const { data: session } = await supabase
       .from("chatbot_sessions")
       .select("*")
@@ -289,7 +194,6 @@ export async function approveAnamnesisDocumentAction(
       })
       .eq("phone_number", formattedPhone);
 
-    // 5. Enviar mensagem de WhatsApp via Twilio com a lista de horários
     const slotListText = slots
       .map((s) => `*${s.index}* - ${s.label}`)
       .join("\n");
