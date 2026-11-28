@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { mergeDuplicatesOf } from "@/lib/patient-merge";
+import { setPatientParticular } from "@/app/actions/patient-particular";
+import { parsePlanChoice } from "@/lib/plan-choice-pure";
 
 export type CreateInteressadoInput = {
   fullName: string;
@@ -14,11 +16,22 @@ export type CreateInteressadoInput = {
   guardianRelationship?: string;
   origin?: string;
   chiefComplaint?: string;
+  /** id do convênio, `particular` ou `a_definir` (padrão). Ver lib/plan-choice-pure.ts. */
+  planChoice?: string;
 };
 
+/** Convênios da clínica para o select de plano do cadastro (a RLS já limita à clínica). */
+export async function listInsurersForIntake(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name");
+  return data ?? [];
+}
+
 /**
- * Interessado Rápido (≤ 30 segundos - §9.1 do PRD)
- * Cadastra o paciente com status inicial 'interessado' e vincula o primeiro responsável.
+ * Novo paciente (≤ 30 segundos - §9.1 do PRD).
+ * Quem a recepção cadastra aqui já falou com um humano da clínica: não é lead. Nasce paciente
+ * (status 'avaliacao', aparece em Pacientes) com o plano escolhido: convênio e particular, ou "a definir"
+ * (pendência na Fila de entrada). Particular segue direto para a Agenda de 1ª avaliação.
  */
 export async function createInteressadoAction(input: CreateInteressadoInput): Promise<{ success: boolean; patientId?: string; error?: string }> {
   try {
@@ -44,14 +57,19 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
       return { success: false, error: "E-mail do responsável inválido." };
     }
 
-    // 1. Inserir paciente em status 'interessado'
+    const plan = parsePlanChoice(input.planChoice);
+    if (!plan) {
+      return { success: false, error: "Escolha o plano: convênio, Particular ou A definir." };
+    }
+
+    // 1. Inserir o paciente já como paciente ('avaliacao'), não como lead.
     const { data: patient, error: patientErr } = await supabase
       .from("patients")
       .insert({
         clinic_id: DEV_CLINIC_ID,
         full_name: input.fullName.trim(),
         birth_date: input.birthDate,
-        status: "interessado",
+        status: "avaliacao",
         entry_source: input.origin || "Recepção",
         complaint: input.chiefComplaint?.trim() || null,
       })
@@ -90,10 +108,22 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
     // Já existia a mesma criança (mesmo responsável/telefone/nascimento)? Fica um só.
     const survivorId = await mergeDuplicatesOf(patient.id);
 
-    revalidatePath("/recepcao");
-    revalidatePath("/recepcao/pacientes");
+    // 3. Plano no sobrevivente da mescla. "A definir" não grava nada: fica como pendência na Fila.
+    let planWarning: string | undefined;
+    if (plan.kind === "particular") {
+      const res = await setPatientParticular(survivorId, true);
+      if (!res.success) planWarning = res.error;
+    } else if (plan.kind === "insurer") {
+      const { data: existing } = await supabase.from("patient_insurance").select("id").eq("patient_id", survivorId).limit(1);
+      if (!existing?.length) {
+        const { error: insuranceErr } = await supabase.from("patient_insurance").insert({ patient_id: survivorId, insurer_id: plan.insurerId });
+        if (insuranceErr) planWarning = "Paciente cadastrado, mas o plano não foi salvo. Defina o plano no item da Fila de entrada.";
+      }
+    }
 
-    return { success: true, patientId: survivorId };
+    revalidatePath("/recepcao", "layout");
+
+    return { success: true, patientId: survivorId, ...(planWarning ? { error: planWarning } : {}) };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Erro inesperado ao criar interessado.";
     return { success: false, error: msg };
