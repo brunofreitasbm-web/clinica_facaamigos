@@ -189,7 +189,6 @@ export default async function FamiliaPage({
     CLINIC_TIMEZONE,
   ).toISOString();
 
-  // Mês corrente (datas civis).
   const monthStart = `${today.slice(0, 7)}-01`;
   const [my, mm] = monthStart.split("-").map(Number);
   const nextMonthStart = new Date(Date.UTC(my, mm, 1)).toISOString().slice(0, 10);
@@ -239,7 +238,6 @@ export default async function FamiliaPage({
       .eq("patient_id", patientId)
       .eq("profile_id", user.id)
       .maybeSingle(),
-    // Plano aprovado
     supabase
       .from("treatment_plans")
       .select("id")
@@ -248,7 +246,6 @@ export default async function FamiliaPage({
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Documentos liberados
     supabase
       .from("documents")
       .select("id, category, uploaded_at, valid_until")
@@ -277,7 +274,6 @@ export default async function FamiliaPage({
       .or("template_key.is.null,template_key.neq.relatorio_solicitado")
       .order("sent_at", { ascending: false })
       .limit(30),
-    // Próximas sessões com justificativa de ausência (se houver)
     supabase
       .from("appointments")
       .select("id, starts_at, status, discipline, therapist:profiles!therapist_id(full_name)")

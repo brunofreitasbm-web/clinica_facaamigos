@@ -6,10 +6,6 @@ import { getTherapistPatients } from "@/lib/therapist-patients";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Lista de pacientes do terapeuta — lista todos os pacientes que o terapeuta
- * tem atribuição na agenda ou atendeu anteriormente (lib/therapist-patients.ts).
- */
 export default async function TerapeutaPacientesPage({
   searchParams,
 }: {

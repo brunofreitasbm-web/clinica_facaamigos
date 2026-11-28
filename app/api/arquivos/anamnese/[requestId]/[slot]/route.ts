@@ -1,5 +1,3 @@
-// app/api/arquivos/anamnese/[requestId]/[slot]/route.ts
-//
 // Laudo / guia / carteirinha enviados pelo chatbot de anamnese
 // (`anamnesis_scheduling_requests.*_url`). O valor da coluna pode ser:
 //  - `storage://clinic-documents/<path>` (padrão novo, bucket privado) →

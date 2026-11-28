@@ -1,5 +1,3 @@
-// app/api/arquivos/lote/[batchId]/route.ts
-//
 // PDF original de um lote de acolhimento (`insurance_intake_batches`) — mesma
 // regra de getIntakeBatchPdfUrl (app/supervisao/acolhimento-actions.ts), como
 // GET + 302.

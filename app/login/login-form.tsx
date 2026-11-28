@@ -26,7 +26,6 @@ export function LoginForm() {
   );
   const [recovering, setRecovering] = useState(() => searchParams?.get("mode") === "recovery");
 
-  // Estados do formulário OTP da Família
   const [phone, setPhone] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [cpf, setCpf] = useState("");

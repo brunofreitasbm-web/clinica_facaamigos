@@ -52,9 +52,6 @@ export async function resolveInviteToken(token: string): Promise<{ phone: string
   return { phone: normalizeDigits(data.phone_e164) };
 }
 
-/**
- * Solicita envio de código OTP para telefone de um responsável cadastrado.
- */
 export async function requestFamilyOtp(
   rawPhone: string,
 ): Promise<{ success: boolean; error?: string; message?: string }> {
@@ -166,9 +163,6 @@ export async function requestFamilyOtp(
   };
 }
 
-/**
- * Valida o código OTP e efetua o login da sessão do responsável.
- */
 export async function verifyFamilyOtp(
   rawPhone: string,
   code: string,
@@ -183,7 +177,6 @@ export async function verifyFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar último OTP ativo para o número
   const { data: otpRecords, error: otpError } = await admin
     .from("family_otp_codes")
     .select("*")
@@ -201,7 +194,6 @@ export async function verifyFamilyOtp(
 
   const otp = (otpRecords as FamilyOtpRecord[])[0];
 
-  // Checar expiração ou limite de tentativas
   if (new Date(otp.expires_at) < new Date() || otp.attempts >= OTP_MAX_ATTEMPTS) {
     return {
       success: false,
@@ -209,7 +201,6 @@ export async function verifyFamilyOtp(
     };
   }
 
-  // Validar o código digitado
   if (!otpMatches(otp.code, cleanCode, getOtpHashKey(), digits)) {
     await admin
       .from("family_otp_codes")
@@ -273,10 +264,8 @@ export async function verifyFamilyOtp(
     }
   }
 
-  // Marcar código como utilizado
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
-  // Buscar dados da clínica vinculada ao paciente
   const { data: patient } = await admin
     .from("patients")
     .select("clinic_id")
@@ -298,7 +287,6 @@ export async function verifyFamilyOtp(
 
   let targetUserId = guardian.profile_id;
 
-  // Se não possuir profile_id ou usuário auth, obter ou criar
   if (!targetUserId) {
     const { data: userList } = await admin.auth.admin.listUsers();
     const existingUser = userList?.users?.find((u) => u.email === email);
@@ -323,7 +311,6 @@ export async function verifyFamilyOtp(
       targetUserId = newUser.user.id;
     }
 
-    // Criar perfil em `profiles` se não existir
     const { data: existingProfile } = await admin
       .from("profiles")
       .select("id")
@@ -341,13 +328,11 @@ export async function verifyFamilyOtp(
       });
     }
 
-    // Vincular `profile_id` na tabela `guardians`
     await admin
       .from("guardians")
       .update({ profile_id: targetUserId, portal_enabled: true })
       .eq("id", guardian.id);
 
-    // Conceder permissão na tabela `patient_access` se necessário
     const { data: access } = await admin
       .from("patient_access")
       .select("id")
@@ -385,7 +370,6 @@ export async function verifyFamilyOtp(
     .eq("id", guardian.id)
     .is("portal_first_login_at", null);
 
-  // Efetuar o login do cliente na sessão da requisição Next.js
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email,

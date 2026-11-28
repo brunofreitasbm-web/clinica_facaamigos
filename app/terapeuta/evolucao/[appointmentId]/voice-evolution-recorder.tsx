@@ -18,7 +18,6 @@ function formatDuration(totalSeconds: number): string {
 
 /**
  * Gravação de evolução por voz (PRD §9.4 — "evolução em 2 min").
- * Redesenhada para máxima visibilidade, ergonomia mobile/tablet e clareza de uso.
  */
 export function VoiceEvolutionRecorder({
   onSuggestion,
@@ -38,7 +37,6 @@ export function VoiceEvolutionRecorder({
   const audioContextRef = useRef<AudioContext | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
-  // Limpeza ao desmontar
   useEffect(() => {
     return () => {
       stopStream();
@@ -80,7 +78,6 @@ export function VoiceEvolutionRecorder({
 
       const updateWaveform = () => {
         analyser.getByteFrequencyData(dataArray);
-        // Pega 5 amostras representativas do espectro
         const samples = [
           Math.max(10, Math.min(100, (dataArray[1] || 0) / 2.5)),
           Math.max(15, Math.min(100, (dataArray[3] || 0) / 2.2)),
@@ -129,10 +126,8 @@ export function VoiceEvolutionRecorder({
       recorder.start();
       setStatus("recording");
 
-      // Inicia visualizador em tempo real
       setupAudioVisualizer(stream);
 
-      // Inicia o cronômetro
       timerIntervalRef.current = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
@@ -196,11 +191,9 @@ export function VoiceEvolutionRecorder({
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-purple-200/80 bg-gradient-to-br from-purple-50/60 via-rose-50/30 to-indigo-50/50 p-4 shadow-sm dark:border-purple-800/40 dark:from-purple-950/30 dark:via-slate-900/40 dark:to-indigo-950/30">
-      {/* Decoração sutil de fundo */}
       <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-purple-400/10 blur-2xl dark:bg-purple-600/10" />
 
       <div className="relative z-10 flex flex-col gap-3">
-        {/* Cabeçalho do Card */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:bg-purple-900/60 dark:text-purple-300">
@@ -212,11 +205,9 @@ export function VoiceEvolutionRecorder({
           </span>
         </div>
 
-        {/* Estado Neutro (Pronto para Gravar) */}
         {status === "idle" && (
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-purple-300/80 bg-white/70 p-4 text-center dark:border-purple-700/50 dark:bg-slate-900/60">
             <div className="group relative mb-2 flex items-center justify-center">
-              {/* Animação suave ao passar o mouse */}
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-purple-600 to-rose-600 opacity-30 blur transition duration-300 group-hover:opacity-60" />
               <button
                 type="button"
@@ -237,10 +228,8 @@ export function VoiceEvolutionRecorder({
           </div>
         )}
 
-        {/* Estado Gravando (Ativo com Timer e Visualizador de Áudio) */}
         {status === "recording" && (
           <div className="flex flex-col items-center justify-center rounded-xl border border-rose-300 bg-rose-50/80 p-4 text-center shadow-inner dark:border-rose-800/60 dark:bg-rose-950/40">
-            {/* Halo Pulsante Vermelho */}
             <div className="relative mb-3 flex items-center justify-center">
               <span className="absolute h-16 w-16 animate-ping rounded-full bg-rose-400/40 dark:bg-rose-500/30" />
               <button
@@ -253,7 +242,6 @@ export function VoiceEvolutionRecorder({
               </button>
             </div>
 
-            {/* Timer e Rótulo de Gravação */}
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
               <span className="text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
@@ -264,7 +252,6 @@ export function VoiceEvolutionRecorder({
               </span>
             </div>
 
-            {/* Visualizador de Barras de Áudio */}
             <div className="mt-3 flex h-8 items-end justify-center gap-1.5 px-4">
               {audioLevels.map((lvl, idx) => (
                 <div
@@ -285,7 +272,6 @@ export function VoiceEvolutionRecorder({
           </div>
         )}
 
-        {/* Estado Processando (IA Análise) */}
         {status === "processing" && (
           <div className="flex flex-col items-center justify-center rounded-xl border border-purple-200 bg-white/80 p-5 text-center dark:border-purple-800 dark:bg-slate-900/80">
             <div className="relative mb-2 flex items-center justify-center">
@@ -301,7 +287,6 @@ export function VoiceEvolutionRecorder({
           </div>
         )}
 
-        {/* Notificação de Sucesso */}
         {applied && !error && status === "idle" && (
           <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
             <div className="flex items-center gap-2">
@@ -320,7 +305,6 @@ export function VoiceEvolutionRecorder({
           </div>
         )}
 
-        {/* Erro */}
         {error && (
           <div className="flex items-center justify-between rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-sm font-medium text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
             <div className="flex items-center gap-2">

@@ -203,7 +203,6 @@ export default async function TerapeutaFichaPacientePage({
 
       <div className="mx-auto w-full max-w-[1720px] px-4 py-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* Coluna Lateral Sticky: Identidade + Atalhos Rápidos */}
           <aside className="md:col-span-4 xl:col-span-3">
             <div className="space-y-4 md:sticky md:top-4">
               <PatientIdentityBar
@@ -272,7 +271,6 @@ export default async function TerapeutaFichaPacientePage({
             </div>
           </aside>
 
-          {/* Painel Conteúdo Principal */}
           <div className="md:col-span-8 xl:col-span-9">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-paper-line pb-4">
               <h2 className="text-lg font-bold text-ink">Prontuário & Atividades</h2>
