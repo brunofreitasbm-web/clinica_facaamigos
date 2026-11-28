@@ -16,11 +16,10 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/job-inquiry-pure.test.ts).
 
+import { stripDiacritics } from "./text-normalize.ts";
+
 function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  return stripDiacritics(text).toLowerCase();
 }
 
 /** Funções/profissões que só aparecem em candidatura quando vêm junto de

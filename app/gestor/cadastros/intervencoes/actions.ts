@@ -3,17 +3,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { slugifyLabel } from "@/lib/text-normalize";
 
 type ActionResult = { success: true } | { success: false; error: string };
 
 function slugify(label: string): string {
-  return label
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40);
+  return slugifyLabel(label);
 }
 
 /**

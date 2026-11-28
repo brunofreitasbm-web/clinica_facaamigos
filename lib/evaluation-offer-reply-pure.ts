@@ -7,6 +7,7 @@
 // (tests/evaluation-offer-reply-pure.test.ts).
 
 import { detectHumanRequest } from "./human-request-pure.ts";
+import { stripDiacritics } from "./text-normalize.ts";
 
 export const EVAL_BUTTON_YES = "eval_yes";
 export const EVAL_BUTTON_NO = "eval_no";
@@ -33,10 +34,7 @@ export type OfferReplyInput = {
 export type OfferedSlotLabel = { index: number; label: string };
 
 export function normalizeReply(raw: string): string {
-  return raw
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(raw.toLowerCase())
     .replace(/[^a-z0-9 :/]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

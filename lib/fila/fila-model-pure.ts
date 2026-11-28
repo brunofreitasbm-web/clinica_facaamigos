@@ -8,6 +8,7 @@
 // A etapa segue a mesma prioridade da tela atual (draftStage): documento faltando vem antes da guia.
 
 import { MAX_MEMBER_IDS } from "./fila-detail-pure.ts";
+import { normalizeSearchText } from "../text-normalize.ts";
 
 export type FilaGroup = "agir" | "familia" | "plano" | "concluidos";
 
@@ -177,7 +178,7 @@ const fact = (facts: FilaSource["facts"], label: string): string | null =>
 
 /** minúsculas e sem acento. */
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return normalizeSearchText(text);
 }
 
 const digitsOf = (text: string): string => text.replace(/\D/g, "");
