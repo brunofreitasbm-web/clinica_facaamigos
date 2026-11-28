@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { extractIntakeRowsFromPdf, normalizeIntakeRow, type IntakeExtraction, type IntakeRow } from "@/lib/insurance-intake-extraction";
 import { parseIntakeProfile } from "@/lib/insurance-intake-profile";
 import { formatE164Phone } from "@/lib/twilio";
+import { lastPhoneDigits8 } from "@/lib/phone";
 
 const DOCUMENTS_BUCKET = "clinic-documents";
 
@@ -26,7 +27,7 @@ async function findDuplicatePatient(
   }
 
   if (row.phone_e164) {
-    const last8 = row.phone_e164.replace(/\D/g, "").slice(-8);
+    const last8 = lastPhoneDigits8(row.phone_e164);
     if (last8.length === 8) {
       const { data: guardians } = await admin
         .from("guardians")

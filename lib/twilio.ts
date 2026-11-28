@@ -17,6 +17,7 @@ import {
 } from "@/lib/greeting-pure";
 import { decideMenuReset, isInactiveForMenuReset } from "@/lib/menu-reset-pure";
 import { detectHumanRequest } from "@/lib/human-request-pure";
+import { lastPhoneDigits8, normalizeBrLocalPhone } from "@/lib/phone";
 
 /**
  * Cliente Twilio configurado via variáveis de ambiente.
@@ -432,25 +433,6 @@ export async function findOrCreateConversation(params: FindOrCreateConversationP
 }
 
 /**
- * Normaliza um telefone BR para DDD + 8 dígitos, descartando o "9" extra que
- * o celular ganhou por convenção (ex: (11) 98888-7777 e (11) 8888-7777 são o
- * mesmo número). Sem isso, um cadastro antigo sem o 9 nunca reconhece a
- * mensagem do WhatsApp (que sempre manda com o 9), e a conversa cai como
- * lead mesmo sendo paciente.
- */
-function normalizeBrLocalPhone(rawPhone: string): string {
-  let digits = rawPhone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) {
-    digits = digits.slice(2);
-  }
-  if (digits.length === 11) {
-    // DDD (2 dígitos) + 9 + número (8 dígitos) -> descarta o 9.
-    return digits.slice(0, 2) + digits.slice(3);
-  }
-  return digits;
-}
-
-/**
  * Resolve o paciente (e responsável, quando possível) a partir de um número
  * de telefone — mesma lógica de resolução já usada pela máquina de estados de
  * anamnese (busca em `guardians.phone`).
@@ -466,7 +448,7 @@ export async function resolvePatientFromPhone(phone: string): Promise<{ patientI
   // DDD + 8 dígitos, ignorando o "9" opcional de celular dos dois lados, pra
   // não colar números diferentes que só coincidem no sufixo nem perder um
   // cadastro antigo sem o 9.
-  const last8 = phone.replace(/\D/g, "").slice(-8);
+  const last8 = lastPhoneDigits8(phone);
   if (last8.length < 8) return null;
 
   const { data: guardians } = await supabase
