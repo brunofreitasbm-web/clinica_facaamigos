@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { requireStaff } from "@/lib/require-staff";
 import { isUuid } from "@/lib/uuid";
 import { randomUUID } from "node:crypto";
@@ -495,7 +496,7 @@ export async function transferConversationMediaToPatientDocuments(
       const baseName = sourcePath.split("/").pop() ?? `arquivo_${Date.now()}`;
       const destPath = `${patientId}/${docId}/${baseName}`;
 
-      const { error: copyErr } = await admin.storage.from("clinic-documents").copy(sourcePath, destPath);
+      const { error: copyErr } = await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).copy(sourcePath, destPath);
       if (copyErr) {
         console.error("Erro ao copiar arquivo para o prontuário:", copyErr.message);
         return null;
@@ -513,7 +514,7 @@ export async function transferConversationMediaToPatientDocuments(
       if (insertErr) {
         console.error("Erro ao registrar documento no prontuário:", insertErr.message);
         // Não deixa o arquivo órfão no Storage sem linha em `documents`.
-        await admin.storage.from("clinic-documents").remove([destPath]);
+        await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([destPath]);
         return null;
       }
       return docId;
@@ -618,7 +619,7 @@ export async function transferConversationMediaToPatientDocuments(
           const storagePath = `${patientId}/${docId}/${fileName}`;
 
           const { error: uploadErr } = await admin.storage
-            .from("clinic-documents")
+            .from(CLINIC_DOCUMENTS_BUCKET)
             .upload(storagePath, downloaded.buffer, { contentType: downloaded.mime, upsert: false });
           if (uploadErr) {
             console.error("Erro ao subir mídia da conversa:", uploadErr.message);
@@ -645,7 +646,7 @@ export async function transferConversationMediaToPatientDocuments(
           });
           if (insertErr) {
             console.error("Erro ao registrar mídia da conversa no prontuário:", insertErr.message);
-            await admin.storage.from("clinic-documents").remove([storagePath]);
+            await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([storagePath]);
             summary.failed += 1;
             continue;
           }

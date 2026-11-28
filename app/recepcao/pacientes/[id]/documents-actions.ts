@@ -1,6 +1,7 @@
 // app/recepcao/pacientes/[id]/documents-actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +17,6 @@ type UrlResult = { success: true; url: string } | { success: false; error: strin
 // Mesmo limite do bucket `clinic-documents` (25MB, já configurado no Storage).
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 // Teto do PRD §11 — nunca aumentar.
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Remove a linha de `documents` criada nesta mesma requisição quando o
@@ -119,7 +119,7 @@ export async function uploadDocument(
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
       contentType: sniffed.mime,
       upsert: false,
@@ -176,7 +176,7 @@ export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {

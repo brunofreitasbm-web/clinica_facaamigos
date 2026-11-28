@@ -8,6 +8,8 @@
 //     no caso nesse meio tempo, nada é desfeito.
 // O desfazer é um update direto das colunas guardadas e nunca chama as ações de origem.
 
+import { isUuid } from "./uuid.ts";
+
 // Só ações que NÃO mandam WhatsApp têm desfazer: uma mensagem enviada não se recolhe.
 export type UndoKind = "guide_sent" | "waive" | "plan_denied" | "plan_more_docs";
 
@@ -100,15 +102,13 @@ const COLUMN_TYPE: Record<DraftColumn, Kind> = {
   plan_more_docs_by: "uuid",
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function validValue(col: DraftColumn, v: unknown): boolean {
   if (v === null) return COLUMN_TYPE[col] !== "bool";
   switch (COLUMN_TYPE[col]) {
     case "ts":
       return typeof v === "string" && !Number.isNaN(Date.parse(v));
     case "uuid":
-      return typeof v === "string" && UUID.test(v);
+      return typeof v === "string" && isUuid(v);
     case "bool":
       return typeof v === "boolean";
     case "text":
@@ -178,7 +178,7 @@ export function validateUndoToken(raw: unknown): UndoToken | null {
     const p = t.patient as Record<string, unknown>;
     if (
       typeof p.id !== "string" ||
-      !UUID.test(p.id) ||
+      !isUuid(p.id) ||
       typeof p.previous !== "string" ||
       !PROMOTABLE_STATUSES.includes(p.previous) ||
       p.applied !== PROMOTED_STATUS

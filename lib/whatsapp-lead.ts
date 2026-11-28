@@ -12,6 +12,7 @@
 // nome+nascimento válidos; o resto só é preenchido quando o campo está em
 // branco) e nenhuma função aqui lança para o webhook — falha volta como
 // `null`/`{ ok: false }` e é logada.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -52,7 +53,6 @@ import {
 import { isDuplicateContent } from "@/lib/whatsapp-media-pure";
 import { mergeDuplicatesOf } from "@/lib/patient-merge";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 const LEAD_ENTRY_SOURCE = "chatbot_whatsapp";
 // Mesmos tetos de lib/registration-drafts-process.ts (payload inline do Gemini).
 const MAX_ENRICH_FILES = 6;

@@ -6,6 +6,7 @@
 // assinatura não pode ir para o código. Coluna: profiles.signature_path
 // (supabase/migrations/20261118120000_profiles_signature.sql).
 
+import { CLINIC_DOCUMENTS_BUCKET as BUCKET } from "@/lib/file-access";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
@@ -13,7 +14,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sniffAllowed } from "@/lib/upload-bytes";
 import { inkAlpha, inkBounds } from "@/lib/signature-image-pure";
 
-const BUCKET = "clinic-documents";
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_WIDTH = 900;
 const SIGNATURE_MIMES: ReadonlySet<string> = new Set(["image/jpeg", "image/png", "image/webp"]);

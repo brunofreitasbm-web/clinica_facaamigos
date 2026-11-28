@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { CLINIC_BRAND, CLINIC_NAME_DISPLAY } from "@/lib/clinic-identity";
+import { CLINIC_BRAND, CLINIC_NAME, CLINIC_NAME_DISPLAY } from "@/lib/clinic-identity";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: CLINIC_NAME_DISPLAY,
     short_name: CLINIC_BRAND,
     description:
-      "Sistema de gestão da FaçaAmigos - Centro de Terapia Comportamental (TEA/TDAH).",
+      `Sistema de gestão da ${CLINIC_NAME} (TEA/TDAH).`,
     start_url: "/terapeuta",
     display: "standalone",
     background_color: "#ffffff",

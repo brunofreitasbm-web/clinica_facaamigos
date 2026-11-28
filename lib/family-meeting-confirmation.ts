@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone, type SendMessageResult } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 
 export interface FamilyMeetingNotificationParams {
   patientId: string;
@@ -23,7 +24,7 @@ export function buildFamilyMeetingConfirmationMessage(params: {
     : `Olá! 💙 Marcamos uma reunião para conversar sobre o acompanhamento de *${params.patientName}*.`;
 
   return (
-    `🗓️ *Reunião ${params.isReschedule ? "Remarcada" : "Agendada"} - FaçaAmigos - Centro de Terapia Comportamental*\n\n` +
+    `🗓️ *Reunião ${params.isReschedule ? "Remarcada" : "Agendada"} - ${CLINIC_NAME}*\n\n` +
     `${intro}\n\n` +
     `📅 *Data e Horário:* ${params.formattedDate}\n\n` +
     `Qualquer dúvida ou imprevisto, é só nos chamar por aqui. Até breve! 🧩✨`

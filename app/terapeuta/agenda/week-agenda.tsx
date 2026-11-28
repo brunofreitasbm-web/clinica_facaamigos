@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, civilTimeInTimeZone } from "@/lib/timezone";
+import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { classifyAppointmentKind, KIND_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import type { WeekGrid } from "@/lib/calendar-grid";
 
@@ -16,7 +17,6 @@ export type WeekAppointment = {
   isProvisional: boolean;
 };
 
-const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 /** Seg–Sex fecha às 19h, Sáb só de manhã até 12h — mesma referência de app/supervisao/evaluation-calendar.tsx. */
 const CLOSING_HOUR_BY_DAY = [19, 19, 19, 19, 19, 12];
 const DAY_START_HOUR = 8;

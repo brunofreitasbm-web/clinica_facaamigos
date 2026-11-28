@@ -6,10 +6,12 @@
 // import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/whatsapp-media-pure.test.ts).
 
+import { CLINIC_DOCUMENTS_BUCKET } from "./file-access.ts";
+
 export type MediaItem = { url: string; contentType?: string };
 
 /** Bucket privado onde `lib/whatsapp-lead.ts` guarda os documentos. */
-export const LEAD_DOCUMENTS_BUCKET = "clinic-documents";
+export const LEAD_DOCUMENTS_BUCKET = CLINIC_DOCUMENTS_BUCKET;
 
 /**
  * Ponteiro gravado em `anamnesis_scheduling_requests.laudo_pdf_url` & cia.

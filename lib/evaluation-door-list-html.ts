@@ -1,7 +1,6 @@
 import type { DoorListRow } from "@/lib/evaluation-door-list-pure";
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+import { escapeHtmlAllQuotes as escapeHtml } from "./html-escape.ts";
 
 /**
  * Página A4 da lista do dia (acrílico da porta da sala de avaliação), em HTML

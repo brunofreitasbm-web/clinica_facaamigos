@@ -8,6 +8,7 @@
 
 import type { LeadPill } from "../lead-pendencies.ts";
 import type { DraftAuthorizedGuide } from "../draft-merge.ts";
+import { isUuid } from "../uuid.ts";
 
 /** O que o detalhe da Fila precisa de um contato (mais leve que o rascunho inteiro: sem mensagens). */
 export type FilaDetail = {
@@ -88,7 +89,6 @@ export function toFilaDetail(draft: FilaDetailSource): FilaDetail {
 /** Teto de rascunhos mesclados num caso que a rota aceita (evita consultas enormes por URL forjada). */
 export const MAX_MEMBER_IDS = 20;
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * `?ids=` da rota: os rascunhos mesclados no caso. Sem o parâmetro, só o próprio caso. Devolve null (pedido
@@ -98,7 +98,7 @@ export function parseMemberIds(raw: string | null, draftId: string): string[] | 
   if (raw === null) return [draftId];
   const ids = raw.split(",");
   if (ids.length < 1 || ids.length > MAX_MEMBER_IDS) return null;
-  if (!ids.every((id) => UUID_RE.test(id))) return null;
+  if (!ids.every((id) => isUuid(id))) return null;
   if (!ids.includes(draftId)) return null;
   return [...new Set(ids)];
 }

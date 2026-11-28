@@ -1,5 +1,6 @@
 import { formatE164Phone, getTwilioClient, type SendMessageResult } from "./twilio";
 import { sendWhatsApp } from "./whatsapp";
+import { CLINIC_NAME } from "./clinic-identity";
 
 /**
  * Template PT-BR da mensagem de emergência, com placeholders — é o valor
@@ -9,7 +10,7 @@ import { sendWhatsApp } from "./whatsapp";
  * clínica inteira parou.
  */
 export const EMERGENCY_MESSAGE_TEMPLATE =
-  "Olá, aqui é da equipe do FaçaAmigos - Centro de Terapia Comportamental. Informamos que o(a) terapeuta responsável pela sessão do(a) paciente {NOME_PACIENTE}, agendada para hoje às {HORARIO}, está ausente e essa sessão precisará ser reagendada. Os demais atendimentos da clínica seguem normalmente, conforme agendado. Por favor, entre em contato com nossa recepção para reagendar.";
+  `Olá, aqui é da equipe do ${CLINIC_NAME}. Informamos que o(a) terapeuta responsável pela sessão do(a) paciente {NOME_PACIENTE}, agendada para hoje às {HORARIO}, está ausente e essa sessão precisará ser reagendada. Os demais atendimentos da clínica seguem normalmente, conforme agendado. Por favor, entre em contato com nossa recepção para reagendar.`;
 
 /**
  * Monta a mensagem PT-BR de emergência (usada tanto na fala do TwiML quanto

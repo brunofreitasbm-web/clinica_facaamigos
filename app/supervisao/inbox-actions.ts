@@ -1,5 +1,6 @@
 "use server";
 
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -121,7 +122,7 @@ export async function getAbsenceAttachmentUrl(
 
   const { data: signed, error: signedError } = await admin.storage
     .from("absence-attachments")
-    .createSignedUrl(storagePath, 900);
+    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {
     return { success: false, error: "Não foi possível gerar link do comprovante." };

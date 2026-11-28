@@ -1,6 +1,7 @@
 // app/recepcao/pre-cadastros/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +21,6 @@ type ActionResult = { success: true; patientId: string; warnings: string[] } | {
 type SimpleResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
-const SIGNED_URL_TTL_SECONDS = 900;
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();

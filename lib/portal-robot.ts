@@ -5,13 +5,14 @@
 // identifica com um token próprio (Authorization: Bearer …); aqui só existe o
 // SHA-256 dele. Tudo com o client service-role, sempre filtrando pela clínica
 // do agente — nunca pela clínica que vier no corpo da requisição.
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PortalRobotMode, PortalRobotPayload, PortalRobotStatus } from "@/lib/portal-robot-pure";
 
-export const DOCUMENTS_BUCKET = "clinic-documents";
-const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
+export const DOCUMENTS_BUCKET = CLINIC_DOCUMENTS_BUCKET;
+const MAX_SCREENSHOT_BYTES =4 * 1024 * 1024;
 
 export type PortalRobotJobRow = {
   id: string;

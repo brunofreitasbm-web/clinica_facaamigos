@@ -1,5 +1,6 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import crypto from "crypto";
 import { headers } from "next/headers";
 import { renderToBuffer } from "@react-pdf/renderer";
@@ -456,7 +457,7 @@ async function attachSignatureReceipt(params: {
     if (insertError) return;
 
     const { error: uploadError } = await admin.storage
-      .from("clinic-documents")
+      .from(CLINIC_DOCUMENTS_BUCKET)
       .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
     if (uploadError) {

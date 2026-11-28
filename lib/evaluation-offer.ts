@@ -18,6 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { civilDateInTimeZone } from "@/lib/timezone";
 import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
 import { buildMessagePreview, findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
@@ -31,7 +32,7 @@ const STEP_INTEREST = "eval_offer_awaiting_interest";
 const STEP_CHOICE = "eval_offer_awaiting_choice";
 
 /** Assinatura que fecha todas as mensagens (e os templates) deste fluxo. */
-export const BRAND_LINE = "FaçaAmigos - Centro de Terapia Comportamental";
+export const BRAND_LINE = CLINIC_NAME;
 
 // 23h, não 24h: o lembrete precisa sair DENTRO da janela de 24h do WhatsApp (contada
 // desde a última mensagem do responsável); o cron roda a cada 30min, então ainda

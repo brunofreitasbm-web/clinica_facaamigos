@@ -1,6 +1,7 @@
 // app/supervisao/acolhimento-actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -25,8 +26,6 @@ type SimpleResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 type LeadOutcome = { leadId: string; success: boolean; error?: string };
 
-const DOCUMENTS_BUCKET = "clinic-documents";
-const SIGNED_URL_TTL_SECONDS = 900;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 /** Supervisão (ou gestor): estas actions usam o client admin, que ignora a RLS, então o papel é conferido aqui. */

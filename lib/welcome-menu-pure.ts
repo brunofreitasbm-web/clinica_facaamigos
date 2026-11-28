@@ -13,8 +13,9 @@
 // Toda tela abaixo do menu principal tem a opção de voltar ao menu anterior.
 
 import { JOB_INQUIRY_REPLY } from "./job-inquiry-pure.ts";
+import { CLINIC_NAME } from "./clinic-identity.ts";
 
-export const BRAND_NAME = "FaçaAmigos - Centro de Terapia Comportamental";
+export const BRAND_NAME = CLINIC_NAME;
 
 /** Emojis do padrão FaçaAmigos (neurodiversidade). Sem arco-íris, por decisão do dono. */
 export const BRAND_EMOJIS = ["🧩", "💙", "♾️", "✨", "🌱", "🤝"] as const;
