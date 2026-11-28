@@ -1,5 +1,3 @@
-// lib/draft-split-db.ts
-//
 // Grava a divisão calculada em lib/draft-split.ts: um rascunho novo por irmão,
 // com seus arquivos, e cada um promovido a paciente-lead próprio. Chamado pela
 // extração (lib/registration-drafts-process.ts) logo depois de gravar o extraído.

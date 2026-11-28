@@ -1,4 +1,3 @@
-// lib/appointment-ui-state.ts
 /**
  * Estado de UI derivado de status + checkin_at + attendance_started_at +
  * checkout_at — não são novos valores de `appointments.status` no banco

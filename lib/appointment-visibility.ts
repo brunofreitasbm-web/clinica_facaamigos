@@ -1,4 +1,3 @@
-// lib/appointment-visibility.ts
 /**
  * Fonte única de "sessão que não ocorreu" (cancelada ou remarcada).
  *

@@ -77,9 +77,7 @@ export async function simulateBonusRuleSet(
   overrides: Record<string, number> = {},
 ): Promise<SimResult> {
   const results: SimItemResult[] = [];
-  // As consultas de cada métrica são independentes: dispara todas em paralelo
-  // (antes eram sequenciais, N idas ao banco em fila). A ordem dos resultados
-  // e a regra de override ficam idênticas.
+  // As consultas de cada métrica são independentes: dispara todas em paralelo.
   const computedByIndex = await Promise.all(
     items.map((item) =>
       Object.prototype.hasOwnProperty.call(overrides, item.metricKey) && Number.isFinite(overrides[item.metricKey])

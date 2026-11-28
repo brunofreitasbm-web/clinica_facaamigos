@@ -1,4 +1,3 @@
-// lib/draft-adjust-pure.ts
 // Regras puras do "Ajustar cadastro" (app/recepcao/pacientes/pendencias/draft-adjust-actions.ts). Sem I/O.
 
 function asRecord(v: unknown): Record<string, unknown> {

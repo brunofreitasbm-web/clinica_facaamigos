@@ -1,4 +1,3 @@
-// lib/document-extraction.ts
 // "Cadastro assistido por IA": uma única chamada multimodal ao Gemini recebe
 // todos os arquivos de um rascunho (registration_drafts) — fotos/PDF de
 // certidão, RG/CPF, comprovante de residência, carteirinha, guia e laudo —
@@ -467,7 +466,6 @@ export function matchInsurer(
   return best;
 }
 
-/** Aplica os normalizadores acima sobre o resultado bruto do Gemini. */
 export function applyNormalization(
   result: DocumentExtraction,
   insurers: { id: string; name: string }[],

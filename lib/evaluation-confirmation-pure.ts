@@ -1,4 +1,3 @@
-// lib/evaluation-confirmation-pure.ts
 // Mensagem única de confirmação da 1ª avaliação (já inclui as orientações do dia).
 // Puro e sem import com alias `@/` para rodar em
 // `node --test --experimental-strip-types` (tests/evaluation-confirmation-pure.test.ts).

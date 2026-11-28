@@ -1,4 +1,3 @@
-// lib/evaluation-offer-pending-digest.ts
 // Resumo das 8h para supervisão e gestão: horários que os responsáveis já escolheram e
 // esperam o OK de confirmação, mais o que ainda depende da família ou do envio. Não envia
 // nada quando não há OK pendente (sem e-mail vazio). Chamado por
