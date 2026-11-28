@@ -16,7 +16,6 @@ type AppointmentRow = {
   checkin_at: string | null;
 };
 
-// ── QUADRO: Mapa de Calor Dia da Semana × Hora ──────────────────────────
 // Identifica janelas ociosas (dia+hora com pouca ocupação) pra facilitar
 // encaixe de novos pacientes. Conta SÓ check-ins reais na recepção (o horário
 // do check-in, não o agendado). Horário civil da clínica (America/Sao_Paulo),
@@ -238,7 +237,6 @@ export async function getOnboardingFunnel(
   };
 }
 
-// ── QUADRO: Produtividade por Terapeuta ──────────────────────────────────
 // Mesmas definições da apuração PLR (20260913200000_plr_human_effort_metrics.sql)
 // pra números baterem com o fechamento mensal: cancelamento tardio pelo
 // terapeuta (<24h antes do horário) e evolução em até 24h da sessão.
@@ -389,7 +387,6 @@ export async function getTeamProductivity(
   };
 }
 
-// ── QUADRO: Metas PLR vs Realizado (últimos 6 meses) ────────────────────
 // Lê metric_snapshots (fechamento mensal oficial, scope_type='clinica') x
 // targets cadastradas — única fonte auditável fechada por período do
 // sistema. Sem linha até o job close_monthly_metric_snapshots rodar.
@@ -489,7 +486,6 @@ export async function getPlrTrend(supabase: Supa, clinicId: string, months = 6):
 
 export { formatMetricValue };
 
-// ── QUADRO: Concentração por Convênio ────────────────────────────────────
 // % da receita nos top 3 convênios + ticket médio por sessão. Convênio-only
 // (billing_items não cobre particular) — sinalizado na UI.
 

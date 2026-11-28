@@ -42,7 +42,6 @@ export function AtendimentosManager({
 
   return (
     <PageContainer>
-      {/* Insurer Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-paper-line pb-3 mb-2">
         <button
           type="button"

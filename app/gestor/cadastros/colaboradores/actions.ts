@@ -292,9 +292,6 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
   return { success: true };
 }
 
-// ---------------------------------------------------------------------------
-// Reset de credenciais (senha de login e PIN de assinatura)
-// ---------------------------------------------------------------------------
 
 // Alfabeto sem caracteres ambíguos (0/O, 1/l/I): a senha temporária é lida em
 // voz alta ou digitada à mão pela recepção antes do primeiro login.

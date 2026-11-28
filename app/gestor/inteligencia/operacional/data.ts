@@ -45,7 +45,6 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
   const monthList = monthAppointments ?? [];
   const roomList = rooms ?? [];
 
-  // Sessões por status · mês
   const statusCounts = new Map<string, number>();
   for (const a of monthList) statusCounts.set(a.status, (statusCounts.get(a.status) ?? 0) + 1);
   const statusBars: StatusBar[] = Object.entries(APPOINTMENT_STATUS_STYLE)
@@ -53,7 +52,6 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
     .filter((b) => b.count > 0)
     .sort((a, b) => b.count - a.count);
 
-  // Volume diário · última semana (domingo a sábado, hoje destacado)
   const today = new Date();
   const dailyVolume: DayBar[] = [];
   for (let i = 6; i >= 0; i--) {
@@ -80,7 +78,6 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
     if (bucket) bucket.count += 1;
   }
 
-  // Ocupação por sala (horas de sessão `realizada` no mês, por sala)
   const roomHours = new Map<string, number>();
   for (const a of monthList) {
     if (a.status !== "realizada") continue;
@@ -102,7 +99,6 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
   const roomOccupancyPct =
     assumedCapacityHours > 0 ? Math.min(100, Math.round((totalRealizedHours / assumedCapacityHours) * 100)) : null;
 
-  // SLA de evolução em 24h, por terapeuta (últimos 30 dias)
   const thirtyDaysAgoISO = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const { data: recentRealized } = await supabase
     .from("appointments")

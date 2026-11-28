@@ -30,7 +30,6 @@ export function NpsTabbedView({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Abas de Navegação */}
       <div className="flex border-b border-divider gap-2">
         <button
           type="button"
@@ -67,10 +66,8 @@ export function NpsTabbedView({
         </button>
       </div>
 
-      {/* Conteúdo Aba NPS EXTERNO */}
       {activeTab === "externo" && (
         <div className="flex flex-col gap-8">
-          {/* Card Informativo de Critérios de Avaliação Externa */}
           <div className="rounded-xl border border-divider bg-surface p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-2 mb-1">
               <h3 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
@@ -142,7 +139,6 @@ export function NpsTabbedView({
         </div>
       )}
 
-      {/* Conteúdo Aba NPS INTERNO */}
       {activeTab === "interno" && (
         <div className="flex flex-col gap-8">
           {/* Banner Informativo de disparo automático e anonimato */}
@@ -169,7 +165,6 @@ export function NpsTabbedView({
             </div>
           </div>
 
-          {/* Card de Critérios de Avaliação Interna */}
           <div className="rounded-xl border border-divider bg-surface p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-2 mb-1">
               <h3 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
@@ -215,7 +210,6 @@ export function NpsTabbedView({
             </div>
           </div>
 
-          {/* Cards demonstrativos do NPS Interno */}
           <div className="flex flex-wrap gap-6">
             <div className="card min-w-[220px]">
               <span className="card-kicker">NPS Interno do Mês (0-10)</span>
