@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { formatE164Phone } from "@/lib/twilio";
@@ -13,16 +14,9 @@ type ActionResult = { success: true } | { success: false; error: string };
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
 /** "Marcar reunião" (Caixa de entrada) só pode ser operado por quem coordena o atendimento à família. */
-async function requireSupervisorOrGestor(supabase: Supa): Promise<ActionResult> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada." };
-
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "supervisor" && profile?.role !== "gestor") {
-    return { success: false, error: "Apenas Supervisão/Gestão pode marcar reunião com responsável." };
-  }
+async function requireSupervisorOrGestor(): Promise<ActionResult> {
+  const gate = await requireStaff(["supervisor"]);
+  if (!gate.ok) return { success: false, error: gate.error };
   return { success: true };
 }
 
@@ -35,7 +29,7 @@ export async function getSupervisorsAction(): Promise<
   { success: true; supervisors: { id: string; name: string }[] } | { success: false; error: string }
 > {
   const supabase = await createClient();
-  const gate = await requireSupervisorOrGestor(supabase);
+  const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 
   const { data } = await supabase
@@ -57,7 +51,7 @@ export async function getGuardianPhoneAction(
   patientId: string,
 ): Promise<{ success: true; phone: string } | { success: false; error: string }> {
   const supabase = await createClient();
-  const gate = await requireSupervisorOrGestor(supabase);
+  const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 
   const admin = createAdminClient();
@@ -81,7 +75,7 @@ export async function sendManualWhatsAppAction(params: {
   if (!text) return { success: false, error: "Escreva a mensagem antes de enviar." };
 
   const supabase = await createClient();
-  const gate = await requireSupervisorOrGestor(supabase);
+  const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 
   const result = await sendWhatsApp({ to: params.phone, message: text });
@@ -111,7 +105,7 @@ export async function sendTemplateWhatsAppAction(params: {
   patientName: string;
 }): Promise<ActionResult> {
   const supabase = await createClient();
-  const gate = await requireSupervisorOrGestor(supabase);
+  const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 
   const contentSid = getWhatsAppTemplateForCategory("reuniao_responsavel");
@@ -158,7 +152,7 @@ export async function bookFamilyMeetingAction(params: {
   }
 
   const supabase = await createClient();
-  const gate = await requireSupervisorOrGestor(supabase);
+  const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 
   const durationMinutes = params.durationMinutes ?? 30;

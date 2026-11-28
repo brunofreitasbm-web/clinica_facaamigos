@@ -86,3 +86,19 @@ test("gestor/colaboradores: toda ação exportada passa pelo portão próprio s�
   assert.ok(actions.length > 0);
   for (const a of actions) assert.match(a.head, /await requireCallerIsGestor\(\)/, `${a.name} sem portão de gestor`);
 });
+
+test("supervisao/family-meeting-actions: portão usa requireStaff(['supervisor']) e toda ação passa por ele", () => {
+  const src = readFileSync("app/supervisao/family-meeting-actions.ts", "utf8");
+  assert.match(src, /async function requireSupervisorOrGestor\(\)[\s\S]*?requireStaff\(\["supervisor"\]\)/);
+  const actions = exportedActions(src, 1600);
+  assert.equal(actions.length, 5);
+  for (const a of actions) assert.match(a.head, /await requireSupervisorOrGestor\(\)/, `${a.name} sem portão`);
+});
+
+test("supervisao/prontuario-unificado: ações exigem requireStaff(['supervisor']) e não aceitam perfil ausente", () => {
+  const src = readFileSync("app/supervisao/prontuario-unificado/actions.ts", "utf8");
+  const actions = exportedActions(src, 900);
+  assert.deepEqual(actions.map((a) => a.name), ["logProntuarioAccess", "generateFamilyShare"]);
+  for (const a of actions) assert.match(a.head, /requireStaff\(\["supervisor"\]\)/, `${a.name} sem portão`);
+  assert.doesNotMatch(src, /profile\?\.role &&/); // antigo: perfil ausente passava
+});
