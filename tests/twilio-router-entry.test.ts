@@ -202,3 +202,11 @@ test("telefone é normalizado para E.164 (sem prefixo whatsapp:, com +55)", asyn
   const sel = harness.db.callsFor("twilio_conversations", "select")[0];
   assert.deepEqual(sel.filters[0], ["eq", "phone_number", "+5511987654321"]);
 });
+
+test("last_inbound_at e last_message_at passam a ser o instante da mensagem atual, mesmo havendo valor anterior", async () => {
+  arrange({ conversation: { id: "c1", last_inbound_at: new Date(NOW_MS - 3600_000).toISOString() }, recentOutbound: true });
+  await route({ from: FROM, body: "oi" });
+  const [upd] = harness.db.callsFor("twilio_conversations", "update");
+  assert.equal((upd.payload as { last_inbound_at: string }).last_inbound_at, NOW_ISO);
+  assert.equal((upd.payload as { last_message_at: string }).last_message_at, NOW_ISO);
+});

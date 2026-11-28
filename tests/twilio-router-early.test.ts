@@ -379,6 +379,14 @@ test("0.75: não roda com anexo nem com corpo em branco", async () => {
   assert.equal(invokedNames().includes("handleResumeReply"), false);
 });
 
+test("0.75: anexo com legenda de texto também não aciona a retomada", async () => {
+  arrange({ conversation: { id: "c1" }, recentOutbound: true });
+  harness.impl.handleResumeReply = async () => ({ handled: true, intent: "retomada_sim", replyMessage: "ok" });
+  const res = await route({ from: FROM, body: "SIM", media: IMG, mediaUrl0: IMG[0].url });
+  assert.equal(invokedNames().includes("handleResumeReply"), false);
+  assert.notEqual(res.intent, "retomada_sim");
+});
+
 test("0.75: handled=false ou null seguem o pipeline; falha só loga", async () => {
   arrange({ conversation: { id: "c1" }, recentOutbound: true });
   harness.impl.handleResumeReply = async () => ({ handled: false });
