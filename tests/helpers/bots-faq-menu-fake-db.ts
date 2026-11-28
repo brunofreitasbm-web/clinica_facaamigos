@@ -120,6 +120,10 @@ export function createFakeDb() {
     whenStorage(method: string, result: unknown, opts: { once?: boolean } = {}) {
       storageRules.push({ method, result, once: opts.once ?? false, used: false });
     },
+    /** Resultados em sequência (um por chamada); o último se repete. */
+    whenStorageSeq(method: string, results: unknown[]) {
+      results.forEach((result, i) => storageRules.push({ method, result, once: i < results.length - 1, used: false }));
+    },
     whenRpc(name: string, result: DbResult) {
       rpcResults.set(name, result);
     },
