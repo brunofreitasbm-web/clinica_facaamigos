@@ -13,6 +13,7 @@
 //   observações e recalcula pendências unificadas.
 
 import { computeLeadPendencies, type LeadPendencies } from "./lead-pendencies.ts";
+import { stripDiacritics } from "./text-normalize.ts";
 
 export type PendingDraftFile = {
   id: string;
@@ -94,10 +95,7 @@ const asText = (v: unknown): string | null => (typeof v === "string" && v.trim()
 /** Normaliza nomes removendo acentos, pontuações e espaços extras. */
 export function normalizeName(name?: string | null): string {
   if (!name) return "";
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+  return stripDiacritics(name.toLowerCase())
     .replace(/[^a-z0-9\s]/g, " ")
     .trim()
     .replace(/\s+/g, " ");

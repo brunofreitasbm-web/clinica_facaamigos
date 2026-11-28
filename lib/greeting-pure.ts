@@ -14,6 +14,8 @@
 /** Resposta padrão da primeira saudação. "AGENDAR" é gatilho real da máquina de
  * estados de anamnese (lib/twilio-anamnesis-bot.ts); o resto é texto livre,
  * que cai no agente de FAQ. */
+import { stripDiacritics } from "./text-normalize.ts";
+
 export const INITIAL_GREETING_REPLY =
   "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\n" +
   "Como podemos te ajudar hoje?\n" +
@@ -28,9 +30,7 @@ const INITIAL_GREETING_INTENT = "saudacao_padrao";
 export const GREETING_REPEAT_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

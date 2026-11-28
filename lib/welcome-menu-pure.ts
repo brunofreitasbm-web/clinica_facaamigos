@@ -13,6 +13,7 @@
 // Toda tela abaixo do menu principal tem a opção de voltar ao menu anterior.
 
 import { JOB_INQUIRY_REPLY } from "./job-inquiry-pure.ts";
+import { stripDiacritics } from "./text-normalize.ts";
 
 export const BRAND_NAME = "FaçaAmigos - Centro de Terapia Comportamental";
 
@@ -67,10 +68,7 @@ export const PART_AGENDAR_ID = "part_agendar";
 // Normalização e leitura das respostas
 // ---------------------------------------------------------------------------
 export function normalizeMenuText(raw: string | null | undefined): string {
-  return (raw ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics((raw ?? "").toLowerCase())
     .replace(/[↩️*_~]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")

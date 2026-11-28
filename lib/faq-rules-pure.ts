@@ -11,6 +11,8 @@
 // Sem import com alias `@/` para rodar em `node --test --experimental-strip-types`
 // (tests/faq-rules-pure.test.ts).
 
+import { stripDiacritics } from "./text-normalize.ts";
+
 type FaqRuleEntry = { question: string; answer: string; keywords: string[]; category?: string | null };
 
 export type FaqRuleData = {
@@ -24,9 +26,7 @@ type FaqRuleMatch = { reply: string; intent: "faq_regra_convenio" | "faq_regra_l
 const MAX_TOKENS = 10;
 
 function normalizeForRules(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

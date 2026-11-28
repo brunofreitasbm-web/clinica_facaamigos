@@ -8,6 +8,8 @@
 // Irmãos e gêmeos (mesmo responsável/telefone/nascimento, primeiro nome diferente)
 // NUNCA se mesclam. O cadastro que fica é o mais avançado no fluxo.
 
+import { stripDiacritics } from "./text-normalize.ts";
+
 export type PatientIdentity = {
   id: string;
   fullName: string;
@@ -27,10 +29,7 @@ export type PatientIdentity = {
 const PLACEHOLDER_GUARDIANS = new Set(["responsavel", "responsavel (contato whatsapp)"]);
 
 function strip(raw: string | null | undefined): string {
-  return (raw ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics((raw ?? "").toLowerCase())
     .replace(/\s+/g, " ")
     .trim();
 }
