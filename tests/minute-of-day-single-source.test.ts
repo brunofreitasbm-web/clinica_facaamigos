@@ -23,6 +23,15 @@ function origSlots(instant: Date): number {
   return h * 60 + m;
 }
 
+// Oráculo 3: lib/evaluation-allocation.ts (format + split).
+function origAllocation(instant: Date): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false })
+    .format(instant)
+    .split(":")
+    .map(Number);
+  return (h % 24) * 60 + m;
+}
+
 function grade(): Date[] {
   const out: Date[] = [];
   const start = Date.UTC(2025, 0, 1, 0, 0, 0);
@@ -37,13 +46,14 @@ function grade(): Date[] {
   return out;
 }
 
-test("minuteOfDayInTimeZone(CLINIC_TIMEZONE) igual às três cópias originais", () => {
+test("minuteOfDayInTimeZone(CLINIC_TIMEZONE) igual às quatro cópias originais", () => {
   const g = grade();
   assert.ok(g.length > 1000);
   for (const d of g) {
     const got = minuteOfDayInTimeZone(d, CLINIC_TIMEZONE);
     assert.equal(got, origWavePortal(d));
     assert.equal(got, origSlots(d));
+    assert.equal(got, origAllocation(d));
     assert.ok(got >= 0 && got < 1440);
   }
 });
@@ -51,6 +61,7 @@ test("minuteOfDayInTimeZone(CLINIC_TIMEZONE) igual às três cópias originais",
 test("Date inválida: mesmo comportamento da cópia original (lança RangeError nas duas)", () => {
   const bad = new Date("lixo");
   assert.throws(() => origWavePortal(bad), RangeError);
+  assert.throws(() => origAllocation(bad), RangeError);
   assert.throws(() => minuteOfDayInTimeZone(bad, CLINIC_TIMEZONE), RangeError);
 });
 
