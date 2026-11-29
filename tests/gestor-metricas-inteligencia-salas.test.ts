@@ -308,7 +308,7 @@ describe("pacientes por convênio e receita por convênio", () => {
         ins("a", "i2", { id: "i2", name: "Bradesco" }), // 2º vínculo do mesmo paciente é ignorado
         ins("b", null, null, true), // particular: pula e NÃO marca o paciente
         ins("b", "i2", { id: "i2", name: "Bradesco" }), // PINADO: o 2º vínculo de quem tinha um particular antes conta no convênio
-        ins("c", null),
+        ins("c", "i1", { id: "i1", name: "Unimed" }, true), // particular marcado, mesmo com convênio preenchido: não conta
         ins("d", "i3", [{ id: "i3", name: "Amil" }]), // convênio fora da lista, join em array
         ins("e", "i1", { id: "i1", name: "Unimed" }), // inativo: ignorado
         ins("lead", "i1", { id: "i1", name: "Unimed" }), // lead: ignorado
@@ -386,6 +386,16 @@ describe("pacientes por convênio e receita por convênio", () => {
         ["i2", 50, 0, 1, 50, 25],
       ],
     );
+    const limite = await runInteligencia({
+      billing: [bill("l1", 45, "pago", "i1", "A"), bill("l2", 25, "pago", "i2", "B"), bill("l3", 15, "pago", "i3", "C"), bill("l4", 15, "pago", "i4", "D")],
+    });
+    assert.equal(limite.m.insurerConcentration.top3SharePct, 85);
+    assert.equal(limite.m.insurerConcentration.riskLevel, "alta");
+    const sessenta = await runInteligencia({
+      billing: [25, 22, 18, 18, 17].map((v, i) => bill(`m${i}`, v, "pago", `i${i}`, `I${i}`)),
+    });
+    assert.equal(sessenta.m.insurerConcentration.top3SharePct, 65);
+    assert.equal(sessenta.m.insurerConcentration.riskLevel, "media");
     const quatro = await runInteligencia({
       billing: ["i1", "i2", "i3", "i4"].map((id, i) => bill(`q${i}`, 100, "pago", id, id)),
     });
