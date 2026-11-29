@@ -1,7 +1,7 @@
 // A lista de etapas do bot de anamnese existe copiada em 4 lugares. Este teste trava que as cópias
 // concordam (o bug "16 leads travados" veio de uma etapa esquecida numa delas):
 //   1. OWN_STEPS em lib/twilio-anamnesis-bot.ts (observável: a etapa é tratada pelo bot?)
-//   2. ANAMNESIS_AWAITING_ATTACHMENT_STEPS em lib/twilio.ts
+//   2. ANAMNESIS_AWAITING_ATTACHMENT_STEPS em lib/twilio-router-readers.ts
 //   3. canonicalAnamnesisStep em lib/anamnesis-bot-pure.ts
 //   4. AGENDAR_STEPS / resumeQuestionFor em lib/handoff-resume-pure.ts
 // Ao acrescentar uma etapa, este arquivo falha até as quatro listas serem atualizadas juntas.
@@ -137,8 +137,8 @@ test("PINADO: 'completed' e 'idle' não estão na lista, mas o bot os trata à p
   assert.equal(await botHandlesStep("completed"), true);
 });
 
-test("ANAMNESIS_AWAITING_ATTACHMENT_STEPS (lib/twilio.ts) cobre toda etapa em que o bot espera anexo e as antigas equivalentes", async () => {
-  const { ANAMNESIS_AWAITING_ATTACHMENT_STEPS: awaiting } = await import("@/lib/twilio");
+test("ANAMNESIS_AWAITING_ATTACHMENT_STEPS (lib/twilio-router-readers.ts) cobre toda etapa em que o bot espera anexo e as antigas equivalentes", async () => {
+  const { ANAMNESIS_AWAITING_ATTACHMENT_STEPS: awaiting } = await import("@/lib/twilio-router-readers");
   for (const step of MEDIA_STEPS) assert.ok(awaiting.has(step), `falta ${step} (causou 16 leads travados)`);
   for (const [legacy, canonical] of Object.entries(LEGACY_STEPS)) {
     if ((MEDIA_STEPS as readonly string[]).includes(canonical)) assert.ok(awaiting.has(legacy), `falta a etapa antiga ${legacy}`);
@@ -146,7 +146,7 @@ test("ANAMNESIS_AWAITING_ATTACHMENT_STEPS (lib/twilio.ts) cobre toda etapa em qu
 });
 
 test("ANAMNESIS_AWAITING_ATTACHMENT_STEPS: conjunto exato de hoje, só com etapas que o bot conhece", async () => {
-  const { ANAMNESIS_AWAITING_ATTACHMENT_STEPS: awaiting } = await import("@/lib/twilio");
+  const { ANAMNESIS_AWAITING_ATTACHMENT_STEPS: awaiting } = await import("@/lib/twilio-router-readers");
   assert.deepEqual([...awaiting].sort(), [
     "awaiting_card_number",
     "awaiting_carteirinha",

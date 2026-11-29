@@ -1,9 +1,5 @@
-import {
-  handleTwilioIncomingMessage,
-  sendTwilioSMS,
-  formatE164Phone,
-  buildMessagePreview,
-} from "@/lib/twilio";
+import { sendTwilioSMS, formatE164Phone, buildMessagePreview } from "@/lib/twilio";
+import { handleTwilioIncomingMessage } from "@/lib/twilio-router";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { closeAttendanceResolvedByBot } from "@/lib/conversation-attendance";

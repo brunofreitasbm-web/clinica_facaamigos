@@ -21,6 +21,7 @@ import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { civilDateInTimeZone } from "@/lib/timezone";
 import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
 import { buildMessagePreview, findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { computeEvaluationOfferSlots, type EvaluationOfferSlot } from "@/lib/evaluation-offer-slots";
 import { isEvaluationAlreadyDone, isPhoneFreeForOffer } from "@/lib/evaluation-offer-session-pure";
@@ -309,10 +310,7 @@ export async function startEvaluationOffer(params: {
 export type EvaluationOfferBotResult = { handled: boolean; replyMessage: string };
 
 async function setSessionIdle(phone: string) {
-  await createAdminClient()
-    .from("chatbot_sessions")
-    .update({ current_step: "idle", flow: null, lead_id: null, collected_data: {}, updated_at: new Date().toISOString() })
-    .eq("phone_number", phone);
+  await resetChatbotSession(createAdminClient(), phone, "full");
 }
 
 async function escalateToHuman(phone: string, reason: string) {
@@ -507,11 +505,7 @@ export async function cancelEvaluationOffer(offerId: string): Promise<{ success:
   const row = (cancelled as { phone_e164: string }[] | null)?.[0];
   if (!row) return { success: false, error: "Esta oferta não está mais aguardando o responsável." };
 
-  await admin
-    .from("chatbot_sessions")
-    .update({ current_step: "idle", flow: null, lead_id: null, collected_data: {}, updated_at: new Date().toISOString() })
-    .eq("phone_number", row.phone_e164)
-    .eq("flow", EVAL_OFFER_FLOW);
+  await resetChatbotSession(admin, row.phone_e164, "full", EVAL_OFFER_FLOW);
   return { success: true };
 }
 

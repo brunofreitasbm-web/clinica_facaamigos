@@ -11,6 +11,7 @@
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildMessagePreview, formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { DUPLICATE_MEDIA_REPLY, isDuplicateContent } from "@/lib/whatsapp-media-pure";
 import { downloadTwilioMedia, ALLOWED_MIME_TYPES, extensionFor, MAX_FILE_BYTES } from "@/lib/registration-drafts-ingest";
@@ -546,7 +547,7 @@ export async function processIntakeBotStep(params: { from: string; body: string;
       }
     }
 
-    await admin.from("chatbot_sessions").update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() }).eq("phone_number", phone);
+    await resetChatbotSession(admin, phone, "keepFlow");
 
     const formattedDate = new Date(selected.starts_at).toLocaleString("pt-BR", {
       timeZone: CLINIC_TIMEZONE,
