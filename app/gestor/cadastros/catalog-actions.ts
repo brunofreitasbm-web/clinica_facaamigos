@@ -6,6 +6,20 @@ import { slugifyLabel } from "@/lib/text-normalize";
 
 const UNIQUE_VIOLATION = "23505";
 
+type CatalogResult = PromiseLike<{ error: { code?: string } | null }>;
+
+// As tabelas de catálogo têm colunas diferentes; o tipo gerado do client não aceita o nome da tabela como parâmetro.
+interface CatalogClient {
+  from(table: string): {
+    insert(row: Record<string, unknown>): CatalogResult;
+    update(patch: Record<string, unknown>): { eq(column: "id", value: string): CatalogResult };
+  };
+}
+
+async function catalogClient(): Promise<CatalogClient> {
+  return (await createClient()) as unknown as CatalogClient;
+}
+
 interface CatalogTarget {
   table: string;
   path: string;
@@ -21,7 +35,7 @@ export async function insertCatalogRow(
   row: Record<string, unknown>,
   messages: InsertMessages,
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const supabase = await catalogClient();
   const { error } = await supabase.from(table).insert({ clinic_id: DEV_CLINIC_ID, ...row });
 
   if (error) {
@@ -34,7 +48,7 @@ export async function insertCatalogRow(
 
 export function makeToggleActive({ table, path }: CatalogTarget, failure: string) {
   return async (id: string, active: boolean): Promise<ActionResult> => {
-    const supabase = await createClient();
+    const supabase = await catalogClient();
     const { error } = await supabase.from(table).update({ active }).eq("id", id);
 
     if (error) return { success: false, error: failure };
@@ -75,7 +89,7 @@ export function makeSlugCatalogActions(config: SlugCatalogConfig) {
     const label = String(formData.get("label") ?? "").trim();
     if (!label) return { success: false, error: messages.noName };
 
-    const supabase = await createClient();
+    const supabase = await catalogClient();
     const { error } = await supabase.from(config.table).update({ label }).eq("id", id);
 
     if (error) return { success: false, error: messages.renameFailed };
