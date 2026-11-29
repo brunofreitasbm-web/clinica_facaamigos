@@ -10,7 +10,8 @@
 // bots que também usam chatbot_sessions.
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildMessagePreview, formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
+import { formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { resetChatbotSession } from "@/lib/chatbot-session";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { DUPLICATE_MEDIA_REPLY, isDuplicateContent } from "@/lib/whatsapp-media-pure";
@@ -122,22 +123,14 @@ async function sendIntakeMessage(
   }
 
   if (conversationId) {
-    await admin.from("messages").insert({
-      patient_id: params.patientId,
-      guardian_id: params.guardianId ?? null,
-      conversation_id: conversationId,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
+    await recordBotMessage(admin, {
+      conversationId,
       body: params.text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: params.patientId, guardian_id: params.guardianId ?? null },
+      touchLastMessageAt: true,
     });
-    await admin
-      .from("twilio_conversations")
-      .update({ last_message_at: new Date().toISOString(), last_message_preview: buildMessagePreview(params.text) })
-      .eq("id", conversationId);
   }
 
   return send.success ? { success: true } : { success: false, error: send.error };
@@ -208,23 +201,14 @@ export async function startIntakeConversation(leadId: string): Promise<{ success
   }
 
   if (conversationId) {
-    await admin.from("messages").insert({
-      patient_id: lead.patient_id,
-      guardian_id: lead.guardian_id ?? null,
-      conversation_id: conversationId,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
-      body: text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: "sent",
-    });
     // last_message_at/last_message_sender vêm do trigger trg_conversation_last_sender.
-    await admin
-      .from("twilio_conversations")
-      .update({ last_message_preview: buildMessagePreview(text) })
-      .eq("id", conversationId);
+    await recordBotMessage(admin, {
+      conversationId,
+      body: text,
+      messageId: send.messageId,
+      deliveryStatus: "sent",
+      columns: { patient_id: lead.patient_id, guardian_id: lead.guardian_id ?? null },
+    });
   }
 
   await admin.from("chatbot_sessions").upsert(

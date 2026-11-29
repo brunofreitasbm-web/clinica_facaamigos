@@ -19,7 +19,8 @@ import { minuteOfDayInTimeZone, todayInTimeZone, zonedDateTimeToUtc } from "@/li
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { weekdayOf } from "@/lib/clinic-calendar-pure";
 import { canDispatchNow } from "@/lib/evaluation-offer-wave-pure";
-import { buildMessagePreview, findOrCreateConversation, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { findOrCreateConversation, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { APP_ORIGIN } from "@/lib/clinic-identity";
 import {
@@ -182,19 +183,13 @@ export async function runPortalInviteTick(opts: { dryRun?: boolean; nowMs?: numb
 
   try {
     const conversation = await findOrCreateConversation({ phoneNumber: next.phone, patientId: next.patientId, guardianId: next.guardianId });
-    await db.from("messages").insert({
-      patient_id: next.patientId,
-      conversation_id: conversation.id,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
-      template_key: "convite_portal",
+    await recordBotMessage(db, {
+      conversationId: conversation.id,
       body: text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: next.patientId, template_key: "convite_portal" },
     });
-    await db.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(text) }).eq("id", conversation.id);
   } catch (err) {
     console.error("[Portal Invite] Falha ao registrar mensagem:", err);
   }

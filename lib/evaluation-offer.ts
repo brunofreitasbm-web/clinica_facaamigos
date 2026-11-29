@@ -20,8 +20,9 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { civilDateInTimeZone } from "@/lib/timezone";
 import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
-import { buildMessagePreview, findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { resetChatbotSession } from "@/lib/chatbot-session";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { computeEvaluationOfferSlots, type EvaluationOfferSlot } from "@/lib/evaluation-offer-slots";
 import { isEvaluationAlreadyDone, isPhoneFreeForOffer } from "@/lib/evaluation-offer-session-pure";
@@ -92,18 +93,13 @@ async function sendAndLog(params: {
 
   try {
     const conversation = await findOrCreateConversation({ phoneNumber: params.phoneE164, patientId: params.patientId });
-    await admin.from("messages").insert({
-      patient_id: params.patientId,
-      conversation_id: conversation.id,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
+    await recordBotMessage(admin, {
+      conversationId: conversation.id,
       body: params.text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: params.patientId },
     });
-    await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(params.text) }).eq("id", conversation.id);
   } catch (err) {
     console.error("[Evaluation Offer] Falha ao registrar mensagem:", err);
   }

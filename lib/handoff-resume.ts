@@ -9,7 +9,8 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { buildMessagePreview, formatE164Phone } from "@/lib/twilio";
+import { formatE164Phone } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { isWhatsAppWindowOpen } from "@/lib/whatsapp-window";
 import {
@@ -80,20 +81,13 @@ async function sendBotText(conv: { id: string; phone_number: string; patient_id:
   const send = await sendWhatsApp({ to: conv.phone_number, message: text });
   try {
     const admin = db();
-    await admin.from("messages").insert({
-      patient_id: conv.patient_id,
-      guardian_id: conv.guardian_id,
-      conversation_id: conv.id,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
+    await recordBotMessage(admin, {
+      conversationId: conv.id,
       body: text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
-      intent,
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: conv.patient_id, guardian_id: conv.guardian_id, intent },
     });
-    await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(text) }).eq("id", conv.id);
   } catch (err) {
     console.error("[Handoff Resume] falha ao registrar a mensagem:", err);
   }

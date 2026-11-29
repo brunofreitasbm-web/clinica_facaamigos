@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildMessagePreview, findOrCreateConversation, formatE164Phone } from "@/lib/twilio";
+import { findOrCreateConversation, formatE164Phone } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import type { EvaluationBookInput } from "@/lib/evaluation-agenda";
 import {
@@ -156,19 +157,13 @@ export async function sendEvaluationConfirmationNotification(
     const logOutbound = async (body: string, result: { success: boolean; messageId?: string }) => {
       try {
         const conversation = await findOrCreateConversation({ phoneNumber: formattedPhone, patientId: loggedPatientId });
-        await admin.from("messages").insert({
-          patient_id: loggedPatientId,
-          conversation_id: conversation.id,
-          related_appointment_id: params.appointmentId ?? null,
-          sender_type: "bot",
-          channel: "whatsapp",
-          direction: "outbound",
+        await recordBotMessage(admin, {
+          conversationId: conversation.id,
           body,
-          sent_at: new Date().toISOString(),
-          twilio_sid: result.messageId ?? null,
-          delivery_status: result.success ? "sent" : "failed",
+          messageId: result.messageId,
+          deliveryStatus: result.success ? "sent" : "failed",
+          columns: { patient_id: loggedPatientId, related_appointment_id: params.appointmentId ?? null },
         });
-        await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(body) }).eq("id", conversation.id);
       } catch (logError) {
         console.error("[Twilio Evaluation Notification] Falha ao registrar mensagem:", logError);
       }
