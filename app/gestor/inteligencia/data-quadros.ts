@@ -1,6 +1,6 @@
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone, weekdayInTimeZone, civilDateInTimeZone } from "@/lib/timezone";
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
@@ -37,7 +37,7 @@ const HEATMAP_DOWS = [1, 2, 3, 4, 5, 6]; // Seg..Sáb (clínica não atende domi
 
 export function buildWeekHourHeatmap(appointments: AppointmentRow[]): WeekHourHeatmap {
   const counts = new Map<string, number>();
-  const relevant = appointments.filter((a) => !!a.checkin_at && !GRID_EXCLUDED_STATUSES.includes(a.status));
+  const relevant = appointments.filter((a) => !!a.checkin_at && !NON_OCCURRED_STATUSES.includes(a.status));
 
   for (const app of relevant) {
     const dow = weekdayInTimeZone(app.checkin_at!, CLINIC_TIMEZONE);

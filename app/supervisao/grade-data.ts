@@ -46,7 +46,7 @@ export function weekBounds(week: WeekInfo): { start: string; end: string } {
   return { start: week.days[0], end: addDays(week.days[4], 1) };
 }
 
-// AppointmentKind/classifyAppointmentKind/KIND_STYLE/GRID_EXCLUDED_STATUSES
+// AppointmentKind/classifyAppointmentKind/KIND_STYLE
 // moraram aqui até app/terapeuta/agenda precisar da mesma classificação
 // visual — mudaram para lib/appointment-status-style.ts (evita import
 // cruzado app/terapeuta/** -> app/supervisao/**) e são reexportados abaixo
@@ -55,7 +55,6 @@ export {
   type AppointmentKind,
   classifyAppointmentKind,
   KIND_STYLE,
-  GRID_EXCLUDED_STATUSES,
 } from "@/lib/appointment-status-style";
 import { WEEKDAY_SHORT_MON_FRI } from "@/lib/weekday-labels";
 import { addCalendarDays as addDays, mondayOf } from "@/lib/period";

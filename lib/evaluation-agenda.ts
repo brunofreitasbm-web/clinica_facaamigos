@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPendingPatients } from "@/lib/patient-stage";
-import { GRID_EXCLUDED_STATUSES } from "@/app/supervisao/grade-data";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import type { PoolOffer } from "@/lib/evaluation-offer-badge-pure";
 import { collapseByChild } from "@/lib/patient-duplicates-pure";
 import { normalizeName } from "@/lib/draft-merge";
@@ -554,7 +554,7 @@ export async function getEvaluationCalendarAppointments(
     .or("is_evaluation.eq.true,is_family_meeting.eq.true,is_patient_feedback.eq.true")
     .gte("starts_at", weekStartIso)
     .lt("starts_at", weekEndIso)
-    .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+    .not("status", "in", NON_OCCURRED_IN_FILTER)
     .order("starts_at", { ascending: true });
 
   const appointments = data ?? [];

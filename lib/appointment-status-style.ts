@@ -1,4 +1,3 @@
-import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 
 // Mapeamento único de appointments.status -> rótulo/cor do design system
 // (Broadsheet/FaçaAmigos). Reaproveitado por qualquer tela que
@@ -41,7 +40,7 @@ export const BILLING_ITEM_STATUS_STYLE: Record<string, { label: string; tagClass
   recuperado: { label: "Recuperada", tagClass: "st-confirmada" },
 };
 
-// Movidos de app/supervisao/grade-data.ts (que reexporta os quatro abaixo)
+// Movidos de app/supervisao/grade-data.ts (que reexporta os três abaixo)
 // para cá quando app/terapeuta/agenda passou a precisar da mesma
 // classificação visual — evita import cruzado app/terapeuta/** -> app/supervisao/**.
 export type AppointmentKind = "recorrente" | "avaliacao" | "provisoria" | "supervisao" | "reuniao_familia" | "devolutiva_paciente";
@@ -119,7 +118,3 @@ export const KIND_STYLE: Record<
     swatch: "🟫",
   },
 };
-
-// Statuses que não entram na grade "planejada" — cancelamento/remarcação já
-// liberou o horário.
-export const GRID_EXCLUDED_STATUSES: string[] = [...NON_OCCURRED_STATUSES];

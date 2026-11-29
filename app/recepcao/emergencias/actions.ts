@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
-import { GRID_EXCLUDED_STATUSES } from "@/app/supervisao/grade-data";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import { EMERGENCY_MESSAGE_TEMPLATE, buildEmergencyMessage, createEmergencyVoiceCall } from "@/lib/twilio-voice";
 
 export type EmergencyShift = "manha" | "tarde";
@@ -79,7 +79,7 @@ export async function loadAffectedAppointments(
   if (error || !appointments) return [];
 
   return appointments
-    .filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status))
+    .filter((a) => !NON_OCCURRED_STATUSES.includes(a.status))
     .map((a) => {
       const patient = Array.isArray(a.patients) ? a.patients[0] : a.patients;
       const guardiansList = (a.guardians ?? []) as unknown as GuardianRow[] | null;

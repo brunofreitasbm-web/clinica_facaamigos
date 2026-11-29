@@ -13,8 +13,8 @@ import {
   classifyAppointmentKind,
   dayIndexInWeek,
   timeLabel,
-  GRID_EXCLUDED_STATUSES,
 } from "./grade-data";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import { GradePanel, type GradeAppointment, type PendingNote, type PendingPlan } from "./grade-panel";
 import { PlanosPanel, type PlanRow } from "./planos-panel";
 import {
@@ -154,7 +154,7 @@ export default async function SupervisaoPage() {
   const evaluationPool = await getEvaluationPool(supabase, DEV_CLINIC_ID);
   const nAgenda1a = evaluationPool.length;
 
-  const weekAppointments = (rawAppointments ?? []).filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
+  const weekAppointments = (rawAppointments ?? []).filter((a) => !NON_OCCURRED_STATUSES.includes(a.status));
 
   const gradeAppointments: GradeAppointment[] = weekAppointments
     .map((a) => {

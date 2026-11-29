@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone } from "@/lib/timezone";
-import { classifyAppointmentKind, KIND_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { classifyAppointmentKind, KIND_STYLE } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { MonthGrid } from "@/lib/calendar-grid";
 
 export type MonthAppointment = {
@@ -33,7 +34,7 @@ export function MonthAgenda({
   todayIso: string;
   therapistParam: string;
 }) {
-  const visible = appointments.filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
+  const visible = appointments.filter((a) => !NON_OCCURRED_STATUSES.includes(a.status));
   const byDay = new Map<string, MonthAppointment[]>();
   for (const a of visible) {
     const day = civilDateInTimeZone(new Date(a.startsAt), CLINIC_TIMEZONE);
