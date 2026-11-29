@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --import ./scripts/register-alias.mjs --experimental-strip-types --experimental-test-module-mocks --test tests/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",
