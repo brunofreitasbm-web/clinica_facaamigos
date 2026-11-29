@@ -23,7 +23,6 @@ import {
 import {
   getAdmin,
   inlineHeaders,
-  isUuid,
   logDownload,
   messagePage,
   notFoundPage,
@@ -31,6 +30,7 @@ import {
   respondWithSignedFile,
   signedRedirect,
 } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 const TABLE = "anamnesis_scheduling_requests";
 
