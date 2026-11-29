@@ -1,9 +1,11 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
-import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action-result";
+import { insertCatalogRow, makeToggleActive } from "../catalog-actions";
+
+const TARGET = { table: "at_modalities", path: "/gestor/cadastros/modalidades-at" };
+
+const toggle = makeToggleActive(TARGET, "Não foi possível atualizar esta modalidade.");
 
 /**
  * Catálogo de modalidade de Acompanhamento Terapêutico (escolar, domiciliar,
@@ -18,32 +20,12 @@ export async function createAtModality(formData: FormData): Promise<ActionResult
 
   if (!name) return { success: false, error: "Dê um nome à modalidade." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("at_modalities").insert({
-    clinic_id: DEV_CLINIC_ID,
-    name,
-    description,
+  return insertCatalogRow(TARGET, { name, description }, {
+    duplicate: "Já existe uma modalidade com esse nome.",
+    denied: "Você não tem permissão para cadastrar modalidades.",
   });
-
-  if (error) {
-    if (error.code === "23505") {
-      return { success: false, error: "Já existe uma modalidade com esse nome." };
-    }
-    return { success: false, error: "Você não tem permissão para cadastrar modalidades." };
-  }
-
-  revalidatePath("/gestor/cadastros/modalidades-at");
-  return { success: true };
 }
 
 export async function toggleAtModalityActive(modalityId: string, active: boolean): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("at_modalities").update({ active }).eq("id", modalityId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível atualizar esta modalidade." };
-  }
-
-  revalidatePath("/gestor/cadastros/modalidades-at");
-  return { success: true };
+  return toggle(modalityId, active);
 }
