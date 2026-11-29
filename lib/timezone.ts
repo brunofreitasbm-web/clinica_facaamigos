@@ -10,6 +10,8 @@
  * pra cada instante.
  */
 
+import { addCalendarDays } from "./period.ts";
+
 function timeZoneOffsetMinutes(instant: Date, timeZone: string): number {
   const dtf = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -76,18 +78,12 @@ export function todayInTimeZone(timeZone: string): string {
 
 /** `YYYY-MM-DD` do dia civil seguinte, sem passar por fuso — aritmética de calendário pura. */
 export function nextCalendarDay(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
-  return next.toISOString().slice(0, 10);
+  return dateStr ? addCalendarDays(dateStr, 1) : "";
 }
 
 /** `YYYY-MM-DD` do dia civil anterior, sem passar por fuso — aritmética de calendário pura. */
 export function previousCalendarDay(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const prev = new Date(Date.UTC(year, month - 1, day - 1));
-  return prev.toISOString().slice(0, 10);
+  return dateStr ? addCalendarDays(dateStr, -1) : "";
 }
 
 /** Hora:minuto civil (`HH:mm`) de um instante ISO, no fuso `timeZone`. */

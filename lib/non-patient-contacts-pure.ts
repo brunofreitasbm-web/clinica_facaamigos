@@ -10,8 +10,6 @@ export const NON_PATIENT_REASONS = [
   { value: "outro", label: "Outro" },
 ] as const;
 
-export type NonPatientReasonValue = (typeof NON_PATIENT_REASONS)[number]["value"];
-
 /**
  * Texto gravado em `non_patient_contacts.reason` e no `reject_reason` do
  * rascunho. "Outro" exige detalhe; nos demais o detalhe é opcional.

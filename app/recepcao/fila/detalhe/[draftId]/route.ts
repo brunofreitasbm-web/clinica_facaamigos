@@ -17,7 +17,7 @@
 // Dados de paciente: toda resposta vai com Cache-Control private, no-store.
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUuid } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 import { getConsolidatedRegistrationDraft } from "@/lib/reception-queue";
 import { parseMemberIds, toFilaDetail } from "@/lib/fila/fila-detail-pure";
 import { createClient } from "@/lib/supabase/server";

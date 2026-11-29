@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, civilTimeInTimeZone } from "@/lib/timezone";
 import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
-import { classifyAppointmentKind, KIND_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { classifyAppointmentKind, KIND_STYLE } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { WeekGrid } from "@/lib/calendar-grid";
 
 export type WeekAppointment = {
@@ -46,8 +47,8 @@ function targetHref(a: WeekAppointment) {
  * `sm:`, com o mesmo desenho de app/supervisao/evaluation-calendar.tsx.
  */
 export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointments: WeekAppointment[] }) {
-  const visible = appointments.filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
-  const excluded = appointments.filter((a) => GRID_EXCLUDED_STATUSES.includes(a.status));
+  const visible = appointments.filter((a) => !NON_OCCURRED_STATUSES.includes(a.status));
+  const excluded = appointments.filter((a) => NON_OCCURRED_STATUSES.includes(a.status));
 
   const byDay = new Map<string, WeekAppointment[]>();
   for (const day of week.days) byDay.set(day, []);

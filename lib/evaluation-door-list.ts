@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { civilTimeInTimeZone, nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { buildDoorListRows, type DoorListRow } from "@/lib/evaluation-door-list-pure";
 
@@ -26,7 +26,7 @@ export async function getEvaluationDoorList(date = todayInTimeZone(CLINIC_TIMEZO
     .eq("is_provisional", false)
     .gte("starts_at", startIso)
     .lt("starts_at", endIso)
-    .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`);
+    .not("status", "in", NON_OCCURRED_IN_FILTER);
 
   const appointments = data ?? [];
   const patientIds = [...new Set(appointments.map((a) => a.patient_id))];

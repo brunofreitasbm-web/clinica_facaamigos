@@ -2,7 +2,8 @@
 // getDraftFileUrl (app/recepcao/pre-cadastros/actions.ts), como GET + 302.
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUuid, notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 export async function GET(_request: NextRequest, ctx: { params: Promise<{ fileId: string }> }) {
   const { fileId } = await ctx.params;

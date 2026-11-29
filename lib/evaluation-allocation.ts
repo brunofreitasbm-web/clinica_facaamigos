@@ -4,18 +4,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
-import { civilDateInTimeZone, nextCalendarDay, previousCalendarDay, zonedDateTimeToUtc } from "@/lib/timezone";
+import { civilDateInTimeZone, minuteOfDayInTimeZone, nextCalendarDay, previousCalendarDay, zonedDateTimeToUtc } from "@/lib/timezone";
 import { timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
 import { pickEvaluatorForSlot, type BusyRange, type OfferTherapist } from "@/lib/evaluation-offer-slots-pure";
-
-
-function minuteOfDay(instant: Date): number {
-  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false })
-    .format(instant)
-    .split(":")
-    .map(Number);
-  return (h % 24) * 60 + m;
-}
 
 /**
  * @returns id do avaliador, ou `null` quando nenhum avaliador ativo está livre
@@ -83,7 +74,7 @@ export async function allocateEvaluator(
       startMs: start.getTime(),
       endMs: new Date(a.ends_at).getTime(),
       date: civilDateInTimeZone(start, CLINIC_TIMEZONE),
-      startMin: minuteOfDay(start),
+      startMin: minuteOfDayInTimeZone(start, CLINIC_TIMEZONE),
     });
     if (a.is_evaluation) weekLoad.set(a.therapist_id, (weekLoad.get(a.therapist_id) ?? 0) + 1);
   }

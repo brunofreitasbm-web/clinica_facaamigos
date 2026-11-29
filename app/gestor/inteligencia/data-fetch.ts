@@ -1,4 +1,4 @@
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { Supa } from "@/lib/supa";
 import type { LiveWindows, PeriodRange } from "./periodo";
 
@@ -115,7 +115,7 @@ export async function fetchInteligenciaRaw(
       .select("id, room_id, starts_at, ends_at, status, patients!inner(clinic_id)")
       .eq("patients.clinic_id", clinicId)
       .not("checkin_at", "is", null)
-      .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+      .not("status", "in", `(${NON_OCCURRED_STATUSES.join(",")})`)
       .gte("starts_at", startISO)
       .lt("starts_at", endISO),
 
@@ -125,7 +125,7 @@ export async function fetchInteligenciaRaw(
       .select("id, room_id, starts_at, ends_at, status, patients!inner(clinic_id)")
       .eq("patients.clinic_id", clinicId)
       .not("checkin_at", "is", null)
-      .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+      .not("status", "in", `(${NON_OCCURRED_STATUSES.join(",")})`)
       .gte("starts_at", capacityQueryStart.toISOString())
       .lt("starts_at", capacityQueryEnd.toISOString()),
 
@@ -149,7 +149,7 @@ export async function fetchInteligenciaRaw(
       .eq("patients.clinic_id", clinicId)
       .not("checkin_at", "is", null)
       .is("checkout_at", null)
-      .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+      .not("status", "in", `(${NON_OCCURRED_STATUSES.join(",")})`)
       .lte("starts_at", now.toISOString())
       .gte("ends_at", now.toISOString()),
 
