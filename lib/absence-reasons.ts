@@ -13,8 +13,6 @@ export const ABSENCE_REASON_CATEGORIES = [
   { value: "outro", label: "Outro" },
 ] as const;
 
-export type AbsenceReasonCategory = (typeof ABSENCE_REASON_CATEGORIES)[number]["value"];
-
 export const ABSENCE_REASON_LABEL: Record<string, string> = Object.fromEntries(
   ABSENCE_REASON_CATEGORIES.map((c) => [c.value, c.label]),
 );

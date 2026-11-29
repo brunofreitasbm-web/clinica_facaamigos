@@ -47,8 +47,6 @@ export const DOCUMENT_CATEGORIES = [
   { value: "tcle", label: "TCLE — Termo de Consentimento Livre e Esclarecido" },
 ] as const;
 
-export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number]["value"];
-
 export const DOCUMENT_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
   DOCUMENT_CATEGORIES.map((c) => [c.value, c.label]),
 );

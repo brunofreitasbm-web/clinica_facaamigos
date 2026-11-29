@@ -7,8 +7,6 @@
 /** Horários fechados de entrada de turma (CHECK em aba_training_classes.start_time). */
 export const ABA_CLASS_START_TIMES = ["08:00", "10:00", "14:00", "16:00"] as const;
 
-export type AbaClassStartTime = (typeof ABA_CLASS_START_TIMES)[number];
-
 /** 0=domingo..6=sábado — mesma convenção de `extract(dow)` e `Date.getUTCDay()`. */
 export const WEEKDAY_LABELS = [
   "Domingo",

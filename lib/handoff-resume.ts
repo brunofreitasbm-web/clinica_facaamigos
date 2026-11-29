@@ -1,9 +1,9 @@
 // Retomada do fluxo depois do pedido de atendente (ver lib/handoff-resume-pure.ts para as
 // regras e a migration 20261107120000 para as colunas).
 //
-//  1. `captureResumeSnapshot`  — chamado no escalonamento, ANTES de a sessão ser zerada.
-//  2. `runHandoffResumeTick`   — cron (*/5): oferece "quer continuar?" e avisa a equipe do SLA.
-//  3. `handleResumeReply`      — roteador (lib/twilio-router.ts), antes do gate humano: SIM/MENU.
+//  1. `runHandoffResumeTick`   — cron (*/5): oferece "quer continuar?" e avisa a equipe do SLA.
+//  2. `handleResumeReply`      — roteador (lib/twilio-router.ts), antes do gate humano: SIM/MENU.
+// A foto da sessão, tirada no escalonamento, vem de lib/handoff-resume-capture.ts.
 //
 // Nada aqui religa o bot sozinho: só a resposta do lead ao convite faz isso.
 
@@ -27,8 +27,6 @@ import {
   type ResumeSnapshot,
 } from "@/lib/handoff-resume-pure";
 import { EVAL_BUTTON_YES } from "@/lib/evaluation-offer-reply-pure";
-
-export { captureResumeSnapshot } from "@/lib/handoff-resume-capture";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
