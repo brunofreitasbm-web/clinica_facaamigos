@@ -11,11 +11,11 @@
 // em `messages` com o intent — é o intent da última mensagem do bot que diz em
 // qual tela a pessoa está.
 import { createAdminClient } from "@/lib/supabase/admin";
-import { insertMessageRow } from "@/lib/messages-insert";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { APP_ORIGIN, CLINIC_MAPS_URL, getClinicIdentity } from "@/lib/clinic-identity";
 import { formatBusinessHours } from "@/lib/business-hours-pure";
-import { buildMessagePreview, formatE164Phone } from "@/lib/twilio";
+import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { loadActiveInsurers, startAnamnesisFlow } from "@/lib/twilio-anamnesis-bot";
@@ -111,21 +111,18 @@ async function deliver(d: Delivery): Promise<MenuStepResult> {
         .select("patient_id, guardian_id")
         .eq("id", d.conversationId)
         .maybeSingle();
-      await admin.from("messages").insert({
-        patient_id: conversation?.patient_id ?? null,
-        guardian_id: conversation?.guardian_id ?? null,
-        conversation_id: d.conversationId,
-        sender_type: "bot",
-        channel: "whatsapp",
-        direction: "outbound",
+      await recordBotMessage(admin, {
+        conversationId: d.conversationId,
         body: d.text,
-        media_url: d.mediaUrl ?? null,
-        sent_at: new Date().toISOString(),
-        twilio_sid: send.messageId ?? null,
-        delivery_status: "sent",
-        intent: d.intent,
+        messageId: send.messageId,
+        deliveryStatus: "sent",
+        columns: {
+          patient_id: conversation?.patient_id ?? null,
+          guardian_id: conversation?.guardian_id ?? null,
+          media_url: d.mediaUrl ?? null,
+          intent: d.intent,
+        },
       });
-      await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(d.text) }).eq("id", d.conversationId);
     }
   } catch (err) {
     console.error("[Welcome Menu] Falha ao registrar mensagem:", err);
@@ -164,24 +161,20 @@ export async function sendMainMenuNow(params: {
           .select("patient_id, guardian_id")
           .eq("id", params.conversationId)
           .maybeSingle();
-        await insertMessageRow(admin, {
-          patient_id: conversation?.patient_id ?? null,
-          guardian_id: conversation?.guardian_id ?? null,
-          conversation_id: params.conversationId,
-          sender_type: "bot",
-          channel: "whatsapp",
-          direction: "outbound",
+        await recordBotMessage(admin, {
+          conversationId: params.conversationId,
           body: WELCOME_MENU_TEXT,
-          sent_at: new Date().toISOString(),
-          twilio_sid: send.messageId ?? null,
-          delivery_status: "sent",
-          intent: MENU_INTENT,
-          sent_by: params.sentBy ?? null,
+          messageId: send.messageId,
+          deliveryStatus: "sent",
+          columns: {
+            patient_id: conversation?.patient_id ?? null,
+            guardian_id: conversation?.guardian_id ?? null,
+            intent: MENU_INTENT,
+            sent_by: params.sentBy ?? null,
+          },
+          touchLastMessageAt: true,
+          tolerantInsert: true,
         });
-        await admin
-          .from("twilio_conversations")
-          .update({ last_message_at: new Date().toISOString(), last_message_preview: buildMessagePreview(WELCOME_MENU_TEXT) })
-          .eq("id", params.conversationId);
       } catch (err) {
         console.error("[Welcome Menu] Falha ao registrar menu manual:", err);
       }

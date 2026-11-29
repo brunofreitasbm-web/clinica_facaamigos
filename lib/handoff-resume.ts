@@ -3,13 +3,14 @@
 //
 //  1. `captureResumeSnapshot`  — chamado no escalonamento, ANTES de a sessão ser zerada.
 //  2. `runHandoffResumeTick`   — cron (*/5): oferece "quer continuar?" e avisa a equipe do SLA.
-//  3. `handleResumeReply`      — roteador (lib/twilio.ts), antes do gate humano: SIM/MENU.
+//  3. `handleResumeReply`      — roteador (lib/twilio-router.ts), antes do gate humano: SIM/MENU.
 //
 // Nada aqui religa o bot sozinho: só a resposta do lead ao convite faz isso.
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { buildMessagePreview, formatE164Phone } from "@/lib/twilio";
+import { formatE164Phone } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { isWhatsAppWindowOpen } from "@/lib/whatsapp-window";
 import {
@@ -19,35 +20,19 @@ import {
   PENDING_WAIT_REPLY,
   RESUME_OFFER_TEXT,
   RESUME_YES_INTRO,
-  buildResumeSnapshot,
   decideResumeOffer,
   parseResumeReply,
   resumeQuestionFor,
   shouldAlertPendingSla,
   type ResumeSnapshot,
-  type SessionRow,
 } from "@/lib/handoff-resume-pure";
 import { EVAL_BUTTON_YES } from "@/lib/evaluation-offer-reply-pure";
+
+export { captureResumeSnapshot } from "@/lib/handoff-resume-capture";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 const db = (): Loose => createAdminClient();
-
-/** Foto da sessão do telefone (ou `null` se não há etapa que valha retomar). Nunca lança. */
-export async function captureResumeSnapshot(phone: string): Promise<ResumeSnapshot | null> {
-  try {
-    const e164 = formatE164Phone(phone.replace("whatsapp:", ""));
-    const { data } = await db()
-      .from("chatbot_sessions")
-      .select("current_step, flow, lead_id, collected_data")
-      .eq("phone_number", e164)
-      .maybeSingle();
-    return buildResumeSnapshot(data as SessionRow | null, new Date().toISOString());
-  } catch (err) {
-    console.error("[Handoff Resume] falha ao capturar a sessão:", err);
-    return null;
-  }
-}
 
 async function loadSettings(): Promise<{ resumeMinutes: number; slaMinutes: number }> {
   const { data } = await db()
@@ -80,20 +65,13 @@ async function sendBotText(conv: { id: string; phone_number: string; patient_id:
   const send = await sendWhatsApp({ to: conv.phone_number, message: text });
   try {
     const admin = db();
-    await admin.from("messages").insert({
-      patient_id: conv.patient_id,
-      guardian_id: conv.guardian_id,
-      conversation_id: conv.id,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
+    await recordBotMessage(admin, {
+      conversationId: conv.id,
       body: text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
-      intent,
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: conv.patient_id, guardian_id: conv.guardian_id, intent },
     });
-    await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(text) }).eq("id", conv.id);
   } catch (err) {
     console.error("[Handoff Resume] falha ao registrar a mensagem:", err);
   }

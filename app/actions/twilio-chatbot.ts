@@ -1,6 +1,6 @@
 "use server";
 
-import { handleTwilioIncomingMessage } from "@/lib/twilio";
+import { handleTwilioIncomingMessage } from "@/lib/twilio-router";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ChatbotTestResult {

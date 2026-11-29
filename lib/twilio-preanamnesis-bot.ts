@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { CLINIC_MAPS_URL, CLINIC_NAME, getClinicIdentity } from "@/lib/clinic-identity";
 import { PRE_ANAMNESIS_QUESTIONS as QUESTIONS, PREANAM_BUTTON_NO } from "@/lib/pre-anamnesis-questions";
 import { normalizeSearchText } from "@/lib/text-normalize";
@@ -58,10 +59,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -103,10 +101,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -141,10 +136,7 @@ export async function processPreAnamnesisStep(params: {
         .from("anamnesis_prefill_requests")
         .update({ status: "respondido", structured: answers, responded_at: new Date().toISOString() })
         .eq("id", requestId),
-      db
-        .from("chatbot_sessions")
-        .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-        .eq("phone_number", phone),
+      resetChatbotSession(db, phone, "keepFlow"),
     ]);
 
     // Endereço vem do cadastro da clínica do paciente; sem endereço, a
