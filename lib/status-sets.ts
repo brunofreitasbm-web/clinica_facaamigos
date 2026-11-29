@@ -13,3 +13,6 @@ export const OPEN_OFFER_STATUSES = ["aguardando_interesse", "aguardando_escolha"
 
 /** Oferta que ainda depende da família (antes da escolha do horário). */
 export const OFFER_AWAITING_FAMILY_STATUSES = ["aguardando_interesse", "aguardando_escolha"] as const;
+
+/** Rascunho de cadastro (registration_drafts) ainda aberto: base da regra de duplicidade por telefone. */
+export const OPEN_DRAFT_STATUSES: readonly string[] = ["pending", "processing", "extracted", "failed"];
