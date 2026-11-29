@@ -155,7 +155,7 @@ test("rota: sessão antes do id, 401 JSON sem cache, consolidado sem persistir, 
   assert.match(route, /"Cache-Control": "private, no-store"/);
   assert.match(route, /getConsolidatedRegistrationDraft\(/);
   assert.doesNotMatch(route, /getSingleRegistrationDraft/);
-  const lib = readFileSync("lib/reception-queue.ts", "utf8");
+  const lib = readFileSync("lib/reception-queue/consolidated-draft.ts", "utf8");
   const fn = /export async function getConsolidatedRegistrationDraft[\s\S]*?\n}\n/.exec(lib)?.[0] ?? "";
   assert.match(fn, /persistMerge: false/);
   assert.match(fn, /onlyIds: memberIds/);
@@ -220,7 +220,7 @@ test("classifyDetailResponse: redirecionamento ou HTML é sessão expirada; 404 
 test("leitura por ids não filtra rejeitados nem só ativos (a lista já decidiu quem é do caso)", () => {
   assert.deepEqual(draftReadFilters(), { ids: null, activeOnly: true });
   assert.deepEqual(draftReadFilters(["a", "b"]), { ids: ["a", "b"], activeOnly: false });
-  const lib = readFileSync("lib/reception-queue.ts", "utf8");
+  const lib = readFileSync("lib/reception-queue/pending-drafts.ts", "utf8");
   const fn = /async function getPendingRegistrationDrafts[\s\S]*?\n}\n/.exec(lib)?.[0] ?? "";
   assert.equal((fn.match(/applyDraftReadFilters\(/g) ?? []).length, 2, "as duas leituras (completa e legada) usam o filtro");
   assert.doesNotMatch(fn, /\.neq\("status", "rejected"\)/, "o filtro de ativos mora em applyDraftReadFilters");
