@@ -1,7 +1,8 @@
 import { ACTIVE_PATIENT_STATUSES } from "@/lib/patient-status";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { WEEKDAY_SHORT_SUN_FIRST as WEEKDAY_LABEL } from "@/lib/weekday-labels";
-import { currentMonthRange, hoursBetween } from "@/app/gestor/data";
+import { currentMonthRange } from "@/app/gestor/data";
+import { hoursBetween } from "@/lib/metric-compute";
 import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
 import type { Supa } from "@/lib/supa";
 
