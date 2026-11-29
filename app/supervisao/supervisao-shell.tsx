@@ -3,10 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { PageContainer } from "@/components/page-container";
-import { useSupervisaoTab, type SupervisaoTabKey } from "./supervisao-tab-context";
-
-export type { SupervisaoTabKey };
-export { useSupervisaoTab };
+import { useSupervisaoTab } from "./supervisao-tab-context";
 
 /**
  * Troca de conteúdo entre as 4 abas de dados de /supervisao. O cabeçalho

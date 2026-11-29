@@ -7,7 +7,7 @@ import { getLeadDraftByConversationId, updateConversationContactName, extractLea
 import { CaseSummary } from "./case-summary";
 import { formatConversationPhone } from "./format-phone";
 import { ConversationNote } from "./conversation-note";
-import type { ConversationPatch, ConversationRow } from "./atendimento-shell";
+import type { ConversationPatch, ConversationRow } from "@/lib/atendimento/types";
 import { LeadFocusDialog } from "../pacientes/pendencias/lead-focus-dialog";
 import { DraftIntakeCard } from "../pacientes/pendencias/draft-intake-card";
 import type { PendingRegistrationDraft } from "@/lib/reception-queue";

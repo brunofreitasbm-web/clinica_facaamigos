@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActionResult } from "@/lib/action-result";
+import { EMAIL_RE } from "@/lib/email-format-pure";
 
 function revalidatePatient(patientId: string) {
   revalidatePath(`/recepcao/pacientes/${patientId}/gestao`);
@@ -387,7 +388,7 @@ export async function updateGuardianEmail(
   const staff = await requireStaff();
   if (!staff.ok) return { success: false, error: staff.error };
   const trimmed = email.trim();
-  if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  if (trimmed && !EMAIL_RE.test(trimmed)) {
     return { success: false, error: "E-mail inválido." };
   }
 

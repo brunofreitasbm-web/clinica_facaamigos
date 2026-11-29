@@ -50,8 +50,7 @@ export async function swapAppointmentPatientsAction(appointmentIds: string[]): P
     .select("id, starts_at, patient_id, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)")
     .in("id", appointmentIds);
 
-  // `swap_appointment_patients` é nova demais pra estar em lib/database.types.ts
-  // gerado — mesmo padrão de lib/grade-recurrence.ts:73.
+  // `swap_appointment_patients` é nova demais pra estar em lib/database.types.ts gerado.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any).rpc("swap_appointment_patients", { p_appointment_ids: appointmentIds });
 

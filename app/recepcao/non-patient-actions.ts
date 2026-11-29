@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { requireStaff } from "@/lib/require-staff";
 import { buildNonPatientReason, nonPatientDraftRejectReason } from "@/lib/non-patient-contacts-pure";
+import { OPEN_DRAFT_STATUSES } from "@/lib/status-sets";
 
 /**
  * Botão "Não é paciente" (Autorizações e painel do chat).
@@ -23,7 +24,6 @@ import { buildNonPatientReason, nonPatientDraftRejectReason } from "@/lib/non-pa
 
 type Result = { success: true; reason?: string } | { success: false; error: string };
 
-const OPEN_DRAFT_STATUSES = ["pending", "processing", "extracted", "failed"];
 const REJECT_PREFIX = "Não é paciente:";
 
 const loose = (admin: ReturnType<typeof createAdminClient>): SupabaseClient => admin as unknown as SupabaseClient;

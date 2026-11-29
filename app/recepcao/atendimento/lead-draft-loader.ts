@@ -5,6 +5,7 @@ import { findOrCreateOpenWhatsappDraft } from "@/lib/registration-drafts-bot";
 import { hasUsefulChatData, mergeChatIntoExtraction } from "@/lib/lead-pendencies";
 import type { DocumentExtraction } from "@/lib/document-extraction";
 import type { Json } from "@/lib/database.types";
+import { OPEN_DRAFT_STATUSES } from "@/lib/status-sets";
 import type { ExtractedLeadInfo, LeadDraftInfo } from "./lead-types";
 
 /**
@@ -88,7 +89,7 @@ export async function loadOpenDraftForPhone(
     .from("registration_drafts")
     .select(DRAFT_SELECT)
     .eq("source_phone", phoneNumber)
-    .in("status", ["pending", "processing", "extracted", "failed"])
+    .in("status", OPEN_DRAFT_STATUSES)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

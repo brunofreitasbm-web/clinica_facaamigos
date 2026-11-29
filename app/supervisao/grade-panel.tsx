@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HelpHint } from "@/components/ui/help-hint";
-import { WEEKDAY_LABEL, KIND_STYLE, type AppointmentKind } from "./grade-data";
+import { KIND_STYLE, type AppointmentKind } from "@/lib/appointment-status-style";
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
+import { WEEKDAY_LABEL } from "./grade-data";
 import { swapAppointmentPatientsAction } from "./grade-actions";
 
 export type GradeAppointment = {
@@ -22,8 +24,6 @@ export type GradeAppointment = {
   /** Só "agendada"/"confirmada" podem entrar numa permuta manual (modo Edição). */
   status: string;
 };
-
-const SWAPPABLE_STATUSES = new Set(["agendada", "confirmada"]);
 
 export type PendingNote = {
   appointmentId: string;
@@ -76,7 +76,7 @@ function AppointmentChip({
 }) {
   const style = KIND_STYLE[appt.kind];
   const { displayName, isInvalid } = sanitizePatientName(appt.patientName);
-  const swappable = SWAPPABLE_STATUSES.has(appt.status);
+  const swappable = isBookedAppointmentStatus(appt.status);
   const disabledInEditMode = editMode && !swappable;
 
   return (

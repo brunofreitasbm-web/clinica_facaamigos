@@ -1,5 +1,5 @@
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
-import { DAY_LIST_HIDDEN_STATUSES } from "@/lib/appointment-cancel-reasons";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { SupabaseServer } from "./home-catalog";
 import type { TodaySession, GuardianContact } from "./today-agenda-types";
 
@@ -148,7 +148,7 @@ export async function loadDaySessions(supabase: SupabaseServer, dayStart: string
   const insuranceByPatient = await loadInsuranceByPatient(supabase, todaysPatientIds);
 
   const sessions: TodaySession[] = appointments
-    .filter((a) => !DAY_LIST_HIDDEN_STATUSES.includes(a.status))
+    .filter((a) => !NON_OCCURRED_STATUSES.includes(a.status))
     .map((a) => toTodaySession(a, pendingNoteByAppointment.get(a.id) ?? false, insuranceByPatient.get(a.patientId)));
 
   return { appointments, sessions, guardiansByPatient };

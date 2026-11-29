@@ -47,7 +47,7 @@ describe("currentMonthRange e hoursBetween", () => {
   });
 
   it("hoursBetween devolve horas fracionadas e negativas quando o fim vem antes do início", async () => {
-    const { hoursBetween } = await mod();
+    const { hoursBetween } = await import("@/lib/metric-compute");
     assert.equal(hoursBetween("2026-11-10T10:00:00Z", "2026-11-10T11:30:00Z"), 1.5);
     assert.equal(hoursBetween("2026-11-10T11:00:00Z", "2026-11-10T10:00:00Z"), -1);
   });

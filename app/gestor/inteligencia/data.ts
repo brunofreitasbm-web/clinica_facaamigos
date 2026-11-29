@@ -1,4 +1,4 @@
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import { buildPatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Supa } from "@/lib/supa";
 import { currentMonthRange } from "../data";
@@ -83,7 +83,7 @@ export async function getInteligenciaMetrics(
   const prevMonthAppointments = prevApps.filter((a) => !!a.checkin_at).length;
 
   // Índice de check-ins (histórico inteiro) → quem é paciente e quem é lead.
-  const checkinIndex = buildPatientCheckinIndex(raw.appointmentHistory ?? [], GRID_EXCLUDED_STATUSES);
+  const checkinIndex = buildPatientCheckinIndex(raw.appointmentHistory ?? [], NON_OCCURRED_STATUSES);
 
   let growthPct = 0;
   if (prevMonthAppointments > 0) {

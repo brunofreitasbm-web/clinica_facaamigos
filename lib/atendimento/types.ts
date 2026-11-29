@@ -33,7 +33,7 @@ export type ConversationRow = {
   lastMessagePreview?: string | null;
   /** Última mensagem RECEBIDA do contato — usado para saber se a janela de
    * serviço de 24h do WhatsApp está fechada (ver isWhatsappWindowClosed em
-   * app/recepcao/atendimento/atendimento-shell.tsx). */
+   * app/recepcao/atendimento/whatsapp-window-closed.ts). */
   lastInboundAt: string | null;
   /** Quem mandou a última mensagem de WhatsApp (trigger
    * trg_conversation_last_sender). `contact` = a bola está com a clínica. */

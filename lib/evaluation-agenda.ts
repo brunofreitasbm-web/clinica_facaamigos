@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPendingPatients } from "@/lib/patient-stage";
-import { GRID_EXCLUDED_STATUSES } from "@/app/supervisao/grade-data";
+import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import type { PoolOffer } from "@/lib/evaluation-offer-badge-pure";
 import { collapseByChild } from "@/lib/patient-duplicates-pure";
 import { normalizeName } from "@/lib/draft-merge";

@@ -10,7 +10,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { escapeHtmlDoubleQuotes as escapeHtml } from "@/lib/html-escape";
-export { isUuidFormat as isUuid } from "@/lib/uuid";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 

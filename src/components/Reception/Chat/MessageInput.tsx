@@ -27,7 +27,7 @@ interface MessageInputProps {
   guardianName?: string | null;
   /** Janela de serviço de 24h do WhatsApp fechada — mensagem livre é
    * rejeitada pela Twilio (erro 63016/63024); só um modelo aprovado reabre
-   * a conversa. Ver isWhatsappWindowClosed em atendimento-shell.tsx. */
+   * a conversa. Ver isWhatsappWindowClosed em app/recepcao/atendimento/whatsapp-window-closed.ts. */
   windowClosed?: boolean;
   /** Última mensagem recebida do contato: base do aviso "a janela fecha em X" (últimas 2 h). */
   lastInboundAt?: string | null;

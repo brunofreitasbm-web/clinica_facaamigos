@@ -8,7 +8,8 @@ import { ChatBubble } from "@/src/components/Reception/Chat/ChatBubble";
 import { MessageInput } from "@/src/components/Reception/Chat/MessageInput";
 import { messageAuthorLabel } from "@/lib/atendimento/message-author-pure";
 import { loadSenders } from "@/lib/atendimento/load-senders";
-import { isWhatsappWindowClosed, type ConversationPatch, type ConversationRow } from "./atendimento-shell";
+import type { ConversationPatch, ConversationRow } from "@/lib/atendimento/types";
+import { isWhatsappWindowClosed } from "./whatsapp-window-closed";
 
 type MessageRow = {
   id: string;

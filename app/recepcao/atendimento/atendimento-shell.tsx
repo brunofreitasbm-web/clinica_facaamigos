@@ -21,17 +21,8 @@ import type { ChatbotSettingsRow } from "./chatbot/settings-panel";
 import type { UnansweredQuestionRow } from "./chatbot/faq-manager";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
 
-export type { ConversationRow, InsurerPill, ConversationPatch } from "@/lib/atendimento/types";
 import type { ConversationRow, ConversationPatch, InsurerPill } from "@/lib/atendimento/types";
 import { hasPatientRecord, toLastMessageSender } from "@/lib/atendimento/types";
-import { isWindowClosed } from "@/lib/whatsapp-window-pure";
-
-/** true quando a janela de 24h do WhatsApp já fechou (ou nunca esteve
- * aberta — contato sem mensagem inbound registrada) e só um template
- * aprovado consegue reabrir a conversa. Regra única em lib/whatsapp-window-pure.ts. */
-export function isWhatsappWindowClosed(conversation: Pick<ConversationRow, "lastInboundAt">): boolean {
-  return isWindowClosed(conversation.lastInboundAt, Date.now());
-}
 
 export type ChatbotAdminData = {
   clinicId: string;

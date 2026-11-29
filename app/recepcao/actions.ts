@@ -6,6 +6,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { mergeDuplicatesOf } from "@/lib/patient-merge";
 import { setPatientParticular } from "@/app/actions/patient-particular";
 import { parsePlanChoice } from "@/lib/plan-choice-pure";
+import { EMAIL_RE } from "@/lib/email-format-pure";
 
 export type CreateInteressadoInput = {
   fullName: string;
@@ -53,7 +54,7 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
     }
 
     const guardianEmail = input.guardianEmail?.trim().toLowerCase() || null;
-    if (guardianEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardianEmail)) {
+    if (guardianEmail && !EMAIL_RE.test(guardianEmail)) {
       return { success: false, error: "E-mail do responsável inválido." };
     }
 

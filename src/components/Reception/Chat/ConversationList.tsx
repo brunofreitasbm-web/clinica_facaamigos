@@ -5,7 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Search } from "lucide-react";
 import { HealthPlanBadge } from "@/components/health-plan-badge";
 import { SubNavBadges, ConversationFilter } from "@/src/components/Reception/Navigation/SubNavBadges";
-import type { ConversationRow } from "@/app/recepcao/atendimento/atendimento-shell";
+import type { ConversationRow } from "@/lib/atendimento/types";
 import { LastSenderIndicator } from "@/components/atendimento/last-sender-indicator";
 import { HelpHint } from "@/components/ui/help-hint";
 import { waitingSince } from "@/lib/atendimento/waiting";

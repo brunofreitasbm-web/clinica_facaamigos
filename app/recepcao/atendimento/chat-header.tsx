@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { assignConversation, sendMenuToLead, setConversationClosed, toggleBotActive } from "./actions";
-import type { ConversationPatch, ConversationRow } from "./atendimento-shell";
+import type { ConversationPatch, ConversationRow } from "@/lib/atendimento/types";
 import { hasPatientRecord } from "@/lib/atendimento/types";
 import { formatConversationPhone } from "./format-phone";
-import { isWhatsappWindowClosed } from "./atendimento-shell";
+import { isWhatsappWindowClosed } from "./whatsapp-window-closed";
 import { ChatActions } from "@/src/components/Reception/Chat/ChatActions";
 import type { AttendanceManualOutcome } from "@/lib/conversation-attendance";
 

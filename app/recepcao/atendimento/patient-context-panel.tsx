@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CaseSummary } from "./case-summary";
 import { ConversationNote } from "./conversation-note";
-import type { ConversationRow } from "./atendimento-shell";
+import type { ConversationRow } from "@/lib/atendimento/types";
 
 type AppointmentInfo = { id: string; startsAt: string; statusLabel: string };
 

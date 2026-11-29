@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { DoorOpen, UserCheck, X, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/toast-provider";
-import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { formatTime } from "../today-agenda-format";
 import { confirmCheckinRequest, discardCheckinRequest } from "./actions";
 import { printCoupon } from "@/lib/print-coupon";
 import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
@@ -52,10 +52,6 @@ const NEGATIVE_APPOINTMENT_STATUSES = [
   "cancelada_terapeuta",
   "cancelada_clinica",
 ];
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CLINIC_TIMEZONE });
-}
 
 function minutesAgo(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);

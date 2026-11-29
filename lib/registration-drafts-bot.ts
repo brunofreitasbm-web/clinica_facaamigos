@@ -15,6 +15,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { isBotDatumPresent, mergeBotCollectedIntoExtraction, pickBotCollected } from "@/lib/lead-pendencies";
 import { shouldSkipDraftForNonPatient } from "@/lib/non-patient-contacts";
 import { botDataShowsTherapyIntent } from "@/lib/non-patient-contacts-pure";
+import { OPEN_DRAFT_STATUSES } from "@/lib/status-sets";
 
 // `bot_collected` e as colunas novas de `documents` ainda não estão em
 // lib/database.types.ts (defasado) — mesmo contorno de lib/whatsapp-lead.ts.
@@ -22,7 +23,6 @@ type LooseClient = SupabaseClient;
 const loose = (admin: ReturnType<typeof createAdminClient>): LooseClient => admin as unknown as LooseClient;
 
 /** Estados em que o rascunho do WhatsApp ainda é "o" rascunho aberto do telefone (mesmo predicado do índice único). */
-const OPEN_STATUSES = ["pending", "processing", "extracted", "failed"];
 
 type OpenDraft = { id: string; created: boolean };
 
@@ -43,7 +43,7 @@ export async function findOrCreateOpenWhatsappDraft(
       .select("id")
       .eq("source", "whatsapp")
       .eq("source_phone", phone)
-      .in("status", OPEN_STATUSES)
+      .in("status", OPEN_DRAFT_STATUSES)
       // O mais ANTIGO é o contato principal. Um irmão separado em "Ajustar cadastro" também fica aberto no mesmo
       // telefone e é mais novo: as respostas do bot não devem ir parar nele.
       .order("created_at", { ascending: true })

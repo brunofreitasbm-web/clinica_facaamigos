@@ -112,7 +112,8 @@ function silenceErrors<T>(fn: () => Promise<T>) {
 // ---------------------------------------------------------------- captureResumeSnapshot
 
 test("captureResumeSnapshot: lê a sessão do telefone normalizado e devolve a foto da etapa", async () => {
-  const { captureResumeSnapshot } = await load();
+  await load();
+  const { captureResumeSnapshot } = await import("@/lib/handoff-resume-capture");
   fake.when("chatbot_sessions", "select", { data: { current_step: "awaiting_plan", flow: null, lead_id: "l1", collected_data: { child_name: "Ana" } }, error: null });
   const s = await captureResumeSnapshot("whatsapp:11999990000");
   assert.equal(s?.step, "awaiting_plan");
@@ -125,14 +126,16 @@ test("captureResumeSnapshot: lê a sessão do telefone normalizado e devolve a f
 });
 
 test("captureResumeSnapshot: etapa que não vale retomar ou sem sessão devolve null", async () => {
-  const { captureResumeSnapshot } = await load();
+  await load();
+  const { captureResumeSnapshot } = await import("@/lib/handoff-resume-capture");
   fake.when("chatbot_sessions", "select", { data: { current_step: "pending_supervisor", flow: null }, error: null }, { once: true });
   assert.equal(await captureResumeSnapshot(PHONE), null);
   assert.equal(await captureResumeSnapshot(PHONE), null);
 });
 
 test("captureResumeSnapshot: erro do banco é engolido (null) e logado", async () => {
-  const { captureResumeSnapshot } = await load();
+  await load();
+  const { captureResumeSnapshot } = await import("@/lib/handoff-resume-capture");
   fake.when("chatbot_sessions", "select", () => {
     throw new Error("db fora");
   });

@@ -1,6 +1,7 @@
 import { findMetricDef, formatMetricValue } from "@/lib/metric-catalog";
 import { getActiveRuleSets } from "@/lib/bonus-rules";
-import { computeLiveMetric, computeMetricActual } from "@/lib/metric-compute";
+import { computeLiveMetric, computeMetricActual, hoursBetween } from "@/lib/metric-compute";
+import { isOccupancyStatus } from "@/lib/status-sets";
 import type { Supa } from "@/lib/supa";
 import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
 
@@ -11,10 +12,6 @@ export function currentMonthRange() {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   return { startISO: start.toISOString(), endISO: end.toISOString(), competenceMonth: start.toISOString().slice(0, 10) };
-}
-
-export function hoursBetween(startsAt: string, endsAt: string) {
-  return (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 3_600_000;
 }
 
 // ── Bonificação por cargo (§10.1/10.2/10.4) ──────────────────────────────
@@ -73,8 +70,7 @@ export async function getBonusRows(supabase: Supa, clinicId: string): Promise<Bo
     .gte("starts_at", startISO)
     .lt("starts_at", endISO);
   const list = monthAppointments ?? [];
-  const consideredStatuses = ["realizada", "falta_familia"];
-  const denom = list.filter((a) => consideredStatuses.includes(a.status));
+  const denom = list.filter((a) => isOccupancyStatus(a.status));
 
   const scheduledHours = denom.reduce((sum, a) => sum + hoursBetween(a.starts_at, a.ends_at), 0);
   const realizedHours = denom
