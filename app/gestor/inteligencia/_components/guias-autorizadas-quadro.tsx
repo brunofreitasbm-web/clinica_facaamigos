@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { summarizeGuias, type GuiaAutorizadaRow, type GuiasFilter } from "@/lib/bi-guias-autorizadas";
 
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) {
   const [scope, setScope] = useState<GuiasFilter["scope"]>("month");
   const [insurerId, setInsurerId] = useState<string>("all");
@@ -20,6 +22,11 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
     s.deltaPct == null
       ? "sem guias no mês anterior para comparar"
       : `${s.deltaPct > 0 ? "▲" : s.deltaPct < 0 ? "▼" : "="} ${Math.abs(s.deltaPct)}% vs. mês anterior`;
+
+  const valueDelta =
+    s.valueDeltaPct == null
+      ? "sem valor no mês anterior para comparar"
+      : `${s.valueDeltaPct > 0 ? "▲" : s.valueDeltaPct < 0 ? "▼" : "="} ${Math.abs(s.valueDeltaPct)}% vs. mês anterior`;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -54,7 +61,7 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-4">
           <p className="text-xs font-semibold text-slate-600">Guias</p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">{s.guides}</p>
@@ -68,6 +75,18 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
           <p className="mt-1 text-[11px] text-slate-500">
             {s.guides > 0 ? `média de ${Math.round((s.sessions / s.guides) * 10) / 10} por guia` : "sem guias no filtro"}
           </p>
+        </div>
+        <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-4">
+          <p className="text-xs font-semibold text-slate-600">Valor autorizado</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">{brl(s.value)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {scope === "month" ? valueDelta : `${brl(s.valueThisMonth)} neste mês · ${valueDelta}`}
+          </p>
+          {s.unpricedGuides > 0 && (
+            <p className="mt-1 text-[11px] font-semibold text-amber-700">
+              {s.unpricedGuides} {s.unpricedGuides === 1 ? "guia sem" : "guias sem"} preço na tabela, fora da soma
+            </p>
+          )}
         </div>
       </div>
 
@@ -83,7 +102,7 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
                 />
               </span>
               <span className="tabular-nums text-slate-600">
-                {r.guides} {r.guides === 1 ? "guia" : "guias"} · {r.sessions} sessões
+                {r.guides} {r.guides === 1 ? "guia" : "guias"} · {r.sessions} sessões · {brl(r.value)}
               </span>
             </li>
           ))}

@@ -6,10 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/roles";
 import { isStaffProfile } from "@/lib/require-staff-pure";
 
-const STAFF_FORBIDDEN_ERROR = "Você não tem permissão para esta ação.";
-const STAFF_SESSION_ERROR = "Sessão expirada. Faça login de novo.";
+export const STAFF_FORBIDDEN_ERROR = "Você não tem permissão para esta ação.";
+export const STAFF_SESSION_ERROR = "Sessão expirada. Faça login de novo.";
 
-type StaffContext = { ok: true; userId: string; role: Role } | { ok: false; error: string };
+export type StaffContext = { ok: true; userId: string; role: Role } | { ok: false; error: string };
 
 /** Usuário da sessão + papel de equipe. `allowed` restringe a papéis específicos (gestor sempre passa). */
 export async function requireStaff(allowed?: readonly Role[]): Promise<StaffContext> {
