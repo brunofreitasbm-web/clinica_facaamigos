@@ -23,6 +23,7 @@ import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
 import { findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { resetChatbotSession } from "@/lib/chatbot-session";
 import { recordBotMessage } from "@/lib/bot-outbound-log";
+import { captureResumeSnapshot } from "@/lib/handoff-resume-capture";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { computeEvaluationOfferSlots, type EvaluationOfferSlot } from "@/lib/evaluation-offer-slots";
 import { isEvaluationAlreadyDone, isPhoneFreeForOffer } from "@/lib/evaluation-offer-session-pure";
@@ -321,7 +322,7 @@ async function escalateToHuman(phone: string, reason: string) {
   if (conversation) {
     // Só o pedido explícito de atendente é retomável: "sem mais horários" e respostas
     // inválidas não têm o que continuar. A foto sai ANTES de a sessão ser liberada abaixo.
-    const resume = reason === "pediu_humano" ? await (await import("@/lib/handoff-resume")).captureResumeSnapshot(phone) : null;
+    const resume = reason === "pediu_humano" ? await captureResumeSnapshot(phone) : null;
     const { escalateConversation } = await import("@/lib/twilio-faq-bot");
     await escalateConversation(conversation.id, "pediu_humano", resume).catch((err) => console.error("[Evaluation Offer] escalonamento:", reason, err));
   }

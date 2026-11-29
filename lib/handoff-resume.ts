@@ -3,7 +3,7 @@
 //
 //  1. `captureResumeSnapshot`  — chamado no escalonamento, ANTES de a sessão ser zerada.
 //  2. `runHandoffResumeTick`   — cron (*/5): oferece "quer continuar?" e avisa a equipe do SLA.
-//  3. `handleResumeReply`      — roteador (lib/twilio.ts), antes do gate humano: SIM/MENU.
+//  3. `handleResumeReply`      — roteador (lib/twilio-router.ts), antes do gate humano: SIM/MENU.
 //
 // Nada aqui religa o bot sozinho: só a resposta do lead ao convite faz isso.
 
@@ -20,35 +20,19 @@ import {
   PENDING_WAIT_REPLY,
   RESUME_OFFER_TEXT,
   RESUME_YES_INTRO,
-  buildResumeSnapshot,
   decideResumeOffer,
   parseResumeReply,
   resumeQuestionFor,
   shouldAlertPendingSla,
   type ResumeSnapshot,
-  type SessionRow,
 } from "@/lib/handoff-resume-pure";
 import { EVAL_BUTTON_YES } from "@/lib/evaluation-offer-reply-pure";
+
+export { captureResumeSnapshot } from "@/lib/handoff-resume-capture";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 const db = (): Loose => createAdminClient();
-
-/** Foto da sessão do telefone (ou `null` se não há etapa que valha retomar). Nunca lança. */
-export async function captureResumeSnapshot(phone: string): Promise<ResumeSnapshot | null> {
-  try {
-    const e164 = formatE164Phone(phone.replace("whatsapp:", ""));
-    const { data } = await db()
-      .from("chatbot_sessions")
-      .select("current_step, flow, lead_id, collected_data")
-      .eq("phone_number", e164)
-      .maybeSingle();
-    return buildResumeSnapshot(data as SessionRow | null, new Date().toISOString());
-  } catch (err) {
-    console.error("[Handoff Resume] falha ao capturar a sessão:", err);
-    return null;
-  }
-}
 
 async function loadSettings(): Promise<{ resumeMinutes: number; slaMinutes: number }> {
   const { data } = await db()
