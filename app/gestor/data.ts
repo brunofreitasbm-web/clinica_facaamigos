@@ -2,6 +2,7 @@ import { findMetricDef, formatMetricValue } from "@/lib/metric-catalog";
 import { getActiveRuleSets } from "@/lib/bonus-rules";
 import { computeLiveMetric, computeMetricActual } from "@/lib/metric-compute";
 import type { Supa } from "@/lib/supa";
+import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
 
 // Mês corrente em UTC — mesma simplificação usada no resto do app (nenhuma
 // tela existente normaliza mês/competência por CLINIC_TIMEZONE ainda).
@@ -288,12 +289,7 @@ export async function getTierProgression(supabase: Supa, clinicId: string): Prom
       .from("session_notes")
       .select("appointment_id, created_at_server")
       .in("appointment_id", realizedIds);
-    for (const n of notes ?? []) {
-      const existing = noteByAppointment.get(n.appointment_id);
-      if (!existing || new Date(n.created_at_server) < new Date(existing)) {
-        noteByAppointment.set(n.appointment_id, n.created_at_server);
-      }
-    }
+    addEarliestNotes(noteByAppointment, notes ?? []);
   }
 
   return list.map((t) => {
@@ -303,7 +299,7 @@ export async function getTierProgression(supabase: Supa, clinicId: string): Prom
     let onTime = 0;
     for (const s of realized) {
       const noteAt = noteByAppointment.get(s.id);
-      if (noteAt && new Date(noteAt).getTime() <= new Date(s.ends_at).getTime() + 24 * 60 * 60 * 1000) onTime += 1;
+      if (isNoteWithinSla(noteAt, s.ends_at)) onTime += 1;
     }
     const note24hRate = realized.length > 0 ? onTime / realized.length : null;
 

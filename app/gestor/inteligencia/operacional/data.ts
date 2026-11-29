@@ -2,6 +2,7 @@ import { ACTIVE_PATIENT_STATUSES } from "@/lib/patient-status";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { WEEKDAY_SHORT_SUN_FIRST as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { currentMonthRange, hoursBetween } from "@/app/gestor/data";
+import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
 import type { Supa } from "@/lib/supa";
 
 export type StatusBar = { status: string; label: string; tagClass: string; count: number };
@@ -122,10 +123,7 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
         "appointment_id",
         realizedList.map((r) => r.id),
       );
-    for (const n of notes ?? []) {
-      const existing = noteByAppointment.get(n.appointment_id);
-      if (!existing || new Date(n.created_at_server) < new Date(existing)) noteByAppointment.set(n.appointment_id, n.created_at_server);
-    }
+    addEarliestNotes(noteByAppointment, notes ?? []);
   }
 
   const byTherapist = new Map<string, { onTime: number; total: number }>();
@@ -133,7 +131,7 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
     const entry = byTherapist.get(r.therapist_id) ?? { onTime: 0, total: 0 };
     entry.total += 1;
     const noteAt = noteByAppointment.get(r.id);
-    if (noteAt && new Date(noteAt).getTime() <= new Date(r.ends_at).getTime() + 24 * 60 * 60 * 1000) entry.onTime += 1;
+    if (isNoteWithinSla(noteAt, r.ends_at)) entry.onTime += 1;
     byTherapist.set(r.therapist_id, entry);
   }
   const slaBars: TherapistSlaBar[] = [...byTherapist.entries()]
