@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from "react";
 import { useHotkeys } from "@/src/hooks/useHotkeys";
 import { InteressadoRapidoDialog } from "@/app/recepcao/interessado-rapido-dialog";
-import type { ConversationRow } from "@/app/recepcao/atendimento/atendimento-shell";
+import type { ConversationRow } from "@/lib/atendimento/types";
 
 interface ChatLayoutProps {
   conversations: ConversationRow[];
