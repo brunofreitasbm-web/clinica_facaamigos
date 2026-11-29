@@ -1,22 +1,8 @@
 "use server";
 
-import {
-  isTwilioConfigured,
-  sendTwilioSMS,
-  SendMessageResult,
-} from "@/lib/twilio";
+import { sendTwilioSMS, SendMessageResult } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-export async function checkTwilioStatusAction() {
-  const configured = isTwilioConfigured();
-  return {
-    configured,
-    accountSid: process.env.TWILIO_ACCOUNT_SID ? `${process.env.TWILIO_ACCOUNT_SID.slice(0, 6)}...` : null,
-    hasPhone: Boolean(process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_WHATSAPP_NUMBER),
-  };
-}
-
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 
