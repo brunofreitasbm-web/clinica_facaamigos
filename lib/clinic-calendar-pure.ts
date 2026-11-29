@@ -42,8 +42,6 @@ function ymd(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-export const addDays = addCalendarDays;
-
 /** 0 = domingo .. 6 = sábado, de uma data civil. */
 export function weekdayOf(date: string): number {
   const [y, m, d] = date.split("-").map(Number);
@@ -78,12 +76,12 @@ export function brazilHolidays(year: number): ClinicHoliday[] {
   const easter = easterSunday(year);
   return [
     { date: ymd(year, 1, 1), name: "Confraternização Universal" },
-    { date: addDays(easter, -48), name: "Carnaval (segunda-feira)" },
-    { date: addDays(easter, -47), name: "Carnaval (terça-feira)" },
-    { date: addDays(easter, -2), name: "Sexta-feira Santa" },
+    { date: addCalendarDays(easter, -48), name: "Carnaval (segunda-feira)" },
+    { date: addCalendarDays(easter, -47), name: "Carnaval (terça-feira)" },
+    { date: addCalendarDays(easter, -2), name: "Sexta-feira Santa" },
     { date: ymd(year, 4, 21), name: "Tiradentes" },
     { date: ymd(year, 5, 1), name: "Dia do Trabalho" },
-    { date: addDays(easter, 60), name: "Corpus Christi" },
+    { date: addCalendarDays(easter, 60), name: "Corpus Christi" },
     { date: ymd(year, 9, 7), name: "Independência do Brasil" },
     { date: ymd(year, 10, 12), name: "Nossa Senhora Aparecida" },
     { date: ymd(year, 11, 2), name: "Finados" },
