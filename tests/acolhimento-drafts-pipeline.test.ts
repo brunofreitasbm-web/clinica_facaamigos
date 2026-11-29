@@ -1,4 +1,4 @@
-// Caracterização de app/recepcao/pacientes/pendencias/draft-pipeline-actions.ts
+// Caracterização de app/recepcao/rascunhos/draft-pipeline-actions.ts
 // (etapas 2, 3 e 4 do contato + vínculo de rascunho órfão, REGRA 3 do AGENTS.md).
 import { test, mock, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
@@ -41,7 +41,7 @@ mock.module("@/lib/authorized-guide-parser", {
   },
 });
 
-const actions = await import("../app/recepcao/pacientes/pendencias/draft-pipeline-actions.ts");
+const actions = await import("../app/recepcao/rascunhos/draft-pipeline-actions.ts");
 const { CLINIC_TIMEZONE } = await import("@/lib/constants");
 
 const NOW = "2026-11-28T12:00:00.000Z";

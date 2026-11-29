@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const src = readFileSync("app/recepcao/pacientes/pendencias/draft-adjust-actions.ts", "utf8");
+const src = readFileSync("app/recepcao/rascunhos/draft-adjust-actions.ts", "utf8");
 const split = src.slice(src.indexOf("export async function splitSiblingFromDraft"));
 
 test("o irmão entra na Fila como lead: paciente 'interessado' e rascunho aberto 'extracted'", () => {

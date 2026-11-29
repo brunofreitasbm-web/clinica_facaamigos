@@ -19,7 +19,7 @@ import {
   undoDraftAuthorization,
   undoGuideSent,
   waiveDraftAuthorization,
-} from "./draft-pipeline-actions";
+} from "../../rascunhos/draft-pipeline-actions";
 import { PortalRobotPanel } from "./portal-robot-panel";
 import { PIPELINE_STEP_TITLES, pipelineStepStates, type PipelineStepState } from "@/lib/draft-pipeline-steps-pure";
 

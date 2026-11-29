@@ -17,7 +17,7 @@ const FILES = [
   "app/recepcao/pacientes/[id]/absence-actions.ts",
   "app/recepcao/pacientes/[id]/documents-actions.ts",
   "app/recepcao/pacientes/actions.ts",
-  "app/recepcao/pacientes/pendencias/draft-adjust-actions.ts",
+  "app/recepcao/rascunhos/draft-adjust-actions.ts",
   "app/recepcao/pre-cadastros/actions.ts",
   "app/recepcao/pacientes/[id]/gestao/actions.ts",
 ];
