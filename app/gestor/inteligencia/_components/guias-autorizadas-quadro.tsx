@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { summarizeGuias, type GuiaAutorizadaRow, type GuiasFilter } from "@/lib/bi-guias-autorizadas";
+import { summarizeFaturado, summarizeGuias, type FaturadoRow, type GuiaAutorizadaRow, type GuiasFilter } from "@/lib/bi-guias-autorizadas";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) {
+export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizadaRow[]; faturado: FaturadoRow[] }) {
   const [scope, setScope] = useState<GuiasFilter["scope"]>("month");
   const [insurerId, setInsurerId] = useState<string>("all");
 
@@ -16,6 +16,12 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
   }, [rows]);
 
   const s = useMemo(() => summarizeGuias(rows, { scope, insurerId }, new Date()), [rows, scope, insurerId]);
+
+  const f = useMemo(() => summarizeFaturado(faturado, { scope, insurerId }, new Date()), [faturado, scope, insurerId]);
+  const faturadoDelta =
+    f.deltaPct == null
+      ? "sem faturamento no mês anterior para comparar"
+      : `${f.deltaPct > 0 ? "▲" : f.deltaPct < 0 ? "▼" : "="} ${Math.abs(f.deltaPct)}% vs. mês anterior`;
 
   const maxGuides = Math.max(...s.byInsurer.map((r) => r.guides), 1);
   const delta =
@@ -61,7 +67,7 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-4">
           <p className="text-xs font-semibold text-slate-600">Guias</p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">{s.guides}</p>
@@ -87,6 +93,13 @@ export function GuiasAutorizadasQuadro({ rows }: { rows: GuiaAutorizadaRow[] }) 
               {s.unpricedGuides} {s.unpricedGuides === 1 ? "guia sem" : "guias sem"} preço na tabela, fora da soma
             </p>
           )}
+        </div>
+        <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-4">
+          <p className="text-xs font-semibold text-slate-600">Valor faturado</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">{brl(f.value)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {scope === "month" ? faturadoDelta : `${brl(f.valueThisMonth)} neste mês · ${faturadoDelta}`}
+          </p>
         </div>
       </div>
 

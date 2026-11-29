@@ -120,3 +120,29 @@ export function summarizeGuias(rows: GuiaAutorizadaRow[], filter: GuiasFilter, n
     byInsurer: [...acc.values()].sort((a, b) => b.guides - a.guides),
   };
 }
+
+/** Valor faturado (billing_items) de um plano numa competência (YYYY-MM). */
+export type FaturadoRow = { insurerId: string; month: string; amount: number };
+
+export type FaturadoSummary = {
+  value: number;
+  valueThisMonth: number;
+  valuePrevMonth: number;
+  /** null quando o mês anterior não tem faturamento para comparar. */
+  deltaPct: number | null;
+};
+
+export function summarizeFaturado(rows: FaturadoRow[], filter: GuiasFilter, now: Date): FaturadoSummary {
+  const cur = monthKey(now);
+  const prev = previousMonthKey(cur);
+  const byPlan = filter.insurerId === "all" ? rows : rows.filter((r) => r.insurerId === filter.insurerId);
+  const sum = (rs: FaturadoRow[]) => rs.reduce((s, r) => s + r.amount, 0);
+  const valueThisMonth = sum(byPlan.filter((r) => r.month === cur));
+  const valuePrevMonth = sum(byPlan.filter((r) => r.month === prev));
+  return {
+    value: filter.scope === "month" ? valueThisMonth : sum(byPlan),
+    valueThisMonth,
+    valuePrevMonth,
+    deltaPct: valuePrevMonth > 0 ? Math.round(((valueThisMonth - valuePrevMonth) / valuePrevMonth) * 100) : null,
+  };
+}

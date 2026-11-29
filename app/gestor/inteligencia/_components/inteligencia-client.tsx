@@ -736,7 +736,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          <GuiasAutorizadasQuadro rows={metrics.guiasAutorizadas} />
+          <GuiasAutorizadasQuadro rows={metrics.guiasAutorizadas} faturado={metrics.faturadoPorCompetencia} />
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h3 className="mb-1 text-base font-bold text-slate-900">Pipeline agora</h3>
