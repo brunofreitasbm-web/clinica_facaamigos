@@ -11,6 +11,7 @@ import { normalizeCpf, normalizePhone } from "@/lib/document-extraction";
 import type { Json } from "@/lib/database.types";
 import { applyAdjustmentToBotCollected, computeManualOverrides } from "@/lib/draft-adjust-pure";
 import { areNamesMatching } from "@/lib/draft-merge";
+import { EMAIL_RE } from "@/lib/email-format-pure";
 
 /**
  * Ajuste autônomo de cadastro pela tela de Autorizações / Fila de pendências.
@@ -190,7 +191,7 @@ export async function saveDraftAdjustment(draftId: string, formData: FormData): 
   if (guardianCpfRaw && !guardianCpf) return { success: false, error: "CPF do responsável inválido." };
   const guardianPhone = guardianPhoneRaw ? normalizePhone(guardianPhoneRaw) : null;
   if (guardianPhoneRaw && !guardianPhone) return { success: false, error: "Telefone do responsável inválido." };
-  if (guardianEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardianEmail)) {
+  if (guardianEmail && !EMAIL_RE.test(guardianEmail)) {
     return { success: false, error: "E-mail do responsável inválido." };
   }
 

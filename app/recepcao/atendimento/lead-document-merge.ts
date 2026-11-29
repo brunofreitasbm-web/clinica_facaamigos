@@ -1,8 +1,8 @@
 import type { DocumentExtraction } from "@/lib/document-extraction";
 import type { ExtractedLeadInfo } from "./lead-types";
+import { EMAIL_RE } from "@/lib/email-format-pure";
 
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const GUARDIAN_RELATIONSHIP_LABEL: Record<string, string> = {
   mae: "Mãe",

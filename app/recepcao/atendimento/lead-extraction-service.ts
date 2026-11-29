@@ -10,7 +10,8 @@ import { hasStrongJobSignal } from "@/lib/job-inquiry-pure";
 import { formatConversationPhone } from "./format-phone";
 import { extractLeadFromTranscript } from "./lead-ai-extraction";
 import { extractFromConversationFiles } from "./lead-conversation-files";
-import { EMAIL_RE, ISO_DATE, mergeDocumentIntoLead } from "./lead-document-merge";
+import { EMAIL_RE } from "@/lib/email-format-pure";
+import { ISO_DATE, mergeDocumentIntoLead } from "./lead-document-merge";
 import { loadOpenDraftForPhone, persistChatExtractionToDraft } from "./lead-draft-loader";
 import type { ExtractedLeadInfo } from "./lead-types";
 

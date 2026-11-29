@@ -1,5 +1,6 @@
 import { generateChatResponse } from "@/lib/chat-llm";
-import { EMAIL_RE, ISO_DATE } from "./lead-document-merge";
+import { EMAIL_RE } from "@/lib/email-format-pure";
+import { ISO_DATE } from "./lead-document-merge";
 import type { ExtractedLeadInfo } from "./lead-types";
 
 const GUARDIAN_RELATIONSHIPS = ["Mãe", "Pai", "Avó/Avô", "Tio(a)", "Responsável"];
