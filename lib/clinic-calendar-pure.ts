@@ -8,6 +8,8 @@
 // horários são minutos desde 00:00, sem fuso: quem chama já converteu pra
 // CLINIC_TIMEZONE.
 
+import { addCalendarDays } from "./period.ts";
+
 export type BusinessHourRow = {
   /** 0 = domingo (extract(dow) do Postgres). */
   day_of_week: number;
@@ -40,12 +42,7 @@ function ymd(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** Soma `days` a uma data civil sem passar por fuso (UTC puro). */
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d + days));
-  return ymd(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
-}
+export const addDays = addCalendarDays;
 
 /** 0 = domingo .. 6 = sábado, de uma data civil. */
 export function weekdayOf(date: string): number {

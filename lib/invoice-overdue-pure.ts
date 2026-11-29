@@ -1,16 +1,11 @@
 // Faturas de contratos particulares (Gestor > Contratos). A tela só mostrava o mês
 // corrente: fatura vencida em mês anterior sumia e ficava sem baixa (CTR-01).
 
+import { monthBounds } from "./period.ts";
+
 type InvoiceLike = { due_date: string; status: string };
 
-/** "2026-11-14" -> início deste mês e do próximo ("2026-11-01", "2026-12-01"). Datas civis, sem fuso do servidor. */
-export function monthBounds(today: string): { monthStart: string; nextMonthStart: string } {
-  const [y, m] = today.split("-").map(Number);
-  const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
-  const ny = m === 12 ? y + 1 : y;
-  const nm = m === 12 ? 1 : m + 1;
-  return { monthStart, nextMonthStart: `${ny}-${String(nm).padStart(2, "0")}-01` };
-}
+export { monthBounds };
 
 /** Faturas em aberto (pendente ou atrasada) que venceram antes deste mês, as mais antigas primeiro. */
 export function overdueInvoices<T extends InvoiceLike>(invoices: T[], monthStart: string): T[] {
