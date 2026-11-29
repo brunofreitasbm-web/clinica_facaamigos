@@ -17,7 +17,7 @@ const FILES = [
   "app/recepcao/pacientes/[id]/absence-actions.ts",
   "app/recepcao/pacientes/[id]/documents-actions.ts",
   "app/recepcao/pacientes/actions.ts",
-  "app/recepcao/pacientes/pendencias/draft-adjust-actions.ts",
+  "app/recepcao/rascunhos/draft-adjust-actions.ts",
   "app/recepcao/pre-cadastros/actions.ts",
   "app/recepcao/pacientes/[id]/gestao/actions.ts",
 ];
@@ -38,15 +38,17 @@ for (const file of FILES) {
   });
 }
 
-test("acolhimento-actions: o portão da Supervisão usa requireStaff(['supervisor'])", () => {
-  const src = readFileSync("app/supervisao/acolhimento-actions.ts", "utf8");
-  const gate = src.slice(src.indexOf("async function requireSupervisor"), src.indexOf("export async function uploadIntakeBatch"));
-  assert.match(gate, /requireStaff\(\["supervisor"\]\)/);
+test("acolhimento: o portão da Supervisão usa requireStaff(['supervisor'])", () => {
+  const gate = readFileSync("app/supervisao/acolhimento/intake-gate.ts", "utf8");
+  assert.match(gate.slice(gate.indexOf("async function requireSupervisor")), /requireStaff\(\["supervisor"\]\)/);
   // toda ação exportada passa pelo portão
-  const re = /^export async function (\w+)\(/gm;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(src))) {
-    assert.match(src.slice(m.index, m.index + 1400), /requireSupervisor\(\)|approveIntakeLeadDocuments/, `${m[1]} sem portão`);
+  for (const file of ["batch", "lead", "lead-file", "document-review", "appointment"]) {
+    const src = readFileSync(`app/supervisao/acolhimento/${file}-actions.ts`, "utf8");
+    const re = /^export async function (\w+)\(/gm;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(src))) {
+      assert.match(src.slice(m.index, m.index + 1400), /requireSupervisor\(\)|approveIntakeLeadDocuments/, `${m[1]} sem portão`);
+    }
   }
 });
 

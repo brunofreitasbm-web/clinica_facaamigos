@@ -1,4 +1,4 @@
-// Regras puras do "Ajustar cadastro" (app/recepcao/pacientes/pendencias/draft-adjust-actions.ts). Sem I/O.
+// Regras puras do "Ajustar cadastro" (app/recepcao/rascunhos/draft-adjust-actions.ts). Sem I/O.
 
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};

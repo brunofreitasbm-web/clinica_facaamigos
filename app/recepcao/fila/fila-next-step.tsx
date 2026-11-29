@@ -13,7 +13,7 @@ import {
   buildMissingDocumentMessage,
   findMissingDocumentTemplate,
 } from "@/lib/document-request-templates";
-import { enableDraftScheduling, registerAuthorizedGuide } from "../pacientes/pendencias/draft-pipeline-actions";
+import { enableDraftScheduling, registerAuthorizedGuide } from "../rascunhos/draft-pipeline-actions";
 import {
   intakeDenyPlan,
   intakeMarkGuideSent,
@@ -22,7 +22,7 @@ import {
   intakeWaiveAuthorization,
   restoreIntakeState,
   type UndoableResult,
-} from "../pacientes/pendencias/intake-actions";
+} from "../rascunhos/intake-actions";
 import { openDocumentConversation, requestMissingDocument } from "../pacientes/pendencias/document-request-actions";
 import { AuthorizedGuideDialog, type GuideValues } from "../pacientes/pendencias/draft-pipeline";
 import { PortalRobotPanel } from "../pacientes/pendencias/portal-robot-panel";

@@ -1,4 +1,4 @@
-// Caracterização de app/supervisao/acolhimento-actions.ts, parte 1: portão de
+// Caracterização de app/supervisao/acolhimento/*-actions.ts, parte 1: portão de
 // papel, remessas (PDF/JSON), edição inline, aprovação de contato, arquivos,
 // links assinados e exclusão de lote. Trava o comportamento de HOJE.
 import { test, mock, beforeEach, after } from "node:test";
@@ -10,7 +10,13 @@ const ctx = installCommonMocks();
 const sup = installSupervisaoMocks(ctx);
 const { fx, rec } = sup;
 
-const actions = await import("../app/supervisao/acolhimento-actions.ts");
+const actions = {
+  ...(await import("../app/supervisao/acolhimento/batch-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/lead-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/lead-file-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/document-review-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/appointment-actions.ts")),
+};
 const { SIGNED_URL_TTL_SECONDS } = await import("@/lib/file-access");
 const { DEV_CLINIC_ID } = await import("@/lib/constants");
 
