@@ -15,6 +15,7 @@ import {
   getTeamProductivity,
   getPlrTrend,
   getGuiasAutorizadas,
+  getFaturadoPorCompetencia,
   buildInsurerConcentration,
   type WeekHourHeatmap,
   type OnboardingFunnel,
@@ -23,7 +24,7 @@ import {
   type InsurerConcentration,
 } from "./data-quadros";
 import type { Supa } from "@/lib/supa";
-import type { GuiaAutorizadaRow } from "@/lib/bi-guias-autorizadas";
+import type { FaturadoRow, GuiaAutorizadaRow } from "@/lib/bi-guias-autorizadas";
 
 export type StatusDonutItem = {
   status: string;
@@ -186,6 +187,7 @@ export type InteligenciaMetrics = {
   plrTrend: PlrTrend;
   insurerConcentration: InsurerConcentration;
   guiasAutorizadas: GuiaAutorizadaRow[];
+  faturadoPorCompetencia: FaturadoRow[];
 };
 
 export type ClinicCapacityPeriodKey = "manha" | "tarde" | "dia" | "semana" | "mes";
@@ -1106,11 +1108,12 @@ export async function getInteligenciaMetrics(
     newInPrevPeriod: allPats.filter((p) => isInPeriod(p.created_at, prevStartISO, prevEndISO)).length,
   };
 
-  const [onboardingFunnel, teamProductivity, plrTrend, guiasAutorizadas] = await Promise.all([
+  const [onboardingFunnel, teamProductivity, plrTrend, guiasAutorizadas, faturadoPorCompetencia] = await Promise.all([
     getOnboardingFunnel(supabase, clinicId, startISO, endISO, allPats, checkinIndex),
     getTeamProductivity(supabase, clinicId, appointments, therapistsList ?? [], startISO, endISO),
     getPlrTrend(supabase, clinicId),
     getGuiasAutorizadas(supabase, clinicId),
+    getFaturadoPorCompetencia(supabase),
   ]);
 
   return {
@@ -1155,5 +1158,6 @@ export async function getInteligenciaMetrics(
     plrTrend,
     insurerConcentration,
     guiasAutorizadas,
+    faturadoPorCompetencia,
   };
 }
