@@ -5,6 +5,7 @@ import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Supa } from "@/lib/supa";
+import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
 import { AUTHORIZED_GUIDE_STATUSES, priceFor, toGuiaRow, type FaturadoRow, type GuiaAutorizadaRow, type PriceRow } from "@/lib/bi-guias-autorizadas";
 
 type AppointmentRow = {
@@ -283,12 +284,7 @@ export async function getTeamProductivity(
       .from("session_notes")
       .select("appointment_id, created_at_server")
       .in("appointment_id", chunk);
-    for (const n of notes ?? []) {
-      const existing = noteByAppointment.get(n.appointment_id);
-      if (!existing || new Date(n.created_at_server) < new Date(existing)) {
-        noteByAppointment.set(n.appointment_id, n.created_at_server);
-      }
-    }
+    addEarliestNotes(noteByAppointment, notes ?? []);
   }
 
   const { data: availabilityRows } = await supabase
@@ -358,7 +354,7 @@ export async function getTeamProductivity(
     let onTime = 0;
     for (const a of realized) {
       const noteAt = noteByAppointment.get(a.id);
-      if (noteAt && new Date(noteAt).getTime() <= new Date(a.ends_at).getTime() + 24 * 3_600_000) onTime++;
+      if (isNoteWithinSla(noteAt, a.ends_at)) onTime++;
     }
     const note24hRatePct = realized.length > 0 ? Math.round((onTime / realized.length) * 1000) / 10 : null;
 

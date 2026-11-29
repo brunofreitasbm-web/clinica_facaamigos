@@ -2,22 +2,6 @@
 // semanal. Ficam locais a `app/supervisao/**` (não em lib/) porque não há
 // outra tela que precise de grade semanal.
 
-/** `YYYY-MM-DD` + `n` dias corridos, aritmética de calendário pura (sem fuso). */
-function addDays(dateStr: string, n: number): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + n));
-  return next.toISOString().slice(0, 10);
-}
-
-/** Segunda-feira (`YYYY-MM-DD`) da semana civil que contém `dateStr`. */
-function mondayOf(dateStr: string): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const dow = date.getUTCDay(); // 0=dom..6=sáb
-  const diffToMonday = dow === 0 ? -6 : 1 - dow;
-  return addDays(dateStr, diffToMonday);
-}
-
 /** Número da semana ISO-8601 pro dia informado. */
 function isoWeekNumber(dateStr: string): number {
   const [year, month, day] = dateStr.split("-").map(Number);
@@ -74,6 +58,7 @@ export {
   GRID_EXCLUDED_STATUSES,
 } from "@/lib/appointment-status-style";
 import { WEEKDAY_SHORT_MON_FRI } from "@/lib/weekday-labels";
+import { addCalendarDays as addDays, mondayOf } from "@/lib/period";
 
 /** "HH:mm" de um instante ISO, no fuso da clínica. */
 export function timeLabel(isoInstant: string, timeZone: string): string {

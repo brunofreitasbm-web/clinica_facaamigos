@@ -1,5 +1,5 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { claimAndProcessIntakeBatches, sweepIntakeLeadsAwaitingDocuments } from "@/lib/insurance-intake-process";
 
 export const maxDuration = 60;
@@ -13,12 +13,7 @@ export const maxDuration = 60;
  * de 30min. Um `?batch=<id>` opcional força o processamento de um lote
  * específico (usado pelo botão "Reprocessar" via reprocessIntakeBatch).
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async (req) => {
   const batchId = req.nextUrl.searchParams.get("batch") || undefined;
 
   try {
@@ -29,7 +24,7 @@ export async function POST(req: NextRequest) {
     console.error("[Insurance Intake Process Route Error]:", error);
     return NextResponse.json({ success: false, error: "Erro interno" }, { status: 500 });
   }
-}
+});
 
 export async function GET() {
   return NextResponse.json({ status: "Insurance intake worker ativo" });

@@ -1,6 +1,6 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
+import { cronRoute } from "@/lib/cron-route";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentMonthlyNpsPeriod } from "@/lib/survey-period";
 
@@ -18,12 +18,7 @@ import { currentMonthlyNpsPeriod } from "@/lib/survey-period";
  * da família (app/familia) via submit_nps_response
  * (supabase/migrations/20260908030000_nps_externo_portal_only.sql).
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const admin = createAdminClient();
   const period = currentMonthlyNpsPeriod();
 
@@ -72,4 +67,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ dispatched, period });
-}
+});

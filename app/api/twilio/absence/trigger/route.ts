@@ -1,6 +1,6 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
+import { cronRoute } from "@/lib/cron-route";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -16,12 +16,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
  * só resta achar quem ainda não recebeu o WhatsApp (status='pendente') e
  * mandar via Twilio.
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const admin = createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = admin as any;
@@ -132,4 +127,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ sent, failed });
-}
+});

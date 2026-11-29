@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readTwilioForm } from "@/lib/twilio-form";
 import { buildEmergencyMessage } from "@/lib/twilio-voice";
 import { isValidTwilioSignature } from "@/lib/twilio";
 
@@ -47,10 +48,6 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const formData = await req.formData();
-  const signatureParams: Record<string, string> = {};
-  for (const [key, value] of formData.entries()) {
-    signatureParams[key] = value.toString();
-  }
-  return buildTwiml(req, signatureParams);
+  const { params } = await readTwilioForm(req);
+  return buildTwiml(req, params);
 }

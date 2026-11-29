@@ -1,4 +1,5 @@
 import type { Supa } from "@/lib/supa";
+import { monthRange } from "@/lib/period";
 
 /**
  * Números ao vivo da Clínica pro módulo financeiro HUB, em regime de caixa
@@ -17,13 +18,6 @@ type ClinicaMonthlyFigures = {
   despesasOperacionais: number;
   repasseTerapeutas: number;
 };
-
-function monthRange(competenceMonth: string) {
-  const [y, m] = competenceMonth.split("-").map(Number);
-  const start = `${y}-${String(m).padStart(2, "0")}-01`;
-  const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  return { start, end };
-}
 
 export async function getClinicaMonthlyFigures(
   supabase: Supa,

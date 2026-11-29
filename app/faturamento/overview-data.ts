@@ -3,6 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { computeCompetenceEligibility } from "@/lib/billing-eligibility";
+import { nextMonthStartOf } from "@/lib/period";
 
 export type BlockedSession = {
   appointmentId: string;
@@ -44,17 +45,6 @@ export type CompetenceOverview = {
   trace: TraceEntry[];
 };
 
-/** `YYYY-MM-DD` do dia 1 do mês seguinte a `monthStr` (`YYYY-MM`). Cópia
- * minúscula da mesma conta em lib/billing-eligibility.ts (não exportada de
- * lá) — duplicar 6 linhas aqui evita mexer num arquivo fora de
- * app/faturamento/**. */
-function nextMonthFirstDay(monthStr: string): string {
-  const [year, month] = monthStr.split("-").map(Number);
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`;
-}
-
 function monthLabelPtBr(monthStr: string): string {
   const [year, month] = monthStr.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, 1));
@@ -82,7 +72,7 @@ export async function getCurrentCompetenceOverview(
 ): Promise<CompetenceOverview> {
   const monthStr = civilDateInTimeZone(new Date(), CLINIC_TIMEZONE).slice(0, 7);
   const monthStartUtc = zonedDateTimeToUtc(`${monthStr}-01`, "00:00", CLINIC_TIMEZONE).toISOString();
-  const monthEndUtc = zonedDateTimeToUtc(nextMonthFirstDay(monthStr), "00:00", CLINIC_TIMEZONE).toISOString();
+  const monthEndUtc = zonedDateTimeToUtc(nextMonthStartOf(monthStr), "00:00", CLINIC_TIMEZONE).toISOString();
   const competenceMonthDate = `${monthStr}-01`;
 
   const { data: insurers } = await supabase

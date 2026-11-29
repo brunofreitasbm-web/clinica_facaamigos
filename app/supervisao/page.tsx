@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
-import { civilDateInTimeZone, civilTimeInTimeZone, nextCalendarDay, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { monthStartOf, nextMonthStartOf } from "@/lib/period";
+import { civilDateInTimeZone, civilTimeInTimeZone, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
 import { ABSENCE_REASON_LABEL } from "@/lib/absence-reasons";
@@ -231,9 +232,8 @@ export default async function SupervisaoPage() {
   };
 
   const today = todayInTimeZone(CLINIC_TIMEZONE);
-  const monthStart = `${today.slice(0, 7)}-01`;
-  let monthEnd = monthStart;
-  while (monthEnd.slice(0, 7) === monthStart.slice(0, 7)) monthEnd = nextCalendarDay(monthEnd);
+  const monthStart = monthStartOf(today);
+  const monthEnd = nextMonthStartOf(today);
   const planPatientIds = Array.from(new Set((rawPlans ?? []).map((p) => p.patient_id)));
   const { data: rawMonthAppointments } = planPatientIds.length
     ? await supabase
