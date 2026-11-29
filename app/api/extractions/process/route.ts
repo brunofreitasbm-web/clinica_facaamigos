@@ -1,5 +1,5 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { claimAndProcessDrafts } from "@/lib/registration-drafts-process";
 
 export const maxDuration = 60;
@@ -17,12 +17,7 @@ export const maxDuration = 60;
  * reprocessRegistrationDraft, que chama claimAndProcessDrafts diretamente —
  * esta rota GET/POST existe pro cron e para testes manuais com curl).
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async (req) => {
   const draftId = req.nextUrl.searchParams.get("draft") || undefined;
 
   try {
@@ -32,7 +27,7 @@ export async function POST(req: NextRequest) {
     console.error("[Extractions Process Route Error]:", error);
     return NextResponse.json({ success: false, error: "Erro interno" }, { status: 500 });
   }
-}
+});
 
 export async function GET() {
   return NextResponse.json({ status: "Extraction worker ativo" });
