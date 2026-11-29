@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarizeGuias, previousMonthKey, priceFor, toGuiaRow, type GuiaAutorizadaRow } from "../lib/bi-guias-autorizadas.ts";
+import { summarizeGuias, previousMonthKey, priceFor, summarizeFaturado, toGuiaRow, type GuiaAutorizadaRow } from "../lib/bi-guias-autorizadas.ts";
 
 const rows: GuiaAutorizadaRow[] = [
   { id: "1", insurerId: "a", insurerName: "Unimed", month: "2026-11", sessions: 20, value: 200 },
@@ -54,4 +54,19 @@ test("preço vigente na data da autorização; sem preço vira null", () => {
   assert.equal(priceFor(prices, null, "X", "2026-11-05"), null);
   const r = toGuiaRow({ id: "1", approved_at: "2026-11-05T12:00:00Z", created_at: "2026-11-01T12:00:00Z", sessions_authorized: 4, insurerId: "a", insurerName: "A", price: 30 });
   assert.equal(r.value, 120);
+});
+
+test("faturado por competência com comparativo e filtro de plano", () => {
+  const fat = [
+    { insurerId: "a", month: "2026-11", amount: 300 },
+    { insurerId: "a", month: "2026-10", amount: 150 },
+    { insurerId: "b", month: "2026-11", amount: 100 },
+  ];
+  const all = summarizeFaturado(fat, { scope: "month", insurerId: "all" }, now);
+  assert.equal(all.value, 400);
+  assert.equal(all.valuePrevMonth, 150);
+  assert.equal(all.deltaPct, 167);
+  const b = summarizeFaturado(fat, { scope: "total", insurerId: "b" }, now);
+  assert.equal(b.value, 100);
+  assert.equal(b.deltaPct, null);
 });

@@ -5,7 +5,7 @@ import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
 import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Supa } from "@/lib/supa";
-import { AUTHORIZED_GUIDE_STATUSES, priceFor, toGuiaRow, type GuiaAutorizadaRow, type PriceRow } from "@/lib/bi-guias-autorizadas";
+import { AUTHORIZED_GUIDE_STATUSES, priceFor, toGuiaRow, type FaturadoRow, type GuiaAutorizadaRow, type PriceRow } from "@/lib/bi-guias-autorizadas";
 
 type AppointmentRow = {
   id: string;
@@ -608,4 +608,30 @@ export async function getGuiasAutorizadas(supabase: Supa, clinicId: string): Pro
     if (data.length < PAGE) break;
   }
   return out;
+}
+
+// Faturado por plano e competência (todos os billing_items já gerados, inclusive
+// os glosados: glosa é cobrança contestada, não cobrança que não existiu).
+export async function getFaturadoPorCompetencia(supabase: Supa): Promise<FaturadoRow[]> {
+  const acc = new Map<string, FaturadoRow>();
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("billing_items")
+      .select("id, amount, billing_periods!inner(insurer_id, competence_month)")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) break;
+    for (const r of data) {
+      const bp = Array.isArray(r.billing_periods) ? r.billing_periods[0] : r.billing_periods;
+      if (!bp) continue;
+      const month = String(bp.competence_month).slice(0, 7);
+      const k = `${bp.insurer_id}|${month}`;
+      const a = acc.get(k) ?? { insurerId: bp.insurer_id, month, amount: 0 };
+      a.amount += Number(r.amount);
+      acc.set(k, a);
+    }
+    if (data.length < PAGE) break;
+  }
+  return [...acc.values()];
 }
