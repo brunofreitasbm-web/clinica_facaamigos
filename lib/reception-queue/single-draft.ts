@@ -1,24 +1,16 @@
 import type { Supa } from "@/lib/supa";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { isMissingIntakeColumnError } from "@/lib/intake-columns-pure";
 import type { PendingRegistrationDraft } from "./draft-types";
-import { DRAFT_COLUMNS, LEGACY_DRAFT_COLUMNS, type DraftRow } from "./draft-select";
+import { DRAFT_COLUMNS, type DraftRow } from "./draft-select";
 import { loadDraftContext } from "./draft-context";
 import { toPendingDraft } from "./draft-mapper";
 
 async function readDraftRow(supabase: Supa, draftId: string): Promise<DraftRow | null> {
-  const fullRes = await supabase.from("registration_drafts").select(DRAFT_COLUMNS).eq("id", draftId).maybeSingle();
-  if (!fullRes.error) return fullRes.data as DraftRow | null;
-  if (!isMissingIntakeColumnError(fullRes.error)) {
-    console.error("getSingleRegistrationDraft: erro ao ler registration_drafts", fullRes.error.code, fullRes.error.message);
-    return fullRes.data as DraftRow | null;
+  const res = await supabase.from("registration_drafts").select(DRAFT_COLUMNS).eq("id", draftId).maybeSingle();
+  if (res.error) {
+    console.error("getSingleRegistrationDraft: erro ao ler registration_drafts", res.error.code, res.error.message);
   }
-  // Migration das colunas plan_denied/plan_more_docs ainda não aplicada: lê sem elas.
-  const legacy = await supabase.from("registration_drafts").select(LEGACY_DRAFT_COLUMNS).eq("id", draftId).maybeSingle();
-  if (legacy.error) {
-    console.error("getSingleRegistrationDraft: erro ao ler registration_drafts", legacy.error.code, legacy.error.message);
-  }
-  return legacy.data ? { ...(legacy.data as unknown as DraftRow), plan_denied_at: null, plan_more_docs_at: null } : null;
+  return res.data as DraftRow | null;
 }
 
 /**

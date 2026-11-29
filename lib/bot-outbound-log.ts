@@ -1,4 +1,3 @@
-import { insertMessageRow } from "@/lib/messages-insert";
 import { buildMessagePreview } from "@/lib/twilio";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -20,7 +19,6 @@ export async function recordBotMessage(
     deliveryStatus: "sent" | "failed";
     columns: Record<string, unknown>;
     touchLastMessageAt?: boolean;
-    tolerantInsert?: boolean;
   },
 ): Promise<void> {
   const row = {
@@ -34,8 +32,7 @@ export async function recordBotMessage(
     twilio_sid: params.messageId ?? null,
     delivery_status: params.deliveryStatus,
   };
-  if (params.tolerantInsert) await insertMessageRow(client, row);
-  else await client.from("messages").insert(row);
+  await client.from("messages").insert(row);
 
   await client
     .from("twilio_conversations")

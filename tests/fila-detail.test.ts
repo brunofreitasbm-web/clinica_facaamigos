@@ -222,7 +222,7 @@ test("leitura por ids não filtra rejeitados nem só ativos (a lista já decidiu
   assert.deepEqual(draftReadFilters(["a", "b"]), { ids: ["a", "b"], activeOnly: false });
   const lib = readFileSync("lib/reception-queue/pending-drafts.ts", "utf8");
   const fn = /async function getPendingRegistrationDrafts[\s\S]*?\n}\n/.exec(lib)?.[0] ?? "";
-  assert.equal((fn.match(/applyDraftReadFilters\(/g) ?? []).length, 2, "as duas leituras (completa e legada) usam o filtro");
+  assert.equal((fn.match(/applyDraftReadFilters\(/g) ?? []).length, 1, "a leitura usa o filtro");
   assert.doesNotMatch(fn, /\.neq\("status", "rejected"\)/, "o filtro de ativos mora em applyDraftReadFilters");
   assert.doesNotMatch(fn, /\.in\("id"/);
 });

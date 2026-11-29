@@ -1,10 +1,9 @@
 import type { Supa } from "@/lib/supa";
-import { isMissingIntakeColumnError } from "@/lib/intake-columns-pure";
 import { isBotDatumPresent } from "@/lib/lead-pendencies";
 import { isJobInquiryLead } from "@/lib/job-inquiry-pure";
 import { consolidateRegistrationDrafts } from "@/lib/draft-merge";
 import type { PendingRegistrationDraft } from "./draft-types";
-import { DRAFT_COLUMNS, LEGACY_DRAFT_COLUMNS, applyDraftReadFilters, type DraftRow } from "./draft-select";
+import { DRAFT_COLUMNS, applyDraftReadFilters, type DraftRow } from "./draft-select";
 import { loadDraftContext } from "./draft-context";
 import { toPendingDraft, type DraftConversationContext } from "./draft-mapper";
 
@@ -55,20 +54,10 @@ export async function getPendingRegistrationDrafts(
   if (onlyIds && onlyIds.length === 0) return [];
   const fullQuery = supabase.from("registration_drafts").select(DRAFT_COLUMNS).eq("clinic_id", clinicId);
   const full = await applyDraftReadFilters(fullQuery, onlyIds).order("created_at", { ascending: true });
-  let data: DraftRow[] | null = full.data as DraftRow[] | null;
   if (full.error) {
-    if (isMissingIntakeColumnError(full.error)) {
-      // Migration das colunas plan_denied/plan_more_docs ainda não aplicada: lê sem elas.
-      const legacyQuery = supabase.from("registration_drafts").select(LEGACY_DRAFT_COLUMNS).eq("clinic_id", clinicId);
-      const legacy = await applyDraftReadFilters(legacyQuery, onlyIds).order("created_at", { ascending: true });
-      if (legacy.error) {
-        console.error("getPendingRegistrationDrafts: erro ao ler registration_drafts", legacy.error.code, legacy.error.message);
-      }
-      data = ((legacy.data ?? []) as unknown as DraftRow[]).map((r) => ({ ...r, plan_denied_at: null, plan_more_docs_at: null }));
-    } else {
-      console.error("getPendingRegistrationDrafts: erro ao ler registration_drafts", full.error.code, full.error.message);
-    }
+    console.error("getPendingRegistrationDrafts: erro ao ler registration_drafts", full.error.code, full.error.message);
   }
+  const data = full.data as DraftRow[] | null;
 
   const allRows = data ?? [];
   const ctx = await loadDraftContext(supabase, allRows);

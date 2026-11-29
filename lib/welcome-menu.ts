@@ -173,7 +173,6 @@ export async function sendMainMenuNow(params: {
             sent_by: params.sentBy ?? null,
           },
           touchLastMessageAt: true,
-          tolerantInsert: true,
         });
       } catch (err) {
         console.error("[Welcome Menu] Falha ao registrar menu manual:", err);

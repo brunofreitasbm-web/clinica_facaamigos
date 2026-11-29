@@ -5,7 +5,6 @@ import { buildMessagePreview } from "@/lib/twilio";
 import { sendWhatsApp, getWhatsAppTemplateForCategory, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { shouldDiscardSession } from "@/lib/menu-reset-pure";
 import { isWindowClosed } from "@/lib/whatsapp-window-pure";
-import { insertMessageRow } from "@/lib/messages-insert";
 
 export async function sendManualMessage(conversationId: string, body: string) {
   const trimmed = body.trim();
@@ -45,7 +44,7 @@ export async function sendManualMessage(conversationId: string, body: string) {
       ? "simulated_dev"
       : "failed";
 
-  const { error: insertError } = await insertMessageRow(supabase, {
+  const { error: insertError } = await supabase.from("messages").insert({
     patient_id: conversation.patient_id,
     guardian_id: conversation.guardian_id,
     conversation_id: conversation.id,
@@ -159,7 +158,7 @@ export async function sendTemplateMessage(
     contentVariables: variables,
   });
 
-  const { error: insertError } = await insertMessageRow(supabase, {
+  const { error: insertError } = await supabase.from("messages").insert({
     patient_id: conversation.patient_id,
     guardian_id: conversation.guardian_id,
     conversation_id: conversation.id,

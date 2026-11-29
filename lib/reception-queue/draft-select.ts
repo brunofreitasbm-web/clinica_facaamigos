@@ -46,7 +46,6 @@ const RELATION_COLUMNS =
 
 export const DRAFT_COLUMNS = `${CORE_COLUMNS}, ${PLAN_OUTCOME_COLUMNS}, ${RELATION_COLUMNS}` as const;
 /** Leitura sem as colunas plan_denied/plan_more_docs, para quando a migration ainda não foi aplicada. */
-export const LEGACY_DRAFT_COLUMNS = `${CORE_COLUMNS}, ${RELATION_COLUMNS}` as const;
 
 export function returnedInfo(d: {
   returned_to_reception_at: string | null;
