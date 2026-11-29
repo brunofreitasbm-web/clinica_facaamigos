@@ -8,7 +8,7 @@ import { PlanForm } from "./plan-form";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { todayInTimeZone } from "@/lib/timezone";
-import { addDays } from "@/lib/clinic-calendar-pure";
+import { addCalendarDays } from "@/lib/period";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +86,7 @@ export default async function NovoPlanoPage({
   // vêm de lib/clinic-calendar-pure. O bloqueio definitivo é o trigger
   // appointments_clinic_hours_guard.
   const todayIso = todayInTimeZone(CLINIC_TIMEZONE);
-  const { closures } = await loadClinicCalendar(supabase, todayIso, addDays(todayIso, 730));
+  const { closures } = await loadClinicCalendar(supabase, todayIso, addCalendarDays(todayIso, 730));
 
   // Prioridades da família (Módulo 3 MAAIS, slide 22) — pré-preenche o campo
   // do plano com o que a 1ª avaliação (anamnese) já registrou, pra não

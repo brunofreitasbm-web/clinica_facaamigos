@@ -41,9 +41,6 @@ export const BILLING_ITEM_STATUS_STYLE: Record<string, { label: string; tagClass
   recuperado: { label: "Recuperada", tagClass: "st-confirmada" },
 };
 
-// Movidos de app/supervisao/grade-data.ts (que reexporta os quatro abaixo)
-// para cá quando app/terapeuta/agenda passou a precisar da mesma
-// classificação visual — evita import cruzado app/terapeuta/** -> app/supervisao/**.
 export type AppointmentKind = "recorrente" | "avaliacao" | "provisoria" | "supervisao" | "reuniao_familia" | "devolutiva_paciente";
 
 /**

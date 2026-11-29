@@ -7,14 +7,8 @@ import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
 import { ABSENCE_REASON_LABEL } from "@/lib/absence-reasons";
 import { computeIntakeStaleWarning } from "@/lib/insurance-intake-stale";
-import {
-  currentWeek,
-  weekBounds,
-  classifyAppointmentKind,
-  dayIndexInWeek,
-  timeLabel,
-  GRID_EXCLUDED_STATUSES,
-} from "./grade-data";
+import { currentWeek, weekBounds, dayIndexInWeek, timeLabel } from "./grade-data";
+import { classifyAppointmentKind, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { GradePanel, type GradeAppointment, type PendingNote, type PendingPlan } from "./grade-panel";
 import { PlanosPanel, type PlanRow } from "./planos-panel";
 import {

@@ -1,4 +1,5 @@
 import type { Supa } from "@/lib/supa";
+import { isOccupancyStatus } from "@/lib/status-sets";
 
 /**
  * Cálculo de métrica "ao vivo"/snapshot compartilhado entre
@@ -41,8 +42,7 @@ export async function computeLiveMetric(
       .gte("starts_at", startISO)
       .lt("starts_at", endISO);
     const list = data ?? [];
-    const consideredStatuses = ["realizada", "falta_familia"];
-    const denom = list.filter((a) => consideredStatuses.includes(a.status));
+    const denom = list.filter((a) => isOccupancyStatus(a.status));
 
     if (metricKey === "no_show_rate") {
       return denom.length > 0 ? denom.filter((a) => a.status === "falta_familia").length / denom.length : null;

@@ -7,16 +7,9 @@ import { approveIntakeLeadDocuments, rejectIntakeLeadDocuments } from "./acolhim
 import { resendIntakeSlots, confirmIntakeLeadAppointment, rejectIntakeLeadAppointment } from "./acolhimento/appointment-actions";
 import { getValidityBadge } from "@/lib/document-categories";
 import type { LaudoExtraction } from "@/lib/laudo-extraction";
+import { REJECT_REASON_OPTIONS } from "@/lib/intake-reject-reasons";
 
 const CONFIDENCE_THRESHOLD = 0.7;
-
-const REJECT_REASONS = [
-  { value: "ilegivel", label: "Ilegível" },
-  { value: "incompleto", label: "Incompleto" },
-  { value: "vencido", label: "Vencido" },
-  { value: "documento_errado", label: "Documento errado" },
-  { value: "outro", label: "Outro" },
-];
 
 export type LeadFileRow = {
   id: string;
@@ -463,7 +456,7 @@ export function AcolhimentoLeadDrawer({
 
             <div className="flex flex-wrap items-center gap-2 border-t border-paper-line pt-3">
               <span className="text-xs text-ink-soft">Pedir reenvio:</span>
-              {REJECT_REASONS.map((r) => (
+              {REJECT_REASON_OPTIONS.map((r) => (
                 <button
                   key={r.value}
                   type="button"
