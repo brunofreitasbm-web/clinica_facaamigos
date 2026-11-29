@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-
-type Result = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 function revalidateEverywhere(patientId: string) {
   revalidatePath("/recepcao", "layout");
@@ -20,7 +19,7 @@ function revalidateEverywhere(patientId: string) {
  * `particular = false` desfaz a marcação (volta a "não identificado") e só mexe
  * em linhas is_private; linhas com autorização vinculada ficam e o erro é devolvido.
  */
-export async function setPatientParticular(patientId: string, particular: boolean): Promise<Result> {
+export async function setPatientParticular(patientId: string, particular: boolean): Promise<ActionResult> {
   if (!patientId) return { success: false, error: "Paciente não informado." };
   const supabase = await createClient();
 

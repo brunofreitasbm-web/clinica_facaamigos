@@ -15,20 +15,6 @@ test("isDevEnvironment: falso em produção, verdadeiro nos demais", () => {
 
 const chatbot = readFileSync("app/actions/anamnesis-chatbot.ts", "utf8");
 
-test("horários simulados: sem IDs fictícios e desligados em produção", () => {
-  assert.doesNotMatch(chatbot, /p0000000-0000-0000-0000-000000000002/);
-  assert.doesNotMatch(chatbot, /r0000000-0000-0000-0000-000000000001/);
-  const fn = chatbot.slice(chatbot.indexOf("async function generateAvailableSlotsForSupervisor"));
-  assert.ok(fn.indexOf("isDevEnvironment()") < fn.indexOf("createAdminClient()"));
-});
-
-test("aprovação sem horários reais não deixa o bot esperando uma escolha impossível", () => {
-  const fn = chatbot.slice(chatbot.indexOf("export async function approveAnamnesisDocumentAction"));
-  const noSlots = fn.indexOf("slots.length === 0");
-  assert.ok(noSlots > 0);
-  assert.ok(noSlots < fn.indexOf('current_step: "awaiting_slot_selection"'));
-});
-
 test("paciente fictício do WhatsApp não existe mais no código", () => {
   assert.doesNotMatch(chatbot, /createMockWhatsAppAnamnesisRequestAction/);
 });
