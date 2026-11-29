@@ -1,9 +1,6 @@
-import {
-  handleTwilioIncomingMessage,
-  sendTwilioSMS,
-  formatE164Phone,
-  buildMessagePreview,
-} from "@/lib/twilio";
+import { sendTwilioSMS, formatE164Phone } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
+import { handleTwilioIncomingMessage } from "@/lib/twilio-router";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { closeAttendanceResolvedByBot } from "@/lib/conversation-attendance";
@@ -79,24 +76,13 @@ export async function processInboundTwilioMessage(payload: InboundTwilioPayload)
         const conversation = conversations?.[0];
 
         if (conversation) {
-          await supabase.from("messages").insert({
-            patient_id: conversation.patient_id,
-            guardian_id: conversation.guardian_id,
-            conversation_id: conversation.id,
-            sender_type: "bot",
-            channel: "whatsapp",
-            direction: "outbound",
+          await recordBotMessage(supabase, {
+            conversationId: conversation.id,
             body: result.replyMessage,
-            sent_at: new Date().toISOString(),
-            twilio_sid: sendResult?.messageId ?? null,
-            delivery_status: sendResult?.success ? "sent" : "failed",
-            intent: result.intent,
+            messageId: sendResult?.messageId,
+            deliveryStatus: sendResult?.success ? "sent" : "failed",
+            columns: { patient_id: conversation.patient_id, guardian_id: conversation.guardian_id, intent: result.intent },
           });
-
-          await supabase
-            .from("twilio_conversations")
-            .update({ last_message_preview: buildMessagePreview(result.replyMessage) })
-            .eq("id", conversation.id);
 
           // Depois de gravar a resposta: o trigger de `messages` só carimba o
           // atendimento enquanto ele está aberto.

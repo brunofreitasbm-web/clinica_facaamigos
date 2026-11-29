@@ -1,4 +1,4 @@
-// Harness de caracterização do roteador de entrada (lib/twilio.ts, handleTwilioIncomingMessage).
+// Harness de caracterização do roteador de entrada (lib/twilio-router.ts, handleTwilioIncomingMessage).
 // Substitui o Supabase por um query builder falso que registra as chamadas e todos os bots
 // (carregados por import dinâmico) por stubs programáveis que registram a ORDEM de invocação.
 // Os mocks são instalados uma vez; cada teste chama `resetHarness()` e reprograma.
@@ -215,7 +215,7 @@ export function installMocks() {
 
 export async function loadRouter() {
   installMocks();
-  return (await import("@/lib/twilio")) as typeof import("@/lib/twilio");
+  return (await import("@/lib/twilio-router")) as typeof import("@/lib/twilio-router");
 }
 
 export const NOW_ISO = "2026-11-20T15:00:00.000Z";

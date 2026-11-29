@@ -1,19 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  updateIntakeLeadFields,
-  approveIntakeLeadsAndStartContact,
-  reviewIntakeLeadFile,
-  approveIntakeLeadDocuments,
-  rejectIntakeLeadDocuments,
-  resendIntakeSlots,
-  confirmIntakeLeadAppointment,
-  rejectIntakeLeadAppointment,
-  cancelIntakeLead,
-  retryIntakeLead,
-  reprocessLaudoExtraction,
-} from "./acolhimento-actions";
+import { updateIntakeLeadFields, approveIntakeLeadsAndStartContact, cancelIntakeLead, retryIntakeLead } from "./acolhimento/lead-actions";
+import { reviewIntakeLeadFile, reprocessLaudoExtraction } from "./acolhimento/lead-file-actions";
+import { approveIntakeLeadDocuments, rejectIntakeLeadDocuments } from "./acolhimento/document-review-actions";
+import { resendIntakeSlots, confirmIntakeLeadAppointment, rejectIntakeLeadAppointment } from "./acolhimento/appointment-actions";
 import { getValidityBadge } from "@/lib/document-categories";
 import type { LaudoExtraction } from "@/lib/laudo-extraction";
 

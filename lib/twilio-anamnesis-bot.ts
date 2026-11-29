@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { detectHumanRequest } from "@/lib/human-request-pure";
 import { buildResumeSnapshot, type ResumeSnapshot } from "@/lib/handoff-resume-pure";
 import { formatE164Phone } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { runAfterResponse } from "@/lib/after-response";
 import { enrichLeadFromDocuments, registerLeadMedia, upsertWhatsappLead } from "@/lib/whatsapp-lead";
 import { normalizeEmail, normalizeFullName, type LeadDocKind } from "@/lib/whatsapp-lead-pure";
@@ -352,14 +353,7 @@ async function finalizeAnamnesisRequest(
     // A sessão é zerada logo abaixo: antes disso o rascunho da fila de
     // Pendências guarda o que o responsável já informou.
     await syncBotDraft({ phone, data, step: "pending_supervisor" });
-    await supabase
-      .from("chatbot_sessions")
-      .update({
-        current_step: "idle",
-        collected_data: {},
-        updated_at: new Date().toISOString(),
-      })
-      .eq("phone_number", phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
 
     return {
       handled: true,
@@ -551,14 +545,6 @@ async function loadStepDocuments(
 
 const LAUDO_QUESTION_SUFFIX = "Se ainda não tiver, responda *NÃO TENHO*.";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function resetSession(supabase: any, phone: string): Promise<void> {
-  await supabase
-    .from("chatbot_sessions")
-    .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-    .eq("phone_number", phone);
-}
-
 /**
  * Abre o fluxo AGENDAR para um telefone (mesmo update da palavra AGENDAR): cria a
  * sessão se ainda não existir e deixa a etapa em `awaiting_guardian_name`. Usado
@@ -666,7 +652,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   if (exit === "human") {
     if (collecting) {
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
     }
     return {
       handled: true,
@@ -682,7 +668,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   }
   if (exit === "back" && collecting) {
     await syncBotDraft({ phone, data, step: storedStep });
-    await resetSession(supabase, phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
     // Import dinâmico: lib/welcome-menu.ts importa este arquivo (ciclo).
     const { sendMainMenu } = await import("./welcome-menu");
     const menu = await sendMainMenu({ phone, conversationId: params.conversationId ?? null });
@@ -690,7 +676,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   }
   if (exit === "stop" && collecting) {
     await syncBotDraft({ phone, data, step: storedStep });
-    await resetSession(supabase, phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
     return {
       handled: true,
       replyMessage: "Tudo bem, paramos por aqui. 💙 Quando quiser retomar, é só responder *AGENDAR*.",
@@ -883,7 +869,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       // Sem laudo e sem nenhum arquivo: mesmo desfecho da etapa antiga do laudo.
       data.has_laudo = false;
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
       return {
         handled: true,
         replyMessage:
@@ -931,7 +917,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       // o "não tenho laudo") para a recepção acompanhar.
       data.has_laudo = false;
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
       return {
         handled: true,
         replyMessage:

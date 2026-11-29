@@ -10,7 +10,7 @@ import {
   saveDraftAdjustment,
   splitSiblingFromDraft,
   type DraftAdjustData,
-} from "./draft-adjust-actions";
+} from "../../rascunhos/draft-adjust-actions";
 
 /**
  * "Ajustar cadastro" do cartão de Autorizações / Fila de pendências: a recepção

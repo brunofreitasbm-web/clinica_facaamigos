@@ -1,5 +1,5 @@
 // PDF original de um lote de acolhimento (`insurance_intake_batches`) — mesma
-// regra de getIntakeBatchPdfUrl (app/supervisao/acolhimento-actions.ts), como
+// regra de getIntakeBatchPdfUrl (app/supervisao/acolhimento/batch-actions.ts), como
 // GET + 302.
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";

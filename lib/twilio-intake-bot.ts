@@ -1,6 +1,6 @@
 // Máquina de estados do bot de WhatsApp do "acolhimento oriundo de plano de
 // saúde": depois que o supervisor aprova um lead extraído do PDF do
-// convênio (app/supervisao/acolhimento-actions.ts), este bot conversa com o
+// convênio (app/supervisao/acolhimento/), este bot conversa com o
 // responsável pra coletar Laudo + Guia/Autorização, espera a validação do
 // supervisor e, uma vez aprovada, oferece os horários vagos da avaliação —
 // o responsável escolhe pelo número, e o agendamento é feito de forma
@@ -10,7 +10,9 @@
 // bots que também usam chatbot_sessions.
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildMessagePreview, formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
+import { formatE164Phone, findOrCreateConversation } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { DUPLICATE_MEDIA_REPLY, isDuplicateContent } from "@/lib/whatsapp-media-pure";
 import { downloadTwilioMedia, ALLOWED_MIME_TYPES, extensionFor, MAX_FILE_BYTES } from "@/lib/registration-drafts-ingest";
@@ -121,22 +123,14 @@ async function sendIntakeMessage(
   }
 
   if (conversationId) {
-    await admin.from("messages").insert({
-      patient_id: params.patientId,
-      guardian_id: params.guardianId ?? null,
-      conversation_id: conversationId,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
+    await recordBotMessage(admin, {
+      conversationId,
       body: params.text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: send.success ? "sent" : "failed",
+      messageId: send.messageId,
+      deliveryStatus: send.success ? "sent" : "failed",
+      columns: { patient_id: params.patientId, guardian_id: params.guardianId ?? null },
+      touchLastMessageAt: true,
     });
-    await admin
-      .from("twilio_conversations")
-      .update({ last_message_at: new Date().toISOString(), last_message_preview: buildMessagePreview(params.text) })
-      .eq("id", conversationId);
   }
 
   return send.success ? { success: true } : { success: false, error: send.error };
@@ -145,7 +139,7 @@ async function sendIntakeMessage(
 /**
  * Inicia a conversa do bot com o responsável de um lead recém-aprovado.
  * Chamado por approveIntakeLeadsAndStartContact
- * (app/supervisao/acolhimento-actions.ts) depois de criar
+ * (app/supervisao/acolhimento/) depois de criar
  * paciente/responsável/conversa. Recusa iniciar se o telefone já estiver
  * numa sessão de bot ATIVA de outro fluxo (evita que duas conversas
  * concorrentes escrevam na mesma linha de chatbot_sessions) — nesse caso
@@ -207,23 +201,14 @@ export async function startIntakeConversation(leadId: string): Promise<{ success
   }
 
   if (conversationId) {
-    await admin.from("messages").insert({
-      patient_id: lead.patient_id,
-      guardian_id: lead.guardian_id ?? null,
-      conversation_id: conversationId,
-      sender_type: "bot",
-      channel: "whatsapp",
-      direction: "outbound",
-      body: text,
-      sent_at: new Date().toISOString(),
-      twilio_sid: send.messageId ?? null,
-      delivery_status: "sent",
-    });
     // last_message_at/last_message_sender vêm do trigger trg_conversation_last_sender.
-    await admin
-      .from("twilio_conversations")
-      .update({ last_message_preview: buildMessagePreview(text) })
-      .eq("id", conversationId);
+    await recordBotMessage(admin, {
+      conversationId,
+      body: text,
+      messageId: send.messageId,
+      deliveryStatus: "sent",
+      columns: { patient_id: lead.patient_id, guardian_id: lead.guardian_id ?? null },
+    });
   }
 
   await admin.from("chatbot_sessions").upsert(
@@ -546,7 +531,7 @@ export async function processIntakeBotStep(params: { from: string; body: string;
       }
     }
 
-    await admin.from("chatbot_sessions").update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() }).eq("phone_number", phone);
+    await resetChatbotSession(admin, phone, "keepFlow");
 
     const formattedDate = new Date(selected.starts_at).toLocaleString("pt-BR", {
       timeZone: CLINIC_TIMEZONE,
