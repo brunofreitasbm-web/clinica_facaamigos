@@ -517,7 +517,7 @@ describe("quadros delegados dentro do retorno", () => {
     assert.equal(cell.count, 1);
     assert.equal(m.onboardingFunnel.stages.length, 4);
     assert.deepEqual(m.plrTrend, { months: [], rows: [] });
-    assert.deepEqual(m.guiasAutorizadas, [{ id: "g1", insurerId: "i1", insurerName: "Unimed", month: "2026-11", sessions: 20 }]);
+    assert.deepEqual(m.guiasAutorizadas, [{ id: "g1", insurerId: "i1", insurerName: "Unimed", month: "2026-11", sessions: 20, value: null }]);
     assert.equal(calls.filter((c) => c.table === "targets").length, 1);
   });
 });
