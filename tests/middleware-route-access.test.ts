@@ -14,8 +14,8 @@ const isPublic = (p: string) => PUBLIC_PREFIXES.some((x) => p === x || p.startsW
 test("/api/google-calendar/reconcile é público no middleware e exige x-cron-secret na rota", () => {
   assert.ok(isPublic("/api/google-calendar/reconcile"));
   const src = readFileSync("app/api/google-calendar/reconcile/route.ts", "utf8");
-  assert.match(src, /isValidCronSecret\(/);
-  assert.ok(src.indexOf("isValidCronSecret(") < src.indexOf("createAdminClient("));
+  assert.match(src, /cronRoute\(/);
+  assert.ok(src.indexOf("cronRoute(") < src.indexOf("createAdminClient("));
 });
 
 test("/api/aba passa só com sessão, e a rota de voz confere a sessão", () => {

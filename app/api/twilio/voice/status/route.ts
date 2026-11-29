@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readTwilioForm } from "@/lib/twilio-form";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createEmergencyVoiceCall, sendEmergencyFallback } from "@/lib/twilio-voice";
 import { isValidTwilioSignature } from "@/lib/twilio";
@@ -44,11 +45,7 @@ export async function POST(req: NextRequest) {
       return new NextResponse(null, { status: 200 });
     }
 
-    const formData = await req.formData();
-    const signatureParams: Record<string, string> = {};
-    for (const [key, value] of formData.entries()) {
-      signatureParams[key] = value.toString();
-    }
+    const { form: formData, params: signatureParams } = await readTwilioForm(req);
     if (!isValidTwilioSignature(req, signatureParams)) {
       console.error("[Twilio Voice Status Signature Error]: assinatura inválida ou ausente — requisição rejeitada.");
       return new NextResponse(null, { status: 403 });

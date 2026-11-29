@@ -1,5 +1,5 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -10,12 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * configurado em supabase/migrations/20260913250000_google_calendar_sync_reconcile_cron.sql
  * (mesmo padrão de /api/twilio/absence/trigger).
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const functionUrl = process.env.SUPABASE_URL
     ? `${process.env.SUPABASE_URL}/functions/v1/sync-google-calendar`
     : null;
@@ -65,4 +60,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ synced, failed });
-}
+});

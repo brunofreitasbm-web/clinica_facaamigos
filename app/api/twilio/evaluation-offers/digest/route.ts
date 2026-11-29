@@ -1,5 +1,5 @@
-import { isValidCronSecret } from "@/lib/cron-auth";
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { sendPendingOkDigest } from "@/lib/evaluation-offer-pending-digest";
 
 export const maxDuration = 60;
@@ -9,12 +9,7 @@ export const maxDuration = 60;
  * OK da supervisão (lib/evaluation-offer-pending-digest.ts). Chamado pelo pg_cron de
  * supabase/migrations/20261030120000_evaluation_offer_wave.sql.
  */
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!isValidCronSecret(cronSecret)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   try {
     const result = await sendPendingOkDigest();
     // Falha de envio vira 502: o pg_cron registra o job como erro em vez de "sucesso" mudo.
@@ -23,4 +18,4 @@ export async function POST(req: NextRequest) {
     console.error("[Evaluation Pending Digest Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
-}
+});

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidTwilioSignature } from "@/lib/twilio";
+import { readTwilioForm } from "@/lib/twilio-form";
 import { enqueueInbound, markInbound } from "@/lib/twilio-inbound-queue";
 import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
 
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
     let signatureParams: Record<string, string> = {};
 
     if (contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await req.formData();
+      const { form: formData, params } = await readTwilioForm(req);
       from = formData.get("From")?.toString() || "";
       bodyText = formData.get("Body")?.toString() || "";
       to = formData.get("To")?.toString() || "";
@@ -62,9 +63,7 @@ export async function POST(req: NextRequest) {
       mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
       mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
       media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-      for (const [key, value] of formData.entries()) {
-        signatureParams[key] = value.toString();
-      }
+      signatureParams = params;
     } else if (contentType.includes("application/json")) {
       const json = await req.json();
       from = json.From || json.from || "";
@@ -76,7 +75,7 @@ export async function POST(req: NextRequest) {
       media = collectMedia((key) => (json[key] ?? null) as string | null);
     } else {
       try {
-        const formData = await req.formData();
+        const { form: formData, params } = await readTwilioForm(req);
         from = formData.get("From")?.toString() || "";
         bodyText = formData.get("Body")?.toString() || "";
         to = formData.get("To")?.toString() || "";
@@ -84,9 +83,7 @@ export async function POST(req: NextRequest) {
         mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
         mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
         media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-        for (const [key, value] of formData.entries()) {
-          signatureParams[key] = value.toString();
-        }
+        signatureParams = params;
       } catch {
         const text = await req.text();
         const params = new URLSearchParams(text);
