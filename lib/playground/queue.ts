@@ -1,4 +1,5 @@
 import { civilDateInTimeZone } from "../timezone.ts";
+import { monthStartOf, previousMonthStartOf } from "../period.ts";
 import { computeVisitStatus, isConclusionPending, statusUrgency } from "./status.ts";
 
 /**
@@ -133,10 +134,8 @@ export function computeOnTimeKpi(
   deltaPp: number | null;
 } {
   const today = civilDateInTimeZone(now, timeZone);
-  const currentMonth = `${today.slice(0, 7)}-01`;
-  const [y, m] = today.split("-").map(Number);
-  const prev = new Date(Date.UTC(y, m - 2, 1));
-  const previousMonth = `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, "0")}-01`;
+  const currentMonth = monthStartOf(today);
+  const previousMonth = previousMonthStartOf(today);
 
   const tally = (month: string) => {
     const own = rows.filter((r) => r.month === month);

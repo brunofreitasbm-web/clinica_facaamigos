@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-stage";
 import { APPOINTMENT_STATUS_STYLE, PLAN_GOAL_STATUS_STYLE } from "@/lib/appointment-status-style";
+import { monthStartOf, nextMonthStartOf } from "@/lib/period";
 import { todayInTimeZone, civilDateInTimeZone, zonedDateTimeToUtc, nextCalendarDay } from "@/lib/timezone";
 import { currentSurveyPeriod } from "@/lib/survey-period";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
@@ -189,9 +190,9 @@ export default async function FamiliaPage({
     CLINIC_TIMEZONE,
   ).toISOString();
 
-  const monthStart = `${today.slice(0, 7)}-01`;
+  const monthStart = monthStartOf(today);
   const [my, mm] = monthStart.split("-").map(Number);
-  const nextMonthStart = new Date(Date.UTC(my, mm, 1)).toISOString().slice(0, 10);
+  const nextMonthStart = nextMonthStartOf(today);
   const monthStartIso = zonedDateTimeToUtc(monthStart, "00:00", CLINIC_TIMEZONE).toISOString();
   const monthEndIso = zonedDateTimeToUtc(nextMonthStart, "00:00", CLINIC_TIMEZONE).toISOString();
 

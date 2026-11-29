@@ -28,6 +28,7 @@ import { AlertTriangle, CheckCircle } from "lucide-react";
 import { aguardaConfirmacao } from "@/lib/evaluation-pending-pure";
 import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
+import { addCalendarDays, mondayOf } from "@/lib/period";
 
 /**
  * Calendário semanal de 1ª avaliação — visão única, independente de onde o
@@ -58,18 +59,6 @@ const EVALUATION_DURATION_MINUTES = 50;
 /** Cores da legenda de avaliadores — distintas entre si e fora do verde/vermelho/âmbar usados pelo status da grade. */
 const THERAPIST_COLORS = ["#2563eb", "#9333ea", "#db2777", "#0891b2", "#ea580c", "#4f46e5", "#0d9488", "#65a30d", "#7c3aed", "#475569"];
 
-function addDaysStr(dateStr: string, n: number): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + n)).toISOString().slice(0, 10);
-}
-
-function mondayOfStr(dateStr: string): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=dom..6=sáb
-  const diffToMonday = dow === 0 ? -6 : 1 - dow;
-  return addDaysStr(dateStr, diffToMonday);
-}
-
 function shortDateStr(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -83,8 +72,8 @@ function brDate(dateStr: string): string {
 
 /** Semana civil (Seg–Sáb) que contém `anchorDateStr` — horário comercial inclui sábado de manhã. */
 function evaluationWeek(anchorDateStr: string): WeekInfo & { rangeLabel: string } {
-  const monday = mondayOfStr(anchorDateStr);
-  const days = Array.from({ length: 6 }, (_, i) => addDaysStr(monday, i));
+  const monday = mondayOf(anchorDateStr);
+  const days = Array.from({ length: 6 }, (_, i) => addCalendarDays(monday, i));
   return { days, weekNumber: 0, rangeLabel: `${shortDateStr(days[0])} – ${shortDateStr(days[5])} ${days[5].slice(0, 4)}` };
 }
 
@@ -551,7 +540,7 @@ export function EvaluationCalendar({
   const [pendingEdit, setPendingEdit] = useState(false);
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   const week = useMemo(() => evaluationWeek(weekAnchor), [weekAnchor]);
-  const bounds = useMemo(() => ({ start: week.days[0], end: addDaysStr(week.days[5], 1) }), [week]);
+  const bounds = useMemo(() => ({ start: week.days[0], end: addCalendarDays(week.days[5], 1) }), [week]);
 
   // Sem avaliador cadastrado, a grade não tem destino válido pra receber um
   // agendamento — em vez de deixar o usuário arrastar/clicar em slots vazios
@@ -880,7 +869,7 @@ export function EvaluationCalendar({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Semana anterior" onClick={() => setWeekAnchor((d) => addDaysStr(d, -7))} className={weekNavButton}>
+          <button type="button" aria-label="Semana anterior" onClick={() => setWeekAnchor((d) => addCalendarDays(d, -7))} className={weekNavButton}>
             ‹
           </button>
           <button
@@ -891,7 +880,7 @@ export function EvaluationCalendar({
           >
             Hoje
           </button>
-          <button type="button" aria-label="Próxima semana" onClick={() => setWeekAnchor((d) => addDaysStr(d, 7))} className={weekNavButton}>
+          <button type="button" aria-label="Próxima semana" onClick={() => setWeekAnchor((d) => addCalendarDays(d, 7))} className={weekNavButton}>
             ›
           </button>
           <span className="ml-1 text-sm font-bold text-ink">{week.rangeLabel}</span>

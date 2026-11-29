@@ -1,4 +1,5 @@
 import { createPosAdminClient } from "./pos-client";
+import { monthRange } from "@/lib/period";
 
 /**
  * Leitura ao vivo do projeto Supabase do PDV (fa_kiosk_*) pra alimentar o
@@ -26,14 +27,6 @@ type PosUnitMonthlyFigures = {
 };
 
 type PosMonthlyUnavailable = { disponivel: false; motivo: string };
-
-function monthRange(competenceMonth: string): { start: string; end: string } {
-  const [y, m] = competenceMonth.split("-").map(Number);
-  const start = `${y}-${String(m).padStart(2, "0")}-01`;
-  const endDate = new Date(Date.UTC(y, m, 1)); // primeiro dia do mês seguinte
-  const end = endDate.toISOString().slice(0, 10);
-  return { start, end };
-}
 
 /**
  * @param unit "playground" | "circuito"

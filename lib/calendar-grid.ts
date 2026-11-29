@@ -12,21 +12,9 @@
 // arquivo não sabe o que é `America/Sao_Paulo`, só sabe somar dias de
 // calendário.
 
-/** `YYYY-MM-DD` + `n` dias corridos (pode ser negativo). */
-export function addCalendarDays(dateStr: string, n: number): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + n));
-  return next.toISOString().slice(0, 10);
-}
+import { addCalendarDays, mondayOf } from "./period.ts";
 
-/** Segunda-feira (`YYYY-MM-DD`) da semana civil que contém `dateStr`. */
-export function mondayOf(dateStr: string): string {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const dow = date.getUTCDay(); // 0=dom..6=sáb
-  const diffToMonday = dow === 0 ? -6 : 1 - dow;
-  return addCalendarDays(dateStr, diffToMonday);
-}
+export { addCalendarDays, mondayOf };
 
 /** "8 set" — data curta em português, sem hora, sem fuso (formatada em UTC). */
 export function shortDate(dateStr: string): string {

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, civilDateInTimeZone } from "@/lib/timezone";
+import { nextMonthStartOf } from "@/lib/period";
 
 export type EligibleSession = {
   appointmentId: string;
@@ -30,14 +31,6 @@ export type CompetenceEligibility = {
   eligible: EligibleSession[];
   inconsistent: InconsistentSession[];
 };
-
-/** `YYYY-MM-DD` do dia 1 do mês seguinte a `monthStr` (`YYYY-MM`). */
-function nextMonthFirstDay(monthStr: string): string {
-  const [year, month] = monthStr.split("-").map(Number);
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`;
-}
 
 /**
  * Elegibilidade de fechamento de competência (PRD §9.8 / Fase 1 "Fechamento
@@ -73,7 +66,7 @@ export async function computeCompetenceEligibility(
   const monthStart = `${monthStr}-01`;
   const monthStartUtc = zonedDateTimeToUtc(monthStart, "00:00", CLINIC_TIMEZONE).toISOString();
   const monthEndUtc = zonedDateTimeToUtc(
-    nextMonthFirstDay(monthStr),
+    nextMonthStartOf(monthStr),
     "00:00",
     CLINIC_TIMEZONE,
   ).toISOString();
