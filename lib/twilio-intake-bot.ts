@@ -1,6 +1,6 @@
 // Máquina de estados do bot de WhatsApp do "acolhimento oriundo de plano de
 // saúde": depois que o supervisor aprova um lead extraído do PDF do
-// convênio (app/supervisao/acolhimento-actions.ts), este bot conversa com o
+// convênio (app/supervisao/acolhimento/), este bot conversa com o
 // responsável pra coletar Laudo + Guia/Autorização, espera a validação do
 // supervisor e, uma vez aprovada, oferece os horários vagos da avaliação —
 // o responsável escolhe pelo número, e o agendamento é feito de forma
@@ -145,7 +145,7 @@ async function sendIntakeMessage(
 /**
  * Inicia a conversa do bot com o responsável de um lead recém-aprovado.
  * Chamado por approveIntakeLeadsAndStartContact
- * (app/supervisao/acolhimento-actions.ts) depois de criar
+ * (app/supervisao/acolhimento/) depois de criar
  * paciente/responsável/conversa. Recusa iniciar se o telefone já estiver
  * numa sessão de bot ATIVA de outro fluxo (evita que duas conversas
  * concorrentes escrevam na mesma linha de chatbot_sessions) — nesse caso

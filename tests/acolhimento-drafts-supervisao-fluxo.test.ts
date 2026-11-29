@@ -1,4 +1,4 @@
-// Caracterização de app/supervisao/acolhimento-actions.ts, parte 2: aprovação
+// Caracterização de app/supervisao/acolhimento/*-actions.ts, parte 2: aprovação
 // dos documentos com oferta de horários, rejeição, cancelamento, reenvio,
 // confirmação e recusa do agendamento reservado. Trava o comportamento de HOJE.
 import { test, mock, beforeEach, after } from "node:test";
@@ -10,7 +10,11 @@ const ctx = installCommonMocks();
 const sup = installSupervisaoMocks(ctx);
 const { fx, rec } = sup;
 
-const actions = await import("../app/supervisao/acolhimento-actions.ts");
+const actions = {
+  ...(await import("../app/supervisao/acolhimento/lead-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/document-review-actions.ts")),
+  ...(await import("../app/supervisao/acolhimento/appointment-actions.ts")),
+};
 
 const NOW = "2026-11-28T12:00:00.000Z";
 

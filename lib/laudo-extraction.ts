@@ -180,7 +180,7 @@ async function extractLaudoDocument(
  * Chamado "fire and forget" pelo bot do WhatsApp assim que o arquivo chega
  * (lib/twilio-intake-bot.ts) e também sob demanda pelo botão "Reprocessar
  * com IA" da tela de acolhimento (reprocessLaudoExtraction, em
- * app/supervisao/acolhimento-actions.ts). Nunca lança — uma falha de
+ * app/supervisao/acolhimento/lead-file-actions.ts). Nunca lança — uma falha de
  * download/extração só deixa `extraction_status='failed'` pra reprocessar
  * depois, sem impedir o resto do fluxo do bot.
  */
