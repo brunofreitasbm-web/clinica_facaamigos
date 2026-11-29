@@ -1,5 +1,3 @@
-"use server";
-
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createInteressadoAction, type CreateInteressadoInput } from "../actions";
@@ -19,9 +17,6 @@ export async function registerLeadAsInteressado(conversationId: string, input: C
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data: guardian } = await supabase
     .from("guardians")
@@ -53,7 +48,7 @@ export async function registerLeadAsInteressado(conversationId: string, input: C
     .eq("conversation_id", conversationId)
     .is("patient_id", null);
 
-  const media = await transferConversationMediaToPatientDocuments(conversationId, result.patientId, user?.id ?? null);
+  const media = await transferConversationMediaToPatientDocuments(conversationId, result.patientId);
 
   revalidatePath("/recepcao/atendimento");
   revalidatePath(`/recepcao/pacientes/${result.patientId}`);

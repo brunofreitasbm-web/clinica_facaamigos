@@ -29,7 +29,7 @@ type MediaTransferSummary = { transferred: number; failed: number };
 type TransferContext = {
   admin: ReturnType<typeof createAdminClient>;
   patientId: string;
-  actorId: string | null | undefined;
+  actorId: string;
   summary: MediaTransferSummary;
   coveredUrls: Set<string>;
 };
@@ -238,7 +238,6 @@ async function transferMessageMedia(ctx: TransferContext, conversationId: string
 export async function transferConversationMediaToPatientDocuments(
   conversationId: string,
   patientId: string,
-  actorId?: string | null,
 ): Promise<MediaTransferSummary> {
   const summary: MediaTransferSummary = { transferred: 0, failed: 0 };
 

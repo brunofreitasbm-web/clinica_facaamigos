@@ -1,7 +1,7 @@
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
 import { DAY_LIST_HIDDEN_STATUSES } from "@/lib/appointment-cancel-reasons";
 import type { SupabaseServer } from "./home-catalog";
-import type { TodaySession, GuardianContact } from "./today-agenda-list";
+import type { TodaySession, GuardianContact } from "./today-agenda-types";
 
 async function loadDayAppointments(supabase: SupabaseServer, dayStart: string, dayEnd: string) {
   // Nota: `appointments` tem duas FKs pra `profiles` (therapist_id e
