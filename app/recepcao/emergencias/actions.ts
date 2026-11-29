@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
-import { GRID_EXCLUDED_STATUSES } from "@/app/supervisao/grade-data";
+import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { EMERGENCY_MESSAGE_TEMPLATE, buildEmergencyMessage, createEmergencyVoiceCall } from "@/lib/twilio-voice";
 
 export type EmergencyShift = "manha" | "tarde";
