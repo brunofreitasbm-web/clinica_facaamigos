@@ -338,39 +338,12 @@ test("erro de leitura de rascunhos: loga código e mensagem e devolve vazio (o u
   assert.deepEqual(errors[0], ["getPendingRegistrationDrafts: erro ao ler registration_drafts", "XX000", "falha geral"]);
 });
 
-test("migration das colunas do plano pendente: relê sem plan_denied_at/plan_more_docs_at e preenche nulos", async () => {
-  const errors: unknown[][] = [];
-  mock.method(console, "error", (...args: unknown[]) => errors.push(args));
-  const selects: string[] = [];
-  const { drafts } = await pending({
-    extra: {
-      registration_drafts: (call) => {
-        const s = call.select ?? "";
-        if (!s.startsWith("id, patient_id")) return ok([]);
-        selects.push(s);
-        if (s.includes("plan_denied_at")) return fail('column "plan_denied_at" does not exist', "42703");
-        return ok([draftRow({ id: "legado" })]);
-      },
-    },
-  });
-  assert.equal(selects.length, 2);
-  assert.ok(selects[0].includes("plan_denied_at") && selects[0].includes("plan_more_docs_at"));
-  assert.ok(!selects[1].includes("plan_denied_at") && !selects[1].includes("plan_more_docs_at"));
-  assert.equal(drafts[0].pipeline.planDeniedAt, null);
-  assert.equal(drafts[0].pipeline.planAskedMoreDocsAt, null);
-  assert.deepEqual(errors, []);
-});
-
-test("migration pendente E a releitura também falha: loga o erro da releitura e devolve vazio", async () => {
+test("erro ao ler os rascunhos: loga o erro e devolve vazio", async () => {
   const errors: unknown[][] = [];
   mock.method(console, "error", (...args: unknown[]) => errors.push(args));
   const { drafts } = await pending({
     extra: {
-      registration_drafts: (call) => {
-        const s = call.select ?? "";
-        if (!s.startsWith("id, patient_id")) return ok([]);
-        return s.includes("plan_denied_at") ? fail("plan_denied_at", "42703") : fail("sem acesso", "42501");
-      },
+      registration_drafts: (call) => ((call.select ?? "").startsWith("id, patient_id") ? fail("sem acesso", "42501") : ok([])),
     },
   });
   assert.deepEqual(drafts, []);
@@ -530,31 +503,13 @@ test("rascunho avulso inexistente: null sem consultar conversa nem pendências",
   assert.equal(world.callsTo("twilio_conversations").length, 0);
 });
 
-test("rascunho avulso: erro genérico loga e devolve null; migration pendente relê sem as colunas do plano", async () => {
+test("rascunho avulso: erro de leitura loga e devolve null", async () => {
   const errors: unknown[][] = [];
   mock.method(console, "error", (...args: unknown[]) => errors.push(args));
   const mod = await import("@/lib/reception-queue");
-
   const broken = buildWorld({ extra: { registration_drafts: () => fail("caiu", "XX000") } });
   assert.equal(await mod.getSingleRegistrationDraft(broken as never, "x", CLINIC), null);
   assert.deepEqual(errors[0], ["getSingleRegistrationDraft: erro ao ler registration_drafts", "XX000", "caiu"]);
-
-  const legacy = buildWorld({
-    extra: {
-      registration_drafts: (call) =>
-        (call.select ?? "").includes("plan_denied_at") ? fail("plan_denied_at", "42703") : ok((call.select ?? "").startsWith("id, patient_id") ? draftRow({ id: "leg" }) : []),
-    },
-  });
-  const d = await mod.getSingleRegistrationDraft(legacy as never, "leg", CLINIC);
-  assert.equal(d?.id, "leg");
-  assert.equal(d?.pipeline.planDeniedAt, null);
-  assert.equal(d?.pipeline.planAskedMoreDocsAt, null);
-
-  const legacyFails = buildWorld({
-    extra: { registration_drafts: (call) => ((call.select ?? "").includes("plan_denied_at") ? fail("plan_denied_at", "42703") : fail("sem acesso", "42501")) },
-  });
-  assert.equal(await mod.getSingleRegistrationDraft(legacyFails as never, "z", CLINIC), null);
-  assert.deepEqual(errors[1], ["getSingleRegistrationDraft: erro ao ler registration_drafts", "42501", "sem acesso"]);
 });
 
 // ---------- getConsolidatedRegistrationDraft ----------

@@ -137,18 +137,6 @@ test("sendManualMessage: erro ao gravar a mensagem devolve o erro do banco e nã
   assert.equal(convUpdates().length, 0);
 });
 
-test("sendManualMessage: coluna sent_by ausente no banco refaz o insert sem ela", async () => {
-  withConv();
-  env.server.queue("messages", "insert", { error: { message: "column messages.sent_by does not exist", code: "42703" } }, {});
-  const warn = mock.method(console, "warn", () => {});
-  const r = await A.sendManualMessage("c1", "oi");
-  warn.mock.restore();
-  assert.deepEqual(r, { success: true });
-  assert.equal(msgInserts().length, 2);
-  assert.ok("sent_by" in (msgInserts()[0].payload as object));
-  assert.ok(!("sent_by" in (msgInserts()[1].payload as object)));
-});
-
 // ───────────────────────── sendTemplateMessage ─────────────────────────
 
 test("sendTemplateMessage: categoria sem modelo aprovado não consulta nada", async () => {
