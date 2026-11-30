@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
-import { PLAYGROUND_BLOCKS, PLAYGROUND_UNIT_TONE, blockForTime, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
+import { PLAYGROUND_UNIT_TONE, blockForTime, blocksForUnit, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
 import { NewSeriesDialog, VisitRowActions, type SeriesPreset } from "./playground-client";
 
 export type GridUnit = { locationId: string; posUnitId: string; name: string };
@@ -88,7 +88,7 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
         {units.map((unit) => {
           const tone = PLAYGROUND_UNIT_TONE[unit.posUnitId];
           const own = visits.filter((v) => v.locationId === unit.locationId);
-          const outside = own.filter((v) => !blockForTime(v.time));
+          const outside = own.filter((v) => !blockForTime(unit.posUnitId, v.time));
           return (
             <div
               key={unit.locationId}
@@ -98,8 +98,8 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
               <h4 className="m-0" style={{ color: tone?.text }}>
                 {unit.name}
               </h4>
-              {PLAYGROUND_BLOCKS.map((block) => {
-                const inBlock = own.filter((v) => blockForTime(v.time)?.start === block.start);
+              {blocksForUnit(unit.posUnitId).map((block) => {
+                const inBlock = own.filter((v) => blockForTime(unit.posUnitId, v.time)?.start === block.start);
                 const warn = capacityMessage(inBlock.length);
                 return (
                   <div key={block.start} className="rounded-lg bg-white p-3" style={{ border: `1px solid ${tone?.border}` }}>

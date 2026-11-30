@@ -8,8 +8,25 @@ const block = (startHour: number): PlaygroundBlock => {
   return { start: `${h(startHour)}:00`, end: `${h(startHour + 2)}:00`, label: `${startHour}h às ${startHour + 2}h` };
 };
 
-/** Turnos de 2h conforme o horário do shopping (10h-12h, 12h-14h, 14h-16h, 16h-18h). Ajuste aqui se o shopping mudar. */
-export const PLAYGROUND_BLOCKS: readonly PlaygroundBlock[] = [block(10), block(12), block(14), block(16)];
+const PARQUE_SHOPPING = "11111111-1111-1111-1111-111111111111";
+const BOSQUE_GRAO_PARA = "5fc99a57-81ee-4232-a105-1fcb4634cef4";
+
+/** Turnos padrão de 2h (10h-12h, 12h-14h, 14h-16h, 16h-18h). Vale para unidade sem grade própria. */
+const DEFAULT_BLOCKS: readonly PlaygroundBlock[] = [block(10), block(12), block(14), block(16)];
+
+/**
+ * Grade de cada unidade, conforme o horário do shopping. Para mudar o horário de uma
+ * unidade, ajuste só a lista dela aqui.
+ */
+export const PLAYGROUND_BLOCKS_BY_UNIT: Record<string, readonly PlaygroundBlock[]> = {
+  [PARQUE_SHOPPING]: [block(10), block(12), block(14), block(16)],
+  [BOSQUE_GRAO_PARA]: [block(10), block(12), block(14), block(16)],
+};
+
+/** Turnos da unidade (código do PDV). */
+export function blocksForUnit(posUnitId: string): readonly PlaygroundBlock[] {
+  return PLAYGROUND_BLOCKS_BY_UNIT[posUnitId] ?? DEFAULT_BLOCKS;
+}
 
 /** Cor de cada quadro por unidade (tokens de cor do tema; sem hex fixo). */
 export const PLAYGROUND_UNIT_TONE: Record<string, { bg: string; border: string; text: string }> = {
@@ -27,14 +44,14 @@ export const PLAYGROUND_UNIT_TONE: Record<string, { bg: string; border: string; 
   },
 };
 
-/** Turno que contém o horário `HH:mm` (início inclusive, fim exclusive), ou null se cai fora dos turnos fixos. */
-export function blockForTime(time: string): PlaygroundBlock | null {
-  return PLAYGROUND_BLOCKS.find((b) => time >= b.start && time < b.end) ?? null;
+/** Turno da unidade que contém o horário `HH:mm` (início inclusive, fim exclusive), ou null se cai fora dos turnos dela. */
+export function blockForTime(posUnitId: string, time: string): PlaygroundBlock | null {
+  return blocksForUnit(posUnitId).find((b) => time >= b.start && time < b.end) ?? null;
 }
 
 /** Quantas visitas começam dentro do turno (as canceladas já vêm filtradas). */
-export function countInBlock(visitStarts: readonly string[], block: PlaygroundBlock): number {
-  return visitStarts.filter((t) => blockForTime(t)?.start === block.start).length;
+export function countInBlock(posUnitId: string, visitStarts: readonly string[], block: PlaygroundBlock): number {
+  return visitStarts.filter((t) => blockForTime(posUnitId, t)?.start === block.start).length;
 }
 
 /** Aviso, sem travar: passou da lotação do turno. */
