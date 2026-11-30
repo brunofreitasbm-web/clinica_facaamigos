@@ -11,16 +11,16 @@ const block = (startHour: number): PlaygroundBlock => {
 const PARQUE_SHOPPING = "11111111-1111-1111-1111-111111111111";
 const BOSQUE_GRAO_PARA = "5fc99a57-81ee-4232-a105-1fcb4634cef4";
 
-/** Turnos padrão de 2h (10h-12h, 12h-14h, 14h-16h, 16h-18h). Vale para unidade sem grade própria. */
-const DEFAULT_BLOCKS: readonly PlaygroundBlock[] = [block(10), block(12), block(14), block(16)];
+/** Turnos padrão de 2h (10h-12h, 14h-16h, 16h-18h). Vale para unidade sem grade própria. */
+const DEFAULT_BLOCKS: readonly PlaygroundBlock[] = [block(10), block(14), block(16)];
 
 /**
  * Grade de cada unidade, conforme o horário do shopping. Para mudar o horário de uma
  * unidade, ajuste só a lista dela aqui.
  */
 export const PLAYGROUND_BLOCKS_BY_UNIT: Record<string, readonly PlaygroundBlock[]> = {
-  [PARQUE_SHOPPING]: [block(10), block(12), block(14), block(16)],
-  [BOSQUE_GRAO_PARA]: [block(10), block(12), block(14), block(16)],
+  [PARQUE_SHOPPING]: [block(10), block(14), block(16)],
+  [BOSQUE_GRAO_PARA]: [block(10), block(14), block(16)],
 };
 
 /** Turnos da unidade (código do PDV). */
