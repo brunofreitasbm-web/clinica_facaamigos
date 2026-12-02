@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
-import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_MAX_VISITS } from "@/lib/playground/constants";
+import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION } from "@/lib/playground/constants";
 import { findPlaygroundUnit, PLAYGROUND_UNIT_HELP } from "@/lib/playground/units";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -93,8 +93,8 @@ export async function createSeries(input: {
   if (!input.patientId) return { success: false, error: "Escolha a criança." };
   if (!input.locationId) return { success: false, error: "Escolha o local do playground." };
   if (![1, 2, 3].includes(input.level)) return { success: false, error: "Escolha o nível do VB-MAPP." };
-  if (input.visits.length < 1 || input.visits.length > PLAYGROUND_MAX_VISITS) {
-    return { success: false, error: `Informe de 1 a ${PLAYGROUND_MAX_VISITS} visitas.` };
+  if (input.visits.length < 1) {
+    return { success: false, error: "Informe pelo menos 1 visita." };
   }
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   for (const v of input.visits) {
@@ -197,7 +197,7 @@ export async function rescheduleVisit(visitId: string, date: string, time: strin
   return { success: true };
 }
 
-/** Prorroga a série com mais uma visita (até o máximo de 5). */
+/** Prorroga a série com mais uma visita (sem limite de visitas). */
 export async function extendSeries(
   seriesId: string,
   date: string,
@@ -215,9 +215,6 @@ export async function extendSeries(
     .eq("id", seriesId)
     .maybeSingle();
   if (!series || series.status !== "liberada") return { success: false, error: "Só dá para prorrogar uma avaliação liberada." };
-  if (series.total_visits >= PLAYGROUND_MAX_VISITS) {
-    return { success: false, error: `A avaliação já tem ${PLAYGROUND_MAX_VISITS} visitas, o máximo permitido.` };
-  }
 
   const { data: last } = await auth.supabase
     .from("playground_visits")
@@ -226,7 +223,6 @@ export async function extendSeries(
     .order("visit_no", { ascending: false })
     .limit(1);
   const nextNo = (last?.[0]?.visit_no ?? series.total_visits) + 1;
-  if (nextNo > PLAYGROUND_MAX_VISITS) return { success: false, error: `Limite de ${PLAYGROUND_MAX_VISITS} visitas atingido.` };
 
   const { error } = await auth.supabase
     .from("playground_visits")
@@ -234,7 +230,7 @@ export async function extendSeries(
   if (error) return { success: false, error: "Não foi possível adicionar a visita." };
   await auth.supabase
     .from("playground_series")
-    .update({ total_visits: Math.min(series.total_visits + 1, PLAYGROUND_MAX_VISITS) })
+    .update({ total_visits: series.total_visits + 1 })
     .eq("id", seriesId);
   revalidatePath(PATH);
   return { success: true };

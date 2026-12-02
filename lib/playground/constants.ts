@@ -1,12 +1,9 @@
-// Avaliação paralela no playground (VB-MAPP em até 5 visitas).
+// Avaliação paralela no playground (VB-MAPP, sem limite de visitas).
 // Regras do dono do projeto: prazo de 40 min depois da saída, nada passa
-// para o dia seguinte, no máximo 5 visitas por série.
+// para o dia seguinte. Sem limite de visitas por série.
 
 /** Minutos após a saída da criança em que a avaliação ainda está "no prazo". */
 export const PLAYGROUND_LATE_AFTER_MINUTES = 40;
-
-/** Máximo de visitas por série. */
-export const PLAYGROUND_MAX_VISITS = 5;
 
 /** Duração de uma visita, em minutos: sempre 2h (regra do dono do projeto; 60 min foi suprimido). */
 export const PLAYGROUND_VISIT_DURATIONS = [120] as const;
