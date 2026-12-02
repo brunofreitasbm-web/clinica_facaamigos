@@ -4,7 +4,6 @@ import { addCalendarDays, shortDate } from "@/lib/calendar-grid";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { PageContainer } from "@/components/page-container";
 import { findPlaygroundUnit } from "@/lib/playground/units";
-import { PLAYGROUND_MAX_VISITS } from "@/lib/playground/constants";
 import { computeVisitStatus, type PlaygroundVisitStatus } from "@/lib/playground/status";
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
@@ -164,7 +163,7 @@ export default async function PlaygroundPage({ searchParams }: { searchParams: P
         visitNo: r.visit_no,
         statusLabel: sr.status === "rascunho" ? "Aguardando OK" : VISIT_STATUS_LABEL[status],
         needsRelease: sr.status === "rascunho",
-        canExtend: sr.status === "liberada" && sr.total_visits < PLAYGROUND_MAX_VISITS,
+        canExtend: sr.status === "liberada",
         confirmationHref: buildVisitConfirmationLink({
           guardians: guardiansByPatient.get(sr.patient_id) ?? [],
           patientName: p?.full_name ?? "a criança",

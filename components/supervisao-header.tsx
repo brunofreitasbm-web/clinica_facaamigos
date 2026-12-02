@@ -22,7 +22,7 @@ const TABS: { key: SupervisaoTabKey; label: string }[] = [
 /** Link direto (sem submenu) pro Prontuário Unificado — antes vivia dentro do dropdown "Operação Clínica". */
 const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unificado", href: "/supervisao/prontuario-unificado", icon: ShieldCheck } as const;
 
-/** Avaliação paralela no playground (VB-MAPP em até 5 visitas). Menu próprio da Supervisão. */
+/** Avaliação paralela no playground (VB-MAPP). Menu próprio da Supervisão. */
 const PLAYGROUND_LINK = { key: "playground", label: "Playground", href: "/supervisao/playground", icon: Trees } as const;
 
 const GESTAO_LINKS = [

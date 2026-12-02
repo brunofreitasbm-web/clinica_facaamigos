@@ -275,7 +275,7 @@ export function NewSeriesDialog({
                 </div>
 
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1 text-xs font-semibold text-ink-faint">Visitas (até 5)</legend>
+                  <legend className="mb-1 text-xs font-semibold text-ink-faint">Visitas</legend>
                   {visits.map((v, i) => (
                     <div key={i} className="grid grid-cols-[auto_1fr_1fr_auto_auto] items-center gap-2">
                       <span className="tabular-figure text-xs font-bold text-ink-faint">{i + 1}ª</span>
@@ -307,13 +307,11 @@ export function NewSeriesDialog({
                       )}
                     </div>
                   ))}
-                  {visits.length < 5 && (
-                    <div>
-                      <button type="button" className="btn btn-secondary" onClick={() => setVisits((cur) => [...cur, emptyVisit()])}>
-                        Adicionar visita
-                      </button>
-                    </div>
-                  )}
+                  <div>
+                    <button type="button" className="btn btn-secondary" onClick={() => setVisits((cur) => [...cur, emptyVisit()])}>
+                      Adicionar visita
+                    </button>
+                  </div>
                 </fieldset>
 
                 {preset?.warning && (
