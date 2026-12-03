@@ -47,6 +47,11 @@ export const PUBLIC_PREFIXES = [
   // seguro. Sem isso o middleware redirecionava para /login e a ponte nunca
   // funcionava.
   "/api/playground",
+  // Plataforma de jogos (interativa): busca e registro de atividade complementar,
+  // chamados servidor a servidor, sem cookie de sessão. Cada rota se autentica por
+  // HMAC-SHA256 (x-fa-timestamp em ms + x-fa-signature, janela de 5 min) e devolve 401
+  // sem assinatura válida, então abrir aqui é seguro.
+  "/api/jogos",
   // Reconciliador do Google Calendar, chamado pelo pg_cron/pg_net sem cookie de
   // sessão (migration 20260913250000). A rota exige o header x-cron-secret e
   // devolve 401 sem ele. Sem este prefixo o middleware respondia a tela de login
