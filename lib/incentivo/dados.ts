@@ -1,6 +1,7 @@
 // Só servidor: lê o que o Incentivo precisa e grava os lançamentos que a apuração (função pura) manda.
 // A leitura de contratos e faturas é do gestor (RLS), então a apuração roda só com o gestor logado.
-import type { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
 import { apurar, type CobrancaApuracao, type Inclusao, type Lancamento } from "./apurar";
@@ -8,7 +9,14 @@ import { competenciaAberta, mesDe } from "./formularios";
 import { reaisParaCentavos } from "./moeda";
 import type { Atribuicao } from "./motor";
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
+// As tabelas do incentivo ainda não estão em lib/database.types.ts (gerado depois que a migration for aplicada);
+// até lá o cliente é solto e os formatos ficam nas interfaces deste arquivo.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Supabase = SupabaseClient<any, "public", any>;
+
+export async function clienteIncentivo(): Promise<Supabase> {
+  return (await createClient()) as unknown as Supabase;
+}
 
 export interface Campanha {
   id: string;

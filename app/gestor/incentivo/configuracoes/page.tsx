@@ -3,10 +3,9 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { PageContainer } from "@/components/page-container";
 import { CheckPaciente, PessoaDaFuncao, ResponsavelDoPaciente } from "@/components/incentivo/controles";
-import { campanhaAtiva, carregarConfiguracao } from "@/lib/incentivo/dados";
+import { clienteIncentivo, campanhaAtiva, carregarConfiguracao } from "@/lib/incentivo/dados";
 import { formatarPercentual } from "@/lib/incentivo/formularios";
 import { requireStaff } from "@/lib/require-staff";
-import { createClient } from "@/lib/supabase/server";
 import { alternarFuncao, salvarCampanha, salvarFuncao } from "../actions";
 
 export const metadata: Metadata = { title: "Configurações do incentivo" };
@@ -33,7 +32,7 @@ const dataBR = (d: string) => d.split("-").reverse().join("/");
 export default async function ConfiguracoesIncentivoPage({ searchParams }: { searchParams: Promise<{ erro?: string; busca?: string; filtro?: string }> }) {
   const staff = await requireStaff(["gestor"]);
   if (!staff.ok) throw new Error(staff.error);
-  const supabase = await createClient();
+  const supabase = await clienteIncentivo();
   const { erro, busca = "", filtro = "todos" } = await searchParams;
   const campanha = await campanhaAtiva(supabase);
   const cfg = await carregarConfiguracao(supabase, campanha?.id ?? null);

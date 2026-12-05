@@ -3,10 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { campanhaAtiva, hojeNaClinica, mesesFechados, rodarApuracao } from "@/lib/incentivo/dados";
+import { clienteIncentivo, campanhaAtiva, hojeNaClinica, mesesFechados, rodarApuracao } from "@/lib/incentivo/dados";
 import { competenciaAberta, lerPercentual } from "@/lib/incentivo/formularios";
 import { requireStaff } from "@/lib/require-staff";
-import { createClient } from "@/lib/supabase/server";
 
 const HOME = "/gestor/incentivo";
 const CONFIG = `${HOME}/configuracoes`;
@@ -23,7 +22,7 @@ function voltar(rota: string, erro: string): never {
 async function gestor(rota: string) {
   const staff = await requireStaff(["gestor"]);
   if (!staff.ok) voltar(rota, staff.error);
-  return createClient();
+  return clienteIncentivo();
 }
 
 function terminou(rota: string) {
@@ -165,7 +164,7 @@ export async function definirResponsavel(form: FormData) {
 export async function atualizarIncentivo(): Promise<number> {
   const staff = await requireStaff(["gestor"]);
   if (!staff.ok) return 0;
-  const novos = await rodarApuracao(await createClient());
+  const novos = await rodarApuracao(await clienteIncentivo());
   if (novos > 0) revalidatePath(HOME);
   return novos;
 }

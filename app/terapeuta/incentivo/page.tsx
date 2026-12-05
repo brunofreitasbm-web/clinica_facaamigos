@@ -2,11 +2,10 @@ import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/page-container";
-import { COLUNAS_ENTRADA, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
+import { clienteIncentivo, COLUNAS_ENTRADA, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
 import { competenciaAberta, nomeDoMes, somarMeses } from "@/lib/incentivo/formularios";
 import { formatBRL } from "@/lib/incentivo/moeda";
 import { aguardandoPresenca, comparativo, resumirMes } from "@/lib/incentivo/resumo";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Meu incentivo" };
 export const dynamic = "force-dynamic";
@@ -15,7 +14,7 @@ const card = { background: "#fff", borderColor: "var(--color-neutral-200)" } as 
 
 /** O que a própria pessoa tem a ganhar no mês. A regra de acesso do banco já entrega só os lançamentos dela. */
 export default async function MeuIncentivoPage() {
-  const supabase = await createClient();
+  const supabase = await clienteIncentivo();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sessão expirada. Entre de novo.");
   const [r, pagamentos, funcoesR] = await Promise.all([

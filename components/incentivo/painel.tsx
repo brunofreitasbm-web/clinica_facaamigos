@@ -3,11 +3,10 @@ import Link from "next/link";
 import { PageContainer } from "@/components/page-container";
 import { fecharMes, registrarPagamento } from "@/app/gestor/incentivo/actions";
 import { AtualizarAoAbrir } from "@/app/gestor/incentivo/atualizar";
-import { COLUNAS_ENTRADA, campanhaAtiva, carregarConfiguracao, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
+import { clienteIncentivo, COLUNAS_ENTRADA, campanhaAtiva, carregarConfiguracao, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
 import { competenciaAberta, formatarPercentual, nomeDoMes, somarMeses } from "@/lib/incentivo/formularios";
 import { formatBRL } from "@/lib/incentivo/moeda";
 import { aguardandoPresenca, comparativo, resumirMes, type Comparativo } from "@/lib/incentivo/resumo";
-import { createClient } from "@/lib/supabase/server";
 
 const card = "rounded-xl border p-5 shadow-sm";
 const cardStyle = { background: "#fff", borderColor: "var(--color-neutral-200)" } as const;
@@ -38,7 +37,7 @@ function Indicador({ titulo, valor, c }: { titulo: string; valor: number; c: Com
  * Painel do Incentivo. `gestor` fecha o mês e registra pagamento; `leitura` (supervisão) só acompanha a equipe.
  */
 export async function PainelIncentivo({ modo, caminho, mes: mesPedido, erro }: { modo: "gestor" | "leitura"; caminho: string; mes?: string; erro?: string }) {
-  const supabase = await createClient();
+  const supabase = await clienteIncentivo();
   const ehGestor = modo === "gestor";
   const campanha = await campanhaAtiva(supabase);
 
