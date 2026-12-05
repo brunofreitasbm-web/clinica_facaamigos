@@ -8,6 +8,8 @@ import { logProntuarioAccess } from "./actions";
 import { PrintButton } from "./print-button";
 import { ShareFamilyButton } from "./share-family-button";
 import { PageContainer } from "@/components/page-container";
+import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
+import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
 import { HelpHint } from "@/components/ui/help-hint";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
@@ -70,9 +72,11 @@ export async function ProntuarioUnificadoView({
     data: { user },
   } = await supabase.auth.getUser();
   let canShareWithFamily = false;
+  let showPlaygroundTab = false;
   if (user) {
-    const { data: viewerProfile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    const { data: viewerProfile } = await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle();
     canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
+    showPlaygroundTab = canViewPlaygroundAssessmentsByProfile(viewerProfile);
   }
 
   let patientQuery = supabase
@@ -284,6 +288,7 @@ export async function ProntuarioUnificadoView({
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
+      {!embedded && <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="pacientes" showPlayground={showPlaygroundTab} />}
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

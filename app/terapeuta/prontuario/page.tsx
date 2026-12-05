@@ -7,6 +7,8 @@ import { logRecordAccess } from "@/lib/record-access-log";
 import { getPatientTimeline, fmt } from "@/lib/patient-timeline";
 import { getTherapistPatients } from "@/lib/therapist-patients";
 import { PageHeader } from "@/components/page-header";
+import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
+import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
 import { AuditoriaPanel } from "./auditoria-panel";
 
@@ -33,7 +35,7 @@ export default async function TerapeutaProntuarioPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, role")
+    .select("id, role, is_evaluator")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -74,6 +76,12 @@ export default async function TerapeutaProntuarioPage({
         axisLabel="Terapeuta"
         title="Prontuário & Auditoria"
         description="Histórico unificado e trilha de acesso dos seus pacientes."
+      />
+
+      <ProntuarioSubnav
+        base="/terapeuta/prontuario"
+        activeTab="pacientes"
+        showPlayground={canViewPlaygroundAssessmentsByProfile(profile)}
       />
 
       <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-5 sm:max-w-[1100px] sm:px-10">
