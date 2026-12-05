@@ -21,7 +21,8 @@ import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 const NAV_ITEMS = [
   { key: "inteligencia", label: "Inteligência BI", href: "/gestor/inteligencia" },
   { key: "nps", label: "NPS", href: "/gestor/nps", icon: Smile },
-  { key: "equipe", label: "Pessoas & Desempenho", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas"] },
+  { key: "equipe", label: "Pessoas & Desempenho", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
+  { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
   { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes" },
   { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros" },
   { key: "financeiro", label: "Financeiro", href: "/gestor/financeiro", match: ["/gestor/financeiro", "/gestor/contratos"] },
