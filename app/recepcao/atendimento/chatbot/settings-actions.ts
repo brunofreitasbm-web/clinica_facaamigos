@@ -7,6 +7,8 @@ import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
 import { getTwilioClient } from "@/lib/twilio";
 import { WELCOME_CONTENTS, contentCreatePayload, type WelcomeContentColumn } from "@/lib/welcome-menu-contents-pure";
 import type { ActionResult } from "@/lib/action-result";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sniffAllowed } from "@/lib/upload-bytes";
 
 /**
  * Configurações globais do bot (`chatbot_settings`, uma linha por clínica).
@@ -21,7 +23,8 @@ export async function updateChatbotSettings(formData: FormData): Promise<ActionR
   const handoffResumeMinutes = Number(String(formData.get("handoffResumeMinutes") ?? "15").trim());
   const pendingSlaMinutes = Number(String(formData.get("pendingSlaMinutes") ?? "30").trim());
   const agendaStatusNote = String(formData.get("agendaStatusNote") ?? "").trim();
-  const particularPricesImageUrl = String(formData.get("particularPricesImageUrl") ?? "").trim();
+  const pricesImage = formData.get("particularPricesImage");
+  const resetPricesImage = formData.get("resetParticularPricesImage") === "on";
 
   const dailyReplyLimit = Number(dailyReplyLimitRaw);
   if (!Number.isInteger(dailyReplyLimit) || dailyReplyLimit < 1) {
@@ -41,15 +44,32 @@ export async function updateChatbotSettings(formData: FormData): Promise<ActionR
     return { success: false, error: "A situação da agenda deve ter até 600 caracteres (1 a 3 frases curtas)." };
   }
 
-  // O Twilio busca a imagem pela URL: só https, com cara de imagem.
-  if (particularPricesImageUrl && !/^https:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(particularPricesImageUrl)) {
-    return { success: false, error: "A imagem de valores deve ser uma URL https de um arquivo JPEG ou PNG." };
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // undefined = não mexe na coluna; null = volta para a arte padrão.
+  let particularPricesImageUrl: string | null | undefined = resetPricesImage ? null : undefined;
+  if (pricesImage instanceof File && pricesImage.size > 0) {
+    // O upload usa service-role (ignora RLS): o papel é conferido aqui.
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user?.id ?? "").maybeSingle();
+    if (profile?.role !== "supervisor" && profile?.role !== "gestor") {
+      return { success: false, error: "Só supervisão ou gestão pode trocar a imagem de valores." };
+    }
+    // Limite do WhatsApp para imagem: 5 MB, JPEG ou PNG.
+    const bytes = new Uint8Array(await pricesImage.arrayBuffer());
+    const sniffed = sniffAllowed(bytes, new Set(["image/jpeg", "image/png"]));
+    if (!sniffed || bytes.length > 5 * 1024 * 1024) {
+      return { success: false, error: "Escolha uma imagem JPEG ou PNG de até 5 MB." };
+    }
+    // Nome novo a cada envio: o WhatsApp guarda a imagem pelo endereço.
+    const path = `valores-particulares/${Date.now()}.${sniffed.ext}`;
+    const bucket = createAdminClient().storage.from("chatbot-assets");
+    const { error: uploadError } = await bucket.upload(path, bytes, { contentType: sniffed.mime });
+    if (uploadError) return { success: false, error: "Não foi possível enviar a imagem. Tente de novo." };
+    particularPricesImageUrl = bucket.getPublicUrl(path).data.publicUrl;
+  }
 
   const { error } = await supabase.from("chatbot_settings").upsert(
     {
@@ -61,7 +81,7 @@ export async function updateChatbotSettings(formData: FormData): Promise<ActionR
       handoff_resume_minutes: handoffResumeMinutes,
       pending_sla_minutes: pendingSlaMinutes,
       agenda_status_note: agendaStatusNote || null,
-      particular_prices_image_url: particularPricesImageUrl || null,
+      particular_prices_image_url: particularPricesImageUrl,
       updated_at: new Date().toISOString(),
       updated_by: user?.id ?? null,
     },
