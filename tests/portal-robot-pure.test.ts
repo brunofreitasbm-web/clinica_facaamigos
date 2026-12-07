@@ -9,6 +9,7 @@ import {
   canCancel,
   formatReferenceMonth,
   isAgentOnline,
+  robotPortalForInsurer,
   laudoMimeFromPath,
   normalizeAgentName,
   normalizeRequest,
@@ -97,4 +98,11 @@ test("anexo do laudo: só PDF, JPG e PNG, pelo nome do arquivo", () => {
   assert.equal(laudoMimeFromPath("x/foto.png"), "image/png");
   assert.equal(laudoMimeFromPath("x/foto.heic"), null);
   assert.equal(laudoMimeFromPath("sem-extensao"), null);
+});
+
+test("plano atendido pelo robô pelo nome cadastrado", () => {
+  assert.equal(robotPortalForInsurer("IASEP"), "conecta");
+  assert.equal(robotPortalForInsurer("Iasep - Servidores"), "conecta");
+  assert.equal(robotPortalForInsurer("Unimed Belém"), null);
+  assert.equal(robotPortalForInsurer(null), null);
 });

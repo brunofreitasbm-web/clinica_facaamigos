@@ -186,3 +186,18 @@ export function laudoMimeFromPath(path: string): string | null {
   if (ext === "png") return "image/png";
   return null;
 }
+
+/**
+ * Planos que o robô atende e o portal de cada um. A área Autorizações
+ * (app/recepcao/autorizacoes) lista os pacientes desses planos. Para um portal
+ * novo: um módulo no agente (agente-robo/) e uma linha aqui.
+ */
+export const ROBOT_PORTALS: readonly { portal: string; insurerLabel: string; insurerPattern: RegExp }[] = [
+  { portal: "conecta", insurerLabel: "IASEP", insurerPattern: /\biasep\b/i },
+];
+
+/** Portal do robô para o plano, pelo nome cadastrado; null se o robô não atende. */
+export function robotPortalForInsurer(insurerName: string | null | undefined): string | null {
+  const name = insurerName ?? "";
+  return ROBOT_PORTALS.find((p) => p.insurerPattern.test(name))?.portal ?? null;
+}

@@ -81,17 +81,20 @@ export function PortalRobotPanel({
   target,
   canRequest,
   minimal = false,
+  openForm = false,
 }: {
   target: PortalRobotTarget;
   canRequest: boolean;
   minimal?: boolean;
+  /** Abre o formulário "Enviar pelo robô" já na montagem (Autorizações: logo depois de pedir a renovação). */
+  openForm?: boolean;
 }) {
   const router = useRouter();
   // Objeto estável: o pai recria `target` a cada render.
   const { kind, id } = target;
   const stableTarget = useMemo<PortalRobotTarget>(() => ({ kind, id }), [kind, id]);
   const [state, setState] = useState<PortalRobotState | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(openForm && canRequest);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const lastStatus = useRef<string | null>(null);

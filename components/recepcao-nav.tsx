@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, Trophy } from "lucide-react";
+import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, Trophy, ShieldCheck } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -17,6 +17,9 @@ const NAV_ITEMS = [
   // Fila de entrada é a tela principal do lead do WhatsApp (11/2026): mesmas famílias e mesmas ações de
   // Autorizações, com um único próximo passo por vez. O selo de contagem e o pré-cadastro moram nela.
   { key: "fila", label: "Fila de entrada", href: "/recepcao/fila", match: ["/recepcao/fila", "/recepcao/pre-cadastros"], icon: ListChecks },
+  // Autorizações (12/2026): guias dos pacientes do plano que o robô do portal atende — situação de cada
+  // terapia, renovação e envio pelo robô. Contato novo (1ª guia) continua na Fila de entrada.
+  { key: "autorizacoes", label: "Autorizações", href: "/recepcao/autorizacoes", icon: ShieldCheck },
   { key: "atendimento", label: "Chat", href: "/recepcao/atendimento", icon: MessageSquare },
   { key: "documentos", label: "Documentos", href: "/recepcao/documentos", icon: FileText },
   // "Cadastro IA" (/recepcao/pre-cadastros) saiu da navegação em 20/09/2026:

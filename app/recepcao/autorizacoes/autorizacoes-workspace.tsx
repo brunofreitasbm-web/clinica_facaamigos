@@ -1,0 +1,369 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  BOARD_GROUPS,
+  countByGroup,
+  filterBoard,
+  planCheckCandidates,
+  shortDate,
+  sortBoard,
+  type BoardGroup,
+  type BoardItem,
+  type BoardLine,
+  type LineStep,
+} from "@/lib/autorizacoes/board-pure";
+import { PortalRobotPanel } from "@/app/recepcao/pacientes/pendencias/portal-robot-panel";
+import { RenewalResponseDialog } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
+import { RenewDialog } from "./renew-dialog";
+
+const TONE_CLASS: Record<LineStep["tone"], string> = {
+  danger: "text-status-negative-text",
+  warning: "text-status-pending-text",
+  info: "text-ink",
+  ok: "text-status-positive-text",
+};
+
+/** Etapas em que o robô já tem (ou vai ter) um pedido para a guia pendente. */
+const ROBOT_KINDS: ReadonlySet<LineStep["kind"]> = new Set([
+  "enviar_robo",
+  "robo_confirmar",
+  "robo_erro",
+  "robo_verificar",
+  "robo_trabalhando",
+  "aguardando_plano",
+]);
+const RENEW_KINDS: ReadonlySet<LineStep["kind"]> = new Set(["renovar", "sem_guia", "plano_negou"]);
+
+/**
+ * Mestre-detalhe da área Autorizações (mesmo padrão da Fila de entrada): abas por situação, busca, lista de
+ * pacientes com o próximo passo e, no detalhe, uma linha por terapia com a ação dela.
+ */
+export function AutorizacoesWorkspace({
+  items,
+  therapyNames,
+  agentOnline,
+  today,
+  initialPatientId,
+}: {
+  items: BoardItem[];
+  therapyNames: Record<string, string>;
+  agentOnline: boolean;
+  today: string;
+  initialPatientId: string | null;
+}) {
+  const [tab, setTab] = useState<BoardGroup>(() => items.find((i) => i.patientId === initialPatientId)?.group ?? firstBusyGroup(items));
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(initialPatientId);
+
+  const counts = useMemo(() => countByGroup(items, query), [items, query]);
+  const list = useMemo(() => sortBoard(filterBoard(items, query, tab)), [items, query, tab]);
+  const group = BOARD_GROUPS.find((g) => g.key === tab) ?? BOARD_GROUPS[0];
+  // Guias que o robô mandou e esperam resposta (o que ele vai conferir sozinho no portal): a mais antiga à vista.
+  const waiting = useMemo(() => planCheckCandidates(items), [items]);
+  const hint =
+    tab === "aguardando" && waiting.length > 0
+      ? `${waiting.length} ${waiting.length === 1 ? "guia enviada" : "guias enviadas"} ao plano sem resposta · a mais antiga em ${shortDate(waiting[0].sentAt.slice(0, 10))}`
+      : group.hint;
+  const selected = items.find((i) => i.patientId === selectedId) ?? list[0] ?? null;
+  const movedTo = selected && selected.group !== tab ? BOARD_GROUPS.find((g) => g.key === selected.group) : null;
+
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={ShieldCheck}
+        title="Nenhum paciente do plano do robô"
+        description="Quando houver pacientes com carteirinha do plano atendido pelo robô, eles aparecem aqui."
+        action={{ label: "Ir para Pacientes", href: "/recepcao/pacientes" }}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div role="tablist" aria-label="Situação das guias" className="flex flex-wrap gap-2">
+          {BOARD_GROUPS.map((g) => {
+            const on = g.key === tab;
+            return (
+              <button
+                key={g.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setTab(g.key);
+                  setSelectedId(null);
+                }}
+                className={`flex min-h-12 items-center gap-2 rounded-xl border-[1.5px] px-3 text-[15px] font-extrabold sm:gap-2.5 sm:px-[18px] sm:text-base ${
+                  on ? "border-[var(--color-dark)] bg-[var(--color-dark)] text-white" : "border-paper-line-strong bg-white text-ink hover:bg-paper"
+                }`}
+              >
+                {g.label}
+                <span
+                  className={`min-w-[26px] rounded-full px-2 text-center text-sm font-extrabold ${
+                    on ? "bg-white text-[var(--color-dark)]" : "bg-paper-line text-ink"
+                  }`}
+                >
+                  {counts[g.key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={`text-sm font-extrabold ${agentOnline ? "text-status-positive-text" : "text-ink-soft"}`}
+            title={agentOnline ? "O computador do robô está ligado." : "Os pedidos esperam na fila até o computador do robô ligar."}
+          >
+            {agentOnline ? "● Robô ligado" : "○ Robô desligado"}
+          </span>
+          <label htmlFor="autorizacoes-busca" className="sr-only">
+            Buscar paciente ou carteirinha
+          </label>
+          <input
+            id="autorizacoes-busca"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar paciente ou carteirinha"
+            className="input w-[300px] max-w-full"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-6">
+        <section aria-label="Pacientes" className="min-w-0 flex-[1_1_340px] overflow-hidden rounded-2xl border border-paper-line-strong bg-white">
+          <div className="border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">{hint}</div>
+          {list.length === 0 ? (
+            <p className="m-0 px-[18px] py-7 text-base text-ink-soft">
+              {query.trim() ? "Nenhum paciente com essa busca neste grupo." : "Ninguém neste grupo agora."}
+            </p>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {list.map((item) => {
+                const on = selected?.patientId === item.patientId;
+                const others = item.lines.length - 1;
+                return (
+                  <li key={item.patientId}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSelectedId(item.patientId)}
+                      className={`block min-h-11 w-full border-0 border-b border-paper-line px-[18px] py-4 text-left ${
+                        on ? "bg-[var(--color-accent-100)] shadow-[inset_0_0_0_2px_var(--color-accent)]" : "bg-white hover:bg-paper"
+                      }`}
+                    >
+                      <span className="block truncate text-[17px] font-extrabold text-ink">{item.name}</span>
+                      <span className={`mt-1 block text-[15px] font-semibold ${TONE_CLASS[item.step.tone]}`}>{item.step.text}</span>
+                      {others > 0 && (
+                        <span className="mt-0.5 block text-sm text-ink-soft">
+                          + {others} {others === 1 ? "outra terapia" : "outras terapias"}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {selected && (
+          <PatientDetail
+            key={selected.patientId}
+            item={selected}
+            therapyNames={therapyNames}
+            today={today}
+            movedTo={movedTo?.label ?? null}
+            // Fixa a seleção antes de uma ação: o paciente muda de aba e a lista não pode trocar o detalhe aberto.
+            onPin={() => setSelectedId(selected.patientId)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function firstBusyGroup(items: BoardItem[]): BoardGroup {
+  for (const g of BOARD_GROUPS) if (items.some((i) => i.group === g.key)) return g.key;
+  return "agir";
+}
+
+function therapyLabel(code: string, names: Record<string, string>): string {
+  return names[code] ?? `Terapia ${code}`;
+}
+
+function PatientDetail({
+  item,
+  therapyNames,
+  today,
+  movedTo,
+  onPin,
+}: {
+  item: BoardItem;
+  therapyNames: Record<string, string>;
+  today: string;
+  movedTo: string | null;
+  onPin: () => void;
+}) {
+  return (
+    <section aria-label={`Guias de ${item.name}`} className="min-w-0 flex-[999_1_560px] rounded-2xl border border-paper-line-strong bg-white p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-paper-line pb-4">
+        <div className="min-w-0">
+          <h2 className="m-0 truncate text-xl font-extrabold text-ink">{item.name}</h2>
+          <p className="m-0 mt-1 text-sm text-ink-soft">{item.cardNumber ? `Carteirinha ${item.cardNumber}` : "Sem carteirinha no cadastro"}</p>
+        </div>
+        <Link href={`/recepcao/pacientes/${item.patientId}`} className="text-sm font-bold text-ink underline-offset-2 hover:underline">
+          Abrir ficha
+        </Link>
+      </div>
+
+      {movedTo && <p className="m-0 mt-3 text-sm font-semibold text-ink-soft">Este paciente agora está em “{movedTo}”.</p>}
+
+      {item.lines.length === 0 ? (
+        <div className="mt-4 flex flex-col gap-2">
+          <p className="m-0 text-base font-semibold text-status-negative-text">Sem guia registrada no sistema.</p>
+          <p className="m-0 text-sm text-ink-soft">Registre a guia atual na ficha do paciente; depois a renovação sai por aqui.</p>
+          <Link href={`/recepcao/pacientes/${item.patientId}`} className="btn btn-primary mt-1 w-fit">
+            Registrar guia na ficha
+          </Link>
+        </div>
+      ) : (
+        <ul className="m-0 mt-2 flex list-none flex-col p-0">
+          {item.lines.map((line) => (
+            <TherapyLine
+              key={line.procedureCode}
+              patientName={item.name}
+              line={line}
+              therapy={therapyLabel(line.procedureCode, therapyNames)}
+              today={today}
+              onPin={onPin}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function guideSummary(line: BoardLine, today: string): string {
+  const g = line.current;
+  if (!g) return "Nenhuma guia anterior";
+  const left = Math.max(0, g.sessionsAuthorized - g.sessionsUsed);
+  const number = g.guideNumber ? `Guia ${g.guideNumber} · ` : "";
+  const ended = g.status !== "ativa" || g.validTo < today;
+  return `${number}${left} de ${g.sessionsAuthorized} sessões · ${ended ? "terminou" : "até"} ${shortDate(g.validTo)}`;
+}
+
+function TherapyLine({
+  patientName,
+  line,
+  therapy,
+  today,
+  onPin,
+}: {
+  patientName: string;
+  line: BoardLine;
+  therapy: string;
+  today: string;
+  onPin: () => void;
+}) {
+  const router = useRouter();
+  const [renewing, setRenewing] = useState(false);
+  const [answering, setAnswering] = useState(false);
+  const [justRenewedId, setJustRenewedId] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const { step } = line;
+  const pendingId = justRenewedId ?? step.pendingId;
+  // Renova a partir da guia vigente ou da última vencida/esgotada da terapia.
+  const renewFrom = line.current;
+
+  return (
+    <li className="flex flex-col gap-3 border-b border-paper-line py-4 last:border-b-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="min-w-0">
+          <p className="m-0 text-base font-extrabold text-ink">{therapy}</p>
+          <p className="m-0 mt-0.5 text-sm text-ink-soft">
+            Código {line.procedureCode} · {guideSummary(line, today)}
+          </p>
+        </div>
+        <p className={`m-0 text-[15px] font-bold ${TONE_CLASS[step.tone]}`}>{done ?? step.text}</p>
+      </div>
+
+      {!justRenewedId && RENEW_KINDS.has(step.kind) && renewFrom && (
+        <button
+          type="button"
+          onClick={() => {
+            onPin();
+            setRenewing(true);
+          }}
+          className="btn btn-primary w-fit"
+        >
+          {step.kind === "plano_negou" ? "Pedir de novo pelo robô" : "Renovar pelo robô"}
+        </button>
+      )}
+
+      {pendingId && (justRenewedId || ROBOT_KINDS.has(step.kind)) && (
+        <div className="max-w-xl">
+          <PortalRobotPanel target={{ kind: "authorization", id: pendingId }} canRequest openForm={Boolean(justRenewedId)} />
+        </div>
+      )}
+
+      {!justRenewedId && step.kind === "aguardando_plano" && line.pending && !done && (
+        <button
+          type="button"
+          onClick={() => {
+            onPin();
+            setAnswering(true);
+          }}
+          className="btn btn-secondary w-fit"
+        >
+          Registrar resposta do plano
+        </button>
+      )}
+
+      {renewing && renewFrom && (
+        <RenewDialog
+          patientName={patientName}
+          therapy={therapy}
+          from={renewFrom}
+          onClose={() => setRenewing(false)}
+          onDone={(id) => {
+            setRenewing(false);
+            setJustRenewedId(id);
+            router.refresh();
+          }}
+        />
+      )}
+
+      {answering && line.pending && (
+        <RenewalResponseDialog
+          item={{
+            patientName,
+            insurerName: "",
+            specialty: therapy,
+            renewal: {
+              id: line.pending.id,
+              requestedAt: line.pending.requestedAt,
+              sessionsRequested: line.pending.sessionsAuthorized,
+              validFrom: line.pending.validFrom,
+              validTo: line.pending.validTo,
+            },
+          }}
+          onClose={() => setAnswering(false)}
+          onDone={(message) => {
+            setAnswering(false);
+            setDone(message);
+            router.refresh();
+          }}
+        />
+      )}
+    </li>
+  );
+}

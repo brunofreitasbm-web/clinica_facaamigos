@@ -1,0 +1,152 @@
+// tests/autorizacoes-board-pure.test.ts — situação de cada paciente na área Autorizações (lib/autorizacoes/board-pure.ts).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildBoardItem,
+  countByGroup,
+  filterBoard,
+  planCheckCandidates,
+  sortBoard,
+  type BoardGuide,
+  type BoardRobotJob,
+} from "../lib/autorizacoes/board-pure.ts";
+
+const TODAY = "2026-12-07";
+
+function guide(p: Partial<BoardGuide> & Pick<BoardGuide, "id">): BoardGuide {
+  return {
+    procedureCode: "80011185",
+    status: "ativa",
+    guideNumber: "123",
+    sessionsAuthorized: 8,
+    sessionsUsed: 2,
+    validFrom: "2026-12-01",
+    validTo: "2026-12-31",
+    requestedAt: null,
+    createdAt: "2026-11-25T10:00:00Z",
+    previousId: null,
+    ...p,
+  };
+}
+
+function job(p: Partial<BoardRobotJob> & Pick<BoardRobotJob, "id" | "status">): BoardRobotJob {
+  return {
+    authorizationId: "nova",
+    mode: "autorizar",
+    portalGuideNumber: null,
+    portalStatus: null,
+    requestedAt: "2026-12-05T12:00:00Z",
+    finishedAt: null,
+    ...p,
+  };
+}
+
+function item(guides: BoardGuide[], jobs: BoardRobotJob[] = [], name = "Ana") {
+  return buildBoardItem({ patientId: name, name, cardNumber: "13930105", guides, jobs }, TODAY);
+}
+
+test("guia com prazo e sessões fica em dia", () => {
+  const i = item([guide({ id: "a", validTo: "2027-02-28" })]);
+  assert.equal(i.group, "em_dia");
+  assert.equal(i.step.text, "Em dia até 28/02 · 6 de 8 sessões");
+});
+
+test("vencendo em até 15 dias ou com poucas sessões pede renovação, a partir da guia vigente", () => {
+  const vencendo = item([guide({ id: "a", validTo: "2026-12-20" })]);
+  assert.equal(vencendo.step.kind, "renovar");
+  assert.equal(vencendo.step.text, "Renovar: vence em 20/12");
+  assert.equal(vencendo.step.renewFromId, "a");
+
+  const acabando = item([guide({ id: "a", validTo: "2027-03-01", sessionsUsed: 7 })]);
+  assert.equal(acabando.step.text, "Renovar: resta 1 sessão");
+});
+
+test("guia vencida ou esgotada sem renovação: sem guia vigente, renova a partir dela", () => {
+  const vencida = item([guide({ id: "a", status: "vencida", validTo: "2026-11-30" })]);
+  assert.equal(vencida.group, "renovar");
+  assert.equal(vencida.step.text, "Sem guia vigente: venceu em 30/11");
+  assert.equal(vencida.step.renewFromId, "a");
+  assert.equal(item([guide({ id: "a", status: "esgotada" })]).step.text, "Sem guia vigente: sessões acabaram");
+});
+
+test("renovação pedida segue o pedido do robô", () => {
+  const atual = guide({ id: "a", validTo: "2026-12-20" });
+  const nova = guide({ id: "nova", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z", previousId: "a" });
+
+  const semRobo = item([atual, nova]);
+  assert.equal(semRobo.step.kind, "enviar_robo");
+  assert.equal(semRobo.group, "agir");
+  assert.equal(semRobo.step.pendingId, "nova");
+
+  assert.equal(item([atual, nova], [job({ id: "j", status: "simulado" })]).step.kind, "enviar_robo");
+  assert.equal(item([atual, nova], [job({ id: "j", status: "em_andamento" })]).group, "aguardando");
+  assert.equal(item([atual, nova], [job({ id: "j", status: "aguardando_confirmacao" })]).step.kind, "robo_confirmar");
+  assert.equal(item([atual, nova], [job({ id: "j", status: "erro" })]).step.kind, "robo_erro");
+
+  const enviado = item([atual, nova], [job({ id: "j", status: "enviado", portalGuideNumber: "51130994", finishedAt: "2026-12-06T15:00:00Z" })]);
+  assert.equal(enviado.group, "aguardando");
+  assert.equal(enviado.step.text, "Enviada ao plano em 06/12 · guia 51130994");
+});
+
+test("o pedido mais recente do robô vale; pedidos de outra guia não contam", () => {
+  const nova = guide({ id: "nova", status: "pendente", previousId: "a" });
+  const i = item(
+    [guide({ id: "a" }), nova],
+    [
+      job({ id: "velho", status: "erro", requestedAt: "2026-12-01T10:00:00Z" }),
+      job({ id: "novo", status: "enviado", requestedAt: "2026-12-02T10:00:00Z" }),
+      job({ id: "outra", authorizationId: "x", status: "aguardando_confirmacao", requestedAt: "2026-12-03T10:00:00Z" }),
+    ],
+  );
+  assert.equal(i.step.kind, "aguardando_plano");
+});
+
+test("renovação negada pede ação e renova de novo a partir da guia anterior", () => {
+  const i = item([
+    guide({ id: "a", status: "vencida", validTo: "2026-11-30" }),
+    guide({ id: "n", status: "negada", createdAt: "2026-12-01T10:00:00Z", previousId: "a" }),
+  ]);
+  assert.equal(i.step.kind, "plano_negou");
+  assert.equal(i.group, "agir");
+  assert.equal(i.step.renewFromId, "a");
+});
+
+test("paciente com várias terapias aparece no grupo da mais urgente", () => {
+  const i = item([
+    guide({ id: "fono", procedureCode: "80011186", validTo: "2027-03-01" }),
+    guide({ id: "psico", procedureCode: "80011185", validTo: "2026-12-10" }),
+  ]);
+  assert.equal(i.lines.length, 2);
+  assert.equal(i.group, "renovar");
+  assert.equal(i.step.renewFromId, "psico");
+});
+
+test("busca por nome sem acento ou carteirinha; contagem por grupo; ordem por urgência", () => {
+  const items = [
+    item([guide({ id: "1", validTo: "2027-03-01" })], [], "João Pedro"),
+    item([guide({ id: "2", validTo: "2026-12-10" })], [], "Bianca"),
+    item([guide({ id: "3", status: "vencida", validTo: "2026-11-01" })], [], "Alice"),
+  ];
+  assert.deepEqual(filterBoard(items, "joao").map((i) => i.name), ["João Pedro"]);
+  assert.equal(filterBoard(items, "3930").length, 3);
+  assert.deepEqual(countByGroup(items), { agir: 0, renovar: 2, aguardando: 0, em_dia: 1 });
+  assert.deepEqual(sortBoard(filterBoard(items, "", "renovar")).map((i) => i.name), ["Alice", "Bianca"]);
+});
+
+test("conferência automática: só guias enviadas pelo robô, as mais antigas primeiro", () => {
+  const atual = guide({ id: "a" });
+  const p1 = guide({ id: "p1", status: "pendente", previousId: "a" });
+  const p2 = guide({ id: "p2", status: "pendente", previousId: "b" });
+  const items = [
+    item([atual, p1], [job({ id: "j1", authorizationId: "p1", status: "enviado", portalGuideNumber: "1", finishedAt: "2026-12-05T10:00:00Z" })], "Bia"),
+    item([guide({ id: "b" }), p2], [job({ id: "j2", authorizationId: "p2", status: "enviado", portalGuideNumber: "2", finishedAt: "2026-12-01T10:00:00Z" })], "Caio"),
+    item([guide({ id: "c" })], [], "Dani"),
+  ];
+  assert.deepEqual(
+    planCheckCandidates(items).map((c) => [c.patientName, c.authorizationId, c.portalGuideNumber]),
+    [
+      ["Caio", "p2", "2"],
+      ["Bia", "p1", "1"],
+    ],
+  );
+});
