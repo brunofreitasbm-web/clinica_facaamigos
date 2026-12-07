@@ -2,6 +2,15 @@
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true
   },
+  "permissions": {
+    "allow": [
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(cut:*)",
+      "Bash(head:*)",
+      "Bash(cd:*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
