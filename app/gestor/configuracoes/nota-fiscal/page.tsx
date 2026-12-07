@@ -1,0 +1,35 @@
+import { redirect } from "next/navigation";
+import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
+import { DEV_CLINIC_ID } from "@/lib/constants";
+import { requireStaff } from "@/lib/require-staff";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { NotaFiscalForm } from "./nota-fiscal-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function NotaFiscalPage() {
+  const staff = await requireStaff(["gestor"]);
+  if (!staff.ok) redirect("/");
+
+  const admin = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  // O certificado cifrado não é selecionado: nada dele vai para o navegador.
+  const { data } = await admin
+    .from("nfse_config")
+    .select("codigo_servico, opcao_simples, municipio_ibge, serie, certificado_titular, certificado_validade")
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+
+  return (
+    <div className="flex flex-1 flex-col overflow-y-auto">
+      <PageHeader
+        axisLabel="Configurações"
+        title="Nota Fiscal"
+        description="Dados usados para emitir a NFS-e. Ambiente de teste: as notas não têm valor fiscal."
+      />
+      <PageContainer>
+        <NotaFiscalForm config={data ?? null} />
+      </PageContainer>
+    </div>
+  );
+}
