@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { createWelcomeMenuContents, updateChatbotSettings } from "./settings-actions";
 import { HelpHint } from "@/components/ui/help-hint";
 import { WELCOME_CONTENTS, type WelcomeContentColumn } from "@/lib/welcome-menu-contents-pure";
+import { DEFAULT_PARTICULAR_PRICES_IMAGE_PATH } from "@/lib/welcome-menu-pure";
+import { browserImageBackend, IMAGE_PRESETS } from "@/lib/compress-image";
 
 export type ChatbotSettingsRow = {
   botEnabled: boolean;
@@ -76,6 +78,16 @@ function MenuContentsSection({ sids }: { sids: Record<WelcomeContentColumn, stri
   );
 }
 
+/** Reduz a arte no navegador e entrega JPEG; se não der, segue o original (o servidor valida). */
+async function shrinkToJpeg(formData: FormData, field: string) {
+  const file = formData.get(field);
+  if (!(file instanceof File) || file.size === 0) return;
+  const { maxSide, quality } = IMAGE_PRESETS.documento;
+  const rendered = await browserImageBackend(file, maxSide, true);
+  const blob = await rendered?.encode("image/jpeg", quality);
+  if (blob && blob.size < file.size) formData.set(field, new File([blob], "valores.jpg", { type: "image/jpeg" }));
+}
+
 export function SettingsPanel({ settings }: { settings: ChatbotSettingsRow }) {
   const [botEnabled, setBotEnabled] = useState(settings.botEnabled);
   const [saved, setSaved] = useState(false);
@@ -97,6 +109,7 @@ export function SettingsPanel({ settings }: { settings: ChatbotSettingsRow }) {
           setError(null);
           setSaved(false);
           startTransition(async () => {
+            await shrinkToJpeg(formData, "particularPricesImage");
             const result = await updateChatbotSettings(formData);
             if (!result.success) {
               setError(result.error);
@@ -167,29 +180,46 @@ export function SettingsPanel({ settings }: { settings: ChatbotSettingsRow }) {
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
+        <div className="flex flex-col gap-2 text-xs font-semibold text-ink-faint">
           <span className="flex items-center gap-1">
-            Imagem de valores particulares (URL)
-            <HelpHint
-              text={
-                <>
-                  Arte enviada na opção Atendimento particular &gt; Valores das sessões. O WhatsApp aceita só JPEG ou PNG, e
-                  quanto menor o arquivo, mais rápido ela chega (use{" "}
-                  <code>npx tsx scripts/optimize-chatbot-image.ts arte.png</code>). Ao trocar a arte, use um endereço novo:
-                  o WhatsApp guarda a imagem pelo endereço. Os preços do texto vêm da tabela de preços do convênio
-                  Particular; atualize a imagem junto sempre que um valor mudar.
-                </>
-              }
-            />
+            <label htmlFor="particularPricesImage">Imagem de valores particulares</label>
+            <HelpHint text="Arte enviada na opção Atendimento particular > Valores das sessões. Os preços do texto vêm da tabela do convênio Particular: troque a imagem junto sempre que um valor mudar." />
           </span>
-          <input
-            type="url"
-            name="particularPricesImageUrl"
-            defaultValue={settings.particularPricesImageUrl ?? ""}
-            placeholder="https://… (JPEG ou PNG). Em branco, usa a arte padrão do sistema."
-            className="input"
-          />
-        </label>
+          <div className="flex items-center gap-3">
+            <a
+              href={settings.particularPricesImageUrl ?? DEFAULT_PARTICULAR_PRICES_IMAGE_PATH}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={settings.particularPricesImageUrl ?? DEFAULT_PARTICULAR_PRICES_IMAGE_PATH}
+                alt="Imagem enviada hoje pelo bot (abre em tamanho real)"
+                width={80}
+                height={80}
+                loading="lazy"
+                className="h-20 w-20 rounded-md border border-line object-cover"
+              />
+            </a>
+            <div className="flex min-w-0 flex-col gap-2">
+              <input
+                id="particularPricesImage"
+                type="file"
+                name="particularPricesImage"
+                accept="image/jpeg,image/png"
+                className="input"
+              />
+              <span className="font-normal">JPEG ou PNG. A troca vale ao salvar as configurações.</span>
+              {settings.particularPricesImageUrl && (
+                <label className="flex items-center gap-2 font-normal">
+                  <input type="checkbox" name="resetParticularPricesImage" className="h-4 w-4" />
+                  Voltar para a imagem padrão
+                </label>
+              )}
+            </div>
+          </div>
+        </div>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
           <span className="flex items-center gap-1">
