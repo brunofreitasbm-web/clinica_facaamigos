@@ -273,8 +273,8 @@ export default async function GlosasPage({
           <p className="mt-1 text-sm text-ink-soft">
             Registro manual de glosas recebidas dos planos de saúde, acompanhamento de recurso e recuperação. Análise por
             motivo/plano de saúde/pessoa está em{" "}
-            <Link href="/gestor/financeiro" className="underline">
-              Gestão › Financeiro
+            <Link href="/financeiro" className="underline">
+              Financeiro
             </Link>
             .
           </p>

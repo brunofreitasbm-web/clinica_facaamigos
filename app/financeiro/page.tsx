@@ -1,10 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { currentMonthRange } from "../data";
+import { currentMonthRange } from "@/app/gestor/data";
 import { getRepasseRows, getGlosaRows, getFinanceiroKpis, getRevenueByMonth, getRepasseByTier } from "./data";
 import { getGlosaBreakdown } from "@/lib/glosa-analytics";
 import { FinanceiroTabs } from "./financeiro-tabs";
-import { FinanceiroSubnav } from "@/components/financeiro-subnav";
 import { PageContainer } from "@/components/page-container";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +28,6 @@ export default async function GestorFinanceiroPage() {
 
   return (
     <main className="flex flex-1 flex-col pb-8">
-      <FinanceiroSubnav activeTab="repasses" />
-
       <PageContainer fullBleed>
       <div>
         <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">

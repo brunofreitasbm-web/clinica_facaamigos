@@ -15,7 +15,7 @@ import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
  *
  * O item ativo agora sai do pathname (dentro do ModuleHeader). Como várias
  * telas moram fora do prefixo do próprio grupo (bonificação e metas são
- * abas de Equipe, contratos é aba de Financeiro, ouvidoria é aba de
+ * abas de Equipe, ouvidoria é aba de
  * Auditoria), o `match` de cada item é a fonte de verdade.
  */
 const NAV_ITEMS = [
@@ -25,7 +25,6 @@ const NAV_ITEMS = [
   { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
   { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes" },
   { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros", match: ["/gestor/cadastros", "/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
-  { key: "financeiro", label: "Financeiro", href: "/gestor/financeiro", match: ["/gestor/financeiro"] },
   { key: "relatorios", label: "Relatórios", href: "/gestor/relatorios" },
   { key: "configuracoes", label: "Configurações", href: "/gestor/configuracoes" },
 ] as const;

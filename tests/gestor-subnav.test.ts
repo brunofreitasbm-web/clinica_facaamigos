@@ -1,4 +1,4 @@
-// Caracterização das sub-navegações do gestor (auditoria, equipe, financeiro, financeiro-hub):
+// Caracterização das sub-navegações do gestor (auditoria, equipe, financeiro-hub):
 // o HTML renderizado de cada uma. Trava a marcação, as classes e o aria-current.
 import { test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,6 @@ import { installCommonMocks } from "./helpers/recepcao-actions-fake.ts";
 
 let AuditoriaSubnav: typeof import("@/components/auditoria-subnav").AuditoriaSubnav;
 let EquipeSubnav: typeof import("@/components/equipe-subnav").EquipeSubnav;
-let FinanceiroSubnav: typeof import("@/components/financeiro-subnav").FinanceiroSubnav;
 let FinanceiroHubSubnav: typeof import("@/components/financeiro-hub-subnav").FinanceiroHubSubnav;
 
 before(async () => {
@@ -20,7 +19,6 @@ before(async () => {
   });
   AuditoriaSubnav = (await import("@/components/auditoria-subnav")).AuditoriaSubnav;
   EquipeSubnav = (await import("@/components/equipe-subnav")).EquipeSubnav;
-  FinanceiroSubnav = (await import("@/components/financeiro-subnav")).FinanceiroSubnav;
   FinanceiroHubSubnav = (await import("@/components/financeiro-hub-subnav")).FinanceiroHubSubnav;
 });
 after(() => mock.reset());
@@ -63,15 +61,6 @@ test("EquipeSubnav: quatro abas, a ativa leva aria-current e o destaque", () => 
       { href: "/gestor/bonificacao/config", text: "Configurar &amp; Simular" },
       { href: "/gestor/metas", text: "Metas por Cargo" },
       { href: "/gestor/configuracoes/profissionais", text: "Contratos &amp; Valor por módulo", current: true },
-    ]),
-  );
-});
-
-test("FinanceiroSubnav: apenas Repasses & Glosas após migrar Contratos e remover Contas a Pagar/DRE", () => {
-  assert.equal(
-    html(createElement(FinanceiroSubnav, { activeTab: "repasses" })),
-    expected("Subseções do Financeiro", [
-      { href: "/gestor/financeiro", text: "Repasses &amp; Glosas", current: true },
     ]),
   );
 });

@@ -10,6 +10,7 @@ const MODULE_LINKS = [
   { label: "🩺 Terapeuta", href: "/terapeuta", role: "terapeuta" },
   { label: "🔍 Supervisão", href: "/supervisao", role: "supervisor" },
   { label: "💰 Faturamento", href: "/faturamento", role: "faturamento" },
+  { label: "💵 Financeiro", href: "/financeiro", role: "gestor" },
   { label: "👨‍👩‍👧 Família", href: "/familia", role: "responsavel" },
 ] as const;
 

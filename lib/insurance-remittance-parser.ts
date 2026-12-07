@@ -1,5 +1,5 @@
 // Reconhecimento das "notas" (demonstrativos de pagamento) que os planos de
-// saúde mandam, para o painel de recebíveis da DRE (/gestor/financeiro/dre).
+// saúde mandam, para o painel de recebíveis da DRE (/financeiro/dre).
 //
 // Por que reconhecimento por COORDENADA e não por texto corrido: demonstrativo
 // é tabela numérica de colunas fixas (apresentado / glosado / liberado). Lido
