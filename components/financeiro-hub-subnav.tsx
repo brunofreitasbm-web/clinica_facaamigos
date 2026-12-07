@@ -2,7 +2,7 @@ import { SubNav } from "@/components/sub-nav";
 
 /**
  * Subnav do módulo financeiro HUB (/gestor/financeiro-hub) — separado do
- * FinanceiroSubnav (/gestor/financeiro) porque são módulos diferentes: um
+ * módulo Financeiro (/financeiro) porque são módulos diferentes: um
  * cobre só a Clínica (repasses/glosas/contas a pagar), este consolida as
  * 3 unidades do grupo (Playground, Circuito, Clínica). De propósito NÃO
  * está linkado em nenhum outro menu (GestorNav etc.) — acesso só por quem

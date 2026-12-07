@@ -4,7 +4,7 @@ import { monthRange } from "@/lib/period";
 /**
  * Números ao vivo da Clínica pro módulo financeiro HUB, em regime de caixa
  * (usa `paid_at`, não a data do serviço) pra bater com o Fluxo de Caixa —
- * o DRE por competência já existe em app/gestor/financeiro/dre/data.ts
+ * o DRE por competência já existe em app/financeiro/dre/data.ts
  * (getDreByMonth) e não é duplicado aqui.
  *
  * Fontes cobertas: billing_items (convênio), patient_charges (cobrança

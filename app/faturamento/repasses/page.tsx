@@ -3,7 +3,7 @@ import { PayoutStatementModal } from "@/components/payout-statement";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { currentMonthRange } from "../../gestor/data";
-import { getRepasseRows, type RepasseRow } from "../../gestor/financeiro/data";
+import { getRepasseRows, type RepasseRow } from "../../financeiro/data";
 import { CloseCompetenceButton, MarkPaidButton } from "./repasses-actions";
 import type { PayoutStatementData, PayoutItemRow } from "@/components/payout-statement";
 

@@ -1,4 +1,4 @@
-import { currentMonthRange } from "../data";
+import { currentMonthRange } from "@/app/gestor/data";
 import type { Supa } from "@/lib/supa";
 
 export type RepasseRow = {
