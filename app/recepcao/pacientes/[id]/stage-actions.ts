@@ -116,6 +116,9 @@ export async function markEvaluationDone(patientId: string): Promise<ActionResul
     .eq("id", evalAppointment.id);
 
   if (apptError) {
+    if (apptError.message?.includes("checkin_at")) {
+      return { success: false, error: "Falta o check-in: registre a chegada na agenda e marque de novo." };
+    }
     return { success: false, error: "Não foi possível marcar a avaliação como realizada." };
   }
 

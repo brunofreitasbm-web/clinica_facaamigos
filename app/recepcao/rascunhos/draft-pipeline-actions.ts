@@ -7,6 +7,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { promoteToPatient } from "@/lib/patient-stage";
 import { lastPhoneDigits8 } from "@/lib/phone";
 import { parseAuthorizedGuideText, type GuideProcedure, type ParsedAuthorizedGuide } from "@/lib/authorized-guide-parser";
+import { lockOn } from "@/lib/locks-server";
 import { startEvaluationOffer } from "@/lib/evaluation-offer";
 import { pickPatientForOrphanDraft } from "@/lib/draft-orphan-patient-pure";
 
@@ -456,11 +457,12 @@ export async function enableDraftScheduling(draftId: string): Promise<ActionResu
     .maybeSingle();
   if (!draft) return { success: false, error: "Contato não encontrado." };
   draft.patient_id = await resolveDraftPatientId(supabase, draft);
-  if (!draft.plan_authorized_at && !draft.authorization_waived) {
+  const requirePlan = await lockOn(supabase, "resposta_do_plano");
+  if (requirePlan && !draft.plan_authorized_at && !draft.authorization_waived) {
     return { success: false, error: "Registre a autorização do plano (ou dispense, se for particular) antes de habilitar." };
   }
   // Dispensa antiga de contato que depois ganhou plano: não vale como particular.
-  if (!draft.plan_authorized_at && (await draftHasPlan(supabase, draftId))) {
+  if (requirePlan && !draft.plan_authorized_at && (await draftHasPlan(supabase, draftId))) {
     return { success: false, error: "Este contato tem plano de saúde — registre a autorização do plano (“Plano autorizou”) antes de habilitar." };
   }
 

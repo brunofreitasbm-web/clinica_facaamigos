@@ -13,6 +13,7 @@ import {
   buildMissingDocumentMessage,
   findMissingDocumentTemplate,
 } from "@/lib/document-request-templates";
+import { useLockOff } from "@/components/use-lock-off";
 import { enableDraftScheduling, registerAuthorizedGuide } from "../rascunhos/draft-pipeline-actions";
 import {
   intakeDenyPlan,
@@ -74,6 +75,7 @@ export function FilaNextStep({
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const planLockOff = useLockOff("resposta_do_plano");
   const [error, setError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideError, setGuideError] = useState<string | null>(null);
@@ -453,6 +455,14 @@ export function FilaNextStep({
           <span aria-hidden>·</span>
           <button type="button" disabled={isPending || locked} className={linkClass} onClick={waiveAuthorization}>
             Particular, sem guia
+          </button>
+        </p>
+      )}
+
+      {confirm === null && planLockOff && (step.kind === "send_guide" || step.kind === "wait_plan") && (
+        <p className="m-0 mt-1 text-base">
+          <button type="button" disabled={isPending || locked} className={linkClass} onClick={() => request("enable", enableScheduling)}>
+            Habilitar sem esperar o plano
           </button>
         </p>
       )}

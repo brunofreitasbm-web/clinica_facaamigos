@@ -1,5 +1,6 @@
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
 import { requireStaff } from "@/lib/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -226,7 +227,7 @@ export async function scheduleFromPoolAction(
     // Recepção (linha do tempo da Fila de pendências) — a fila lateral já
     // esconde o arraste, mas quem manda é o servidor.
     const gate = (await getSchedulingGates(await createClient(), [bookInput.patientId])).get(bookInput.patientId);
-    if (gate && gate !== "habilitado") {
+    if (gate && gate !== "habilitado" && (await lockOn(await createClient(), "pronto_para_agendar"))) {
       return { success: false, error: "A Recepção ainda não habilitou este paciente para agendamento (autorização do plano pendente)." };
     }
 

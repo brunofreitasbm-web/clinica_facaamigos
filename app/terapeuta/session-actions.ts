@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
 import { revalidatePath } from "next/cache";
+import { lockOn } from "@/lib/locks-server";
 import type { ActionResult } from "@/lib/action-result";
 
 function mapAuthorizationGuardError(message: string): string {
@@ -49,7 +50,7 @@ export async function startAttendance(appointmentId: string): Promise<ActionResu
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Aguarde o check-in na recepção." };
   }
   if (appointment.checkout_at) {
@@ -99,7 +100,7 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
   if (appointment.therapist_id !== gate.userId) {
     return { success: false, error: "Esta sessão não pertence a este terapeuta." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Aguarde o check-in na recepção." };
   }
   if (appointment.checkout_at) {

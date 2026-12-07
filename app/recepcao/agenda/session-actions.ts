@@ -1,5 +1,6 @@
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCEL_REASONS, NEGATIVE_STATUSES } from "@/lib/appointment-cancel-reasons";
@@ -152,7 +153,7 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Registre o check-in antes do check-out." };
   }
   if (appointment.checkout_at) {

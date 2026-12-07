@@ -6,6 +6,7 @@ import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, todayInTimeZone } from "@/lib/timezone";
 import { addCalendarDays, buildWeek, weekBounds, buildMonthGrid, monthGridBounds } from "@/lib/calendar-grid";
 import { AgendaToolbar, type AgendaView } from "./agenda-toolbar";
+import { lockOn } from "@/lib/locks-server";
 import { DayAgendaList } from "./day-agenda-list";
 import { WeekAgenda } from "./week-agenda";
 import { MonthAgenda } from "./month-agenda";
@@ -192,7 +193,7 @@ export default async function TerapeutaAgendaPage({
         />
 
         {view === "dia" && (
-          <DayAgendaList sessions={appointments} pendingNoteIds={pendingNoteIds} isToday={anchor === today} />
+          <DayAgendaList requireCheckin={await lockOn(supabase, "checkin_recepcao")} sessions={appointments} pendingNoteIds={pendingNoteIds} isToday={anchor === today} />
         )}
         {view === "semana" && <WeekAgenda week={week} appointments={appointments} />}
         {view === "mes" && (

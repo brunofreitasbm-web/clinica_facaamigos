@@ -7,6 +7,7 @@ import type { PoolOffer } from "@/lib/evaluation-offer-badge-pure";
 import { collapseByChild } from "@/lib/patient-duplicates-pure";
 import { normalizeName } from "@/lib/draft-merge";
 import { pickEvaluationRecipient, type GuardianContact } from "@/lib/evaluation-recipient-pure";
+import { lockOn } from "@/lib/locks-server";
 import { computeDraftGate } from "@/lib/scheduling-promotion-pure";
 import type { Supa } from "@/lib/supa";
 
@@ -331,6 +332,7 @@ async function getPresencialPoolItems(supabase: Supa, coveredPatientIds: Set<str
   const availableCandidates = candidates.filter((p) => !done.ids.has(p.id));
   const availableCandidateIds = availableCandidates.map((p) => p.id);
 
+  const requireReady = await lockOn(supabase, "pronto_para_agendar");
   const [gates, profiles] = await Promise.all([
     getSchedulingGates(supabase, availableCandidateIds),
     getPoolPatientProfiles(supabase, availableCandidateIds),
@@ -344,7 +346,7 @@ async function getPresencialPoolItems(supabase: Supa, coveredPatientIds: Set<str
     // rejeitado/sem contato) furam. Única exceção: PARTICULAR de fato (cobertura
     // is_private), que não tem plano a verificar.
     const isParticular = profile?.isParticular === true;
-    const isReady = isParticular || gate === "habilitado";
+    const isReady = !requireReady || isParticular || gate === "habilitado";
     const isApto = gate === "habilitado";
     const statusLabel = isApto
       ? "Apto para 1ª avaliação"

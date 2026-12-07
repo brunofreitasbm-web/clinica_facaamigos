@@ -54,7 +54,9 @@ export function DayAgendaList({
   sessions,
   pendingNoteIds,
   isToday,
+  requireCheckin,
 }: {
+  requireCheckin: boolean;
   sessions: DaySession[];
   pendingNoteIds: string[];
   isToday: boolean;
@@ -109,7 +111,7 @@ export function DayAgendaList({
 
             {isToday ? (
               <div className="flex gap-2.5 pl-[64px]">
-                {s.ui === "na_recepcao" && (
+                {(s.ui === "na_recepcao" || (!requireCheckin && s.ui === "aguardando")) && (
                   <button
                     type="button"
                     className="btn btn-secondary text-sm"
@@ -120,7 +122,7 @@ export function DayAgendaList({
                     {isPending && pendingId === s.id ? "Iniciando…" : "Iniciar atendimento"}
                   </button>
                 )}
-                {s.isEvaluation && (s.ui === "na_recepcao" || s.ui === "em_atendimento") && (
+                {s.isEvaluation && (s.ui === "na_recepcao" || s.ui === "em_atendimento" || (!requireCheckin && s.ui === "aguardando")) && (
                   <Link
                     href={`/terapeuta/paciente/${s.patientId}/anamnese`}
                     className="btn btn-gold text-sm"

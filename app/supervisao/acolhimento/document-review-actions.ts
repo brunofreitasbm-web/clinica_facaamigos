@@ -1,5 +1,6 @@
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -58,7 +59,7 @@ export async function approveIntakeLeadDocuments(
     .select("id, storage_path, mime_type, kind, review_status, document_id")
     .eq("lead_id", leadId);
   const approvedFiles = (files ?? []).filter((f) => f.review_status === "approved" && !f.document_id);
-  if (approvedFiles.length === 0) {
+  if (approvedFiles.length === 0 && (await lockOn(supabase, "documento_acolhimento"))) {
     return { success: false, error: "Aprove ao menos um arquivo (Laudo ou Guia) antes de continuar." };
   }
 

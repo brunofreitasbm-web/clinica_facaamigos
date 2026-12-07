@@ -49,7 +49,9 @@ function fmtTime(iso: string) {
 export function TodaySessionsList({
   sessions,
   pendingNoteIds,
+  requireCheckin,
 }: {
+  requireCheckin: boolean;
   sessions: TodaySession[];
   pendingNoteIds: string[];
 }) {
@@ -84,6 +86,8 @@ export function TodaySessionsList({
     (s) => s.id !== current?.id && s.ui !== "realizada" && s.ui !== "terminal_negativo",
   );
 
+  const canStart = (ui: AppointmentUiState) => ui === "na_recepcao" || (!requireCheckin && ui === "aguardando");
+
   return (
     <div className="flex flex-col gap-7">
       {current && (
@@ -116,7 +120,7 @@ export function TodaySessionsList({
             </div>
 
             <div className="flex gap-2.5">
-              {current.ui === "na_recepcao" && (
+              {canStart(current.ui) && (
                 <button
                   type="button"
                   className="btn btn-primary flex-1"
@@ -165,7 +169,7 @@ export function TodaySessionsList({
                   Registrar evolução
                 </Link>
               )}
-              {current.ui === "aguardando" && (
+              {requireCheckin && current.ui === "aguardando" && (
                 <p className="text-base text-ink-faint">Aguardando check-in na recepção.</p>
               )}
             </div>
@@ -201,7 +205,7 @@ export function TodaySessionsList({
                 </span>
                 <div className="flex flex-col items-end gap-1.5">
                   <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
-                  {s.ui === "na_recepcao" && (
+                  {canStart(s.ui) && (
                     <button
                       type="button"
                       className="btn btn-ghost text-sm"

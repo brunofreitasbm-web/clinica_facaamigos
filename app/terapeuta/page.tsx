@@ -4,6 +4,7 @@ import { RealtimeAppointmentToast } from "@/components/realtime-appointment-toas
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, todayInTimeZone, nextCalendarDay } from "@/lib/timezone";
+import { lockOn } from "@/lib/locks-server";
 import { TodaySessionsList } from "./today-sessions-list";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 
@@ -273,6 +274,7 @@ export default async function TerapeutaPage({
             </div>
           </div>
           <TodaySessionsList
+            requireCheckin={await lockOn(supabase, "checkin_recepcao")}
             sessions={(todaySessions ?? []).map((a) => ({
               id: a.id,
               patientId: a.patient_id,

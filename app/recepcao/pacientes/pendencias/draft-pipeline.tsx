@@ -1,5 +1,6 @@
 "use client";
 
+import { useLockOff } from "@/components/use-lock-off";
 import { useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -432,6 +433,7 @@ export function DraftPipelineColumns({
   const router = useRouter();
   const { pipeline } = draft;
   const [docState, sentState, authState, schedState] = stepStates(pipeline);
+  const planLockOff = useLockOff("resposta_do_plano");
   const [showGuideDialog, setShowGuideDialog] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "error" | "note"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -706,6 +708,12 @@ export function DraftPipelineColumns({
               />
             </p>
           </>
+        )}
+
+        {schedState === "locked" && planLockOff && (
+          <button type="button" className="quest-cta" onClick={() => run(() => enableDraftScheduling(draft.id))} disabled={isPending}>
+            {isPending ? "Salvando…" : "Habilitar sem esperar o plano"}
+          </button>
         )}
 
         {schedState === "current" && (

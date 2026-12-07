@@ -721,6 +721,7 @@ export type Database = {
       }
       appointments: {
         Row: {
+          checkin_auto: boolean
           aba_class_id: string | null
           appointment_type_id: string | null
           attendance_started_at: string | null
@@ -753,6 +754,7 @@ export type Database = {
           therapist_id: string
         }
         Insert: {
+          checkin_auto?: boolean
           aba_class_id?: string | null
           appointment_type_id?: string | null
           attendance_started_at?: string | null
@@ -785,6 +787,7 @@ export type Database = {
           therapist_id: string
         }
         Update: {
+          checkin_auto?: boolean
           aba_class_id?: string | null
           appointment_type_id?: string | null
           attendance_started_at?: string | null
@@ -2019,6 +2022,7 @@ export type Database = {
       }
       clinics: {
         Row: {
+          disabled_locks: string[]
           cnpj: string | null
           created_at: string
           email: string | null
@@ -2040,6 +2044,7 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          disabled_locks?: string[]
           cnpj?: string | null
           created_at?: string
           email?: string | null
@@ -2061,6 +2066,7 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          disabled_locks?: string[]
           cnpj?: string | null
           created_at?: string
           email?: string | null

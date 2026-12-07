@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { lockOn } from "@/lib/locks-server";
 import { getProtocolScale } from "@/lib/protocol-assessments";
 import { ageLabel, buildDisplayNames } from "./display.ts";
 import { buildSnapshotScores, latestItemEntries } from "./snapshot.ts";
@@ -53,6 +54,11 @@ async function firstEntryAt(admin: Admin, visitId: string): Promise<string | nul
 
 type VisitRow = Database["public"]["Tables"]["playground_visits"]["Row"];
 type SeriesRow = Database["public"]["Tables"]["playground_series"]["Row"];
+
+/** Com a trava do OK desligada, série em rascunho vale como liberada. */
+async function openStatuses(admin: Admin): Promise<string[]> {
+  return (await lockOn(admin, "playground_ok_serie")) ? ["liberada"] : ["liberada", "rascunho"];
+}
 
 async function loadVisitContext(
   admin: Admin,
@@ -127,7 +133,7 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
     .from("playground_series")
     .select("*")
     .eq("location_id", location.id)
-    .eq("status", "liberada");
+    .in("status", await openStatuses(admin));
   const series = seriesList ?? [];
   if (series.length === 0) return ok({ ...empty, protocolConfigured: true, scale });
   const seriesById = new Map(series.map((s) => [s.id, s]));
@@ -309,7 +315,7 @@ export async function recordVisitAction(admin: Admin, body: Record<string, unkno
   const ctx = await loadVisitContext(admin, asString(body.visitId), asString(body.posUnitId));
   if (!ctx.ok) return ctx;
   const { visit, series } = ctx.data;
-  if (series.status !== "liberada" || visit.cancelled_at) {
+  if (!(await openStatuses(admin)).includes(series.status) || visit.cancelled_at) {
     return fail(409, "series_closed", "Esta visita não está mais disponível.");
   }
   if (!isSavedOnVisitDay(at, visit.scheduled_start, CLINIC_TIMEZONE)) {
@@ -368,7 +374,7 @@ export async function recordEntries(admin: Admin, body: Record<string, unknown>,
   const ctx = await loadVisitContext(admin, asString(body.visitId), asString(body.posUnitId));
   if (!ctx.ok) return ctx;
   const { visit, series } = ctx.data;
-  if (series.status !== "liberada" || visit.cancelled_at) {
+  if (!(await openStatuses(admin)).includes(series.status) || visit.cancelled_at) {
     return fail(409, "series_closed", "Esta avaliação já foi concluída.");
   }
   if (!visit.arrived_at) return fail(409, "not_arrived", "Marque a chegada da criança antes de avaliar.");
@@ -497,7 +503,7 @@ export async function concludeSeries(admin: Admin, body: Record<string, unknown>
   const { visit, series } = ctx.data;
 
   if (series.status === "concluida") return ok({ seriesStatus: "concluida" as const });
-  if (series.status !== "liberada" || visit.cancelled_at) {
+  if (!(await openStatuses(admin)).includes(series.status) || visit.cancelled_at) {
     return fail(409, "series_closed", "Esta avaliação não pode ser concluída.");
   }
   if (!isSavedOnVisitDay(savedAt, visit.scheduled_start, CLINIC_TIMEZONE)) {
@@ -559,7 +565,7 @@ export async function concludeSeries(admin: Admin, body: Record<string, unknown>
       protocol_assessment_id: assessmentId,
     })
     .eq("id", series.id)
-    .eq("status", "liberada");
+    .in("status", await openStatuses(admin));
 
   // Visitas futuras (ainda sem chegada) deixam de valer.
   await admin

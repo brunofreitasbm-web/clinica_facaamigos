@@ -1,5 +1,6 @@
 "use client";
 
+import { useLockOff } from "@/components/use-lock-off";
 import { useState, useTransition } from "react";
 import { updateIntakeLeadFields, approveIntakeLeadsAndStartContact, cancelIntakeLead, retryIntakeLead } from "./acolhimento/lead-actions";
 import { reviewIntakeLeadFile, reprocessLaudoExtraction } from "./acolhimento/lead-file-actions";
@@ -171,6 +172,7 @@ export function AcolhimentoLeadDrawer({
   onClose: () => void;
 }) {
   const [isPending, startTransition] = useTransition();
+  const documentLockOff = useLockOff("documento_acolhimento");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [rejectReason, setRejectReason] = useState<string | null>(null);
   const [therapistId, setTherapistId] = useState(therapists[0]?.id ?? "");
@@ -271,6 +273,7 @@ export function AcolhimentoLeadDrawer({
     });
   }
 
+  const missingDocument = !documentLockOff && lead.files.every((f) => f.review_status !== "approved");
   const approvedFiles = lead.files.filter((f) => f.review_status === "approved");
 
   return (
@@ -446,10 +449,10 @@ export function AcolhimentoLeadDrawer({
             )}
             <button
               type="button"
-              disabled={isPending || approvedFiles.length === 0}
+              disabled={isPending || missingDocument}
               onClick={handleApproveDocs}
               className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50"
-              title={approvedFiles.length === 0 ? "Aprove ao menos um arquivo antes" : undefined}
+              title={missingDocument ? "Aprove ao menos um arquivo antes" : undefined}
             >
               Aprovar documentos e enviar horários
             </button>
