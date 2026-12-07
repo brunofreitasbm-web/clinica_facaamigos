@@ -15,6 +15,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
   );
 $$;
 
+revoke execute on function patient_lock_on(uuid, text) from public, anon;
+grant execute on function patient_lock_on(uuid, text) to authenticated, service_role;
+
 create or replace function appointments_checkin_guard() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
 declare

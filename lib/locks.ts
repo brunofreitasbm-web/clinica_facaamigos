@@ -78,6 +78,10 @@ export function nextDisabledLocks(disabled: readonly string[], key: LockKey, ena
   const next = new Set(disabled);
   if (enabled) next.delete(key);
   else next.add(key);
-  // TODO(human): alguma trava deve arrastar outra? Ex.: desligar o check-in x falta automática.
+  // A falta acompanha o check-in: sem exigir chegada, o relógio daria falta a quem está sendo atendido.
+  if (key === "checkin_recepcao") {
+    if (enabled) next.delete("falta_automatica");
+    else next.add("falta_automatica");
+  }
   return [...next];
 }
