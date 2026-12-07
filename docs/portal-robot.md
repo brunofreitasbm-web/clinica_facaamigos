@@ -44,15 +44,55 @@ Recepção (CRM, navegador)          CRM (Vercel + Supabase)                Agen
 | `app/recepcao/pacientes/pendencias/autorizacao-wizard.tsx` | Painel do robô na linha "Renovação pedida" dos pacotes autorizados. |
 | `app/gestor/configuracoes/robo-portal/` | Tela do gestor para cadastrar, desativar e reativar os computadores do robô (gera o token sem passar pelo SQL Editor). |
 
-## Renovação mensal
+## Área Autorizações (renovação mensal)
 
-Quem já é paciente renova pela lista de pacotes autorizados: **Pedir renovação**
-grava a guia nova como "pendente". Na linha "Renovação pedida" aparece o mesmo
-painel do robô (**Enviar pelo robô**). O formulário vem com o **último pedido do
-paciente** (médico, CID, terapias, carteirinha); sem pedido anterior, usa o
-código e as sessões da guia. O laudo sai dos documentos do paciente (ou é
-enviado do computador e fica na ficha, como "laudo"). Depois do envio, a recepção
-registra a resposta do plano como antes ("Registrar resposta do plano").
+**Recepção → Autorizações** (`app/recepcao/autorizacoes`) lista todos os
+pacientes dos planos que o robô atende (`ROBOT_PORTALS` em
+`lib/portal-robot-pure.ts`; hoje IASEP → portal Conecta), com uma linha por
+terapia e a situação dela (`lib/autorizacoes/board-pure.ts`):
+
+| Aba | Quando |
+|---|---|
+| Precisa de você | Robô parou no resumo, deu erro ou "conferir no portal"; renovação pedida e ainda não mandada; plano negou. |
+| Renovar | Guia vence em até 15 dias, restam até 4 sessões, ou já venceu/esgotou. |
+| Aguardando o plano | Robô na fila/enviando, ou guia enviada ao plano sem resposta. |
+| Em dia | Guia vigente com prazo e sessões. |
+
+**Renovar pelo robô** confere sessões e vigência (sugeridas pela guia anterior),
+grava a guia nova como "pendente" (`requestAuthorizationRenewal`, que aceita
+guia ativa, vencida ou esgotada) e já abre o formulário do robô. O formulário
+vem com o **último pedido do paciente** (médico, CID, terapias, carteirinha);
+sem pedido anterior, usa o CID do cadastro e as terapias autorizadas. O laudo
+sai dos documentos do paciente (ou é enviado do computador e fica na ficha).
+Quando o plano responder, **Registrar resposta do plano** na mesma linha.
+
+Contato novo (1ª guia) continua na **Fila de entrada**.
+
+## Conferência automática da resposta do plano (próximo passo)
+
+A tela já separa o que o robô vai conferir: `planCheckCandidates()` devolve as
+guias que o robô **enviou** (`portal_robot_jobs.status = 'enviado'`) e cuja
+renovação continua **pendente**, com o nº da guia do prestador que o portal
+devolveu (`result.guide_number`), da mais antiga para a mais nova. A aba
+"Aguardando o plano" mostra quantas são e desde quando.
+
+Desenho para ligar a conferência, sem mudar o que já existe:
+
+1. Rota do agente `POST /api/portal-robot/check` (mesmo token Bearer): devolve
+   até N itens de `planCheckCandidates()` da clínica do agente.
+2. No agente, um módulo `consultar(guia_prestador)` no `ConectaPortal`: busca a
+   guia no portal, lê o status ("Em análise", "Autorizada", "Negada") e, se
+   autorizada, baixa o PDF.
+3. `POST /api/portal-robot/check/result`: autorizada → anexa o PDF, preenche
+   número/sessões/vigência com `parseAuthorizedGuidePdf` e deixa a linha em
+   "Plano autorizou: confira" (a recepção confirma — a gravação final continua
+   sendo `registerAuthorizationRenewalResponse`); negada → a linha vai para
+   "Precisa de você". Nada vira "ativa" sem a recepção confirmar.
+4. Agendamento: o agente roda a conferência de hora em hora no horário da
+   clínica, entre um pedido de envio e outro.
+
+Falta para começar: prints do portal Conecta da busca da guia, da lista com o
+status e do botão de baixar a guia autorizada.
 
 ## Regras de segurança do fluxo
 
@@ -104,8 +144,6 @@ usar "Enviar ao plano".
 
 ## Próximos passos possíveis
 
-- Etapa 3 automática: o agente consulta no portal as guias "Em análise",
-  baixa o PDF quando autorizada e chama a mesma lógica de `registerAuthorizedGuide`
-  (o leitor `parseAuthorizedGuidePdf` já existe).
+- Conferência automática da resposta do plano: ver a seção acima.
 - Outros portais (Unimed, GEAP…) como novos módulos do agente, escolhidos por
-  `portal_robot_jobs.portal`.
+  `portal_robot_jobs.portal`, e uma linha em `ROBOT_PORTALS` para a área Autorizações.

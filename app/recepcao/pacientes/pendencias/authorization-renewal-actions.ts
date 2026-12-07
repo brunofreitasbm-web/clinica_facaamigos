@@ -8,11 +8,14 @@ import { promoteToPatientByAuthorization } from "@/lib/patient-stage";
 
 /** `whatsappUrl`: aviso manual ao responsável (wa.me), só quando a guia nova foi autorizada. */
 type ActionResult = { success: true; whatsappUrl?: string; note?: string } | { success: false; error: string };
+/** Pedido de renovação: devolve a guia nova ("pendente"), para o robô mandar ao plano em seguida. */
+type RenewalRequestResult = { success: true; authorizationId: string } | { success: false; error: string };
 
 function revalidateQueue() {
   revalidatePath("/recepcao");
   revalidatePath("/recepcao/pacientes/pendencias");
   revalidatePath("/recepcao/pacientes");
+  revalidatePath("/recepcao/autorizacoes");
   revalidatePath("/supervisao");
 }
 
@@ -40,7 +43,7 @@ function dbErrorMessage(error: { message?: string } | null, fallback: string): s
 export async function requestAuthorizationRenewal(
   authorizationId: string,
   input: RenewalPeriodInput,
-): Promise<ActionResult> {
+): Promise<RenewalRequestResult> {
   const invalid = validateRenewalPeriod(input);
   if (invalid) return { success: false, error: invalid };
 
@@ -56,7 +59,10 @@ export async function requestAuthorizationRenewal(
     .eq("id", authorizationId)
     .maybeSingle();
   if (!current) return { success: false, error: "Guia não encontrada." };
-  if (current.status !== "ativa") return { success: false, error: "Só dá para renovar uma guia ativa." };
+  // Vencida/esgotada também renova: no convênio mensal a guia nova costuma ser pedida depois que a anterior acabou.
+  if (!["ativa", "vencida", "esgotada"].includes(current.status)) {
+    return { success: false, error: "Essa guia não pode ser renovada daqui. Use uma guia ativa, vencida ou esgotada." };
+  }
 
   const { data: existing } = await supabase
     .from("authorizations")
@@ -68,17 +74,21 @@ export async function requestAuthorizationRenewal(
     return { success: false, error: "Essa guia já tem uma renovação pedida ou registrada." };
   }
 
-  const { error } = await supabase.from("authorizations").insert({
-    patient_insurance_id: current.patient_insurance_id,
-    procedure_code: current.procedure_code,
-    sessions_authorized: input.sessions,
-    valid_from: input.validFrom,
-    valid_to: input.validTo,
-    status: "pendente",
-    requested_at: new Date().toISOString(),
-    previous_authorization_id: authorizationId,
-  });
-  if (error) {
+  const { data: created, error } = await supabase
+    .from("authorizations")
+    .insert({
+      patient_insurance_id: current.patient_insurance_id,
+      procedure_code: current.procedure_code,
+      sessions_authorized: input.sessions,
+      valid_from: input.validFrom,
+      valid_to: input.validTo,
+      status: "pendente",
+      requested_at: new Date().toISOString(),
+      previous_authorization_id: authorizationId,
+    })
+    .select("id")
+    .single();
+  if (error || !created) {
     return { success: false, error: dbErrorMessage(error, "Não foi possível registrar o pedido de renovação. Tente de novo.") };
   }
 
@@ -89,7 +99,7 @@ export async function requestAuthorizationRenewal(
     .eq("status", "pendente");
 
   revalidateQueue();
-  return { success: true };
+  return { success: true, authorizationId: created.id };
 }
 
 type RenewalResponseInput =

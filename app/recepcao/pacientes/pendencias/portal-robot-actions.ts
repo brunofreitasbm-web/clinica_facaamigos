@@ -73,6 +73,7 @@ async function session() {
 }
 
 function refresh() {
+  revalidatePath("/recepcao/autorizacoes");
   revalidatePath("/recepcao/fila");
   revalidatePath("/recepcao/pacientes/pendencias");
   revalidatePath("/recepcao/pacientes");
