@@ -135,8 +135,9 @@ export async function registerAuthorizationRenewalResponse(
     .select("id, status, previous_authorization_id")
     .eq("id", pendingAuthorizationId)
     .maybeSingle();
-  if (!pending || !pending.previous_authorization_id) return { success: false, error: "Pedido de renovação não encontrado." };
-  if (pending.status !== "pendente") return { success: false, error: "Esse pedido de renovação já foi respondido." };
+  // Sem guia anterior = terapia nova pedida em Autorizações (requestNewTherapy); a resposta é registrada igual.
+  if (!pending) return { success: false, error: "Pedido não encontrado." };
+  if (pending.status !== "pendente") return { success: false, error: "Esse pedido já foi respondido." };
 
   if (input.outcome === "negada") {
     const { error } = await supabase.from("authorizations").update({ status: "negada" }).eq("id", pendingAuthorizationId);
@@ -160,11 +161,13 @@ export async function registerAuthorizationRenewalResponse(
 
   await promoteToPatientByAuthorization(supabase, pendingAuthorizationId);
 
-  await supabase
-    .from("authorization_renewal_requests")
-    .update({ status: "recebida", resolved_by: user.id, resolved_at: new Date().toISOString() })
-    .eq("authorization_id", pending.previous_authorization_id)
-    .in("status", ["pendente", "solicitada_convenio"]);
+  if (pending.previous_authorization_id) {
+    await supabase
+      .from("authorization_renewal_requests")
+      .update({ status: "recebida", resolved_by: user.id, resolved_at: new Date().toISOString() })
+      .eq("authorization_id", pending.previous_authorization_id)
+      .in("status", ["pendente", "solicitada_convenio"]);
+  }
 
   revalidateQueue();
   return { success: true, ...(await renewalWhatsappNotice(supabase, pendingAuthorizationId, input)) };
