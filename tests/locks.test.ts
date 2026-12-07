@@ -19,3 +19,9 @@ test("travas aplicadas no banco usam as mesmas chaves", () => {
   assert.deepEqual(used.sort(), ["checkin_recepcao", "disponibilidade_terapeuta", "expediente_feriado", "falta_automatica"]);
   for (const key of used) assert.ok(LOCKS.some((lock) => lock.key === key));
 });
+
+test("a falta automática acompanha o check-in", () => {
+  const off = nextDisabledLocks([], "checkin_recepcao", false);
+  assert.equal(isLockOn(off, "falta_automatica"), false);
+  assert.deepEqual(nextDisabledLocks(off, "checkin_recepcao", true), []);
+});
