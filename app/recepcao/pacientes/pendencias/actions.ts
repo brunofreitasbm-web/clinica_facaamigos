@@ -143,6 +143,8 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
       ? "guia_vencendo"
       : itemId.startsWith("falta-auto-")
       ? "falta_sem_motivo"
+      : itemId.startsWith("sem-guia-")
+      ? "sessao_sem_guia"
       : itemId.startsWith("remarcacao-")
       ? "remarcacao_solicitada"
       : itemId.startsWith("renovacao-")

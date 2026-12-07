@@ -14,7 +14,8 @@ export type PendingQueueCategory =
   | "renovacao_solicitada"
   | "cadastro_assistido_ia"
   | "chegada_nao_confirmada"
-  | "paciente_aguardando_plano";
+  | "paciente_aguardando_plano"
+  | "sessao_sem_guia";
 
 export type PendingQueueItem = {
   id: string;
@@ -27,7 +28,7 @@ export type PendingQueueItem = {
   detail: string;
   urgencyLabel: string;
   href: string;
-  /** Só preenchido em falta_sem_motivo — id do appointment pra ação de definir motivo/desfazer. */
+  /** Preenchido em sessao_sem_guia e falta_sem_motivo; nesta — id do appointment pra ação de definir motivo/desfazer. */
   appointmentId?: string;
   /** Só preenchido em remarcacao_solicitada — id da reschedule_request pra ação de concluir. */
   rescheduleRequestId?: string;

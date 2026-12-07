@@ -8,7 +8,7 @@ export function TodayAgendaLinkGuide({
   isPending,
   runAction,
 }: {
-  session: TodaySession;
+  session: Pick<TodaySession, "id" | "patientId" | "authorizationId" | "isEvaluation" | "isProvisional" | "status">;
   isPending: boolean;
   runAction: RunAction;
 }) {

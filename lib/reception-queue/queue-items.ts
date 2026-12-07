@@ -1,3 +1,4 @@
+import type { SessionWithoutGuide } from "./sessions-without-guide";
 import { formatPhoneDisplay } from "@/lib/whatsapp-leads-view";
 import type { DirectPatientAwaitingPlan } from "@/lib/direct-patient-queue-pure";
 import type { getPendingPatients } from "@/lib/patient-stage";
@@ -29,6 +30,7 @@ export type QueueSources = {
   pendingRegistrationDrafts: PendingRegistrationDraft[];
   unconfirmedCheckins: UnconfirmedCheckin[];
   directPatients: DirectPatientAwaitingPlan[];
+  sessionsWithoutGuide: SessionWithoutGuide[];
 };
 
 const pt = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
@@ -138,6 +140,20 @@ function autoFaltaItems(faltas: AutoFaltaPendingReason[]): PendingQueueItem[] {
     }));
 }
 
+function sessionWithoutGuideItems(sessions: SessionWithoutGuide[]): PendingQueueItem[] {
+  return sessions.map((s) => ({
+    id: `sem-guia-${s.appointmentId}`,
+    category: "sessao_sem_guia",
+    categoryLabel: CATEGORY_LABEL.sessao_sem_guia,
+    patientId: s.patientId,
+    patientName: s.patientName,
+    detail: `Sessão de ${pt(s.startsAt)} fora do faturamento`,
+    urgencyLabel: pt(s.startsAt),
+    href: patientHref(s.patientId),
+    appointmentId: s.appointmentId,
+  }));
+}
+
 function rescheduleItems(requests: PendingRescheduleRequest[]): PendingQueueItem[] {
   return requests.map((r) => ({
     id: `remarcacao-${r.id}`,
@@ -223,6 +239,7 @@ export function buildQueueItems(s: QueueSources): PendingQueueItem[] {
     ...expiredDocumentItems(s.expiredDocuments),
     ...unansweredItems(s.unansweredInteressados),
     ...autoFaltaItems(s.autoFaltas),
+    ...sessionWithoutGuideItems(s.sessionsWithoutGuide),
     ...rescheduleItems(s.rescheduleRequests),
     ...renewalItems(s.renewalRequests),
     ...draftItems(s.pendingRegistrationDrafts),

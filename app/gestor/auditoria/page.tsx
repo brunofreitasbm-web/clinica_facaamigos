@@ -36,6 +36,7 @@ const QUEUE_CATEGORY_LABEL: Record<string, string> = {
   documento_vencido: "Documento vencido",
   interessado_sem_retorno: "Interessado sem retorno",
   falta_sem_motivo: "Falta sem motivo",
+  sessao_sem_guia: "Sessão realizada sem guia",
 };
 
 export default async function AuditoriaPage() {

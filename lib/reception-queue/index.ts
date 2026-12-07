@@ -11,6 +11,7 @@ import { getExpiredDocuments } from "./expired-documents";
 import { getUnansweredInteressados } from "./unanswered-interessados";
 import { getDirectPatientsAwaitingPlan } from "./direct-patients";
 import { getAutoFaltasSemMotivo } from "./auto-faltas";
+import { getSessionsWithoutGuide } from "./sessions-without-guide";
 import { getPendingRescheduleRequests } from "./reschedule-requests";
 import { getAuthorizationRenewalRequests } from "./renewal-requests";
 import { getUnconfirmedCheckins } from "./unconfirmed-checkins";
@@ -50,6 +51,7 @@ async function computeReceptionQueue(supabase: Supa, clinicId: string): Promise<
     pendingRegistrationDrafts,
     unconfirmedCheckins,
     directPatients,
+    sessionsWithoutGuide,
   ] = await Promise.all([
     getExpiringAuthorizations(supabase, clinicId),
     getPendingPatients(supabase, 3),
@@ -62,6 +64,7 @@ async function computeReceptionQueue(supabase: Supa, clinicId: string): Promise<
     getPendingRegistrationDrafts(supabase, clinicId),
     getUnconfirmedCheckins(supabase, clinicId),
     getDirectPatientsAwaitingPlan(supabase, clinicId),
+    getSessionsWithoutGuide(supabase, clinicId),
   ]);
 
   const items = buildQueueItems({
@@ -76,6 +79,7 @@ async function computeReceptionQueue(supabase: Supa, clinicId: string): Promise<
     pendingRegistrationDrafts,
     unconfirmedCheckins,
     directPatients,
+    sessionsWithoutGuide,
   });
   return attachQueueAssignments(supabase, clinicId, items);
 }
