@@ -16,7 +16,7 @@ export function TodayAgendaLinkGuide({
   const [guideOptions, setGuideOptions] = useState<PatientAuthorizationOption[] | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState("");
 
-  const canLinkGuide = !session.authorizationId && !session.isProvisional && !session.isEvaluation;
+  const canLinkGuide = !session.authorizationId && !session.isEvaluation && (!session.isProvisional || session.status === "realizada");
   if (!canLinkGuide) return null;
 
   function openLinkGuide() {

@@ -3,6 +3,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { FinanceiroSubnav } from "@/components/financeiro-subnav";
 import { FileText, Clock, CreditCard } from "lucide-react";
 import { NewContractDialog } from "./new-contract-dialog";
+import { EmitirNotaButton } from "./nfse-button";
 import { GenerateInvoiceButton, MarkInvoicePaidButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
@@ -83,6 +84,18 @@ export default async function ContratosPage() {
   const overdue = overdueInvoices(invoiceRows, monthStart);
   const overdueTotal = overdue.reduce((sum, inv) => sum + Number(inv.amount), 0);
   const patientNameByContract = new Map(contracts.map((c) => [c.id, (c.patients as any)?.full_name ?? "—"]));
+
+  // Notas fiscais (por ora só particular): pagas sem nota primeiro, para o trabalho vir à tela.
+  const particulares = new Set(contracts.filter((c) => c.plan_type === "particular").map((c) => c.id));
+  const pagas = invoiceRows.filter((inv) => inv.status === "pago" && particulares.has(inv.contract_id));
+  type Nota = { invoice_id: string; status: string; nfse_numero: string | null; erro: string | null };
+  const { data: notasRaw } = pagas.length
+    ? await (supabase as any).from("nfse_docs").select("invoice_id, status, nfse_numero, erro").in("invoice_id", pagas.map((i) => i.id))
+    : { data: [] };
+  const notaPorFatura = new Map(((notasRaw ?? []) as Nota[]).map((n) => [n.invoice_id, n]));
+  const emitida = (id: string) => notaPorFatura.get(id)?.status === "autorizada";
+  // shortcut: mostra as 20 primeiras; paginar quando o volume de particulares passar disso por mês.
+  const notas = [...pagas].sort((a, b) => Number(emitida(a.id)) - Number(emitida(b.id))).slice(0, 20);
 
   const { data: allPatients } = await supabase
     .from("patients")
@@ -177,6 +190,27 @@ export default async function ContratosPage() {
                 ))}
               </tbody>
             </table>
+          </section>
+        )}
+
+        {notas.length > 0 && (
+          <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
+            <h3 className="mb-1">Notas fiscais</h3>
+            <p className="mb-4 text-xs text-ink-faint">Ambiente de teste: estas notas não têm valor fiscal.</p>
+            <ul className="m-0 list-none divide-y p-0">
+              {notas.map((inv) => (
+                <li key={inv.id} className="flex flex-wrap items-center gap-4 py-2 text-sm">
+                  <span className="min-w-0 flex-1 font-semibold">{patientNameByContract.get(inv.contract_id) ?? "—"}</span>
+                  <span className="tabular-figure text-xs text-ink-faint">{inv.due_date.split("-").reverse().join("/")}</span>
+                  <span className="tabular-figure font-bold">{formatCurrency(Number(inv.amount))}</span>
+                  {emitida(inv.id) ? (
+                    <span className="tag-status st-realizada">Nota {notaPorFatura.get(inv.id)?.nfse_numero ?? ""} emitida</span>
+                  ) : (
+                    <EmitirNotaButton faturaId={inv.id} erroAnterior={notaPorFatura.get(inv.id)?.erro} />
+                  )}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

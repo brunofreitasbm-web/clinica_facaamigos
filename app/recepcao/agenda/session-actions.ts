@@ -389,7 +389,7 @@ export async function linkAuthorizationToAppointment(
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, authorization_id")
+    .select("id, authorization_id, status, is_provisional, is_evaluation")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -400,13 +400,21 @@ export async function linkAuthorizationToAppointment(
     return { success: false, error: "Essa sessão já tem guia vinculada." };
   }
 
-  const { error } = await supabase
+  // Sessão já fechada como provisória: ao receber a guia deixa de ser, e o guard consome o saldo.
+  const settle = appointment.status === "realizada" && appointment.is_provisional && !appointment.is_evaluation;
+  const { data: linked, error } = await supabase
     .from("appointments")
-    .update({ authorization_id: authorizationId })
-    .eq("id", appointmentId);
+    .update({ authorization_id: authorizationId, ...(settle ? { is_provisional: false } : {}) })
+    .eq("id", appointmentId)
+    .select("authorization_id")
+    .maybeSingle();
 
   if (error) {
     return { success: false, error: "Não foi possível vincular a guia. Tente de novo." };
+  }
+  // Com a trava desligada o banco não recusa: devolve a sessão sem guia.
+  if (linked && !linked.authorization_id) {
+    return { success: false, error: "Essa guia não cobre a sessão. Confira vigência e saldo ou escolha outra." };
   }
 
   revalidateAgendaViews();
