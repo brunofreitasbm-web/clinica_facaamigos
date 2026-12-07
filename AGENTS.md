@@ -44,3 +44,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - **Vocabulário do operador:** nada de nomes de tabela, enums crus ou jargão técnico na tela.
    - **Convivência com a regra 1:** o comparativo do KPI é uma linha compacta dentro do próprio KPI (ex.: "▲ 12% vs. mês anterior"), não um bloco extra.
    - **Checklist no PR que altera tela de operador:** quantos cliques a tarefa principal leva, qual é a ação primária e o que foi removido ou escondido. Tela que não passa no checklist não entra.
+
+# Diretrizes do Projeto - Desempenho
+
+6. **Sempre fluido, rápido e com baixa latência (regra do dono do projeto):**
+   - **Metas:** toda ação do operador dá retorno visual em até 400 ms (Lei de Doherty). Core Web Vitals: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
+   - **Nunca tela travada ou em branco:** `loading`/skeleton no carregamento; botão mostra o estado de envio e não aceita duplo clique; usar atualização otimista quando a ação for reversível, desfazendo e avisando se o servidor recusar.
+   - **Banco:** consultas independentes em paralelo (sem cascata), sem N+1, só as colunas necessárias, listas paginadas e índice para o filtro das consultas frequentes.
+   - **Front-end:** Server Components por padrão; JavaScript no cliente só onde há interação; componente pesado carregado sob demanda.
+   - **PR que altera tela ou consulta:** dizer o efeito na latência (o que foi medido, ou que não foi medido).
