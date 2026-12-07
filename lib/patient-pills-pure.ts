@@ -19,6 +19,7 @@ const TONE_RANK: Record<PillTone, number> = { urgent: 0, missing: 1, progress: 2
 /** Categorias da fila da recepção que viram pílula (as que têm paciente e são da recepção). */
 const QUEUE_CATEGORY_PILL: Record<string, { label: string; tone: PillTone; detail: string }> = {
   falta_sem_motivo: { label: "Falta s/ motivo", tone: "urgent", detail: "Falta registrada sem motivo: falar com a família" },
+  sessao_sem_guia: { label: "Sessão sem guia", tone: "urgent", detail: "Sessão realizada sem guia: vincular para faturar" },
   guia_vencendo: { label: "Guia vencendo", tone: "urgent", detail: "A guia autorizada está perto de vencer" },
   guia_poucas_sessoes: { label: "Guia: poucas sessões", tone: "urgent", detail: "A guia está com poucas sessões restantes" },
   documento_vencido: { label: "Doc vencido", tone: "urgent", detail: "Há documento do paciente vencido" },

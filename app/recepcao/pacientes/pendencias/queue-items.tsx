@@ -4,6 +4,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PendingQueueItem } from "@/lib/reception-queue";
 import { fmtDueShort, fmtWaitingDays } from "@/lib/format";
 import { RegisterContactButton } from "./register-contact-button";
+import { LinkGuideButton } from "./link-guide-button";
 import { ResolveAutoFaltaButton } from "./resolve-auto-falta-button";
 import { ResolveSimpleButton } from "./resolve-simple-button";
 import { AuthorizeRenewalButton } from "./authorize-renewal-button";
@@ -113,6 +114,14 @@ function getPendencyGuidance(category: string, detail: string): PendencyGuidance
           "Se o paciente esteve presente ou foi um erro, clique em 'Desfazer falta'.",
         ],
         actionButtonText: "Definir motivo da falta",
+      };
+    case "sessao_sem_guia":
+      return {
+        problemTitle: "Sessão realizada sem guia",
+        problemDescription: `${detail}.`,
+        actionTitle: "Ação necessária:",
+        actionSteps: ["Vincule a guia que cobre a data da sessão.", "Sem guia ativa, cadastre a guia na ficha do paciente."],
+        actionButtonText: "Vincular guia",
       };
     case "remarcacao_solicitada":
       return {
@@ -233,6 +242,8 @@ function primaryAction(item: PendingQueueItem) {
     return <InteressadoGuideAction patientId={item.patientId} patientName={item.patientName} />;
   if (category === "interessado_sem_retorno" && item.patientId) return <RegisterContactButton patientId={item.patientId} />;
   if (category === "falta_sem_motivo" && item.appointmentId) return <ResolveAutoFaltaButton appointmentId={item.appointmentId} />;
+  if (category === "sessao_sem_guia" && item.appointmentId && item.patientId)
+    return <LinkGuideButton appointmentId={item.appointmentId} patientId={item.patientId} />;
   if (category === "remarcacao_solicitada" && item.rescheduleRequestId)
     return (
       <ResolveSimpleButton

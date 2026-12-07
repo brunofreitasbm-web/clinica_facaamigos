@@ -393,7 +393,7 @@ test("paciente direto aguardando plano: plano conhecido x 'Plano a definir', lin
 
 test("paciente direto: sem pacientes não consulta guias, avaliações nem rascunhos", async () => {
   const { world } = await run({});
-  assert.equal(world.calls.filter((c) => c.table === "appointments").length, 1, "só a consulta de faltas automáticas");
+  assert.equal(world.calls.filter((c) => c.table === "appointments").length, 2, "só faltas automáticas e sessões sem guia");
   assert.equal(world.calls.filter((c) => c.table === "authorizations").length, 0);
 });
 
