@@ -16,5 +16,3 @@ export const DISCIPLINES = [
   { value: "denver_esdm", label: "Denver/ESDM" },
   { value: "outra", label: "Outra" },
 ] as const;
-
-export type DisciplineValue = (typeof DISCIPLINES)[number]["value"];

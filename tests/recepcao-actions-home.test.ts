@@ -525,12 +525,15 @@ test("Rastro do dia: no máximo 8 eventos e com horário no fuso da clínica", a
 
 // ───────────────────────── layout ─────────────────────────
 
+// Os selos chegam por <Suspense>: o layout é síncrono e quem consulta é o componente filho.
+const selos = (tree: unknown) => (findByName(tree as never, "RecepcaoNavComSelos")[0].type as () => Promise<{ props: unknown }>)();
+
 test("layout: selo de Autorizações exclui leads com chat encerrado; selo de chegadas conta só aguardando de hoje", async () => {
   rq.items = [authItem("a1", "+5511900000001"), authItem("a2", "+5511900000002"), qItem()];
   env.server.on("twilio_conversations", "select", { data: [{ phone_number: "+5511900000001", status: "closed" }] });
   env.server.on("checkin_requests", "select", { count: 4 });
-  const tree = await Layout({ children: "FILHO", modal: "MODAL" } as never);
-  const nav = findByName(tree, "RecepcaoNav")[0].props as { chegadasCount: number; toAuthorizeCount: number };
+  const tree = Layout({ children: "FILHO", modal: "MODAL" } as never);
+  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number };
   assert.deepEqual({ ...nav }, { chegadasCount: 4, toAuthorizeCount: 1 });
   const q = call("checkin_requests")[0];
   assert.deepEqual(q.filters.map((f) => f.args), [["clinic_id", CLINIC], ["service_date", "2026-11-28"], ["status", "aguardando"]]);
@@ -543,7 +546,7 @@ test("layout: selo de Autorizações exclui leads com chat encerrado; selo de ch
 
 test("layout: sem contagem de chegadas usa 0", async () => {
   env.server.on("checkin_requests", "select", { count: null as never });
-  const tree = await Layout({ children: null, modal: null } as never);
-  const nav = findByName(tree, "RecepcaoNav")[0].props as { chegadasCount: number; toAuthorizeCount: number };
+  const tree = Layout({ children: null, modal: null } as never);
+  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number };
   assert.deepEqual({ ...nav }, { chegadasCount: 0, toAuthorizeCount: 0 });
 });

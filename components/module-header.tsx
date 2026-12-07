@@ -196,7 +196,6 @@ export function ModuleHeader({
               <Link
                 key={item.key}
                 href={item.href}
-                prefetch={true}
                 aria-current={isCurrent ? "page" : undefined}
                 className={itemClass}
                 style={itemStyle(isCurrent)}

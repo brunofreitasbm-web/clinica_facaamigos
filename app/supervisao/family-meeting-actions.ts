@@ -51,7 +51,6 @@ export async function getSupervisorsAction(): Promise<
 export async function getGuardianPhoneAction(
   patientId: string,
 ): Promise<{ success: true; phone: string } | { success: false; error: string }> {
-  const supabase = await createClient();
   const gate = await requireSupervisorOrGestor();
   if (!gate.success) return gate;
 

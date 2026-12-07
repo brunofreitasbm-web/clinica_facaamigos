@@ -131,5 +131,3 @@ export const abfwTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default abfwTemplate;

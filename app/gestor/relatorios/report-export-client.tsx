@@ -2,13 +2,10 @@
 
 import { useState, useEffect, useTransition, useId } from "react";
 import {
-  FileSpreadsheet,
   Download,
   Filter,
-  Calendar,
   Search,
   CheckSquare,
-  Square,
   Users,
   Activity,
   CreditCard,
@@ -17,8 +14,6 @@ import {
   UserCheck,
   Receipt,
   RotateCw,
-  Sparkles,
-  ChevronRight,
   Eye,
   CheckCircle2,
   AlertCircle,
@@ -85,7 +80,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
     if (periodPreset === "current_month") {
       const year = now.getFullYear();
       const month = now.getMonth();
-      const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       setDateStart(`${year}-${pad(month + 1)}-01`);
       setDateEnd(`${year}-${pad(month + 1)}-${pad(lastDay.getDate())}`);

@@ -104,5 +104,3 @@ export const copmTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default copmTemplate;

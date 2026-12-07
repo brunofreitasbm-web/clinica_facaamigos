@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
+import { DEV_CLINIC_ID } from "@/lib/constants";
 import { Users, Clock, Send } from "lucide-react";
-import Link from "next/link";
 import { NewEntryDialog } from "./new-entry-dialog";
 import { EntryRowActions } from "./entry-row-actions";
 import { PageContainer } from "@/components/page-container";

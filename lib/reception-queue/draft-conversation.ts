@@ -1,4 +1,4 @@
-import { TEMPLATE_KEY_PREFIX, parseTemplateKey } from "@/lib/document-request-templates";
+import { MISSING_DOCUMENT_TEMPLATES, parseTemplateKey, templateKeyFor } from "@/lib/document-request-templates";
 import type { Supa } from "@/lib/supa";
 import type { PendingDraftDocumentRequest, PendingDraftMessage } from "./draft-types";
 
@@ -83,7 +83,8 @@ export async function getDraftDocumentRequests(
     .from("messages")
     .select("conversation_id, template_key, sent_at")
     .in("conversation_id", [...phoneByConversation.keys()])
-    .like("template_key", `${TEMPLATE_KEY_PREFIX}%`)
+    // .in() e não .like(): LIKE não é leakproof, a RLS rodaria em todas as mensagens antes do filtro.
+    .in("template_key", MISSING_DOCUMENT_TEMPLATES.map((t) => templateKeyFor(t.key)))
     .order("sent_at", { ascending: false });
 
   for (const m of messages ?? []) {

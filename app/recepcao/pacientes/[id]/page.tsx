@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { notFound, redirect } from "next/navigation";
@@ -392,12 +393,6 @@ export default async function PacientePage({
     </>
   );
 
-  const initials = patient.full_name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 
   const primaryGuardian =
     pickFinancialOrFirst(guardians) ?? null;
@@ -564,12 +559,12 @@ export default async function PacientePage({
               />
 
               <div className="flex flex-wrap items-center gap-2">
-                <a href={`/recepcao/pacientes/${patient.id}/gestao`} className="btn btn-secondary text-xs">
+                <Link href={`/recepcao/pacientes/${patient.id}/gestao`} className="btn btn-secondary text-xs">
                   Planos de Saúde & Cobranças
-                </a>
-                <a href={`/recepcao#nova-sessao:${patient.id}`} className="btn btn-primary text-xs">
+                </Link>
+                <Link href={`/recepcao#nova-sessao:${patient.id}`} className="btn btn-primary text-xs">
                   + Nova sessão
-                </a>
+                </Link>
               </div>
             </div>
 

@@ -95,5 +95,3 @@ export const ablaRTemplate: ProtocolTemplate = {
     "6 níveis hierárquicos; cada nível registra a tentativa demonstrada, a guiada e a independente. Aplicar os níveis em ordem e considerar o nível mais alto aprovado como nível de aprendizagem da criança.",
   domains: LEVELS.map(buildLevel),
 };
-
-export default ablaRTemplate;

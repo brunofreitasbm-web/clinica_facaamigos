@@ -101,5 +101,3 @@ export const demucaTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default demucaTemplate;

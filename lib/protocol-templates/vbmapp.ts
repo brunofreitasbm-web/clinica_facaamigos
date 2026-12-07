@@ -424,5 +424,3 @@ export const vbmappTemplate: ProtocolTemplate = {
     "Estrutura em 3 níveis por faixa etária com 5 itens por domínio (170 itens). A escala 0/1/2 equivale a 0/0,5/1 do instrumento original. Texto dos itens é original e genérico.",
   domains: [...NIVEL_1, ...NIVEL_2, ...NIVEL_3],
 };
-
-export default vbmappTemplate;

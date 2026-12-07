@@ -108,5 +108,3 @@ export const pclTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default pclTemplate;
