@@ -82,7 +82,7 @@ function HeaderLink({ link }: { link: { href: string; label: string; icon: typeo
  * (14/09/2026). Dentro dela vive o botão "Editar", pra permuta manual de
  * pacientes entre sessões (ver grade-panel.tsx).
  */
-export function SupervisaoHeader(_props: { userName?: string | null }) {
+export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; temIncentivo?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { tab, setTab, counts, urgent, setManualScheduleOpen } = useSupervisaoTab();
@@ -105,7 +105,7 @@ export function SupervisaoHeader(_props: { userName?: string | null }) {
       module="Coordenação"
       navLabel="Seções da coordenação"
       items={items}
-      personalLinks={PESSOAL_LINKS}
+      personalLinks={PESSOAL_LINKS.filter((l) => l.key !== "incentivo" || temIncentivo)}
       actions={
         <div className="flex items-center gap-1">
           <HeaderLink link={PRONTUARIO_LINK} />

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, todayInTimeZone, nextCalendarDay } from "@/lib/timezone";
 import { lockOn } from "@/lib/locks-server";
+import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { TodaySessionsList } from "./today-sessions-list";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 
@@ -51,6 +52,7 @@ export default async function TerapeutaPage({
     redirect("/");
   }
 
+  const temIncentivo = participaDoIncentivo(profile.id);
   let therapists: { id: string; full_name: string }[] | null = null;
   let therapistId: string;
 
@@ -265,12 +267,14 @@ export default async function TerapeutaPage({
               >
                 📄 Meu Extrato de Repasse
               </a>
-              <a
-                href="/terapeuta/incentivo"
-                className="text-sm font-semibold text-accent hover:underline flex items-center gap-1"
-              >
-                🏆 Meu incentivo
-              </a>
+              {(await temIncentivo) && (
+                <a
+                  href="/terapeuta/incentivo"
+                  className="text-sm font-semibold text-accent hover:underline flex items-center gap-1"
+                >
+                  🏆 Meu incentivo
+                </a>
+              )}
             </div>
           </div>
           <TodaySessionsList
