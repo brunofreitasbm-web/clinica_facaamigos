@@ -3722,6 +3722,82 @@ export type Database = {
           },
         ]
       }
+      game_activity_records: {
+        Row: {
+          clinic_id: string
+          duration_s: number | null
+          game_key: string
+          game_name_snapshot: string
+          id: string
+          idempotency_key: string
+          level: number | null
+          patient_id: string
+          played_at: string
+          plays: number | null
+          received_at: string
+          score: number
+          source: string
+          therapist_id: string | null
+          therapist_name_snapshot: string
+        }
+        Insert: {
+          clinic_id: string
+          duration_s?: number | null
+          game_key: string
+          game_name_snapshot: string
+          id?: string
+          idempotency_key: string
+          level?: number | null
+          patient_id: string
+          played_at: string
+          plays?: number | null
+          received_at?: string
+          score: number
+          source?: string
+          therapist_id?: string | null
+          therapist_name_snapshot: string
+        }
+        Update: {
+          clinic_id?: string
+          duration_s?: number | null
+          game_key?: string
+          game_name_snapshot?: string
+          id?: string
+          idempotency_key?: string
+          level?: number | null
+          patient_id?: string
+          played_at?: string
+          plays?: number | null
+          received_at?: string
+          score?: number
+          source?: string
+          therapist_id?: string | null
+          therapist_name_snapshot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_activity_records_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_activity_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_activity_records_therapist_id_fkey"
+            columns: ["therapist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       glosa_reason_catalog: {
         Row: {
           active: boolean
