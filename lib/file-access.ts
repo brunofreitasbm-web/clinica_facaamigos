@@ -21,7 +21,6 @@ export const ANAMNESIS_SLOT_COLUMN = {
 } as const;
 
 type AnamnesisSlot = keyof typeof ANAMNESIS_SLOT_COLUMN;
-type AnamnesisColumn = (typeof ANAMNESIS_SLOT_COLUMN)[AnamnesisSlot];
 
 export function isAnamnesisSlot(value: string): value is AnamnesisSlot {
   return Object.prototype.hasOwnProperty.call(ANAMNESIS_SLOT_COLUMN, value);

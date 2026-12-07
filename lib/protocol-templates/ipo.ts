@@ -435,5 +435,3 @@ export const ipoTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default ipoTemplate;

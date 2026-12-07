@@ -27,3 +27,6 @@ agente-robo/__pycache__/
 perf/.auth/
 **/.auth/
 *.code-workspace
+
+.claude/worktrees/
+*.log

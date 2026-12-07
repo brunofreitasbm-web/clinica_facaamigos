@@ -274,7 +274,6 @@ export function AcolhimentoLeadDrawer({
   }
 
   const missingDocument = !documentLockOff && lead.files.every((f) => f.review_status !== "approved");
-  const approvedFiles = lead.files.filter((f) => f.review_status === "approved");
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>

@@ -88,5 +88,3 @@ export const escalaLabirintoTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default escalaLabirintoTemplate;

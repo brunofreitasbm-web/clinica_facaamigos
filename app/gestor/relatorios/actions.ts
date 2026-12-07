@@ -31,17 +31,6 @@ function formatDateDisplay(iso: string | null | undefined): string {
   }
 }
 
-function formatDateTimeDisplay(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  try {
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "—";
-    return d.toLocaleString("pt-BR", { timeZone: CLINIC_TIMEZONE });
-  } catch {
-    return "—";
-  }
-}
-
 function formatCurrencyDisplay(val: number | string | null | undefined): string {
   if (val == null) return "—";
   const num = Number(val);

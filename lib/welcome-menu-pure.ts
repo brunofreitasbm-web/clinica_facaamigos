@@ -306,3 +306,5 @@ export function buildConhecerMessage(params: { address?: string | null; mapsUrl?
   parts.push("Para agendar uma visita, responda *ATENDENTE* e a nossa equipe combina com você. 🤝\n\n" + BACK_TO_MENU_FOOTER);
   return parts.join("\n\n");
 }
+
+export const DEFAULT_PARTICULAR_PRICES_IMAGE_PATH = "/chatbot/planos-particular.jpg";

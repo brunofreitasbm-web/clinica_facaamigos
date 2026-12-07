@@ -271,5 +271,3 @@ export const pepRTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default pepRTemplate;

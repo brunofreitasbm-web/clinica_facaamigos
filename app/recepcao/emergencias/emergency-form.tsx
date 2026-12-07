@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition, useEffect } from "react";
-import { Loader2, Calendar, Clock, AlertTriangle } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { Loader2, AlertTriangle } from "lucide-react";
 import {
   loadAffectedAppointments,
   dispatchEmergencyCalls,

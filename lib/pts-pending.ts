@@ -46,17 +46,6 @@ async function overduePlanCandidates(supabase: SupabaseClient<Database>, thresho
   return overdueCandidates.filter(([patientId]) => !approvedPatientIds.has(patientId));
 }
 
-/**
- * Conta pacientes cuja anamnese passou de `thresholdDays` dias sem nenhum
- * treatment_plan aprovado pela supervisão (approved_by preenchido).
- */
-export async function countOverduePlans(
-  supabase: SupabaseClient<Database>,
-  thresholdDays = PTS_DEADLINE_DAYS,
-): Promise<number> {
-  return (await overduePlanCandidates(supabase, thresholdDays)).length;
-}
-
 type OverduePlan = {
   patientId: string;
   patientName: string;
@@ -65,7 +54,7 @@ type OverduePlan = {
 };
 
 /**
- * Mesma regra de `countOverduePlans`, mas devolvendo a lista detalhada —
+ * Pacientes com anamnese vencida sem plano aprovado —
  * paciente e há quantos dias além do prazo — para o painel de supervisão
  * ("Pendências da equipe" na aba Grade), no mesmo padrão de
  * `listOverdueSessionNotes` em lib/session-note-pending.ts.

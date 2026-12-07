@@ -67,5 +67,3 @@ export function MonthlyTabs({
     </div>
   );
 }
-
-export default MonthlyTabs;

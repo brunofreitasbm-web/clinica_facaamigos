@@ -23,9 +23,6 @@ export const INITIAL_GREETING_REPLY =
   "• Para marcar uma avaliação, responda *AGENDAR*.\n" +
   "• Ou escreva sua dúvida por aqui (planos de saúde, terapias, valores...) que já respondemos! ✨";
 
-/** Intent gravado em `messages.intent` para a resposta fixa. */
-const INITIAL_GREETING_INTENT = "saudacao_padrao";
-
 /** Janela em que uma resposta anterior da clínica/bot na mesma conversa
  * impede repetir as boas-vindas. */
 export const GREETING_REPEAT_WINDOW_MS = 6 * 60 * 60 * 1000;

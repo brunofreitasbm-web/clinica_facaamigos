@@ -22,6 +22,7 @@ import { loadActiveInsurers, startAnamnesisFlow } from "@/lib/twilio-anamnesis-b
 import {
   BACK_TO_MENU_FOOTER,
   CURRICULO_REPLY,
+  DEFAULT_PARTICULAR_PRICES_IMAGE_PATH,
   DUVIDAS_PROMPT,
   ESCALATION_PARTICULAR_AGENDAR,
   HUMANO_HANDOFF,
@@ -56,7 +57,7 @@ type MenuStepResult = { handled: boolean; replyMessage: string; intent: string }
 const NOT_HANDLED: MenuStepResult = { handled: false, replyMessage: "", intent: "" };
 
 /** Padrão da arte de valores: arquivo servido pelo próprio app (public/chatbot). */
-export const DEFAULT_PARTICULAR_PRICES_IMAGE_PATH = "/chatbot/planos-particular.jpg";
+export { DEFAULT_PARTICULAR_PRICES_IMAGE_PATH };
 
 // Content SIDs: criados pelo botão "Criar menu interativo" (Chatbot > Configurações, gravados em
 // `chatbot_settings`) ou pelo script scripts/create-welcome-menu-template.ts (variável de ambiente).

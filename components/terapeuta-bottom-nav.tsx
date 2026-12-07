@@ -89,7 +89,6 @@ export function TerapeutaBottomNav({ role, canCreatePts = false }: { role?: stri
           <Link
             key={key}
             href={href}
-            prefetch={true}
             aria-current={active === key ? "page" : undefined}
             className="flex items-center gap-2 rounded-full px-4 py-2 text-base no-underline"
             style={{
@@ -115,7 +114,6 @@ export function TerapeutaBottomNav({ role, canCreatePts = false }: { role?: stri
             <Link
               key={key}
               href={href}
-              prefetch={true}
               aria-current={isCurrent ? "page" : undefined}
               className={`flex flex-col items-center justify-center min-h-[48px] py-1 transition-all duration-150 active:scale-95 no-underline ${
                 isCurrent ? "font-bold text-accent" : "text-neutral-500 font-medium"
