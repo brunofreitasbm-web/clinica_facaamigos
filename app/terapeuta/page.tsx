@@ -264,6 +264,12 @@ export default async function TerapeutaPage({
               >
                 📄 Meu Extrato de Repasse
               </a>
+              <a
+                href="/terapeuta/incentivo"
+                className="text-sm font-semibold text-accent hover:underline flex items-center gap-1"
+              >
+                🏆 Meu incentivo
+              </a>
             </div>
           </div>
           <TodaySessionsList
