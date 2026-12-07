@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { type Role } from "@/lib/roles";
 import { signOut } from "@/app/login/actions";
 import { isNextError } from "@/lib/next-utils";
@@ -16,19 +16,8 @@ const MODULE_LINKS = [
 
 export async function AuthStatus() {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { user, profile } = await getSessionProfile();
     if (!user) return null;
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", user.id)
-      .maybeSingle();
 
     const currentRole = profile?.role as Role | undefined;
     const userDisplayName = profile?.full_name ?? user.email ?? "Usuário";

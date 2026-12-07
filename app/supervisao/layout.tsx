@@ -1,22 +1,16 @@
 import { SupervisaoTabProvider } from "./supervisao-tab-context";
 import { SupervisaoHeader } from "@/components/supervisao-header";
 import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 
 export default async function SupervisaoLayout({ children }: { children: React.ReactNode }) {
   let userName: string | null = null;
   let temIncentivo = false;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { user, profile } = await getSessionProfile();
     if (user) {
-      const [{ data: profile }, participa] = await Promise.all([
-        supabase.from("profiles").select("full_name, role").eq("id", user.id).maybeSingle(),
-        participaDoIncentivo(user.id),
-      ]);
+      const participa = await participaDoIncentivo(user.id);
       temIncentivo = participa || profile?.role === "gestor";
       userName = profile?.full_name?.trim() || user.email || null;
     }

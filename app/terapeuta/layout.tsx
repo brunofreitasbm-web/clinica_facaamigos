@@ -1,17 +1,9 @@
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { TerapeutaBottomNav } from "@/components/terapeuta-bottom-nav";
 
 async function TerapeutaNavByRole() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role, can_create_pts").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await getSessionProfile();
 
   return <TerapeutaBottomNav role={profile?.role ?? null} canCreatePts={profile?.can_create_pts ?? false} />;
 }

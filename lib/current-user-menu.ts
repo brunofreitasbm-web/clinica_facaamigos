@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isNextError } from "@/lib/next-utils";
 
@@ -21,17 +21,8 @@ const AVATAR_TTL_SECONDS = 60 * 60;
  */
 export async function loadCurrentUserMenu(): Promise<CurrentUserMenu | null> {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { user, profile } = await getSessionProfile();
     if (!user) return null;
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, avatar_storage_path, role")
-      .eq("id", user.id)
-      .maybeSingle();
 
     let avatarUrl: string | null = null;
     if (profile?.avatar_storage_path) {

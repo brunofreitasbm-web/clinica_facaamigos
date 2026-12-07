@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { ROLE_HOME, type Role } from "@/lib/roles";
 import { AtNav } from "@/components/at-nav";
 
@@ -11,17 +11,8 @@ import { AtNav } from "@/components/at-nav";
  * (a flag é por perfil, não por prefixo de rota).
  */
 export default async function AtLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, is_at_professional")
-    .eq("id", user.id)
-    .maybeSingle();
 
   const role = profile?.role as Role | undefined;
   const canOpenAt =
