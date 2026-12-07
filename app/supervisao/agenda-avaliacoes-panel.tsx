@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { EvaluationCalendar } from "./evaluation-calendar";
 import { PatientFeedbackButton } from "./patient-feedback-modal";
 import type { EvaluationPoolItem } from "@/lib/evaluation-agenda";
+import type { PendingConfirmationItem } from "./evaluation-calendar-actions";
 
 const SUB_TABS = [
   { key: "calendario", label: "Calendário" },
@@ -31,6 +32,7 @@ function SubTabBadge({ value, urgent }: { value: number; urgent?: boolean }) {
  */
 export function AgendaAvaliacoesPanel({
   pool,
+  pendingConfirmations,
   therapists,
   rooms,
   acolhimentosPanel,
@@ -38,6 +40,7 @@ export function AgendaAvaliacoesPanel({
   acolhimentosUrgent = false,
 }: {
   pool: EvaluationPoolItem[];
+  pendingConfirmations: PendingConfirmationItem[];
   therapists: { id: string; name: string }[];
   rooms: { id: string; name: string }[];
   acolhimentosPanel: ReactNode;
@@ -75,7 +78,7 @@ export function AgendaAvaliacoesPanel({
       </div>
 
       {subTab === "acolhimentos" ? acolhimentosPanel : null}
-      {subTab === "calendario" ? <EvaluationCalendar pool={pool} therapists={therapists} rooms={rooms} /> : null}
+      {subTab === "calendario" ? <EvaluationCalendar pool={pool} pendingConfirmations={pendingConfirmations} therapists={therapists} rooms={rooms} /> : null}
     </div>
   );
 }

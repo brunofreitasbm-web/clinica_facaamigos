@@ -18,15 +18,22 @@ export async function loadReceptionHome(requestedDate: string | undefined) {
   // §9.3 do PRD: alerta 15 dias antes do vencimento OU ≤4 sessões restantes.
   const fifteenDaysStr = civilDateInTimeZone(new Date(now.getTime() + 15 * 86_400_000), CLINIC_TIMEZONE);
 
-  const catalog = await loadHomeCatalog(supabase);
-  const { appointments, sessions, guardiansByPatient } = await loadDaySessions(supabase, dayStart, dayEnd);
-  const { guidesByPatient, expiringRows, abaBalanceByPatient } = await loadHomeGuides(
-    supabase,
-    catalog.patients,
-    { day, today, fifteenDaysStr, now },
-    { poolProcedureCodes: catalog.abaPoolProcedureCodes, sessionsPerBlock: catalog.abaSessionsPerBlock },
-  );
-  const queue = await loadHomeQueue(supabase, day, today);
+  const catalogPromise = loadHomeCatalog(supabase);
+  const [catalog, { appointments, sessions, guardiansByPatient }, { guidesByPatient, expiringRows, abaBalanceByPatient }, queue] =
+    await Promise.all([
+      catalogPromise,
+      loadDaySessions(supabase, dayStart, dayEnd),
+      // Guias dependem da lista de pacientes e do catálogo ABA.
+      catalogPromise.then((c) =>
+        loadHomeGuides(
+          supabase,
+          c.patients,
+          { day, today, fifteenDaysStr, now },
+          { poolProcedureCodes: c.abaPoolProcedureCodes, sessionsPerBlock: c.abaSessionsPerBlock },
+        ),
+      ),
+      loadHomeQueue(supabase, day, today),
+    ]);
 
   return {
     day,

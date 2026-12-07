@@ -26,6 +26,7 @@ import { AcolhimentosPanel, type BatchRow } from "./acolhimentos-panel";
 import type { LeadRow, LeadFileRow } from "./acolhimento-lead-drawer";
 import { AgendaAvaliacoesPanel } from "./agenda-avaliacoes-panel";
 import { getEvaluationPool } from "@/lib/evaluation-agenda";
+import { getPendingConfirmationsAction } from "./evaluation-calendar-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,8 @@ export default async function SupervisaoPage() {
     { data: rawIntakeBatches },
     { data: rawIntakeLeads },
     { data: rawInsurers },
+    evaluationPool,
+    pendingConfirmationsRes,
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -143,9 +146,10 @@ export default async function SupervisaoPage() {
       .neq("status", "cancelled")
       .order("row_index", { ascending: true }),
     supabase.from("insurers").select("id, name, intake_extraction_profile").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    getEvaluationPool(supabase, DEV_CLINIC_ID),
+    getPendingConfirmationsAction(),
   ]);
 
-  const evaluationPool = await getEvaluationPool(supabase, DEV_CLINIC_ID);
   const nAgenda1a = evaluationPool.length;
 
   const weekAppointments = (rawAppointments ?? []).filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
@@ -474,6 +478,7 @@ export default async function SupervisaoPage() {
       agenda1aTab={
         <AgendaAvaliacoesPanel
           pool={evaluationPool}
+          pendingConfirmations={pendingConfirmationsRes.success ? pendingConfirmationsRes.pending : []}
           therapists={(therapists ?? []).filter((t) => t.is_evaluator).map((t) => ({ id: t.id, name: t.full_name }))}
           rooms={(rooms ?? []).filter((r) => r.is_evaluation_room).map((r) => ({ id: r.id, name: r.name }))}
           acolhimentosPanel={

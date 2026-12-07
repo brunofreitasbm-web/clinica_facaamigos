@@ -68,17 +68,46 @@ export default async function TerapeutaFichaPacientePage({
     .maybeSingle();
   if (!patient) notFound();
 
-  await logRecordAccess(supabase, patientId, "prontuario_terapeuta");
-  const journey = await getPatientJourney(supabase, patient);
-
-  const [dossier, { insurance, emergencyContact }, behaviorCatalog, contacts, enabledInstruments, enabledProtocols, hasPendingPtsNotice] = await Promise.all([
+  // Tudo daqui pra baixo só roda depois do portão de RLS acima (notFound).
+  const [
+    ,
+    journey,
+    dossier,
+    { insurance, emergencyContact, guardians },
+    behaviorCatalog,
+    enabledInstruments,
+    enabledProtocols,
+    hasPendingPtsNotice,
+    canDoFirstAssessment,
+    { count: playgroundSeriesCount },
+    pendingAppts,
+  ] = await Promise.all([
+    logRecordAccess(supabase, patientId, "prontuario_terapeuta", user.id),
+    getPatientJourney(supabase, patient),
     getPatientDossier(supabase, patientId, { includeBilling: false }),
     getPatientIdentitySummary(supabase, patientId),
     getBehaviorCatalog(supabase, { activeOnly: false }),
-    supabase.rpc("patient_contact_summary", { p_patient_id: patientId }),
     getEnabledInstrumentKeys(supabase, patient.clinic_id),
     getEnabledProtocolsForClinic(supabase, patient.clinic_id),
     checkHasPendingPtsNotice(patientId),
+    canConductFirstAssessment(supabase, user.id, patientId),
+    // Card "Playground" só aparece quando a criança tem avaliação do playground.
+    supabase
+      .from("playground_series")
+      .select("id", { count: "exact", head: true })
+      .eq("patient_id", patient.id)
+      .in("status", ["liberada", "concluida"]),
+    profile.role === "terapeuta"
+      ? supabase
+          .from("appointments")
+          .select("id, starts_at, discipline, session_notes(id)")
+          .eq("patient_id", patientId)
+          .eq("therapist_id", user.id)
+          .eq("status", "realizada")
+          .order("starts_at", { ascending: false })
+          .limit(20)
+          .then((r) => r.data)
+      : null,
   ]);
 
   // Atalhos de instrumento só aparecem se a clínica os mantém ativos
@@ -87,16 +116,8 @@ export default async function TerapeutaFichaPacientePage({
   // Atalho para a 1ª avaliação (anamnese ampliada) só para quem pode
   // conduzi-la — avaliador ou terapeuta escalado na avaliação deste
   // paciente (lib/anamnese-access.ts).
-  const canDoFirstAssessment = await canConductFirstAssessment(supabase, user.id, patientId);
-
   const showFono = ["adl", "adl2", "proc"].some((key) => enabledInstruments.has(key as NativeInstrumentKey));
   const showSociallySavvy = enabledInstruments.has("socially_savvy");
-  // Card "Playground" só aparece quando a criança tem avaliação do playground.
-  const { count: playgroundSeriesCount } = await supabase
-    .from("playground_series")
-    .select("id", { count: "exact", head: true })
-    .eq("patient_id", patient.id)
-    .in("status", ["liberada", "concluida"]);
   const showPlayground = (playgroundSeriesCount ?? 0) > 0;
 
   const allMetaGoalIds = Array.from(
@@ -119,27 +140,9 @@ export default async function TerapeutaFichaPacientePage({
   // agenda do dia — só sessões já realizadas do próprio terapeuta e ainda
   // sem nota, pois session_notes exige um appointment_id real (é a sessão
   // que ancora a evolução, não um registro solto).
-  let pendingEvolutions: { id: string; date: string; discipline: string }[] = [];
-  if (profile.role === "terapeuta") {
-    const { data: pendingAppts } = await supabase
-      .from("appointments")
-      .select("id, starts_at, discipline")
-      .eq("patient_id", patientId)
-      .eq("therapist_id", user.id)
-      .eq("status", "realizada")
-      .order("starts_at", { ascending: false })
-      .limit(20);
-
-    const pendingApptIds = (pendingAppts ?? []).map((a) => a.id);
-    const { data: notesForPending } = pendingApptIds.length
-      ? await supabase.from("session_notes").select("appointment_id").in("appointment_id", pendingApptIds)
-      : { data: null };
-    const notedSet = new Set((notesForPending ?? []).map((n) => n.appointment_id));
-
-    pendingEvolutions = (pendingAppts ?? [])
-      .filter((a) => !notedSet.has(a.id))
-      .map((a) => ({ id: a.id, date: fmtDateTime(a.starts_at, CLINIC_TIMEZONE), discipline: a.discipline }));
-  }
+  const pendingEvolutions = (pendingAppts ?? [])
+    .filter((a) => a.session_notes.length === 0)
+    .map((a) => ({ id: a.id, date: fmtDateTime(a.starts_at, CLINIC_TIMEZONE), discipline: a.discipline }));
 
   const clinicalDocuments = dossier.documents.filter((d) => THERAPIST_DOCUMENT_CATEGORIES.includes(d.category));
 
@@ -173,9 +176,9 @@ export default async function TerapeutaFichaPacientePage({
   );
 
   const guardianText =
-    (contacts.data ?? []).length > 0 ? (
+    guardians.length > 0 ? (
       <div className="flex flex-col gap-2">
-        {(contacts.data ?? []).map((g) => (
+        {guardians.map((g) => (
           <span key={g.guardian_id}>
             {g.guardian_name}
             {g.is_emergency_contact && <span className="tag-status st-agendada ml-2">Emergência</span>}

@@ -141,11 +141,12 @@ function toTodaySession(
 
 export async function loadDaySessions(supabase: SupabaseServer, dayStart: string, dayEnd: string) {
   const appointments = await loadDayAppointments(supabase, dayStart, dayEnd);
-  const pendingNoteByAppointment = await loadPendingNotes(supabase, appointments);
-
   const todaysPatientIds = Array.from(new Set(appointments.map((a) => a.patientId)));
-  const guardiansByPatient = await loadGuardiansByPatient(supabase, todaysPatientIds);
-  const insuranceByPatient = await loadInsuranceByPatient(supabase, todaysPatientIds);
+  const [pendingNoteByAppointment, guardiansByPatient, insuranceByPatient] = await Promise.all([
+    loadPendingNotes(supabase, appointments),
+    loadGuardiansByPatient(supabase, todaysPatientIds),
+    loadInsuranceByPatient(supabase, todaysPatientIds),
+  ]);
 
   const sessions: TodaySession[] = appointments
     .filter((a) => !NON_OCCURRED_STATUSES.includes(a.status))

@@ -48,6 +48,47 @@ const fmtDate = (iso: string | null | undefined) => fmtDateShared(iso, CLINIC_TI
 
 export const dynamic = "force-dynamic";
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+async function getPlanWithGoals(supabase: Supabase, patientId: string) {
+  const { data: treatmentPlan } = await supabase
+    .from("treatment_plans")
+    .select("id, status, approved_at, version")
+    .eq("patient_id", patientId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: goals } = treatmentPlan
+    ? await supabase
+        .from("plan_goals")
+        .select("id, description, domain, criterion, status")
+        .eq("treatment_plan_id", treatmentPlan.id)
+    : { data: [] };
+  return { treatmentPlan, goals };
+}
+
+async function getNotesWithGoalNames(supabase: Supabase, patientId: string) {
+  const { data: notesRaw } = await supabase
+    .from("session_notes")
+    .select(
+      "id, version, structured, free_text, created_at_server, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
+    )
+    .eq("appointments.patient_id", patientId)
+    .order("created_at_server", { ascending: false })
+    .limit(10);
+  const allMetaGoalIds = Array.from(
+    new Set(
+      (notesRaw ?? []).flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id)),
+    ),
+  );
+  const goalDescriptionById = new Map<string, string>();
+  if (allMetaGoalIds.length > 0) {
+    const { data: metaGoals } = await supabase.from("plan_goals").select("id, description").in("id", allMetaGoalIds);
+    for (const g of metaGoals ?? []) goalDescriptionById.set(g.id, g.description);
+  }
+  return { notesRaw, goalDescriptionById };
+}
+
 export default async function PacientePage({
   params,
 }: {
@@ -56,13 +97,21 @@ export default async function PacientePage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: patient, error: patientError } = await supabase
-    .from("patients")
-    .select(
-      "id, full_name, status, birth_date, evaluated_at, first_session_at, entry_source, complaint, cid, support_level, medication, allergies, comorbidities, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const [
+    { data: patient, error: patientError },
+    {
+      data: { user },
+    },
+  ] = await Promise.all([
+    supabase
+      .from("patients")
+      .select(
+        "id, full_name, status, birth_date, evaluated_at, first_session_at, entry_source, complaint, cid, support_level, medication, allergies, comorbidities, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
 
   if (patientError) {
     console.error(`[PacientePage] Erro ao buscar paciente ${id}:`, patientError);
@@ -73,54 +122,128 @@ export default async function PacientePage({
   // Interessado ainda não é paciente: sem prontuário até o plano ser autorizado.
   if (patient.status === "interessado") redirect("/recepcao/pacientes/pendencias");
 
-  await logRecordAccess(supabase, id, "prontuario");
-
-  const { data: guardians } = await supabase
-    .from("guardians")
-    .select("id, full_name, phone, is_emergency_contact, is_financial")
-    .eq("patient_id", id);
-
-  const journey = await getPatientJourney(supabase, patient);
-
-  // Header de identificação (PRD §1) — lógica compartilhada com a tela de
-  // evolução do terapeuta via lib/patient-identity.ts.
-  const { insurance: activeInsurance, activeAuthorization } =
-    await getPatientIdentitySummary(supabase, id);
-
-  const { data: therapists } = await supabase
-    .from("profiles")
-    .select("id, full_name, is_evaluator")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .eq("role", "terapeuta")
-    .eq("hidden_in_app", false)
-    .eq("active", true)
-    .order("full_name");
+  // Tudo que só depende do id sai junto; o registro de acesso (LGPD) continua
+  // aguardado antes de a ficha ser renderizada.
+  const [
+    ,
+    { data: guardians },
+    journey,
+    // Header de identificação (PRD §1) — lógica compartilhada com a tela de
+    // evolução do terapeuta via lib/patient-identity.ts.
+    { insurance: activeInsurance, activeAuthorization },
+    { data: therapists },
+    { data: rooms },
+    { data: insurersRaw },
+    // Catálogo de procedimentos por convênio (ex.: PROASA) — vira dropdown no
+    // formulário de guia em vez de texto livre, pra `authorizations.procedure_code`
+    // sair já compatível com o código que a agenda usa pra achar a guia certa
+    // (ver appointment_types.procedure_code em app/recepcao/agenda/actions.ts).
+    { data: pricesData },
+    // Seção fixa "Guias" (sempre visível, inclusive com o paciente já ativo —
+    // diferente do formulário do passo 3 do checklist, que só aparece durante
+    // o onboarding). Histórico completo, mais recente primeiro.
+    { data: authorizationHistoryRaw },
+    // RLS de `documents` decide sozinha o que aparece aqui por papel — nunca
+    // filtramos manualmente por role na aplicação (gestor/supervisor/recepção/
+    // faturamento veem tudo da clínica; terapeuta só do paciente vinculado;
+    // responsável só o que tiver shared_with_family=true).
+    { data: documents },
+    viewerProfile,
+    // Mural da família (PRD §4) — mural independente das evoluções, mesma
+    // regra de RLS (feed_posts_read) decide o que aparece; ver lib/feed-posts.ts.
+    feedPosts,
+    // Faltas informadas pela família ainda aguardando decisão da recepção
+    // (PRD §5) — as que já foram auto-aprovadas pelo trigger
+    // absence_report_apply (anexo ou categoria 'doenca') não aparecem aqui.
+    { data: pendingAbsenceRaw },
+    // ── Conteúdo das abas do prontuário.
+    { data: recentAppointments },
+    { treatmentPlan, goals },
+    { data: teamAccess },
+    { data: billingItems },
+    hasPendingPtsNotice,
+    { notesRaw, goalDescriptionById },
+    behaviorCatalog,
+    abaPrograms,
+  ] = await Promise.all([
+    logRecordAccess(supabase, id, "prontuario", user?.id),
+    supabase
+      .from("guardians")
+      .select("id, full_name, phone, is_emergency_contact, is_financial")
+      .eq("patient_id", id),
+    getPatientJourney(supabase, patient),
+    getPatientIdentitySummary(supabase, id),
+    supabase
+      .from("profiles")
+      .select("id, full_name, is_evaluator")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .eq("role", "terapeuta")
+      .eq("hidden_in_app", false)
+      .eq("active", true)
+      .order("full_name"),
+    supabase.from("rooms").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase
+      .from("insurer_price_tables")
+      .select("insurer_id, procedure_code, procedure_name")
+      .order("procedure_code"),
+    supabase
+      .from("authorizations")
+      .select(
+        "id, guide_number, procedure_code, sessions_authorized, sessions_used, valid_from, valid_to, status, authorization_password, password_valid_until, patient_insurance!inner(patient_id, insurers(name))",
+      )
+      .eq("patient_insurance.patient_id", id)
+      .order("valid_from", { ascending: false }),
+    supabase
+      .from("documents")
+      .select(DOCUMENT_ROW_COLUMNS)
+      .eq("patient_id", id)
+      .order("uploaded_at", { ascending: false }),
+    user
+      ? supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle()
+          .then((r) => r.data)
+      : null,
+    getFeedPosts(supabase, id),
+    supabase
+      .from("absence_reports")
+      .select(
+        "id, reason_category, reason_text, attachment_storage_path, appointments!inner(patient_id, starts_at), profiles!reported_by(full_name)",
+      )
+      .eq("appointments.patient_id", id)
+      .eq("status", "em_analise")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("appointments")
+      .select("id, starts_at, status")
+      .eq("patient_id", id)
+      .not("status", "in", NON_OCCURRED_IN_FILTER)
+      .order("starts_at", { ascending: false })
+      .limit(20),
+    getPlanWithGoals(supabase, id),
+    supabase
+      .from("patient_access")
+      .select("id, profile_id, profiles!profile_id(full_name, council_type)")
+      .eq("patient_id", id)
+      .eq("access_type", "terapeuta")
+      .is("revoked_at", null),
+    supabase
+      .from("billing_items")
+      .select("id, amount, status, appointment_id, appointments!inner(patient_id, starts_at, discipline)")
+      .eq("appointments.patient_id", id),
+    checkHasPendingPtsNotice(id),
+    getNotesWithGoalNames(supabase, id),
+    getBehaviorCatalog(supabase, { activeOnly: false }),
+    getPatientAbaLearningCurves(supabase, patient.id),
+  ]);
 
   // Nem todo terapeuta é avaliador: a 1ª avaliação só pode ser agendada para
   // quem o gestor marcou em Gestor › Equipe (profiles.is_evaluator). A grade
   // de sessões (etapa 4) continua usando a lista completa.
   const evaluatorTherapists = (therapists ?? []).filter((t) => t.is_evaluator);
-
-  const { data: rooms } = await supabase
-    .from("rooms")
-    .select("id, name")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .order("name");
-
-  const { data: insurersRaw } = await supabase
-    .from("insurers")
-    .select("id, name")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .order("name");
-
-  // Catálogo de procedimentos por convênio (ex.: PROASA) — vira dropdown no
-  // formulário de guia em vez de texto livre, pra `authorizations.procedure_code`
-  // sair já compatível com o código que a agenda usa pra achar a guia certa
-  // (ver appointment_types.procedure_code em app/recepcao/agenda/actions.ts).
-  const { data: pricesData } = await supabase
-    .from("insurer_price_tables")
-    .select("insurer_id, procedure_code, procedure_name")
-    .order("procedure_code");
 
   const insurerProceduresMap = new Map<string, { code: string; name: string }[]>();
   for (const price of pricesData ?? []) {
@@ -136,17 +259,6 @@ export default async function PacientePage({
     name: ins.name,
     procedures: insurerProceduresMap.get(ins.id) ?? [],
   }));
-
-  // Seção fixa "Guias" (sempre visível, inclusive com o paciente já ativo —
-  // diferente do formulário do passo 3 do checklist, que só aparece durante
-  // o onboarding). Histórico completo, mais recente primeiro.
-  const { data: authorizationHistoryRaw } = await supabase
-    .from("authorizations")
-    .select(
-      "id, guide_number, procedure_code, sessions_authorized, sessions_used, valid_from, valid_to, status, authorization_password, password_valid_until, patient_insurance!inner(patient_id, insurers(name))",
-    )
-    .eq("patient_insurance.patient_id", id)
-    .order("valid_from", { ascending: false });
 
   const authorizationHistory = (authorizationHistoryRaw ?? []).map((a) => {
     const pi = a.patient_insurance;
@@ -167,53 +279,13 @@ export default async function PacientePage({
     };
   });
 
-  // RLS de `documents` decide sozinha o que aparece aqui por papel — nunca
-  // filtramos manualmente por role na aplicação (gestor/supervisor/recepção/
-  // faturamento veem tudo da clínica; terapeuta só do paciente vinculado;
-  // responsável só o que tiver shared_with_family=true).
-  const { data: documents } = await supabase
-    .from("documents")
-    .select(DOCUMENT_ROW_COLUMNS)
-    .eq("patient_id", id)
-    .order("uploaded_at", { ascending: false });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let canUploadDocuments = false;
+  const canUploadDocuments = !!viewerProfile && CAN_UPLOAD_ROLES.includes(viewerProfile.role);
   // Quem pode de fato abrir /supervisao pra usar os links do quadro de
   // próximo passo (ver lib/roles.ts ROLE_ALLOWED_PREFIXES) — recepção não pode,
   // o middleware manda de volta.
-  let canNavigateToSupervisao = false;
+  const canNavigateToSupervisao = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
   // Quadro "Próximo passo": todos veem o status; só recepção/gestor agem.
-  let canActOnJourney = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    canUploadDocuments = !!viewerProfile && CAN_UPLOAD_ROLES.includes(viewerProfile.role);
-    canNavigateToSupervisao = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
-    canActOnJourney = viewerProfile?.role === "recepcao" || viewerProfile?.role === "gestor";
-  }
-
-  // Mural da família (PRD §4) — mural independente das evoluções, mesma
-  // regra de RLS (feed_posts_read) decide o que aparece; ver lib/feed-posts.ts.
-  const feedPosts = await getFeedPosts(supabase, id);
-
-  // Faltas informadas pela família ainda aguardando decisão da recepção
-  // (PRD §5) — as que já foram auto-aprovadas pelo trigger
-  // absence_report_apply (anexo ou categoria 'doenca') não aparecem aqui.
-  const { data: pendingAbsenceRaw } = await supabase
-    .from("absence_reports")
-    .select(
-      "id, reason_category, reason_text, attachment_storage_path, appointments!inner(patient_id, starts_at), profiles!reported_by(full_name)",
-    )
-    .eq("appointments.patient_id", id)
-    .eq("status", "em_analise")
-    .order("created_at", { ascending: false });
+  const canActOnJourney = viewerProfile?.role === "recepcao" || viewerProfile?.role === "gestor";
 
   const pendingAbsenceReports: PendingAbsenceReport[] = (pendingAbsenceRaw ?? []).map((r) => ({
     id: r.id,
@@ -224,71 +296,6 @@ export default async function PacientePage({
     reportedByName:
       (Array.isArray(r.profiles) ? r.profiles[0]?.full_name : r.profiles?.full_name) ?? "Responsável",
   }));
-
-  // ── Conteúdo das abas do prontuário — só vale a pena
-  // buscar quando o paciente já tem histórico de operação (estágio 5); um
-  // interessado/avaliação ainda não tem sessão, plano ou lançamento algum.
-  const [
-    { data: recentAppointments },
-    { data: treatmentPlan },
-    { data: teamAccess },
-    { data: billingItems },
-    hasPendingPtsNotice,
-  ] = await Promise.all([
-    supabase
-      .from("appointments")
-      .select("id, starts_at, status")
-      .eq("patient_id", id)
-      .not("status", "in", NON_OCCURRED_IN_FILTER)
-      .order("starts_at", { ascending: false })
-      .limit(20),
-    supabase
-      .from("treatment_plans")
-      .select("id, status, approved_at, version")
-      .eq("patient_id", id)
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("patient_access")
-      .select("id, profile_id, profiles!profile_id(full_name, council_type)")
-      .eq("patient_id", id)
-      .eq("access_type", "terapeuta")
-      .is("revoked_at", null),
-    supabase
-      .from("billing_items")
-      .select("id, amount, status, appointment_id, appointments!inner(patient_id, starts_at, discipline)")
-      .eq("appointments.patient_id", id),
-    checkHasPendingPtsNotice(id),
-  ]);
-
-  const { data: goals } = treatmentPlan
-    ? await supabase
-        .from("plan_goals")
-        .select("id, description, domain, criterion, status")
-        .eq("treatment_plan_id", treatmentPlan.id)
-    : { data: [] as { id: string; description: string; domain: string; criterion: string | null; status: string }[] };
-
-  const { data: notesRaw } = await supabase
-    .from("session_notes")
-    .select(
-      "id, version, structured, free_text, created_at_server, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
-    )
-    .eq("appointments.patient_id", id)
-    .order("created_at_server", { ascending: false })
-    .limit(10);
-
-  const behaviorCatalog = await getBehaviorCatalog(supabase, { activeOnly: false });
-  const allMetaGoalIds = Array.from(
-    new Set(
-      (notesRaw ?? []).flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id)),
-    ),
-  );
-  const goalDescriptionById = new Map<string, string>();
-  if (allMetaGoalIds.length > 0) {
-    const { data: metaGoals } = await supabase.from("plan_goals").select("id, description").in("id", allMetaGoalIds);
-    for (const g of metaGoals ?? []) goalDescriptionById.set(g.id, g.description);
-  }
 
   const frequency: FrequencyDay[] = (recentAppointments ?? [])
     .slice()
@@ -331,8 +338,6 @@ export default async function PacientePage({
     amount: b.amount,
     status: b.status,
   }));
-
-  const abaPrograms = await getPatientAbaLearningCurves(supabase, patient.id);
 
   const teamText =
     (teamAccess ?? []).length > 0 ? (
