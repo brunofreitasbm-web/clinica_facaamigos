@@ -151,5 +151,3 @@ export const tgmd2Template: ProtocolTemplate = {
     },
   ],
 };
-
-export default tgmd2Template;

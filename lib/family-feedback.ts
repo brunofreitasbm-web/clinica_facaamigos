@@ -27,7 +27,6 @@ export const FEEDBACK_CATEGORIES = [
   { key: "pontualidade", label: "Pontualidade & Agendamento" },
   { key: "instalacoes", label: "Instalações & Conforto" },
 ] as const;
-type FeedbackCategoryKey = (typeof FEEDBACK_CATEGORIES)[number]["key"];
 
 /** Média das categorias respondidas, normalizada pra escala 0-10 (NPS-like). */
 export function normalizeFeedbackToNps10(ratings: Record<string, string>): number | null {

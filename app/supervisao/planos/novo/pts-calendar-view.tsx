@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { CalendarSessionEvent, ConflictStatus } from "./pts-printable-calendar";
-import { MonthlyTabs, type MonthlyTabItem } from "@/components/Tabs/MonthlyTabs";
+import { MonthlyTabs } from "@/components/Tabs/MonthlyTabs";
 import { generate40MinSlotsForShift } from "@/lib/pts-slots";
 
 type Therapist = { id: string; full_name: string };

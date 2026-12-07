@@ -108,5 +108,3 @@ export const matrizComunicacaoTemplate: ProtocolTemplate = {
     "7 níveis cruzados com 4 razões para comunicar (recusar, obter, social, informação). Nos níveis I a III a razão informação é registrada apenas como observação de atenção, pois informar exige comunicação intencional dirigida.",
   domains: LEVELS.map(buildLevel),
 };
-
-export default matrizComunicacaoTemplate;

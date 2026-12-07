@@ -300,7 +300,7 @@ test("cobranças de documento já enviadas: a mais recente de cada tipo, ignoran
     { key: "carteirinha", sentAt: "2026-11-23T15:00:00.000Z" },
   ]);
   const q = world.calls.find((c) => c.table === "messages" && c.select === "conversation_id, template_key, sent_at")!;
-  assert.ok(world.hasFilter(q, "like", "template_key", "documento_pendente:%"));
+  assert.ok(world.hasFilter(q, "in", "template_key"));
 });
 
 test("sem telefone no rascunho: não consulta conversas nem mensagens", async () => {

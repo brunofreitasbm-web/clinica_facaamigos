@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { ClinicalProtocolOption, CLINICAL_DICTIONARY, searchDictionary } from "@/lib/clinical-dictionary";
+import { ClinicalProtocolOption, searchDictionary } from "@/lib/clinical-dictionary";
 
 export interface GoalFormData {
   discipline: string;
@@ -169,5 +169,3 @@ export function GoalForm({
     </div>
   );
 }
-
-export default GoalForm;

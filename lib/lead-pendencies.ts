@@ -307,7 +307,6 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
   });
 
   // Processo de autorização: ou Laudo Médico OU Pedido Médico sana a pendência médica
-  const hasEitherMedicalDoc = hasLaudo || hasPedido;
 
   if (isPrivate) {
     pills.push(optional("Laudo", "laudo", hasLaudo, "laudo_medico"));

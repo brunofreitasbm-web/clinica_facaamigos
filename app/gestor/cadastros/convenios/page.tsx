@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { InsurerForm } from "./insurer-form";
 import { PageContainer } from "@/components/page-container";
-import { HealthPlanBadge } from "@/components/health-plan-badge";
 
 import { InsurerListItem } from "./insurer-list-item";
 

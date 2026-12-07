@@ -6,13 +6,7 @@
 // (tests/evaluation-offer-slots-pure.test.ts). Quem chama injeta a conversão
 // de fuso (`toUtcMs`), então nada aqui depende de `@/lib/timezone`.
 
-import {
-  closedReason,
-  timeToMinutes,
-  weekdayOf,
-  type BusinessHourRow,
-  type ClinicClosure,
-} from "./clinic-calendar-pure.ts";
+import { closedReason, weekdayOf, type BusinessHourRow, type ClinicClosure } from "./clinic-calendar-pure.ts";
 
 export type Shift = "manha" | "tarde";
 

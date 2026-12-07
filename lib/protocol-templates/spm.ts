@@ -123,5 +123,3 @@ export const spmTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default spmTemplate;
