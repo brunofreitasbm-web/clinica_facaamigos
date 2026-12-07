@@ -84,11 +84,7 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     return { success: false, error: "Não foi possível criar o contrato — verifique suas permissões." };
   }
 
-<<<<<<<< HEAD:app/supervisao/contratos/actions.ts
   revalidatePath(CONTRATOS_PATH);
-========
-  revalidatePath("/financeiro/contratos");
->>>>>>>> origin/modulo-financeiro:app/financeiro/contratos/actions.ts
   return { success: true };
 }
 
@@ -142,11 +138,7 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
     return { success: false, error: "Não foi possível gerar a fatura." };
   }
 
-<<<<<<<< HEAD:app/supervisao/contratos/actions.ts
   revalidatePath(CONTRATOS_PATH);
-========
-  revalidatePath("/financeiro/contratos");
->>>>>>>> origin/modulo-financeiro:app/financeiro/contratos/actions.ts
   return { success: true };
 }
 
@@ -176,10 +168,6 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
     return { success: false, error: "Não foi possível marcar a fatura como paga." };
   }
 
-<<<<<<<< HEAD:app/supervisao/contratos/actions.ts
   revalidatePath(CONTRATOS_PATH);
-========
-  revalidatePath("/financeiro/contratos");
->>>>>>>> origin/modulo-financeiro:app/financeiro/contratos/actions.ts
   return { success: true };
 }
