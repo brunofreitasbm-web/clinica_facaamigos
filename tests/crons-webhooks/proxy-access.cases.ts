@@ -187,12 +187,12 @@ const ROLE_MATRIX: Record<string, { pass: string[]; redirect: string[]; home: st
   recepcao: {
     home: "/recepcao",
     pass: ["/recepcao", "/recepcao/fila", "/m/atendimento", "/m/atendimento/123", "/api/arquivos/x", "/api/ux-events", "/api/aba/x"],
-    redirect: ["/terapeuta", "/gestor/cadastros/convenios", "/faturamento", "/supervisao", "/at", "/api/notifications/send"],
+    redirect: ["/terapeuta", "/gestor/cadastros/convenios", "/financeiro", "/faturamento", "/supervisao", "/at", "/api/notifications/send"],
   },
   faturamento: {
     home: "/faturamento",
     pass: ["/faturamento", "/faturamento/glosas", "/gestor/cadastros/convenios", "/recepcao/pacientes", "/recepcao/pacientes/pendencias", "/api/arquivos/x"],
-    redirect: ["/recepcao", "/recepcao/fila", "/gestor/cadastros/salas", "/terapeuta", "/api/notifications/send"],
+    redirect: ["/recepcao", "/recepcao/fila", "/gestor/cadastros/salas", "/financeiro", "/terapeuta", "/api/notifications/send"],
   },
   supervisor: {
     home: "/supervisao",
