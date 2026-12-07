@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { PageContainer } from "@/components/page-container";
 import { CheckPaciente, PessoaDaFuncao, ResponsavelDoPaciente } from "@/components/incentivo/controles";
+import { PAPEIS_DO_INCENTIVO } from "@/lib/incentivo/acesso-pure";
 import { clienteIncentivo, campanhaAtiva, carregarConfiguracao } from "@/lib/incentivo/dados";
 import { formatarPercentual } from "@/lib/incentivo/formularios";
 import { requireStaff } from "@/lib/require-staff";
@@ -38,7 +39,7 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
   const cfg = await carregarConfiguracao(supabase, campanha?.id ?? null);
 
   const [perfisR, contratosR] = await Promise.all([
-    supabase.from("profiles").select("id, full_name").eq("active", true).neq("role", "responsavel").order("full_name"),
+    supabase.from("profiles").select("id, full_name").eq("active", true).in("role", [...PAPEIS_DO_INCENTIVO]).order("full_name"),
     supabase.from("patient_contracts").select("patient_id, status, plan_name").eq("plan_type", "particular"),
   ]);
   if (perfisR.error || contratosR.error) throw new Error("Não foi possível carregar as configurações. Tente novamente.");
@@ -96,7 +97,7 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
 
       <section className={secao} style={secaoStyle} aria-labelledby="funcoes">
         <h2 id="funcoes" className="m-0">Funções e quanto cada uma recebe</h2>
-        <p className="m-0 text-sm text-ink-faint">Percentual sobre o valor efetivamente recebido da mensalidade. Custo total: <strong>{formatarPercentual(soma)}</strong> da mensalidade.</p>
+        <p className="m-0 text-sm text-ink-faint">Percentual sobre o valor efetivamente recebido da mensalidade. Custo total: <strong>{formatarPercentual(soma)}</strong> da mensalidade. Só os supervisores e terapeutas escolhidos aqui veem o Incentivo.</p>
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {cfg.funcoes.map((f) => {
             const membro = cfg.membros.find((m) => m.role_id === f.id);

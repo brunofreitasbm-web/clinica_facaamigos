@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { clienteIncentivo, campanhaAtiva, hojeNaClinica, mesesFechados, rodarApuracao } from "@/lib/incentivo/dados";
+import { podeReceberIncentivo } from "@/lib/incentivo/acesso-pure";
+import { clienteIncentivo, campanhaAtiva, hojeNaClinica, mesesFechados, rodarApuracao, type Supabase } from "@/lib/incentivo/dados";
 import { competenciaAberta, lerPercentual } from "@/lib/incentivo/formularios";
 import { requireStaff } from "@/lib/require-staff";
 
@@ -23,6 +24,12 @@ async function gestor(rota: string) {
   const staff = await requireStaff(["gestor"]);
   if (!staff.ok) voltar(rota, staff.error);
   return clienteIncentivo();
+}
+
+/** O menu só oferece supervisor e terapeuta; confere de novo porque a ação aceita POST direto. */
+async function exigirParticipante(supabase: Supabase, profileId: string) {
+  const { data } = await supabase.from("profiles").select("role").eq("id", profileId).maybeSingle();
+  if (!podeReceberIncentivo(data?.role)) voltar(CONFIG, "Escolha um supervisor ou terapeuta.");
 }
 
 function terminou(rota: string) {
@@ -102,6 +109,7 @@ export async function definirPessoaDaFuncao(form: FormData) {
   const roleId = texto(form, "role_id");
   const profileId = texto(form, "profile_id");
   if (!UUID.test(roleId)) voltar(CONFIG, "Função não encontrada.");
+  if (UUID.test(profileId)) await exigirParticipante(supabase, profileId);
   const desativa = await supabase.from("incentive_role_members").update({ active: false }).eq("role_id", roleId).eq("active", true);
   if (desativa.error) voltar(CONFIG, "Não foi possível trocar a pessoa. Tente de novo.");
   if (UUID.test(profileId)) {
@@ -149,6 +157,7 @@ export async function definirResponsavel(form: FormData) {
   const roleId = texto(form, "role_id");
   const profileId = texto(form, "profile_id");
   if (!UUID.test(marcacaoId) || !UUID.test(roleId)) voltar(CONFIG, "Marcação não encontrada.");
+  if (UUID.test(profileId)) await exigirParticipante(supabase, profileId);
   const apaga = await supabase.from("incentive_enrollment_people").delete().eq("enrollment_id", marcacaoId).eq("role_id", roleId);
   if (apaga.error) voltar(CONFIG, "Não foi possível salvar o responsável. Tente de novo.");
   if (UUID.test(profileId)) {

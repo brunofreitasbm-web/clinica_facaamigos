@@ -1,7 +1,9 @@
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
+import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { clienteIncentivo, COLUNAS_ENTRADA, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
 import { competenciaAberta, nomeDoMes, somarMeses } from "@/lib/incentivo/formularios";
 import { formatBRL } from "@/lib/incentivo/moeda";
@@ -17,6 +19,7 @@ export default async function MeuIncentivoPage() {
   const supabase = await clienteIncentivo();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sessão expirada. Entre de novo.");
+  if (!(await participaDoIncentivo(user.id))) redirect("/terapeuta");
   const [r, pagamentos, funcoesR] = await Promise.all([
     supabase.from("incentive_entries").select(COLUNAS_ENTRADA).eq("profile_id", user.id),
     supabase.from("incentive_payments").select("competence, paid_on").eq("profile_id", user.id),
