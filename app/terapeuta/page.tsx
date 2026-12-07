@@ -93,23 +93,18 @@ export default async function TerapeutaPage({
         .order("starts_at")
     : { data: null };
 
-  const { data: realizedSessions } = therapistId
+  // Anti-join: só realizadas sem nenhuma evolução, numa consulta.
+  // shortcut: o PostgREST corta em 1000 linhas; paginar se um terapeuta acumular mais que isso de pendências.
+  const { data: pendingRows } = therapistId
     ? await supabase
         .from("appointments")
-        .select("id, starts_at, patients(full_name)")
+        .select("id, starts_at, patients(full_name), session_notes(id)")
         .eq("therapist_id", therapistId)
         .eq("status", "realizada")
+        .is("session_notes", null)
         .order("starts_at", { ascending: true })
     : { data: null };
-
-  const realizedIds = (realizedSessions ?? []).map((a) => a.id);
-
-  const { data: existingNotes } = realizedIds.length
-    ? await supabase.from("session_notes").select("appointment_id").in("appointment_id", realizedIds)
-    : { data: null };
-
-  const notedIds = new Set((existingNotes ?? []).map((n) => n.appointment_id));
-  const pending = (realizedSessions ?? []).filter((a) => !notedIds.has(a.id));
+  const pending = pendingRows ?? [];
 
   // Reavaliação semestral (PRD §2): refresh_reassessment_alerts() (pg_cron
   // diário) já marca como 'notificado' quem entrou na janela de

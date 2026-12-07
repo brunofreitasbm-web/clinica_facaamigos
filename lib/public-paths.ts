@@ -71,7 +71,8 @@ export const PUBLIC_PREFIXES = [
 //  - /api/ux-events: telemetria de UX de qualquer papel.
 //  - /api/aba: evolução por voz do terapeuta (a rota confere a sessão e responde 401 sem ela);
 //    "/api" não está nos prefixos do terapeuta, então o guard redirecionava o fetch para /terapeuta.
-export const SESSION_ONLY_PREFIXES = ["/api/arquivos", "/api/ux-events", "/api/aba"];
+//  - /api/bonus-widget: placar de recepção e supervisão (a rota confere sessão e papel).
+export const SESSION_ONLY_PREFIXES = ["/api/arquivos", "/api/ux-events", "/api/aba", "/api/bonus-widget"];
 
 export function isSessionOnlyPath(pathname: string): boolean {
   return SESSION_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

@@ -16,6 +16,7 @@ const SIDEBAR_ITEMS = [
   { key: "salas", label: "Salas & Recursos", href: "/gestor/cadastros/salas" },
   { key: "estoque", label: "Estoque & Almoxarifado", href: "/gestor/cadastros/estoque" },
   { key: "trava", label: "Trava", href: "/gestor/cadastros/trava" },
+  { key: "auditoria", label: "Auditoria (LGPD)", href: "/gestor/auditoria" },
 ] as const;
 
 export function CadastrosSidebar() {

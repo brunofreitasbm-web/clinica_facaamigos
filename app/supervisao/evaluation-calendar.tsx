@@ -507,12 +507,17 @@ function EditAppointmentDialog({
   );
 }
 
+// Dados do servidor já usados por uma montagem: ao remontar (troca de aba) eles podem estar velhos.
+const usedServerPools = new WeakSet<EvaluationPoolItem[]>();
+
 export function EvaluationCalendar({
   pool: initialPool,
+  pendingConfirmations: initialPendingConfirmations,
   therapists,
   rooms,
 }: {
   pool: EvaluationPoolItem[];
+  pendingConfirmations: PendingConfirmationItem[];
   therapists: { id: string; name: string }[];
   rooms: { id: string; name: string }[];
 }) {
@@ -524,7 +529,9 @@ export function EvaluationCalendar({
   const [pool, setPool] = useState(initialPool);
   // Cards que o responsável acabou de escolher (aguardando OK): piscam por 2 min.
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
-  const [pendingConfirmations, setPendingConfirmations] = useState<PendingConfirmationItem[]>([]);
+  const [pendingConfirmations, setPendingConfirmations] = useState<PendingConfirmationItem[]>(() =>
+    usedServerPools.has(initialPool) ? [] : initialPendingConfirmations,
+  );
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
@@ -645,7 +652,8 @@ export function EvaluationCalendar({
       if (cancelled) return;
       setAvailabilityBlocks(res.success ? res.blocks : []);
     });
-    void fetchPool();
+    if (usedServerPools.has(initialPool)) void fetchPool();
+    else usedServerPools.add(initialPool);
     return () => {
       cancelled = true;
     };
