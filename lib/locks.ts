@@ -15,6 +15,12 @@ export const LOCKS = [
     off: "Ninguém leva falta pelo relógio; a Recepção decide.",
   },
   {
+    key: "guia_checkout",
+    title: "Guia válida no check-out",
+    effect: "Sessão de plano só fecha com guia vigente e com saldo.",
+    off: "A sessão fecha sem guia e fica fora do faturamento até a Recepção vincular uma.",
+  },
+  {
     key: "pronto_para_agendar",
     title: "“Pronto para agendar” antes da 1ª avaliação",
     effect: "Supervisão só agenda depois que a Recepção habilitar.",
@@ -57,7 +63,6 @@ export type LockKey = (typeof LOCKS)[number]["key"];
 /** Sempre ativas: protegem cobrança, prontuário ou a lei. */
 export const FIXED_LOCKS = [
   "Evolução só depois do check-out",
-  "Check-out de sessão de plano exige guia válida",
   "Plano terapêutico só após a 1ª avaliação e com metas validadas",
   "Faturamento e repasse só com evolução assinada",
   "Consentimento de imagem e senha de assinatura",
