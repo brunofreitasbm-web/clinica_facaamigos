@@ -1,19 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { billingModeForPlan } from "@/lib/particular-plans-pure";
 import type { ActionResult } from "@/lib/action-result";
 
 const PLAN_TYPES = ["particular", "reembolso_assistido", "coparticipacao"] as const;
+const CONTRATOS_PATH = "/supervisao/contratos";
 
 /**
- * Cadastro de contrato particular/reembolso/co-participação. RLS
- * (patient_contracts_write) é o portão real, restrito a gestor.
+ * Cadastro de contrato particular/reembolso/co-participação.
+ * Operado por Supervisão (e Gestão).
  */
 export async function createContract(formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+
   const patientId = String(formData.get("patientId") ?? "").trim();
   const planType = String(formData.get("planType") ?? "");
   let monthlyFee = Number(formData.get("monthlyFee"));
@@ -26,15 +31,12 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
   if (!PLAN_TYPES.includes(planType as (typeof PLAN_TYPES)[number])) {
     return { success: false, error: "Selecione uma modalidade válida." };
   }
-  const supabase = await createClient();
 
-  // Particular puro: o valor é o do PACOTE (catálogo global, igual para qualquer
-  // terapia). O valor digitado no formulário é ignorado, para a mensalidade nunca
-  // divergir da tabela que o bot e o faturamento usam. As demais modalidades
-  // (reembolso assistido, co-participação) seguem com mensalidade informada.
+  const admin = createAdminClient();
+
   let packageFields: { billing_mode: "avulsa" | "pacote"; sessions_per_month: number; unit_price: number } | null = null;
   if (planType === "particular") {
-    const plan = (await loadParticularPlanCatalog(supabase)).find((p) => p.code === packageCode);
+    const plan = (await loadParticularPlanCatalog(admin)).find((p) => p.code === packageCode);
     if (!plan) return { success: false, error: "Selecione o pacote do contrato." };
     monthlyFee = plan.price;
     packageFields = {
@@ -51,9 +53,8 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     return { success: false, error: "O dia de vencimento precisa ser entre 1 e 31." };
   }
 
-  // Paciente com plano de saúde não entra em contrato "particular puro".
   if (planType === "particular") {
-    const { data: plans } = await supabase
+    const { data: plans } = await admin
       .from("patient_insurance")
       .select("id")
       .eq("patient_id", patientId)
@@ -68,7 +69,7 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     }
   }
 
-  const { error } = await supabase.from("patient_contracts").insert({
+  const { error } = await admin.from("patient_contracts").insert({
     clinic_id: DEV_CLINIC_ID,
     patient_id: patientId,
     plan_type: planType,
@@ -80,26 +81,24 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
   });
 
   if (error) {
-    return { success: false, error: "Não foi possível criar o contrato — verifique se você tem permissão de gestor." };
+    return { success: false, error: "Não foi possível criar o contrato — verifique suas permissões." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }
 
-/**
- * Gera a fatura do mês corrente para um contrato, evitando duplicar caso já
- * exista fatura pendente/paga para a mesma competência (mesmo mês/ano do
- * due_date). PIX/boleto ficam de fora — não há gateway de pagamento
- * integrado ainda; a fatura nasce "pendente" e é conciliada manualmente.
- */
 export async function generateMonthlyInvoice(contractId: string): Promise<ActionResult> {
-  const supabase = await createClient();
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
 
-  const { data: contract, error: contractError } = await supabase
+  const admin = createAdminClient();
+
+  const { data: contract, error: contractError } = await admin
     .from("patient_contracts")
     .select("id, monthly_fee, payment_day, status")
     .eq("id", contractId)
+    .eq("clinic_id", DEV_CLINIC_ID)
     .single();
 
   if (contractError || !contract) {
@@ -113,7 +112,7 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10);
 
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from("contract_invoices")
     .select("id")
     .eq("contract_id", contractId)
@@ -128,7 +127,7 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
   const paymentDay = Math.min(contract.payment_day, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
   const dueDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(paymentDay).padStart(2, "0")}`;
 
-  const { error } = await supabase.from("contract_invoices").insert({
+  const { error } = await admin.from("contract_invoices").insert({
     contract_id: contractId,
     due_date: dueDate,
     amount: contract.monthly_fee,
@@ -139,13 +138,28 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
     return { success: false, error: "Não foi possível gerar a fatura." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }
 
 export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+
+  const admin = createAdminClient();
+
+  const { data: invoice } = await admin
+    .from("contract_invoices")
+    .select("id, patient_contracts!inner(clinic_id)")
+    .eq("id", invoiceId)
+    .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+
+  if (!invoice) {
+    return { success: false, error: "Fatura não encontrada." };
+  }
+
+  const { error } = await admin
     .from("contract_invoices")
     .update({ status: "pago", paid_at: new Date().toISOString() })
     .eq("id", invoiceId);
@@ -154,6 +168,6 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
     return { success: false, error: "Não foi possível marcar a fatura como paga." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }
