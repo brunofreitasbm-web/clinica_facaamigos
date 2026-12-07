@@ -9,6 +9,7 @@ import {
   canCancel,
   formatReferenceMonth,
   isAgentOnline,
+  mergeProcedures,
   robotPortalForInsurer,
   laudoMimeFromPath,
   normalizeAgentName,
@@ -105,4 +106,21 @@ test("plano atendido pelo robô pelo nome cadastrado", () => {
   assert.equal(robotPortalForInsurer("Iasep - Servidores"), "conecta");
   assert.equal(robotPortalForInsurer("Unimed Belém"), null);
   assert.equal(robotPortalForInsurer(null), null);
+});
+
+test("formulário do robô: último pedido + terapias pedidas agora", () => {
+  const anterior = [
+    { code: "80011185", description: "Psicologia", quantity: 8 },
+    { code: "80011186", description: "Fono", quantity: 4 },
+  ];
+  const pedidas = [
+    { code: "80011185", description: "", quantity: 12 },
+    { code: "80011187", description: "", quantity: 6 },
+  ];
+  assert.deepEqual(mergeProcedures(anterior, pedidas), [
+    { code: "80011185", description: "Psicologia", quantity: 12 },
+    { code: "80011186", description: "Fono", quantity: 4 },
+    { code: "80011187", description: "", quantity: 6 },
+  ]);
+  assert.equal(anterior[0].quantity, 8); // não altera o pedido anterior
 });

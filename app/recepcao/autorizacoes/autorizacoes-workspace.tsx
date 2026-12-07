@@ -20,6 +20,8 @@ import {
 import { PortalRobotPanel } from "@/app/recepcao/pacientes/pendencias/portal-robot-panel";
 import { RenewalResponseDialog } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
 import { RenewDialog } from "./renew-dialog";
+import { AddTherapyDialog } from "./add-therapy-dialog";
+import { PatientDocuments } from "./patient-documents";
 
 const TONE_CLASS: Record<LineStep["tone"], string> = {
   danger: "text-status-negative-text",
@@ -212,6 +214,23 @@ function PatientDetail({
   movedTo: string | null;
   onPin: () => void;
 }) {
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  // Terapia recém-adicionada: quando a linha dela aparecer, o formulário do robô já abre.
+  const [openRobotFor, setOpenRobotFor] = useState<string | null>(null);
+  const addButton = (primary: boolean) => (
+    <button
+      type="button"
+      onClick={() => {
+        onPin();
+        setAdding(true);
+      }}
+      className={`btn ${primary ? "btn-primary" : "btn-secondary"} w-fit`}
+    >
+      Adicionar terapia
+    </button>
+  );
+
   return (
     <section aria-label={`Guias de ${item.name}`} className="min-w-0 flex-[999_1_560px] rounded-2xl border border-paper-line-strong bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-paper-line pb-4">
@@ -228,25 +247,49 @@ function PatientDetail({
 
       {item.lines.length === 0 ? (
         <div className="mt-4 flex flex-col gap-2">
-          <p className="m-0 text-base font-semibold text-status-negative-text">Sem guia registrada no sistema.</p>
-          <p className="m-0 text-sm text-ink-soft">Registre a guia atual na ficha do paciente; depois a renovação sai por aqui.</p>
-          <Link href={`/recepcao/pacientes/${item.patientId}`} className="btn btn-primary mt-1 w-fit">
-            Registrar guia na ficha
-          </Link>
+          <p className="m-0 text-base font-semibold text-status-negative-text">Nenhuma terapia com guia no sistema.</p>
+          <p className="m-0 text-sm text-ink-soft">Adicione a terapia para pedir ao plano pelo robô, ou registre na ficha uma guia que já foi autorizada.</p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            {addButton(true)}
+            <Link href={`/recepcao/pacientes/${item.patientId}`} className="text-sm font-bold text-ink underline-offset-2 hover:underline">
+              Registrar guia já autorizada
+            </Link>
+          </div>
         </div>
       ) : (
-        <ul className="m-0 mt-2 flex list-none flex-col p-0">
-          {item.lines.map((line) => (
-            <TherapyLine
-              key={line.procedureCode}
-              patientName={item.name}
-              line={line}
-              therapy={therapyLabel(line.procedureCode, therapyNames)}
-              today={today}
-              onPin={onPin}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="m-0 mt-2 flex list-none flex-col p-0">
+            {item.lines.map((line) => (
+              <TherapyLine
+                key={line.procedureCode}
+                patientName={item.name}
+                line={line}
+                therapy={therapyLabel(line.procedureCode, therapyNames)}
+                today={today}
+                onPin={onPin}
+                openRobot={Boolean(openRobotFor) && line.pending?.id === openRobotFor}
+              />
+            ))}
+          </ul>
+          <div className="mb-2">{addButton(false)}</div>
+        </>
+      )}
+
+      <PatientDocuments patientId={item.patientId} today={today} />
+
+      {adding && (
+        <AddTherapyDialog
+          patientId={item.patientId}
+          patientName={item.name}
+          therapyNames={therapyNames}
+          takenCodes={item.lines.map((l) => l.procedureCode)}
+          onClose={() => setAdding(false)}
+          onDone={(id) => {
+            setAdding(false);
+            setOpenRobotFor(id);
+            router.refresh();
+          }}
+        />
       )}
     </section>
   );
@@ -254,7 +297,7 @@ function PatientDetail({
 
 function guideSummary(line: BoardLine, today: string): string {
   const g = line.current;
-  if (!g) return "Nenhuma guia anterior";
+  if (!g) return line.pending ? `Terapia nova · ${line.pending.sessionsAuthorized} sessões pedidas` : "Nenhuma guia anterior";
   const left = Math.max(0, g.sessionsAuthorized - g.sessionsUsed);
   const number = g.guideNumber ? `Guia ${g.guideNumber} · ` : "";
   const ended = g.status !== "ativa" || g.validTo < today;
@@ -267,12 +310,15 @@ function TherapyLine({
   therapy,
   today,
   onPin,
+  openRobot = false,
 }: {
   patientName: string;
   line: BoardLine;
   therapy: string;
   today: string;
   onPin: () => void;
+  /** Abre o formulário do robô na montagem (terapia que acabou de ser adicionada). */
+  openRobot?: boolean;
 }) {
   const router = useRouter();
   const [renewing, setRenewing] = useState(false);
@@ -311,7 +357,7 @@ function TherapyLine({
 
       {pendingId && (justRenewedId || ROBOT_KINDS.has(step.kind)) && (
         <div className="max-w-xl">
-          <PortalRobotPanel target={{ kind: "authorization", id: pendingId }} canRequest openForm={Boolean(justRenewedId)} />
+          <PortalRobotPanel target={{ kind: "authorization", id: pendingId }} canRequest openForm={Boolean(justRenewedId) || openRobot} />
         </div>
       )}
 

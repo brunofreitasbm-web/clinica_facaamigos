@@ -150,3 +150,11 @@ test("conferência automática: só guias enviadas pelo robô, as mais antigas p
     ],
   );
 });
+
+test("terapia nova pedida (sem guia anterior) aparece para mandar ao plano", () => {
+  const i = item([guide({ id: "nova", status: "pendente", guideNumber: null, previousId: null })]);
+  assert.equal(i.step.kind, "enviar_robo");
+  assert.equal(i.step.text, "Terapia nova pedida: enviar ao plano");
+  assert.equal(i.step.pendingId, "nova");
+  assert.equal(i.lines[0].current, null);
+});

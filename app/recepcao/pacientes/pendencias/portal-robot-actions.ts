@@ -12,6 +12,7 @@ import {
   canCancel,
   isAgentOnline,
   laudoMimeFromPath,
+  mergeProcedures,
   normalizeRequest,
   OPEN_STATUSES,
   suggestedReferenceMonth,
@@ -120,6 +121,8 @@ type TargetContext = {
   blocked: string | null;
   /** Terapias sugeridas quando o paciente nunca passou pelo robô. */
   fallbackProcedures: PortalRobotPayload["procedures"];
+  /** Terapias pedidas e ainda sem resposta (renovação ou terapia nova): entram no formulário mesmo com pedido anterior. */
+  requestedProcedures: PortalRobotPayload["procedures"];
 };
 
 const TARGET_LABEL = { draft: "contato", authorization: "guia" } as const;
@@ -171,6 +174,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
           ? "A guia deste contato já foi enviada ou autorizada. Desfaça a etapa antes de enviar de novo."
           : null,
       fallbackProcedures: [],
+      requestedProcedures: [],
     };
   }
 
@@ -194,8 +198,9 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
   if (!patient) return null;
 
   let blocked: string | null = null;
-  if (auth.status !== "pendente" || !auth.previous_authorization_id) {
-    blocked = "O robô envia só renovações pedidas e ainda sem resposta do plano.";
+  // Pendente com guia anterior = renovação; sem guia anterior = terapia nova pedida em Autorizações.
+  if (auth.status !== "pendente") {
+    blocked = "O robô envia só pedidos (renovação ou terapia nova) ainda sem resposta do plano.";
   } else {
     // Mesma regra dos contatos: depois de enviada ao plano, não manda de novo.
     const { data: sent } = await db
@@ -204,10 +209,10 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
       .eq("authorization_id", target.id)
       .in("status", ["enviado", "verificar"])
       .limit(1);
-    if (sent && sent.length > 0) blocked = "Esta renovação já foi enviada ao plano pelo robô.";
+    if (sent && sent.length > 0) blocked = "Este pedido já foi enviado ao plano pelo robô.";
   }
 
-  const fallbackProcedures = await patientProcedures(db, patient.id, {
+  const { all: fallbackProcedures, requested: requestedProcedures } = await patientProcedures(db, patient.id, {
     code: digits(auth.procedure_code),
     quantity: Number(auth.sessions_authorized) || 1,
   });
@@ -219,6 +224,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
     cid: String(patient.cid ?? "").toUpperCase(),
     blocked,
     fallbackProcedures,
+    requestedProcedures,
   };
 }
 
@@ -231,13 +237,18 @@ async function patientProcedures(
   db: SupabaseClient,
   patientId: string,
   current: { code: string; quantity: number },
-): Promise<PortalRobotPayload["procedures"]> {
+): Promise<{ all: PortalRobotPayload["procedures"]; requested: PortalRobotPayload["procedures"] }> {
   const byCode = new Map<string, PortalRobotPayload["procedures"][number]>();
-  if (current.code) byCode.set(current.code, { code: current.code, description: "", quantity: current.quantity });
+  const requested = new Map<string, PortalRobotPayload["procedures"][number]>();
+  if (current.code) {
+    const row = { code: current.code, description: "", quantity: current.quantity };
+    byCode.set(current.code, row);
+    requested.set(current.code, row);
+  }
 
   const { data: plans } = await db.from("patient_insurance").select("id").eq("patient_id", patientId).eq("is_private", false);
   const planIds = (plans ?? []).map((p: { id: string }) => p.id);
-  if (planIds.length === 0) return [...byCode.values()];
+  if (planIds.length === 0) return { all: [...byCode.values()], requested: [...requested.values()] };
 
   const { data: auths } = await db
     .from("authorizations")
@@ -251,10 +262,12 @@ async function patientProcedures(
   );
   for (const a of rows) {
     const code = digits(a.procedure_code);
-    if (!code || byCode.has(code)) continue;
-    byCode.set(code, { code, description: "", quantity: Number(a.sessions_authorized) || 1 });
+    if (!code) continue;
+    const row = { code, description: "", quantity: Number(a.sessions_authorized) || 1 };
+    if (a.status === "pendente" && !requested.has(code)) requested.set(code, row);
+    if (!byCode.has(code)) byCode.set(code, row);
   }
-  return [...byCode.values()];
+  return { all: [...byCode.values()], requested: [...requested.values()] };
 }
 
 /** Arquivos que podem ir como laudo: os do contato (WhatsApp) ou os documentos do paciente. */
@@ -366,7 +379,11 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
       files: files.map((f) => ({ id: f.id, name: f.name, detectedType: f.detectedType })),
       suggestedFileId: preferred?.id ?? null,
       professionals: (professionals ?? []) as PortalRobotFormDefaults["professionals"],
-      previous,
+      // Último pedido do paciente + o que foi pedido agora (renovação ou terapia nova adicionada em Autorizações).
+      previous:
+        previous && ctx.requestedProcedures.length > 0
+          ? { ...previous, procedures: mergeProcedures(previous.procedures, ctx.requestedProcedures) }
+          : previous,
       fallbackProcedures: ctx.fallbackProcedures,
     },
   };

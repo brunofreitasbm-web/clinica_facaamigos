@@ -139,7 +139,8 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
       return { ...base, kind: "aguardando_plano", group: "aguardando", tone: "info", text: `Enviada ao plano em ${shortDate((job.finishedAt ?? job.requestedAt).slice(0, 10))}${guide}` };
     }
     // Sem pedido, só simulado ou cancelado: falta mandar ao plano.
-    return { ...base, kind: "enviar_robo", group: "agir", tone: "warning", text: "Renovação pedida: enviar ao plano" };
+    const what = pending.previousId || current ? "Renovação pedida" : "Terapia nova pedida";
+    return { ...base, kind: "enviar_robo", group: "agir", tone: "warning", text: `${what}: enviar ao plano` };
   }
 
   if (lastNegada && (!current || lastNegada.createdAt > current.createdAt || current.status !== "ativa")) {

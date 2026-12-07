@@ -201,3 +201,21 @@ export function robotPortalForInsurer(insurerName: string | null | undefined): s
   const name = insurerName ?? "";
   return ROBOT_PORTALS.find((p) => p.insurerPattern.test(name))?.portal ?? null;
 }
+
+/**
+ * Terapias do formulário do robô: as do último pedido do paciente, com as
+ * pedidas agora (renovação ou terapia nova) por cima — a quantidade pedida vale,
+ * a descrição já digitada se mantém, e terapia que não estava entra no fim.
+ */
+export function mergeProcedures(
+  previous: readonly PortalRobotProcedure[],
+  requested: readonly PortalRobotProcedure[],
+): PortalRobotProcedure[] {
+  const out = previous.map((p) => ({ ...p }));
+  for (const r of requested) {
+    const same = out.find((p) => p.code === r.code);
+    if (same) same.quantity = r.quantity;
+    else out.push({ ...r });
+  }
+  return out;
+}
