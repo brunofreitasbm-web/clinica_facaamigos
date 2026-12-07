@@ -91,7 +91,7 @@ export async function setTherapistContract(profileId: string, formData: FormData
 
   revalidatePath("/gestor/configuracoes/profissionais");
   revalidatePath("/terapeuta/repasse");
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/gestor/bonificacao");
   return { success: true };
 }

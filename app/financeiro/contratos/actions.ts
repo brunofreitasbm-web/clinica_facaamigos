@@ -83,7 +83,7 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     return { success: false, error: "Não foi possível criar o contrato — verifique se você tem permissão de gestor." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath("/financeiro/contratos");
   return { success: true };
 }
 
@@ -139,7 +139,7 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
     return { success: false, error: "Não foi possível gerar a fatura." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath("/financeiro/contratos");
   return { success: true };
 }
 
@@ -154,6 +154,6 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
     return { success: false, error: "Não foi possível marcar a fatura como paga." };
   }
 
-  revalidatePath("/gestor/contratos");
+  revalidatePath("/financeiro/contratos");
   return { success: true };
 }

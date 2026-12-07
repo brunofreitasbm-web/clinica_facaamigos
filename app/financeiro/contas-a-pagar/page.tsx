@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { FinanceiroSubnav } from "@/components/financeiro-subnav";
 import { Receipt, AlertTriangle, Clock } from "lucide-react";
 import { NewExpenseDialog } from "./new-expense-dialog";
 import { ExpenseRowActions } from "./expense-row-actions";
@@ -63,8 +62,6 @@ export default async function ContasAPagarPage() {
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
-      <FinanceiroSubnav activeTab="contas-a-pagar" />
-
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

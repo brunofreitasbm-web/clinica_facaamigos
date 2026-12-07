@@ -38,8 +38,8 @@ export async function createExpense(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Não foi possível cadastrar a despesa — verifique se você tem permissão de gestor." };
   }
 
-  revalidatePath("/gestor/financeiro/contas-a-pagar");
-  revalidatePath("/gestor/financeiro/dre");
+  revalidatePath("/financeiro/contas-a-pagar");
+  revalidatePath("/financeiro/dre");
   return { success: true };
 }
 
@@ -54,8 +54,8 @@ export async function markExpensePaid(expenseId: string): Promise<ActionResult> 
     return { success: false, error: "Não foi possível marcar a despesa como paga." };
   }
 
-  revalidatePath("/gestor/financeiro/contas-a-pagar");
-  revalidatePath("/gestor/financeiro/dre");
+  revalidatePath("/financeiro/contas-a-pagar");
+  revalidatePath("/financeiro/dre");
   return { success: true };
 }
 
@@ -67,6 +67,6 @@ export async function cancelExpense(expenseId: string): Promise<ActionResult> {
     return { success: false, error: "Não foi possível cancelar a despesa." };
   }
 
-  revalidatePath("/gestor/financeiro/contas-a-pagar");
+  revalidatePath("/financeiro/contas-a-pagar");
   return { success: true };
 }

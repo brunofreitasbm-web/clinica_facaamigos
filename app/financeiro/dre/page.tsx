@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { FinanceiroSubnav } from "@/components/financeiro-subnav";
 import { getRepasseRows } from "../data";
 import { getDreByMonth, getCashFlowProjection } from "./data";
 import { getRemittanceBatches } from "./remittance-data";
@@ -48,8 +47,6 @@ export default async function DrePage() {
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
-      <FinanceiroSubnav activeTab="dre" />
-
       <PageContainer>
         <div>
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">

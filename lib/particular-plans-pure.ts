@@ -1,7 +1,7 @@
 // Catálogo GLOBAL de planos particulares (Encontro, Primeiro Passo, Laço...), lido
 // das linhas `PART-PLANO-*` de `insurer_price_tables` do convênio "Particular".
 // Fonte única do valor do pacote: o bot (lib/welcome-menu.ts), a IA
-// (lib/twilio-faq-bot.ts) e o faturamento (app/gestor/contratos) usam o mesmo
+// (lib/twilio-faq-bot.ts) e o faturamento (app/financeiro/contratos) usam o mesmo
 // valor, independente da terapia. PURO, sem import com alias `@/`, para rodar em
 // `node --test --experimental-strip-types` (tests/particular-plans-pure.test.ts).
 

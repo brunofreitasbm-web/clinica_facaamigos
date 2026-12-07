@@ -72,7 +72,7 @@ export async function approveTherapistTierChange(
 
   revalidatePath("/gestor/bonificacao");
   revalidatePath("/gestor");
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/terapeuta/repasse");
   return { success: true };
 }

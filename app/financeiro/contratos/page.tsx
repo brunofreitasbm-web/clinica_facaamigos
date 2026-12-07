@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { FinanceiroSubnav } from "@/components/financeiro-subnav";
 import { FileText, Clock, CreditCard } from "lucide-react";
 import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
@@ -107,8 +106,6 @@ export default async function ContratosPage() {
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
-      <FinanceiroSubnav activeTab="contratos" />
-
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

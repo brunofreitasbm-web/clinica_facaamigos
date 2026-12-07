@@ -8,11 +8,11 @@ import { USUAL_PAYABLES, suggestedDueDate } from "@/lib/usual-payables";
 
 type ActionResult<T = object> = ({ success: true } & T) | { success: false; error: string };
 
-const DRE_PATH = "/gestor/financeiro/dre";
+const DRE_PATH = "/financeiro/dre";
 
 function revalidateFinanceiro() {
   revalidatePath(DRE_PATH);
-  revalidatePath("/gestor/financeiro/contas-a-pagar");
+  revalidatePath("/financeiro/contas-a-pagar");
 }
 
 /**
