@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, UserCircle, ShieldCheck, Trees } from "lucide-react";
+import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, FileText } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
@@ -24,6 +24,9 @@ const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unifi
 
 /** Avaliação paralela no playground (VB-MAPP). Menu próprio da Supervisão. */
 const PLAYGROUND_LINK = { key: "playground", label: "Playground", href: "/supervisao/playground", icon: Trees } as const;
+
+/** Emissão e gestão de contratos particulares (migrado da Gestão para Supervisão). */
+const CONTRATOS_LINK = { key: "contratos", label: "Contratos Particulares", href: "/supervisao/contratos", icon: FileText } as const;
 
 const GESTAO_LINKS = [
   { key: "reagendamentos", label: "Reagendamentos a aprovar", href: "/supervisao/reagendamentos", icon: CalendarRange },
@@ -110,6 +113,7 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
         <div className="flex items-center gap-1">
           <HeaderLink link={PRONTUARIO_LINK} />
           <HeaderLink link={PLAYGROUND_LINK} />
+          <HeaderLink link={CONTRATOS_LINK} />
           <NavGroupDropdown label="Gestão e Escala" icon={CalendarRange} links={GESTAO_LINKS} />
           <button
             type="button"

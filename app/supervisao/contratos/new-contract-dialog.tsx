@@ -15,7 +15,6 @@ export function NewContractDialog({ patients, plans }: { patients: PatientOption
   const [error, setError] = useState<string | null>(null);
   const [planType, setPlanType] = useState("particular");
   const [packageCode, setPackageCode] = useState("");
-  // Particular puro: a mensalidade é o valor do pacote (global), não digitada.
   const isParticular = planType === "particular";
   const selectedPlan = plans.find((p) => p.code === packageCode);
 

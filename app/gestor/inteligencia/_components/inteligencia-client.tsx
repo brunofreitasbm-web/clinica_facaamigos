@@ -4,25 +4,36 @@ import { useState, useMemo, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { InteligenciaMetrics } from "../data";
+import type { DashboardMetrics } from "../operacional/data";
 import { formatMetricValue } from "@/lib/metric-catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/page-container";
 import { GuiasAutorizadasQuadro } from "./guias-autorizadas-quadro";
+import { MetricasOperacionaisTab } from "./metricas-operacionais-tab";
 
 function formatPlural(value: number, singular: string, plural: string) {
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
+type InteligenciaTab = "visao_geral" | "operacional" | "funil" | "equipe" | "salas" | "aniversariantes";
+
 interface InteligenciaClientProps {
   initialMetrics: InteligenciaMetrics;
+  operacionalMetrics: DashboardMetrics;
   clinicId: string;
   currentPeriodKey: string;
+  initialTab?: InteligenciaTab;
 }
 
-export function InteligenciaClient({ initialMetrics, currentPeriodKey }: InteligenciaClientProps) {
+export function InteligenciaClient({
+  initialMetrics,
+  operacionalMetrics,
+  currentPeriodKey,
+  initialTab = "visao_geral",
+}: InteligenciaClientProps) {
   const router = useRouter();
   const [metrics] = useState<InteligenciaMetrics>(initialMetrics);
-  const [activeTab, setActiveTab] = useState<"visao_geral" | "funil" | "equipe" | "salas" | "aniversariantes">("visao_geral");
+  const [activeTab, setActiveTab] = useState<InteligenciaTab>(initialTab);
   const [dateFilterOpen, setDateFilterOpen] = useState(false);
   const [activeCardMenu, setActiveCardMenu] = useState<number | null>(null);
   const [capacityPeriod, setCapacityPeriod] = useState<"manha" | "tarde" | "dia" | "semana" | "mes">("semana");
@@ -138,7 +149,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       </div>
 
-      <div className="mb-6 flex border-b border-slate-200">
+      <div className="mb-6 flex flex-wrap border-b border-slate-200">
         <button
           onClick={() => setActiveTab("visao_geral")}
           className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
@@ -148,6 +159,16 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
           }`}
         >
           Visão Geral
+        </button>
+        <button
+          onClick={() => setActiveTab("operacional")}
+          className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
+            activeTab === "operacional"
+              ? "border-indigo-600 text-indigo-600"
+              : "border-transparent text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          Métricas Operacionais
         </button>
         <button
           onClick={() => setActiveTab("funil")}
@@ -704,6 +725,8 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
           </div>
         </div>
       )}
+
+      {activeTab === "operacional" && <MetricasOperacionaisTab metrics={operacionalMetrics} />}
 
       {activeTab === "funil" && (
         <div className="space-y-6">
