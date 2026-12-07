@@ -67,14 +67,11 @@ test("EquipeSubnav: quatro abas, a ativa leva aria-current e o destaque", () => 
   );
 });
 
-test("FinanceiroSubnav: quatro abas, a ativa leva aria-current e o destaque", () => {
+test("FinanceiroSubnav: apenas Repasses & Glosas após migrar Contratos e remover Contas a Pagar/DRE", () => {
   assert.equal(
     html(createElement(FinanceiroSubnav, { activeTab: "repasses" })),
     expected("Subseções do Financeiro", [
       { href: "/gestor/financeiro", text: "Repasses &amp; Glosas", current: true },
-      { href: "/gestor/contratos", text: "Contratos Particulares" },
-      { href: "/gestor/financeiro/contas-a-pagar", text: "Contas a Pagar" },
-      { href: "/gestor/financeiro/dre", text: "DRE &amp; Fluxo de Caixa" },
     ]),
   );
 });

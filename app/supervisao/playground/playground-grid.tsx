@@ -27,7 +27,13 @@ function VisitLine({ v, showTime }: { v: GridVisit; showTime?: boolean }) {
     <li className="flex flex-wrap items-center justify-between gap-2">
       <span className="min-w-0">
         {showTime ? `${v.time} · ` : ""}
-        <span className="font-semibold">{v.patientName}</span>
+        <Link
+          href={`/supervisao/playground/${v.patientId}`}
+          className="font-semibold text-ink no-underline hover:underline"
+          title="Ver avaliação realizada no playground"
+        >
+          {v.patientName}
+        </Link>
         <span className="text-xs text-ink-faint">
           {" "}
           · {v.visitNo}ª visita · {v.statusLabel}

@@ -35,7 +35,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
   const { data: patients } = await supabase
     .from("patients")
     .select(
-      "id, full_name, status, birth_date, cpf, created_at, evaluated_at, first_session_at, guardians(full_name, is_financial, email), patient_insurance(is_private, insurers(name, badge_color))",
+      "id, full_name, status, birth_date, sexo, cpf, created_at, evaluated_at, first_session_at, guardians(full_name, is_financial, email), patient_insurance(is_private, insurers(name, badge_color))",
     )
     .eq("clinic_id", DEV_CLINIC_ID)
     // Interessado ainda não é paciente (sem prontuário): vive na Fila de entrada até a
@@ -144,6 +144,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
       pills,
       status: p.status,
       birth_date: p.birth_date,
+      sexo: p.sexo ?? null,
       cpf: maskCpf(p.cpf),
       created_at: p.created_at,
       evaluated_at: p.evaluated_at,

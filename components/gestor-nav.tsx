@@ -24,10 +24,9 @@ const NAV_ITEMS = [
   { key: "equipe", label: "Pessoas & Desempenho", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
   { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
   { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes" },
-  { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros" },
-  { key: "financeiro", label: "Financeiro", href: "/gestor/financeiro", match: ["/gestor/financeiro", "/gestor/contratos"] },
+  { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros", match: ["/gestor/cadastros", "/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
+  { key: "financeiro", label: "Financeiro", href: "/gestor/financeiro", match: ["/gestor/financeiro"] },
   { key: "relatorios", label: "Relatórios", href: "/gestor/relatorios" },
-  { key: "auditoria", label: "Auditoria (LGPD)", href: "/gestor/auditoria", match: ["/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
   { key: "configuracoes", label: "Configurações", href: "/gestor/configuracoes" },
 ] as const;
 

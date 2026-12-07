@@ -16,10 +16,12 @@ export function PlaygroundAssessmentIndexList({
   rows,
   query,
   totalCount,
+  hrefPrefix,
 }: {
   rows: PlaygroundAssessmentRow[];
   query: string;
   totalCount: number;
+  hrefPrefix?: string;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -42,7 +44,7 @@ export function PlaygroundAssessmentIndexList({
           {rows.map((r) => (
             <li key={r.seriesId}>
               <Link
-                href={`/terapeuta/paciente/${r.patientId}/playground`}
+                href={hrefPrefix ? `${hrefPrefix}/${r.patientId}` : `/terapeuta/paciente/${r.patientId}/playground`}
                 className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 no-underline hover:bg-neutral-50"
               >
                 <div className="min-w-0 flex-1">

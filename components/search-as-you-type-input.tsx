@@ -17,15 +17,12 @@ export function SearchAsYouTypeInput({
   placeholder = "Buscar...",
   className,
   debounceMs = 280,
-  onSearch,
 }: {
   paramName?: string;
   initialValue?: string;
   placeholder?: string;
   className?: string;
   debounceMs?: number;
-  /** Filtro no cliente: só atualiza a URL, sem ida ao servidor. Passe uma função estável. */
-  onSearch?: (term: string) => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -37,12 +34,9 @@ export function SearchAsYouTypeInput({
     (text: string) => {
       const trimmed = text.trim();
       const query = trimmed ? `?${paramName}=${encodeURIComponent(trimmed)}` : "";
-      if (onSearch) {
-        window.history.replaceState(null, "", `${pathname}${query}`);
-        onSearch(trimmed);
-      } else router.replace(`${pathname}${query}`, { scroll: false });
+      router.replace(`${pathname}${query}`, { scroll: false });
     },
-    [paramName, pathname, router, onSearch]
+    [paramName, pathname, router]
   );
 
   useEffect(() => {

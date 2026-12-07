@@ -23,12 +23,20 @@ import { inactivatePatient, deletePatient } from "./actions";
 import { PageContainer } from "@/components/page-container";
 import { visiblePills, type PatientPill, type PillTone } from "@/lib/patient-pills-pure";
 import { PatientPendenciesDialog, type PatientPanel } from "./patient-pendencies-dialog";
+import { PatientDemographicFilters } from "@/components/patient-demographic-filters";
+import {
+  collectInsurerOptions,
+  matchesAgeBucket,
+  matchesGenderFilter,
+  matchesInsurerFilter,
+} from "@/lib/patient-filters-pure";
 
 export interface PatientRow {
   id: string;
   full_name: string;
   status: string | null;
   birth_date?: string | null;
+  sexo?: string | null;
   created_at?: string;
   evaluated_at?: string | null;
   first_session_at?: string | null;
@@ -296,8 +304,13 @@ function normalizeSearch(value: string): string {
 export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = null, initialFilter = null }: PatientListClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter ?? "todos");
+  const [insurerFilter, setInsurerFilter] = useState<string>("");
+  const [ageFilter, setAgeFilter] = useState<string>("");
+  const [genderFilter, setGenderFilter] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+
+  const insurerOptions = useMemo(() => collectInsurerOptions(rows.map((r) => r.insurer_name)), [rows]);
 
   const [pillsPatientId, setPillsPatientId] = useState<string | null>(initialOpenId);
   const [targetPatient, setTargetPatient] = useState<PatientRow | null>(null);
@@ -350,6 +363,10 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         if (statusFilter === "inativo" && normStatus !== "inativo") return false;
       }
 
+      if (!matchesInsurerFilter(p.insurer_name, insurerFilter)) return false;
+      if (!matchesAgeBucket(p.birth_date, ageFilter)) return false;
+      if (!matchesGenderFilter(p.sexo, genderFilter)) return false;
+
       // Busca: cada palavra digitada precisa aparecer em algum campo (sem
       // acento e sem diferenciar maiúscula). Ex.: "gab mar" acha Gabriel
       // com responsável Maria.
@@ -364,7 +381,7 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         return digits.length > 0 && cpfDigits.includes(digits);
       });
     });
-  }, [rows, searchTokens, statusFilter]);
+  }, [rows, searchTokens, statusFilter, insurerFilter, ageFilter, genderFilter]);
 
   const paginatedRows = useMemo(() => {
     if (pageSize === 0) return filteredRows; // Sem limite (exibir todos)
@@ -523,6 +540,31 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         </div>
       </div>
 
+      <PatientDemographicFilters
+        insurerOptions={insurerOptions}
+        insurer={insurerFilter}
+        age={ageFilter}
+        gender={genderFilter}
+        onInsurerChange={(v) => {
+          setInsurerFilter(v);
+          setCurrentPage(1);
+        }}
+        onAgeChange={(v) => {
+          setAgeFilter(v);
+          setCurrentPage(1);
+        }}
+        onGenderChange={(v) => {
+          setGenderFilter(v);
+          setCurrentPage(1);
+        }}
+        onClear={() => {
+          setInsurerFilter("");
+          setAgeFilter("");
+          setGenderFilter("");
+          setCurrentPage(1);
+        }}
+      />
+
       {filteredRows.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-paper-line-strong bg-paper/30 py-16 px-4 text-center">
           <div className="rounded-full bg-paper-line/50 p-3 mb-3 text-ink-faint">
@@ -531,11 +573,14 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
           <h3 className="text-base font-semibold text-ink mb-4">
             Nenhum paciente encontrado
           </h3>
-          {(searchQuery || statusFilter !== "todos") && (
+          {(searchQuery || statusFilter !== "todos" || insurerFilter || ageFilter || genderFilter) && (
             <button
               onClick={() => {
                 handleSearchChange("");
                 setStatusFilter("todos");
+                setInsurerFilter("");
+                setAgeFilter("");
+                setGenderFilter("");
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-[#841B4D] transition-all cursor-pointer"
             >
