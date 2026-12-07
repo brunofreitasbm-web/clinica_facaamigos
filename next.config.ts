@@ -36,10 +36,7 @@ const nextConfig: NextConfig = {
   },
   // Financeiro saiu de /gestor e virou módulo próprio: links salvos continuam abrindo.
   async redirects() {
-    return [
-      { source: "/gestor/financeiro/:path*", destination: "/financeiro/:path*", permanent: true },
-      { source: "/gestor/contratos/:path*", destination: "/supervisao/contratos/:path*", permanent: true },
-    ];
+    return [{ source: "/gestor/financeiro/:path*", destination: "/financeiro/:path*", permanent: true }];
   },
   async headers() {
     return [
