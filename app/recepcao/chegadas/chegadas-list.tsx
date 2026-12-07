@@ -130,7 +130,7 @@ function ChegadaCard({ item }: { item: ChegadaItem }) {
 
   // Contagem discreta antes da entrada automática — só roda enquanto elegível
   // e não segurada pela recepção. Um único intervalo por card, sem depender
-  // de re-render (router.refresh() a cada 60s não reinicia a contagem porque
+  // de re-render (o router.refresh() periódico não reinicia a contagem porque
   // a instância do componente é a mesma, mantida pela key={item.id}).
   useEffect(() => {
     if (!autoConfirmActive) return;
@@ -358,10 +358,11 @@ export function ChegadasList({ initialItems, clinicId }: { initialItems: Chegada
   }, [clinicId, scheduleRefresh]);
 
   useEffect(() => {
+    // Chegadas vêm pelo Realtime acima; o poll é só rede de segurança.
     // Aba oculta não precisa de poll; ao voltar, o visibilitychange atualiza.
     const interval = setInterval(() => {
       if (!document.hidden) router.refresh();
-    }, 60_000);
+    }, 5 * 60_000);
     const onVisibility = () => {
       if (!document.hidden) router.refresh();
     };

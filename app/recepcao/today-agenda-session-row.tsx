@@ -48,7 +48,7 @@ export function SessionRow({
   setModalPatient: (p: GuiaModalPatient) => void;
   setShowGuiaModal: (v: boolean) => void;
 }) {
-  const { error, warning, isPending, runAction, handleCheckIn, handleChegadaConfirmed, handleReprintCoupon, submitFalta } =
+  const { error, warning, isPending, isCheckingIn, runAction, handleCheckIn, handleChegadaConfirmed, handleReprintCoupon, submitFalta } =
     useSessionRowActions(session);
   const [showFaltaForm, setShowFaltaForm] = useState(false);
   const [showChegadaModal, setShowChegadaModal] = useState(false);
@@ -151,7 +151,7 @@ export function SessionRow({
               }
             >
               <UserCheck className="h-3.5 w-3.5" />
-              <span>Chegou</span>
+              <span>{isCheckingIn ? "Registrando..." : "Chegou"}</span>
             </button>
             <button
               type="button"

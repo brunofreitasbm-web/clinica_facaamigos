@@ -39,3 +39,14 @@ test("o middleware usa a lista compartilhada (sem cópia local)", () => {
   assert.match(src, /isSessionOnlyPath/);
   assert.doesNotMatch(src, /const SESSION_ONLY_PREFIXES/);
 });
+
+test("/api/bonus-widget passa só com sessão, confere o papel e não é cacheado", () => {
+  assert.ok(isSessionOnlyPath("/api/bonus-widget"));
+  assert.ok(!PUBLIC_PREFIXES.includes("/api/bonus-widget"));
+  const rota = readFileSync("app/api/bonus-widget/route.ts", "utf8");
+  assert.match(rota, /getMyBonusWidgetSummary\(\)/);
+  assert.match(rota, /private, no-store/);
+  const resumo = readFileSync("lib/bonus-widget-actions.ts", "utf8");
+  assert.match(resumo, /auth\.getUser\(\)/);
+  assert.match(resumo, /if \(!href\) return null;/);
+});

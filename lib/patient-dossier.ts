@@ -79,6 +79,23 @@ type PatientDossier = {
   billing: BillingRow[] | null;
   abaPrograms: ProgramTrialSummary[];
   upcoming: UpcomingAppointment[];
+  /** Linhas cruas e metas do plano aprovado: a linha do tempo da Supervisão usa sem reconsultar. */
+  noteRows: {
+    id: string;
+    version: number;
+    free_text: string | null;
+    signed_at: string | null;
+    created_at_server: string;
+    profiles: { full_name: string } | { full_name: string }[] | null;
+  }[];
+  documentRows: {
+    id: string;
+    uploaded_at: string;
+    category: string;
+    note: string | null;
+    profiles: { full_name: string } | { full_name: string }[] | null;
+  }[];
+  approvedGoals: { id: string; description: string; status: string }[];
 };
 
 /**
@@ -100,12 +117,13 @@ export async function getPatientDossier(
 
   const [
     { data: recentAppointments },
-    { data: treatmentPlan },
+    { data: treatmentPlans },
     { data: teamAccess },
     { data: documentsRaw },
     { data: notesRaw },
     { data: upcomingRaw },
     billingResult,
+    abaPrograms,
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -118,9 +136,7 @@ export async function getPatientDossier(
       .from("treatment_plans")
       .select("id, status, approved_at, version")
       .eq("patient_id", patientId)
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order("version", { ascending: false }),
     supabase
       .from("patient_access")
       .select("id, profile_id, profiles!profile_id(full_name, council_type)")
@@ -129,13 +145,13 @@ export async function getPatientDossier(
       .is("revoked_at", null),
     supabase
       .from("documents")
-      .select(DOCUMENT_ROW_COLUMNS)
+      .select(`${DOCUMENT_ROW_COLUMNS}, profiles!uploaded_by(full_name)`)
       .eq("patient_id", patientId)
       .order("uploaded_at", { ascending: false }),
     supabase
       .from("session_notes")
       .select(
-        "id, version, structured, free_text, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
+        "id, version, structured, free_text, signed_at, created_at_server, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
       )
       .eq("appointments.patient_id", patientId)
       .order("created_at_server", { ascending: false })
@@ -156,14 +172,22 @@ export async function getPatientDossier(
           .order("starts_at", { foreignTable: "appointments", ascending: false })
           .limit(20)
       : Promise.resolve({ data: null }),
+    getPatientAbaLearningCurves(supabase, patientId),
   ]);
 
-  const { data: goals } = treatmentPlan
+  const treatmentPlan = treatmentPlans?.[0];
+  const approvedPlan = treatmentPlans?.find((p) => p.status === "aprovado");
+  const planIds = [treatmentPlan?.id, approvedPlan?.id].filter((id): id is string => !!id);
+  const { data: planGoals } = planIds.length
     ? await supabase
         .from("plan_goals")
-        .select("id, description, domain, criterion, status")
-        .eq("treatment_plan_id", treatmentPlan.id)
-    : { data: [] as { id: string; description: string; domain: string; criterion: string | null; status: string }[] };
+        .select("id, description, domain, criterion, status, treatment_plan_id")
+        .in("treatment_plan_id", planIds)
+    : { data: null };
+  const goals = (planGoals ?? []).filter((g) => g.treatment_plan_id === treatmentPlan?.id);
+  const approvedGoals = (planGoals ?? []).filter(
+    (g) => g.treatment_plan_id === approvedPlan?.id && (g.status === "ativa" || g.status === "atingida"),
+  );
 
   const frequency: FrequencyDay[] = (recentAppointments ?? [])
     .slice()
@@ -174,7 +198,7 @@ export async function getPatientDossier(
       title: `${fmtDate(a.starts_at)} · ${(APPOINTMENT_STATUS_STYLE[a.status] ?? {}).label ?? a.status}`,
     }));
 
-  const goalRows: GoalRow[] = (goals ?? []).map((g) => ({
+  const goalRows: GoalRow[] = goals.map((g) => ({
     id: g.id,
     title: g.description,
     domain: g.domain,
@@ -215,8 +239,6 @@ export async function getPatientDossier(
       }))
     : null;
 
-  const abaPrograms = await getPatientAbaLearningCurves(supabase, patientId);
-
   const upcoming: UpcomingAppointment[] = (upcomingRaw ?? []).map((a) => ({
     id: a.id,
     startsAt: a.starts_at,
@@ -224,5 +246,18 @@ export async function getPatientDossier(
     therapistName: (Array.isArray(a.profiles) ? a.profiles[0]?.full_name : a.profiles?.full_name) ?? "—",
   }));
 
-  return { frequency, goals: goalRows, planStatusLabel, notes, documents, teamText, billing, abaPrograms, upcoming };
+  return {
+    frequency,
+    goals: goalRows,
+    planStatusLabel,
+    notes,
+    documents,
+    teamText,
+    billing,
+    abaPrograms,
+    upcoming,
+    noteRows: notesRaw ?? [],
+    documentRows: (documentsRaw ?? []) as unknown as PatientDossier["documentRows"],
+    approvedGoals,
+  };
 }

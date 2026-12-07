@@ -12,8 +12,11 @@ export function useSessionRowActions(session: TodaySession) {
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Qual ação está pendente: só o check-in troca o rótulo do botão "Chegou".
+  const [lastWasCheckIn, setLastWasCheckIn] = useState(false);
 
   const runAction: RunAction = (action) => {
+    setLastWasCheckIn(false);
     setError(null);
     setWarning(null);
     startTransition(async () => {
@@ -26,6 +29,7 @@ export function useSessionRowActions(session: TodaySession) {
   // Não usa runAction: precisa do `coupon` que checkIn() devolve, um campo a
   // mais do que o tipo estreito de runAction carrega.
   function handleCheckIn() {
+    setLastWasCheckIn(true);
     setError(null);
     setWarning(null);
     startTransition(async () => {
@@ -44,6 +48,7 @@ export function useSessionRowActions(session: TodaySession) {
   }
 
   function handleReprintCoupon() {
+    setLastWasCheckIn(false);
     setError(null);
     startTransition(async () => {
       const result = await getCheckinCoupon(session.patientId);
@@ -58,6 +63,7 @@ export function useSessionRowActions(session: TodaySession) {
   function submitFalta(formData: FormData, onSuccess: () => void) {
     return new Promise<Awaited<ReturnType<typeof markMissedOrCancelled>>>((resolve) => {
       setError(null);
+      setLastWasCheckIn(false);
       startTransition(async () => {
         const result = await markMissedOrCancelled(session.id, formData);
         if (result.success) onSuccess();
@@ -66,5 +72,7 @@ export function useSessionRowActions(session: TodaySession) {
     });
   }
 
-  return { error, warning, isPending, runAction, handleCheckIn, handleChegadaConfirmed, handleReprintCoupon, submitFalta };
+  const isCheckingIn = isPending && lastWasCheckIn;
+
+  return { error, warning, isPending, isCheckingIn, runAction, handleCheckIn, handleChegadaConfirmed, handleReprintCoupon, submitFalta };
 }

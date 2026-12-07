@@ -95,22 +95,24 @@ async function loadExpiringRows(
 ): Promise<ExpiringGuideRow[]> {
   const expiringGroups = groupExpiringGuides(activeGuides, today, fifteenDaysStr);
   const expiringPatientIds = expiringGroups.map((g) => g.patientId);
-  const { data: expiringGuardians } = expiringPatientIds.length
-    ? await supabase
-        .from("guardians")
-        .select("patient_id, full_name, phone, is_financial")
-        .in("patient_id", expiringPatientIds)
-    : { data: [] as { patient_id: string; full_name: string; phone: string | null; is_financial: boolean }[] };
-  // Último "Renovar guia" por paciente (só os dos últimos 30 dias: um contato antigo
-  // não deve mascarar um alerta novo).
-  const { data: renewalContacts } = expiringPatientIds.length
-    ? await supabase
-        .from("guide_renewal_contacts")
-        .select("patient_id, contacted_at")
-        .in("patient_id", expiringPatientIds)
-        .gte("contacted_at", new Date(now.getTime() - 30 * 86_400_000).toISOString())
-        .order("contacted_at", { ascending: false })
-    : { data: [] as { patient_id: string; contacted_at: string }[] };
+  const [{ data: expiringGuardians }, { data: renewalContacts }] = await Promise.all([
+    expiringPatientIds.length
+      ? supabase
+          .from("guardians")
+          .select("patient_id, full_name, phone, is_financial")
+          .in("patient_id", expiringPatientIds)
+      : { data: [] as { patient_id: string; full_name: string; phone: string | null; is_financial: boolean }[] },
+    // Último "Renovar guia" por paciente (só os dos últimos 30 dias: um contato antigo
+    // não deve mascarar um alerta novo).
+    expiringPatientIds.length
+      ? supabase
+          .from("guide_renewal_contacts")
+          .select("patient_id, contacted_at")
+          .in("patient_id", expiringPatientIds)
+          .gte("contacted_at", new Date(now.getTime() - 30 * 86_400_000).toISOString())
+          .order("contacted_at", { ascending: false })
+      : { data: [] as { patient_id: string; contacted_at: string }[] },
+  ]);
   const lastContactByPatient = new Map<string, string>();
   for (const c of renewalContacts ?? []) if (!lastContactByPatient.has(c.patient_id)) lastContactByPatient.set(c.patient_id, c.contacted_at);
   return expiringGroups.map((group) => {

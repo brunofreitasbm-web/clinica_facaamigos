@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
-import { computeCompetenceEligibility } from "@/lib/billing-eligibility";
+import { computeCompetenceEligibility, pendingNoteIds } from "@/lib/billing-eligibility";
 import { nextMonthStartOf } from "@/lib/period";
 
 export type BlockedSession = {
@@ -75,19 +75,25 @@ export async function getCurrentCompetenceOverview(
   const monthEndUtc = zonedDateTimeToUtc(nextMonthStartOf(monthStr), "00:00", CLINIC_TIMEZONE).toISOString();
   const competenceMonthDate = `${monthStr}-01`;
 
-  const { data: insurers } = await supabase
-    .from("insurers")
-    .select("id, name")
-    .eq("clinic_id", clinicId)
-    .order("name");
+  const [{ data: insurers }, { data: insuredPatients }, { data: appointments }, { data: periods }] = await Promise.all([
+    supabase.from("insurers").select("id, name").eq("clinic_id", clinicId).order("name"),
+    supabase
+      .from("patient_insurance")
+      .select("patient_id, insurer_id")
+      .eq("is_private", false)
+      .not("insurer_id", "is", null),
+    supabase
+      .from("appointments")
+      .select(
+        "id, starts_at, checkout_at, patient_id, authorization_id, patients(full_name), therapist:profiles!therapist_id(id, full_name, phone)",
+      )
+      .eq("status", "realizada")
+      .gte("starts_at", monthStartUtc)
+      .lt("starts_at", monthEndUtc),
+    supabase.from("billing_periods").select("id, insurer_id, exported_at").eq("competence_month", competenceMonthDate),
+  ]);
 
   const insurerNameById = new Map((insurers ?? []).map((i) => [i.id, i.name] as const));
-
-  const { data: insuredPatients } = await supabase
-    .from("patient_insurance")
-    .select("patient_id, insurer_id")
-    .eq("is_private", false)
-    .not("insurer_id", "is", null);
 
   // Primeiro convênio não-particular encontrado por paciente — mesma regra
   // simplificadora usada no resto do app pra "o convênio do paciente".
@@ -98,44 +104,38 @@ export async function getCurrentCompetenceOverview(
     }
   }
 
-  const { data: appointments } = await supabase
-    .from("appointments")
-    .select(
-      "id, starts_at, checkout_at, patient_id, authorization_id, patients(full_name), therapist:profiles!therapist_id(id, full_name, phone)",
-    )
-    .eq("status", "realizada")
-    .gte("starts_at", monthStartUtc)
-    .lt("starts_at", monthEndUtc);
-
   const sessionsRealized = (appointments ?? []).length;
 
   // ── Bloqueadas: realizada + convênio vinculado + sem evolução assinada.
   const candidatesForBlocking = (appointments ?? []).filter((a) => insurerByPatient.has(a.patient_id));
 
-  const pendingFlags = await Promise.all(
-    candidatesForBlocking.map((a) => supabase.rpc("session_note_pending", { p_appointment_id: a.id })),
-  );
+  // ── Faturáveis com evolução e guia: reusa lib/billing-eligibility.ts por
+  // convênio (já valida evolução + autorização + preço vigente) — nenhuma
+  // reimplementação da regra de elegibilidade aqui.
+  const [pending, eligibilities] = await Promise.all([
+    pendingNoteIds(
+      supabase,
+      candidatesForBlocking.map((a) => a.id),
+    ),
+    Promise.all((insurers ?? []).map((i) => computeCompetenceEligibility(supabase, i.id, monthStr))),
+  ]);
 
-  const blockedRaw = candidatesForBlocking.filter((_, idx) => pendingFlags[idx]?.data === true);
+  const blockedRaw = candidatesForBlocking.filter((a) => pending.has(a.id));
 
   const authorizationIds = [...new Set(blockedRaw.map((a) => a.authorization_id).filter((v): v is string => !!v))];
-  const { data: authRows } =
-    authorizationIds.length > 0
-      ? await supabase
-          .from("authorizations")
-          .select("id, guide_number, procedure_code")
-          .in("id", authorizationIds)
-      : { data: [] as { id: string; guide_number: string | null; procedure_code: string }[] };
-  const authById = new Map((authRows ?? []).map((a) => [a.id, a] as const));
-
   const blockedInsurerIds = [...new Set(blockedRaw.map((a) => insurerByPatient.get(a.patient_id)!))];
-  const { data: priceRows } =
+  const [{ data: authRows }, { data: priceRows }] = await Promise.all([
+    authorizationIds.length > 0
+      ? supabase.from("authorizations").select("id, guide_number, procedure_code").in("id", authorizationIds)
+      : { data: [] as { id: string; guide_number: string | null; procedure_code: string }[] },
     blockedInsurerIds.length > 0
-      ? await supabase
+      ? supabase
           .from("insurer_price_tables")
           .select("insurer_id, procedure_code, price, valid_from, valid_to")
           .in("insurer_id", blockedInsurerIds)
-      : { data: [] as { insurer_id: string; procedure_code: string; price: number; valid_from: string; valid_to: string | null }[] };
+      : { data: [] as { insurer_id: string; procedure_code: string; price: number; valid_from: string; valid_to: string | null }[] },
+  ]);
+  const authById = new Map((authRows ?? []).map((a) => [a.id, a] as const));
 
   const now = Date.now();
   const blocked: BlockedSession[] = blockedRaw.map((a) => {
@@ -174,13 +174,9 @@ export async function getCurrentCompetenceOverview(
   });
   blocked.sort((a, b) => b.daysSinceSession - a.daysSinceSession);
 
-  // ── Faturáveis com evolução e guia: reusa lib/billing-eligibility.ts por
-  // convênio (já valida evolução + autorização + preço vigente) — nenhuma
-  // reimplementação da regra de elegibilidade aqui.
   let billableCount = 0;
   let billableAmount = 0;
-  for (const insurer of insurers ?? []) {
-    const { eligible } = await computeCompetenceEligibility(supabase, insurer.id, monthStr);
+  for (const { eligible } of eligibilities) {
     // Conta SESSÕES faturáveis, não linhas: um bloco de Treino ABA vale as
     // 3 sessões que consome, mesmo quando vira duas linhas (duas guias).
     billableCount += eligible.reduce((sum, e) => sum + e.quantity, 0);
@@ -189,11 +185,6 @@ export async function getCurrentCompetenceOverview(
 
   // ── Por convênio: billing_items já gerados nesta competência (qualquer
   // convênio que já tenha billing_period aberto pro mês corrente).
-  const { data: periods } = await supabase
-    .from("billing_periods")
-    .select("id, insurer_id, exported_at")
-    .eq("competence_month", competenceMonthDate);
-
   const periodIds = (periods ?? []).map((p) => p.id);
   const periodById = new Map((periods ?? []).map((p) => [p.id, p] as const));
 

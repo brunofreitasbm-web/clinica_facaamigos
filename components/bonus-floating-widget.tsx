@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Gamepad2, TrendingUp, TrendingDown, Minus } from "lucide-react";
-import { getMyBonusWidgetSummary, type BonusWidgetSummary } from "@/lib/bonus-widget-actions";
+import type { BonusWidgetSummary } from "@/lib/bonus-widget-actions";
 
 const POLL_MS = 180_000;
 const STORAGE_KEY = "bonus-widget-last-pct";
@@ -29,8 +29,8 @@ const TREND_LABEL: Record<Exclude<Trend, null>, string> = {
  * Placar flutuante da bonificação (§ pedido do gestor: gamificar a
  * produtividade) — fica fixo no canto inferior direito em QUALQUER tela dos
  * módulos Recepção e Coordenação (montado no layout.tsx de cada um, não numa
- * página específica). Faz polling da própria ação server
- * (getMyBonusWidgetSummary) pra refletir mudança de dados sem precisar de
+ * página específica). Faz polling de GET
+ * /api/bonus-widget pra refletir mudança de dados sem precisar de
  * F5, e guarda o último valor visto em sessionStorage pra comparar e mostrar
  * a tendência (crescendo/estagnado/caindo) mesmo depois de navegar entre
  * páginas — sem isso, cada troca de rota remontaria o componente e perderia
@@ -44,7 +44,16 @@ export function BonusFloatingWidget() {
     let cancelled = false;
 
     async function refresh() {
-      const data = await getMyBonusWidgetSummary();
+      // GET e não Server Action: o Next roda uma action por vez e o clique do operador esperaria na fila.
+      let data: BonusWidgetSummary | null;
+      try {
+        const res = await fetch("/api/bonus-widget", { cache: "no-store" });
+        // Redirecionado = o middleware recusou (sessão encerrada): mantém o que está na tela.
+        if (!res.ok || res.redirected) return;
+        data = await res.json();
+      } catch {
+        return;
+      }
       if (cancelled) return;
 
       if (data) {

@@ -175,6 +175,7 @@ export default async function AtendimentoPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
+  const atendimentoData = loadAtendimentoData(supabase);
 
   const {
     data: { user },
@@ -186,10 +187,9 @@ export default async function AtendimentoPage({
     canManageChatbot = profile?.role === "supervisor" || profile?.role === "gestor";
   }
 
-  const [{ conversations, staffNames, insurerById, loadError, pendingSlaMinutes }, chatbotAdmin] = await Promise.all([
-    loadAtendimentoData(supabase),
-    canManageChatbot ? loadChatbotAdminData(supabase) : Promise.resolve(null),
-  ]);
+  // Sem await: os dados da aba Chatbot (inclui as views de KPI, lentas) chegam por streaming.
+  const chatbotAdmin = canManageChatbot ? loadChatbotAdminData(supabase) : null;
+  const { conversations, staffNames, insurerById, loadError, pendingSlaMinutes } = await atendimentoData;
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden">

@@ -11,6 +11,7 @@ type PatientIdentitySummary = {
     sessionsAuthorized: number;
     validTo: string;
   } | null;
+  guardians: Database["public"]["Functions"]["patient_contact_summary"]["Returns"];
 };
 
 /**
@@ -72,6 +73,7 @@ export async function getPatientIdentitySummary(
     ((guardians ?? []).length === 1 ? guardians![0] : null);
 
   return {
+    guardians: guardians ?? [],
     insurance,
     emergencyContact: emergencyGuardian
       ? { name: emergencyGuardian.guardian_name, phone: emergencyGuardian.phone }

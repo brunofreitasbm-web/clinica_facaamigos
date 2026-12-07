@@ -1,7 +1,7 @@
 "use client";
 
 import { sectionConversations, waitAlertMinutes } from "@/lib/atendimento/sections-pure";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { ConversationList, type ConversationFilter } from "./conversation-list";
@@ -35,6 +35,10 @@ export type ChatbotAdminData = {
   settings: ChatbotSettingsRow;
 };
 
+function ChatbotTab({ data }: { data: Promise<ChatbotAdminData> }) {
+  return <ChatbotPanel {...use(data)} />;
+}
+
 export function AtendimentoShell({
   initialConversations,
   chatbotAdmin,
@@ -46,7 +50,8 @@ export function AtendimentoShell({
   initialSelectedId = null,
 }: {
   initialConversations: ConversationRow[];
-  chatbotAdmin: ChatbotAdminData | null;
+  /** null = papel sem acesso à aba Chatbot. */
+  chatbotAdmin: Promise<ChatbotAdminData> | null;
   currentUserId: string | null;
   staffNames: Record<string, string>;
   insurerById: Record<string, InsurerPill>;
@@ -346,16 +351,15 @@ export function AtendimentoShell({
         )}
 
         {activeTab === "chatbot" && chatbotAdmin ? (
-          <ChatbotPanel
-            clinicId={chatbotAdmin.clinicId}
-            stats={chatbotAdmin.stats}
-            faqs={chatbotAdmin.faqs}
-            unanswered={chatbotAdmin.unanswered}
-            quickResponses={chatbotAdmin.quickResponses}
-            templates={chatbotAdmin.templates}
-            deliveryHistory={chatbotAdmin.deliveryHistory}
-            settings={chatbotAdmin.settings}
-          />
+          <Suspense
+            fallback={
+              <p role="status" className="flex-1 animate-pulse p-6 text-sm text-ink-faint sm:p-8">
+                Carregando o chatbot…
+              </p>
+            }
+          >
+            <ChatbotTab data={chatbotAdmin} />
+          </Suspense>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             <div

@@ -68,16 +68,9 @@ export async function ProntuarioUnificadoView({
 }) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  let canShareWithFamily = false;
-  let showPlaygroundTab = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle();
-    canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
-    showPlaygroundTab = canViewPlaygroundAssessmentsByProfile(viewerProfile);
-  }
+  const viewerPromise = supabase.auth.getUser().then(async ({ data: { user } }) =>
+    user ? (await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle()).data : null,
+  );
 
   let patientQuery = supabase
     .from("patients")
@@ -91,7 +84,13 @@ export async function ProntuarioUnificadoView({
     patientQuery = patientQuery.ilike("full_name", `%${q.trim()}%`);
   }
 
-  const { data: patientRows } = await patientQuery;
+  // Embutido não mostra o seletor lateral: o paciente é buscado só pelo id, abaixo.
+  const [viewerProfile, patientRows] = await Promise.all([
+    viewerPromise,
+    embedded ? null : patientQuery.then((r) => r.data),
+  ]);
+  const canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
+  const showPlaygroundTab = canViewPlaygroundAssessmentsByProfile(viewerProfile);
   const patientList = patientRows ?? [];
   let selectedPatient = selectedPatientId ? patientList.find((p) => p.id === selectedPatientId) ?? null : null;
   // A lista da esquerda traz só 30 pacientes (ordem alfabética): o link direto
@@ -116,16 +115,26 @@ export async function ProntuarioUnificadoView({
   let shareableGoals: { id: string; description: string; statusLabel: string }[] = [];
   let shareableMeetings: { id: string; kindLabel: string; heldAt: string }[] = [];
 
+  // Ficha completa embutida no quadro principal (mesmo conteúdo de
+  // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
+  // Supervisão vê valores de convênio, diferente do terapeuta) — ao
+  // selecionar um paciente à esquerda a supervisão já cai direto na ficha,
+  // sem precisar navegar para outra tela.
+  let dossier: Awaited<ReturnType<typeof getPatientDossier>> | null = null;
+  let identity: Awaited<ReturnType<typeof getPatientIdentitySummary>> | null = null;
+  let behaviorCatalog: Awaited<ReturnType<typeof getBehaviorCatalog>> = [];
+  let hasPendingPtsNotice = false;
+  const goalDescriptionById = new Map<string, string>();
+
   if (selectedPatient) {
+    // Antes das consultas: a contagem de acessos abaixo inclui este.
     await logProntuarioAccess(selectedPatient.id);
 
-    const [notesRes, assessmentsRes, meetingsRes, documentsRes, accessRes, treatmentPlanRes] = await Promise.all([
-      supabase
-        .from("session_notes")
-        .select("id, version, free_text, signed_at, created_at_server, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)")
-        .eq("appointments.patient_id", selectedPatient.id)
-        .order("created_at_server", { ascending: false })
-        .limit(20),
+    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, accessRes] = await Promise.all([
+      getPatientDossier(supabase, selectedPatient.id, { includeBilling: true, notesLimit: 20 }),
+      getPatientIdentitySummary(supabase, selectedPatient.id),
+      getBehaviorCatalog(supabase, { activeOnly: false }),
+      checkHasPendingPtsNotice(selectedPatient.id),
       supabase
         .from("protocol_assessments")
         .select("id, assessed_at, scores, source, protocols(name), profiles!assessed_by(full_name)")
@@ -139,27 +148,20 @@ export async function ProntuarioUnificadoView({
         .order("held_at", { ascending: false })
         .limit(10),
       supabase
-        .from("documents")
-        .select("id, uploaded_at, category, note, profiles!uploaded_by(full_name)")
-        .eq("patient_id", selectedPatient.id)
-        .order("uploaded_at", { ascending: false })
-        .limit(10),
-      supabase
         .from("record_access_log")
         .select("id, accessed_at")
         .eq("patient_id", selectedPatient.id)
         .gte("accessed_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
-      supabase
-        .from("treatment_plans")
-        .select("id")
-        .eq("patient_id", selectedPatient.id)
-        .eq("status", "aprovado")
-        .order("version", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
     ]);
 
-    const notes = notesRes.data ?? [];
+    // A aba de evolução mostra 10; a linha do tempo, 20.
+    dossier = { ...dossierRes, notes: dossierRes.notes.slice(0, 10) };
+    identity = identityRes;
+    behaviorCatalog = catalogRes;
+    hasPendingPtsNotice = ptsRes;
+    const documentRows = dossier.documentRows.slice(0, 10);
+
+    const notes = dossier.noteRows;
     totalNotesCount = notes.length;
     signedNotesCount = notes.filter((n) => n.signed_at).length;
 
@@ -200,7 +202,7 @@ export async function ProntuarioUnificadoView({
       };
     });
 
-    const documentItems: TimelineItem[] = (documentsRes.data ?? []).map((d: any) => {
+    const documentItems: TimelineItem[] = documentRows.map((d) => {
       const uploader = Array.isArray(d.profiles) ? d.profiles[0] : d.profiles;
       return {
         id: `doc-${d.id}`,
@@ -222,60 +224,23 @@ export async function ProntuarioUnificadoView({
     // ShareFamilyButton) — só documentos, metas ativas/atingidas do plano
     // aprovado e reuniões; nunca evoluções clínicas nem avaliações de
     // protocolo (§9.4-A, ver generateFamilyShare em ./actions.ts).
-    shareableDocuments = (documentsRes.data ?? []).map((d: any) => ({
+    shareableDocuments = documentRows.map((d) => ({
       id: d.id,
       categoryLabel: DOCUMENT_CATEGORY_LABEL[d.category] ?? d.category,
       uploadedAt: fmt(d.uploaded_at),
     }));
 
-    const treatmentPlanId = treatmentPlanRes.data?.id;
-    if (treatmentPlanId) {
-      const { data: goalsData } = await supabase
-        .from("plan_goals")
-        .select("id, description, status")
-        .eq("treatment_plan_id", treatmentPlanId)
-        .in("status", ["ativa", "atingida"]);
-
-      shareableGoals = (goalsData ?? []).map((g) => ({
-        id: g.id,
-        description: g.description,
-        statusLabel: g.status === "atingida" ? "Atingida" : "Em andamento",
-      }));
-    }
+    shareableGoals = dossier.approvedGoals.map((g) => ({
+      id: g.id,
+      description: g.description,
+      statusLabel: g.status === "atingida" ? "Atingida" : "Em andamento",
+    }));
 
     shareableMeetings = (meetingsRes.data ?? []).map((m: any) => ({
       id: m.id,
       kindLabel: m.kind === "revisao_pts" ? "Revisão de PTS" : m.kind === "devolutiva" ? "Devolutiva" : m.kind,
       heldAt: fmt(m.held_at),
     }));
-  }
-
-  // Ficha completa embutida no quadro principal (mesmo conteúdo de
-  // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
-  // Supervisão vê valores de convênio, diferente do terapeuta) — ao
-  // selecionar um paciente à esquerda a supervisão já cai direto na ficha,
-  // sem precisar navegar para outra tela.
-  let dossier: Awaited<ReturnType<typeof getPatientDossier>> | null = null;
-  let identity: Awaited<ReturnType<typeof getPatientIdentitySummary>> | null = null;
-  let behaviorCatalog: Awaited<ReturnType<typeof getBehaviorCatalog>> = [];
-  let hasPendingPtsNotice = false;
-  const goalDescriptionById = new Map<string, string>();
-  let guardianContacts: { guardian_id: string; guardian_name: string; phone: string; is_emergency_contact: boolean }[] = [];
-
-  if (selectedPatient) {
-    const [dossierRes, identityRes, catalogRes, ptsRes, contactsRes] = await Promise.all([
-      getPatientDossier(supabase, selectedPatient.id, { includeBilling: true }),
-      getPatientIdentitySummary(supabase, selectedPatient.id),
-      getBehaviorCatalog(supabase, { activeOnly: false }),
-      checkHasPendingPtsNotice(selectedPatient.id),
-      supabase.rpc("patient_contact_summary", { p_patient_id: selectedPatient.id }),
-    ]);
-
-    dossier = dossierRes;
-    identity = identityRes;
-    behaviorCatalog = catalogRes;
-    hasPendingPtsNotice = ptsRes;
-    guardianContacts = contactsRes.data ?? [];
 
     const allMetaGoalIds = Array.from(
       new Set(dossier.notes.flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id))),
@@ -285,6 +250,8 @@ export async function ProntuarioUnificadoView({
       for (const g of metaGoals ?? []) goalDescriptionById.set(g.id, g.description);
     }
   }
+
+  const guardianContacts = identity?.guardians ?? [];
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
