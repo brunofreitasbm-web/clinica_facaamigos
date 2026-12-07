@@ -52,7 +52,9 @@ export type PatientRow = {
   id: string;
   name: string;
   guardianName: string;
+  birthDate: string | null;
   birthDateLabel: string;
+  sexo: string | null;
   insurerName: string;
   primaryTherapistName: string;
   status: string;
@@ -61,7 +63,7 @@ export type PatientRow = {
 export async function getPatientRows(supabase: Supa, clinicId: string): Promise<PatientRow[]> {
   const { data: patients } = await supabase
     .from("patients")
-    .select("id, full_name, birth_date, status")
+    .select("id, full_name, birth_date, sexo, status")
     .eq("clinic_id", clinicId)
     .neq("status", "interessado") // interessado ainda não é paciente (sem prontuário)
     .order("full_name");
@@ -104,7 +106,9 @@ export async function getPatientRows(supabase: Supa, clinicId: string): Promise<
     id: p.id,
     name: p.full_name,
     guardianName: guardianByPatient.get(p.id) ?? "—",
-    birthDateLabel: new Date(`${p.birth_date}T00:00:00`).toLocaleDateString("pt-BR"),
+    birthDate: p.birth_date ?? null,
+    birthDateLabel: p.birth_date ? new Date(`${p.birth_date}T00:00:00`).toLocaleDateString("pt-BR") : "—",
+    sexo: p.sexo ?? null,
     insurerName: insurerByPatient.get(p.id) ?? "Particular",
     primaryTherapistName: therapistByPatient.get(p.id) ?? "—",
     status: p.status,
