@@ -22,11 +22,11 @@ export const PROCEDURE_INSTRUMENT =
 
 export const METHOD_INTRO = `A avaliação segue o Método FaçaAmigos, o jeito de cuidar de cada criança do primeiro acolhimento até a alta, que une a ciência do comportamento, a observação da criança em ambiente naturalístico e a participação da família em todas as etapas, a serviço do propósito do FaçaAmigos: “${MOTTO}” Avalia-se a criança pelo ${METHOD_NAME} porque ela se mostra de verdade quando está brincando, à vontade e motivada: a avaliação inicial acontece no ambiente mais naturalístico possível, e não só em uma sala estruturada, e esse olhar real e fiel dos comportamentos é a base de um plano feito sob medida para cada criança. O passo a passo é o seguinte:`;
 
-/** `encounters` vem dos registros da avaliação, ex.: "5 encontros de 2 horas". */
-export function methodSteps(encounters: string, place: string): [string, string][] {
+/** `sessions` vem dos registros da avaliação, ex.: "5 sessões de 2 horas". */
+export function methodSteps(sessions: string, place: string): [string, string][] {
   return [
     ["Anamnese", "conversa com a família para conhecer a história da criança, suas preocupações e o que é mais importante para a família."],
-    [METHOD_NAME, `um profissional mediador acompanha a criança brincando no espaço inclusivo do FaçaAmigos, em ${encounters}, no ${place}. É assim que se observa como a criança se comunica, interage e se regula no dia a dia, em ambiente naturalístico.`],
+    [METHOD_NAME, `um profissional mediador acompanha a criança brincando em ambiente naturalístico, em ${sessions}, no ${place}. É assim que se observa como a criança se comunica, interage e se regula no dia a dia, em ambiente naturalístico.`],
     ["Relatório, devolutiva e plano", "a supervisão do Centro de Terapias analisa os dados da avaliação e constrói o relatório; depois, na devolutiva, conta à família o que foi observado e constrói, junto com ela, o Plano de Ensino Individualizado (PEI)."],
     ["Terapias", "as terapias acontecem no Centro de Terapias, com as áreas trabalhando em conjunto sobre o mesmo plano."],
     ["Prática na vida real", "a criança pratica em ambiente naturalístico o que aprendeu, e a família recebe orientações para apoiar em casa, na escola e na comunidade."],

@@ -1,6 +1,7 @@
 /**
  * Rascunho do relatório: dados do banco, pedido à IA e leitura da resposta. Puro.
  */
+import { CLINIC_TIMEZONE } from "../constants.ts";
 import { METHOD_NAME } from "./report-protocol-texts.ts";
 import type { Level, Milestone } from "./report-pure.ts";
 
@@ -38,6 +39,28 @@ export function redactNames(text: string, names: string[]): string {
     names.flatMap((n) => n.toLocaleLowerCase("pt-BR").split(/\s+/)).filter((w) => w.length > 3),
   );
   return text.replace(/\p{L}+/gu, (word) => (hidden.has(word.toLocaleLowerCase("pt-BR")) ? "[nome]" : word));
+}
+
+const SESSION_DAY = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: CLINIC_TIMEZONE,
+  weekday: "long",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+/** Item 4 do relatório: quantas sessões e em que dias. A sessão de avaliação é sempre de 2 horas. */
+export function describeSessions(starts: string[], place: string) {
+  const count = `${starts.length} ${starts.length === 1 ? "sessão" : "sessões"} de 2 horas`;
+  const days = starts.map((iso) => {
+    const parts = Object.fromEntries(SESSION_DAY.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+    return `${parts.day}/${parts.month}/${parts.year} (${parts.weekday})`;
+  });
+  const list = days.length > 1 ? `${days.slice(0, -1).join(", ")} e ${days[days.length - 1]}` : days[0];
+  return {
+    count,
+    sentence: `A avaliação foi realizada em ambiente naturalístico, no ${place}, em ${count}, ${days.length === 1 ? "no dia" : "nos dias"} ${list}.`,
+  };
 }
 
 export type ReportDraft = {

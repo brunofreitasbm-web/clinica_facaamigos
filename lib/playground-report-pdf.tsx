@@ -1,7 +1,8 @@
 import { Fragment } from "react";
-import { Document, Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Font, Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { LOGO_VERTICAL_PNG_BASE64 } from "@/lib/brand-assets";
 import type { ClinicIdentity } from "@/lib/clinic-identity";
+import * as F from "@/lib/brand-fonts";
 import * as T from "@/lib/playground/report-protocol-texts";
 import { fmt, totals, type Change, type DomainResult, type Level } from "@/lib/playground/report-pure";
 
@@ -10,26 +11,36 @@ import { fmt, totals, type Change, type DomainResult, type Level } from "@/lib/p
  * psicóloga. Não faz query: recebe os resultados e os textos já revisados.
  */
 
+Font.register({
+  family: "Nunito",
+  fonts: [{ src: F.NUNITO_400 }, { src: F.NUNITO_400_ITALIC, fontStyle: "italic" }, { src: F.NUNITO_700, fontWeight: 700 }],
+});
+Font.register({ family: "Fredoka", src: F.FREDOKA_600, fontWeight: 600 });
+
+const TITLE = { fontFamily: "Fredoka", fontWeight: 600 } as const;
+const BOLD = { fontFamily: "Nunito", fontWeight: 700 } as const;
+
 const PETROLEO = "#065264";
+const ROSA = "#FB3D6A";
 const TURQUESA = "#07C5C8";
 const AMARELO = "#FDC51D";
 const ANTERIOR = "#8fb9c2";
 
 // lineHeight só em Text com fontSize: na Page some a numeração (react-pdf).
 const styles = StyleSheet.create({
-  page: { paddingTop: 40, paddingHorizontal: 56, paddingBottom: 86, fontSize: 11, fontFamily: "Times-Roman", color: "#1a1a1a" },
+  page: { paddingTop: 40, paddingHorizontal: 56, paddingBottom: 100, fontSize: 10, fontFamily: "Nunito", color: "#1a1a1a" },
   logo: { width: 120, alignSelf: "center" },
-  motto: { fontSize: 9, fontFamily: "Times-Italic", color: PETROLEO, textAlign: "center", marginTop: 6, marginBottom: 16 },
-  title: { fontSize: 14, fontFamily: "Times-Bold", color: PETROLEO, textAlign: "center", lineHeight: 1.3, marginBottom: 6 },
-  section: { fontSize: 12, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 14, marginBottom: 6 },
-  sub: { fontSize: 11, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 8, marginBottom: 4 },
-  p: { fontSize: 11, lineHeight: 1.45, marginBottom: 6, textAlign: "justify" },
-  bold: { fontFamily: "Times-Bold" },
+  motto: { fontSize: 9, fontStyle: "italic", color: PETROLEO, textAlign: "center", marginTop: 6, marginBottom: 16 },
+  title: { fontSize: 15, ...TITLE, color: PETROLEO, textAlign: "center", lineHeight: 1.3, marginBottom: 6 },
+  section: { fontSize: 12.5, ...TITLE, color: PETROLEO, marginTop: 14, marginBottom: 6 },
+  sub: { fontSize: 11, ...TITLE, color: PETROLEO, marginTop: 8, marginBottom: 4 },
+  p: { fontSize: 10, lineHeight: 1.45, marginBottom: 6, textAlign: "justify" },
+  bold: { ...BOLD },
   small: { fontSize: 8.5, color: "#555", marginTop: 2 },
   tiles: { flexDirection: "row", gap: 6, marginVertical: 8 },
   tile: { flex: 1, border: "1 solid #b8d6dc", borderTop: `3 solid ${PETROLEO}`, padding: 6 },
   tileLabel: { fontSize: 8, color: "#444" },
-  tileValue: { fontSize: 15, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 2 },
+  tileValue: { fontSize: 14, ...BOLD, color: PETROLEO, marginTop: 2 },
   chartRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
   chartLabel: { width: 190, fontSize: 8.5, paddingRight: 6 },
   track: { width: 220, borderLeft: "1 solid #777" },
@@ -41,7 +52,7 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", left: 56, right: 56, bottom: 22 },
   stripes: { flexDirection: "row", height: 3, marginBottom: 4 },
   footerText: { fontSize: 7.5, color: "#444", textAlign: "center", marginBottom: 1 },
-  pageInfo: { position: "absolute", left: 56, right: 56, bottom: 70, fontSize: 8, color: "#444", textAlign: "right" },
+  pageInfo: { position: "absolute", left: 56, right: 56, bottom: 84, fontSize: 8, color: "#444", textAlign: "right" },
 });
 
 export type PlaygroundReportProps = {
@@ -107,6 +118,7 @@ function Footer({ clinic, label, rubricAll }: { clinic: ClinicIdentity; label: s
         <View style={styles.stripes}>
           <View style={{ flex: 3, backgroundColor: TURQUESA }} />
           <View style={{ flex: 1, backgroundColor: AMARELO }} />
+          <View style={{ flex: 0.5, backgroundColor: ROSA }} />
         </View>
         <Text style={[styles.footerText, styles.bold]}>FaçaAmigos — Centro de Terapia Comportamental</Text>
         {clinic.endereco && <Text style={styles.footerText}>{clinic.endereco}</Text>}
@@ -127,7 +139,7 @@ function Panel({ p }: { p: PlaygroundReportProps }) {
     ["Pontuação total", `${fmt(now.points)} de 170`, before ? `${signed(now.points - before.points)} vs. avaliação anterior` : "linha de base"],
     ["Nível de trabalho", `Nível ${now.workingLevel}`, before ? `antes: Nível ${before.workingLevel}` : "de 3 níveis"],
     ["Domínios avaliados", `${now.evaluatedDomains} de ${now.totalDomains}`, before ? `antes: ${before.evaluatedDomains}` : "linha de base"],
-    ["Encontros realizados", String(p.sessionsCount), "base desta pontuação"],
+    ["Sessões realizadas", String(p.sessionsCount), "base desta pontuação"],
   ];
   return (
     <View style={styles.tiles} wrap={false}>
@@ -192,7 +204,7 @@ function Profile({ p }: { p: PlaygroundReportProps }) {
           </View>
         );
       })}
-      <Text style={styles.small}>Fonte: marcos do VB-MAPP pontuados nos encontros desta avaliação.</Text>
+      <Text style={styles.small}>Fonte: marcos do VB-MAPP pontuados nas sessões desta avaliação.</Text>
     </>
   );
 }
