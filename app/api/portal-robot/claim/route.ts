@@ -23,6 +23,10 @@ export async function POST(req: Request) {
   if (!job) return NextResponse.json({ job: null });
 
   const laudoUrl = job.payload?.laudo?.storage_path ? await signedLaudoUrl(admin, job.payload.laudo.storage_path) : null;
+  // Outros anexos do mesmo pedido (agente 1.2.0+ anexa todos; os antigos só o laudo).
+  const extraUrls = await Promise.all(
+    (job.payload?.extra_attachments ?? []).map(async (a) => ({ name: a.name, url: await signedLaudoUrl(admin, a.storage_path) })),
+  );
   return NextResponse.json({
     job: {
       id: job.id,
@@ -30,6 +34,7 @@ export async function POST(req: Request) {
       mode: job.mode,
       payload: job.payload,
       laudo_url: laudoUrl,
+      extra_urls: extraUrls.filter((a) => a.url),
     },
   });
 }

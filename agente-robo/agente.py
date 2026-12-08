@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.1.0"
+VERSAO = "1.2.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -187,6 +187,21 @@ def baixar_laudo(job):
     return destino
 
 
+def baixar_anexos(job):
+    """Laudo + outros anexos do pedido (CRM manda extra_urls a partir de 12/2026)."""
+    arquivos = [baixar_laudo(job)]
+    pasta = arquivos[0].parent
+    for n, anexo in enumerate(job.get("extra_urls") or [], 2):
+        sufixo = Path(anexo.get("name") or "anexo.pdf").suffix.lower()
+        if sufixo not in (".pdf", ".jpg", ".jpeg", ".png"):
+            sufixo = ".pdf"
+        destino = pasta / f"anexo{n}{sufixo}"
+        with urllib.request.urlopen(anexo["url"], timeout=120) as r, open(destino, "wb") as f:
+            f.write(r.read())
+        arquivos.append(destino)
+    return arquivos
+
+
 # ------------------------------------------------------------------ um pedido
 def processar(page, portal, job):
     jid = job["id"]
@@ -201,7 +216,7 @@ def processar(page, portal, job):
 
     print_png = None
     try:
-        arquivo = baixar_laudo(job)
+        arquivos = baixar_anexos(job)
         portal._login(page)
         portal._abrir_nova_guia(page)
         passo(1, "Beneficiário")
@@ -215,8 +230,8 @@ def processar(page, portal, job):
         portal._passo3(page, p["cid"], [(t["code"], int(t["quantity"])) for t in p["procedures"]], p.get("observation"))
         passo(4, "Executante")
         portal._proximo(page, 5)
-        passo(5, "Anexando o laudo")
-        portal._passo5(page, arquivo)
+        passo(5, "Anexando o laudo" if len(arquivos) == 1 else f"Anexando {len(arquivos)} arquivos")
+        portal._passo5(page, arquivos)
         print_png = page.screenshot(full_page=True)
     except Cancelado:
         log("   cancelado pela recepção antes do envio.", "aviso")
