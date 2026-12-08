@@ -64,6 +64,33 @@ const CID10 = /^[A-Z]\d{2}(\.?\d{1,2})?$/;
 
 type NormalizedRequest = Omit<PortalRobotPayload, "patient_name" | "laudo"> & { mode: PortalRobotMode; laudoFileId: string };
 
+/** Limpa e valida o médico solicitante (formulário do robô e "Médico do paciente" em Autorizações). */
+export function normalizeProfessional(
+  p: Partial<PortalRobotProfessional> | null | undefined,
+): { ok: true; value: PortalRobotProfessional } | { ok: false; error: string } {
+  const professional: PortalRobotProfessional = {
+    name: String(p?.name ?? "").trim().replace(/\s+/g, " ").toUpperCase(),
+    council: String(p?.council ?? "").trim().toUpperCase() || "CRM",
+    register: String(p?.register ?? "").replace(/\D/g, ""),
+    uf: String(p?.uf ?? "").trim().toUpperCase().slice(0, 2),
+    cbo: String(p?.cbo ?? "").replace(/\D/g, ""),
+  };
+  if (!professional.name || !professional.register) return { ok: false, error: "Informe o médico solicitante (nome e nº do conselho)." };
+  if (professional.cbo.length !== 6) return { ok: false, error: "Informe o CBO do médico solicitante (6 dígitos, ex.: 225112)." };
+  return { ok: true, value: professional };
+}
+
+/** Descrição vazia vem do nome da terapia na tabela do plano (código só com números). */
+export function fillProcedureDescriptions<T extends { code: string; description: string }>(
+  procedures: T[],
+  names: Record<string, string>,
+): T[] {
+  const byDigits = new Map(Object.entries(names).map(([code, name]) => [code.replace(/\D/g, ""), name]));
+  return procedures.map((p) =>
+    p.description.trim() ? p : { ...p, description: byDigits.get(p.code.replace(/\D/g, "")) ?? p.description },
+  );
+}
+
 /** Limpa e valida o formulário. Devolve a mensagem para a recepção quando algo falta. */
 export function normalizeRequest(input: PortalRobotRequestInput): { ok: true; value: NormalizedRequest } | { ok: false; error: string } {
   const mode: PortalRobotMode = input.mode === "simular" ? "simular" : "autorizar";
@@ -77,16 +104,9 @@ export function normalizeRequest(input: PortalRobotRequestInput): { ok: true; va
   const month = String(input.referenceMonth ?? "").trim();
   if (!MONTH.test(month)) return { ok: false, error: "Informe o mês de referência da autorização." };
 
-  const p = input.professional ?? ({} as PortalRobotRequestInput["professional"]);
-  const professional: PortalRobotProfessional = {
-    name: String(p.name ?? "").trim().replace(/\s+/g, " ").toUpperCase(),
-    council: String(p.council ?? "").trim().toUpperCase() || "CRM",
-    register: String(p.register ?? "").replace(/\D/g, ""),
-    uf: String(p.uf ?? "").trim().toUpperCase().slice(0, 2),
-    cbo: String(p.cbo ?? "").replace(/\D/g, ""),
-  };
-  if (!professional.name || !professional.register) return { ok: false, error: "Informe o médico solicitante (nome e nº do conselho)." };
-  if (professional.cbo.length !== 6) return { ok: false, error: "Informe o CBO do médico solicitante (6 dígitos, ex.: 225112)." };
+  const prof = normalizeProfessional(input.professional);
+  if (!prof.ok) return prof;
+  const professional = prof.value;
 
   const procedures: PortalRobotProcedure[] = [];
   for (const item of input.procedures ?? []) {

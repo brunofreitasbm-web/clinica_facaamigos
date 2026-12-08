@@ -7,9 +7,11 @@ import assert from "node:assert/strict";
 import {
   canAgentFinish,
   canCancel,
+  fillProcedureDescriptions,
   formatReferenceMonth,
   isAgentOnline,
   mergeProcedures,
+  normalizeProfessional,
   robotPortalForInsurer,
   laudoMimeFromPath,
   normalizeAgentName,
@@ -123,4 +125,26 @@ test("formulário do robô: último pedido + terapias pedidas agora", () => {
     { code: "80011187", description: "", quantity: 6 },
   ]);
   assert.equal(anterior[0].quantity, 8); // não altera o pedido anterior
+});
+
+test("fillProcedureDescriptions: só preenche descrição vazia, casando o código só pelos números", () => {
+  const out = fillProcedureDescriptions(
+    [
+      { code: "80011186", description: "", quantity: 8 },
+      { code: "80011187", description: "Fono do pedido", quantity: 4 },
+      { code: "99999999", description: "", quantity: 2 },
+    ],
+    { "8.001.118-6": "SESSÃO DE TERAPIA OCUPACIONAL", "80011187": "FONOAUDIOLOGIA" },
+  );
+  assert.equal(out[0].description, "SESSÃO DE TERAPIA OCUPACIONAL");
+  assert.equal(out[1].description, "Fono do pedido");
+  assert.equal(out[2].description, "");
+});
+
+test("normalizeProfessional: limpa os campos e exige nome, nº e CBO de 6 dígitos", () => {
+  const ok = normalizeProfessional({ name: " ana  souza ", council: "", register: "12.345", uf: "pará", cbo: "225-112" });
+  assert.deepEqual(ok, { ok: true, value: { name: "ANA SOUZA", council: "CRM", register: "12345", uf: "PA", cbo: "225112" } });
+  assert.equal(normalizeProfessional({ name: "Ana", register: "" }).ok, false);
+  assert.equal(normalizeProfessional({ name: "Ana", register: "1", cbo: "123" }).ok, false);
+  assert.equal(normalizeProfessional(null).ok, false);
 });

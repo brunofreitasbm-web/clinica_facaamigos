@@ -23,6 +23,7 @@ import { RenewalResponseDialog } from "@/app/recepcao/pacientes/pendencias/autor
 import { RenewDialog } from "./renew-dialog";
 import { AddTherapyDialog } from "./add-therapy-dialog";
 import { PatientDocuments } from "./patient-documents";
+import { PatientDoctor } from "./patient-doctor";
 
 const TONE_CLASS: Record<LineStep["tone"], string> = {
   danger: "text-status-negative-text",
@@ -256,6 +257,8 @@ function PatientDetail({
       </div>
 
       {movedTo && <p className="m-0 mt-3 text-sm font-semibold text-ink-soft">Este paciente agora está em “{movedTo}”.</p>}
+
+      <PatientDoctor patientId={item.patientId} />
 
       {item.lines.length === 0 ? (
         <div className="mt-4 flex flex-col gap-2">

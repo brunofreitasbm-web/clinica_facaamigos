@@ -173,13 +173,14 @@ test("rascunho vira família: ids mesclados, nome do item (não do rascunho), pi
     facts: [{ label: "Responsável", value: "Mae" }],
     pendencies: {
       pills: [
-        { key: "laudo", label: "Laudo", group: "documento", state: "faltando", chaseKey: "laudo_medico" },
-        { key: "carteirinha", label: "Carteirinha", group: "documento", state: "ok", chaseKey: "carteirinha" },
+        { key: "laudo", label: "Laudo", group: "documento", state: "faltando", chaseKey: "laudo_medico", blocksAuthorization: true },
+        { key: "carteirinha", label: "Carteirinha", group: "documento", state: "ok", chaseKey: "carteirinha", blocksAuthorization: true },
         { key: "doc_responsavel", label: "RG", group: "documento", state: "faltando", chaseKey: "documento_responsavel" },
-        { key: "pedido_medico", label: "Pedido", group: "documento", state: "faltando", chaseKey: "laudo_medico" },
+        { key: "pedido_medico", label: "Pedido", group: "documento", state: "faltando", chaseKey: "laudo_medico", blocksAuthorization: true },
         { key: "email", label: "E-mail", group: "dado", state: "faltando" },
       ],
       hasPlan: false,
+      authorizationUnknown: false,
       missingCount: 4,
       summary: "",
     },
@@ -198,7 +199,8 @@ test("rascunho vira família: ids mesclados, nome do item (não do rascunho), pi
     planAskedMoreDocsAt: null,
     returned: { reason: "falta CID", byName: "Sup" },
   });
-  assert.equal(src.missingCount, 4);
+  // Guia enviada: só o que o plano exige segura (laudo e pedido); RG e e-mail não contam, mas o RG vai junto na cobrança.
+  assert.equal(src.missingCount, 2);
   assert.deepEqual(src.missingDocs, [
     { key: "laudo_medico", label: "Laudo médico" },
     { key: "documento_responsavel", label: "Doc. do responsável" },

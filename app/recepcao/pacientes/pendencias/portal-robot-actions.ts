@@ -10,11 +10,13 @@ import { sniffAllowed } from "@/lib/upload-bytes";
 import { DOCUMENTS_BUCKET, robotAdmin, type PortalRobotJobRow } from "@/lib/portal-robot";
 import {
   canCancel,
+  fillProcedureDescriptions,
   isAgentOnline,
   laudoMimeFromPath,
   mergeProcedures,
   normalizeRequest,
   OPEN_STATUSES,
+  robotPortalForInsurer,
   suggestedReferenceMonth,
   type PortalRobotPayload,
   type PortalRobotProfessional,
@@ -62,6 +64,8 @@ export type PortalRobotFormDefaults = {
   previous: PortalRobotPayload | null;
   /** Terapias da guia em renovação, quando o paciente nunca passou pelo robô. */
   fallbackProcedures: PortalRobotPayload["procedures"];
+  /** Médico solicitante definido para o paciente em Autorizações (vence o do último pedido). */
+  patientProfessionalId: string | null;
 };
 
 async function session() {
@@ -353,6 +357,25 @@ export async function getPortalRobotState(target: PortalRobotTarget): Promise<{ 
 }
 
 /** Pré-preenche o formulário "Enviar pelo robô" com o que o sistema já sabe. */
+/** Médico do paciente (patients.portal_robot_professional_id). Banco sem a coluna: segue sem ele. */
+async function patientProfessional(db: SupabaseClient, patientId: string | null): Promise<string | null> {
+  if (!patientId) return null;
+  const { data, error } = await db.from("patients").select("portal_robot_professional_id").eq("id", patientId).maybeSingle();
+  if (error) return null;
+  return (data as { portal_robot_professional_id?: string | null } | null)?.portal_robot_professional_id ?? null;
+}
+
+/** Nome de cada terapia na tabela de preços do plano do robô (código → nome). */
+async function robotTherapyNames(db: SupabaseClient): Promise<Record<string, string>> {
+  const { data } = await db.from("insurer_price_tables").select("procedure_code, procedure_name, insurers(name)");
+  const names: Record<string, string> = {};
+  for (const row of (data ?? []) as { procedure_code: string; procedure_name: string | null; insurers: { name: string } | { name: string }[] | null }[]) {
+    const insurer = Array.isArray(row.insurers) ? row.insurers[0]?.name : row.insurers?.name;
+    if (row.procedure_name && robotPortalForInsurer(insurer)) names[row.procedure_code] ??= row.procedure_name;
+  }
+  return names;
+}
+
 export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Promise<{ success: true; defaults: PortalRobotFormDefaults } | Fail> {
   const { db, user } = await session();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
@@ -360,11 +383,17 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
   const ctx = await loadTarget(db, target);
   if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
 
-  const [files, { data: professionals }, previous] = await Promise.all([
+  const [files, { data: professionals }, previous, patientProfessionalId, names] = await Promise.all([
     listLaudoFiles(db, target, ctx),
     db.from("portal_robot_professionals").select("id, name, council, register, uf, cbo").eq("active", true).order("name"),
     lastPayload(db, target, ctx.patientId),
+    patientProfessional(db, ctx.patientId),
+    robotTherapyNames(db),
   ]);
+  const merged =
+    previous && ctx.requestedProcedures.length > 0
+      ? { ...previous, procedures: mergeProcedures(previous.procedures, ctx.requestedProcedures) }
+      : previous;
 
   // O laudo/pedido médico é o anexo que o plano exige; o mais recente primeiro.
   const preferred = files.find((f) => f.detectedType === "pedido_medico") ?? files.find((f) => f.detectedType === "laudo") ?? null;
@@ -380,11 +409,10 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
       suggestedFileId: preferred?.id ?? null,
       professionals: (professionals ?? []) as PortalRobotFormDefaults["professionals"],
       // Último pedido do paciente + o que foi pedido agora (renovação ou terapia nova adicionada em Autorizações).
-      previous:
-        previous && ctx.requestedProcedures.length > 0
-          ? { ...previous, procedures: mergeProcedures(previous.procedures, ctx.requestedProcedures) }
-          : previous,
-      fallbackProcedures: ctx.fallbackProcedures,
+      // Descrição vazia vem da tabela do plano, para a recepção não digitar.
+      previous: merged ? { ...merged, procedures: fillProcedureDescriptions(merged.procedures, names) } : null,
+      fallbackProcedures: fillProcedureDescriptions(ctx.fallbackProcedures, names),
+      patientProfessionalId,
     },
   };
 }
@@ -529,9 +557,19 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
   }
 
   // Médico solicitante fica guardado para os próximos pedidos (sem bloquear o envio se falhar).
-  await db
+  const { data: savedProf } = await db
     .from("portal_robot_professionals")
-    .upsert({ clinic_id: ctx.clinicId, ...req.professional, active: true }, { onConflict: "clinic_id,council,register" });
+    .upsert({ clinic_id: ctx.clinicId, ...req.professional, active: true }, { onConflict: "clinic_id,council,register" })
+    .select("id")
+    .maybeSingle();
+  // Paciente ainda sem médico definido: o deste pedido passa a ser o dele (banco sem a coluna: ignora).
+  if (ctx.patientId && savedProf?.id) {
+    await db
+      .from("patients")
+      .update({ portal_robot_professional_id: savedProf.id })
+      .eq("id", ctx.patientId)
+      .is("portal_robot_professional_id", null);
+  }
 
   refresh();
   return { success: true };
