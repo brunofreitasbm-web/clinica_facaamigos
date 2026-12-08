@@ -133,5 +133,5 @@ Envelope (híbrido, WebCrypto no PDV, sem dependência nova):
 - Séries novas não têm protocolo nem nível: `today` devolve `level: 0` com o catálogo inteiro do
   protocolo padrão (VB-MAPP enquanto ativo, senão Meus Progressos).
 - `level` é só a chave de `catalogs`; protocolos diferentes no mesmo dia podem receber chaves >= 10.
-- `entries` aceita item de qualquer protocolo ativo da clínica, com a escala desse protocolo.
+- `entries` pela ponte aceita só item de VB-MAPP ou Meus Progressos ativos (ou o da série antiga).
 - `conclude` gera um registro por protocolo pontuado.

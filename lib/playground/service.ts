@@ -400,8 +400,9 @@ export async function recordEntries(
   }
   if (!visit.arrived_at) return fail(409, "not_arrived", "Marque a chegada da criança antes de avaliar.");
 
-  // Vale item de qualquer protocolo ativo da clínica (ou o da própria série antiga),
-  // sempre com a escala do protocolo do item.
+  // Vale item de protocolo ativo da clínica (ou o da própria série antiga), com a escala dele.
+  // Sem `allowProtocol` (ponte do PDV, sem login) só os dois que o PDV mostra: ESDM exige certificação.
+  const allowProtocol = opts.allowProtocol ?? ((name: string) => name === "vbmapp" || name === "meus_progressos");
   const itemIds = [...new Set(rawEntries.map((e) => (e as Record<string, unknown> | null)?.itemId).filter(isUuid))];
   const { data: itemRows, error: itemsError } = itemIds.length
     ? await admin.from("protocol_items").select("id, protocol_id, protocols!inner(name, scale, active, clinic_id)").in("id", itemIds)
@@ -412,7 +413,7 @@ export async function recordEntries(
     const protocol = Array.isArray(row.protocols) ? row.protocols[0] : row.protocols;
     if (!protocol || protocol.clinic_id !== series.clinic_id) continue;
     if (!protocol.active && row.protocol_id !== series.protocol_id) continue;
-    if (opts.allowProtocol && !opts.allowProtocol(protocol.name)) continue;
+    if (!allowProtocol(protocol.name)) continue;
     scaleByItem.set(row.id, getProtocolScale(protocol.scale));
   }
 
