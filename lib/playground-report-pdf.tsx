@@ -1,3 +1,5 @@
+import { percent, type OtherResult, type ProtocolBlock } from "./playground/report-other-pure";
+import { CFP_REFERENCE } from "./playground/report-other-texts";
 import { Fragment } from "react";
 import { Document, Font, Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { LOGO_VERTICAL_PNG_BASE64 } from "@/lib/brand-assets";
@@ -66,6 +68,8 @@ export type PlaygroundReportProps = {
   methodPlace: string;
   sessionsCount: number;
   results: DomainResult[];
+  /** Protocolos além do VB-MAPP; `results` vazio = avaliação sem VB-MAPP. */
+  others: ProtocolBlock[];
   /** Detalhamento (IA, revisado) por domínio avaliado, chave = nome no banco. */
   details: Record<string, string>;
   /** Recomendação e objetivo do PEI dos domínios sem texto validado (revisados na tela). */
@@ -154,11 +158,11 @@ function Panel({ p }: { p: PlaygroundReportProps }) {
   );
 }
 
-function Bar({ value, color }: { value: number | null; color: string }) {
+function Bar({ value, color, label }: { value: number | null; color: string; label?: string }) {
   return (
     <View style={styles.barLine}>
       {value !== null && <View style={{ width: (value / 5) * 190, height: 7, backgroundColor: color }} />}
-      <Text style={styles.barValue}>{value === null ? "— não avaliado" : fmt(value)}</Text>
+      <Text style={styles.barValue}>{value === null ? "— não avaliado" : (label ?? fmt(value))}</Text>
     </View>
   );
 }
@@ -262,6 +266,86 @@ function Domain({ r, letter, p }: { r: DomainResult; letter: string; p: Playgrou
   );
 }
 
+const share = (r: OtherResult) => Math.round((r.average ?? 0) * 20);
+
+/** Resultados de um protocolo além do VB-MAPP: total, domínios e perfil em percentual. */
+function Other({ block, p }: { block: ProtocolBlock; p: PlaygroundReportProps }) {
+  const { text, results, previous } = block;
+  const now = percent(results);
+  const before = previous && percent(previous.results);
+  const old = new Map(previous?.results.map((r) => [r.key, r]));
+  const evaluated = results.filter((r) => r.average !== null).length;
+  const tiles: [string, string, string][] = [
+    ["Itens pontuados", `${now.value}% do máximo`, before ? `${signed(now.value - before.value)} p.p. vs. avaliação anterior` : "linha de base"],
+    ["Pontos", `${fmt(now.points)} de ${now.max}`, before ? `antes: ${fmt(before.points)} de ${before.max}` : "linha de base"],
+    ["Domínios avaliados", `${evaluated} de ${results.length}`, previous ? `antes: ${previous.results.filter((r) => r.average !== null).length}` : "linha de base"],
+    ["Sessões realizadas", String(p.sessionsCount), "base desta pontuação"],
+  ];
+  return (
+    <>
+      <Text style={styles.section} minPresenceAhead={110}>
+        {text.label}
+      </Text>
+      <View style={styles.tiles} wrap={false}>
+        {tiles.map(([label, value, compare]) => (
+          <View key={label} style={styles.tile}>
+            <Text style={styles.tileLabel}>{label}</Text>
+            <Text style={styles.tileValue}>{value}</Text>
+            <Text style={styles.small}>{compare}</Text>
+          </View>
+        ))}
+      </View>
+      {results.map((r) => {
+        const last = old.get(r.key);
+        return (
+          <Fragment key={r.key}>
+            <View wrap={false}>
+              <Text style={styles.sub}>
+                {r.label} — {r.average === null ? "não avaliado neste momento" : `${fmt(r.points)} de ${r.max} pontos (${share(r)}%)`}.
+              </Text>
+              <P>{r.definition}</P>
+            </View>
+            {r.average === null ? (
+              <>
+                <P>{T.NOT_EVALUATED}</P>
+                <P lead="Recomendação para este domínio:">{T.NOT_EVALUATED_RECOMMENDATION}</P>
+              </>
+            ) : (
+              <>
+                <P lead="Repertório:">
+                  {r.classification}, considerando apenas os itens pontuados. {T.DETAIL_CAVEAT}
+                </P>
+                {last && last.average !== null && (
+                  <P lead="Evolução:">
+                    de {share(last)}% para {share(r)}% do máximo; repertório antes {last.classification}.
+                  </P>
+                )}
+                {p.details[r.key] && <P lead="Detalhamento:">{p.details[r.key]}</P>}
+                {p.recommendations?.[r.key] && <P lead="Recomendação para este domínio:">{p.recommendations[r.key]}</P>}
+              </>
+            )}
+          </Fragment>
+        );
+      })}
+      <Text style={styles.sub} minPresenceAhead={70}>
+        Perfil por domínio (% do máximo nos itens pontuados){previous ? " — avaliação anterior e atual" : ""}
+      </Text>
+      {results.map((r) => {
+        const last = old.get(r.key);
+        return (
+          <View key={r.key} style={styles.chartRow} wrap={false}>
+            <Text style={styles.chartLabel}>{r.label}</Text>
+            <View style={styles.track}>
+              {last && <Bar value={last.average} color={ANTERIOR} label={`${share(last)}%`} />}
+              <Bar value={r.average} color={PETROLEO} label={`${share(r)}%`} />
+            </View>
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
 function Conclusion({ p }: { p: PlaygroundReportProps }) {
   const now = totals(p.results);
   const groups: [string, DomainResult["classification"]][] = [
@@ -272,12 +356,30 @@ function Conclusion({ p }: { p: PlaygroundReportProps }) {
     ["Repertórios não demonstrados:", "não demonstrado"],
   ];
   const change = p.previous?.change;
+  const vbmapp = p.results.length > 0;
+  const all = [
+    ...p.results.map((r) => ({ label: r.text.label, average: r.average, classification: r.classification })),
+    ...p.others.flatMap((o) => o.results.map((r) => ({ ...r, label: `${r.label} (${o.text.label})` }))),
+  ];
   return (
-    <Section title="8. CONCLUSÃO">
+    <Section title={`${vbmapp ? 8 : 6}. CONCLUSÃO`}>
+      {vbmapp && (
       <P>
         A Avaliação de Marcos do VB-MAPP evidenciou repertório global de {fmt(now.points)} de 170 pontos, com nível de trabalho
         atual no Nível {now.workingLevel} do protocolo.
       </P>
+      )}
+      {p.others.map((o) => {
+        const total = percent(o.results);
+        const c = o.previous?.change;
+        return (
+          <P key={o.text.label} lead={`${o.text.label}:`}>
+            {total.value}% do máximo nos itens pontuados ({fmt(total.points)} de {total.max} pontos).
+            {c &&
+              ` Na avaliação anterior eram ${percent(o.previous!.results).value}%. Entre os itens pontuados nas duas ocasiões, ${c.gained} foram conquistados, ${c.advanced} avançaram, ${c.kept} se mantiveram e ${c.regressed} recuaram; ${c.newlyEvaluated} foram avaliados pela primeira vez.`}
+          </P>
+        );
+      })}
       {p.previous && change && (
         <P lead="Comparação com a avaliação anterior:">
           eram {fmt(totals(p.previous.results).points)} pontos. Entre os marcos pontuados nas duas ocasiões, {change.gained} foram
@@ -286,10 +388,10 @@ function Conclusion({ p }: { p: PlaygroundReportProps }) {
         </P>
       )}
       {groups.map(([lead, classification]) => {
-        const list = p.results.filter((r) => r.classification === classification);
+        const list = all.filter((r) => r.classification === classification);
         return list.length === 0 ? null : (
           <P key={lead} lead={lead}>
-            {list.map((r) => `${r.text.label} (${fmt(r.average!)} de 5 nos níveis pontuados)`).join(", ")}.
+            {list.map((r) => `${r.label}: ${fmt(r.average!)} de 5`).join("; ")}.
           </P>
         );
       })}
@@ -301,7 +403,7 @@ function Conclusion({ p }: { p: PlaygroundReportProps }) {
           {text}
         </P>
       ))}
-      {T.CONCLUSION_CAVEATS.map((text) => (
+      {(vbmapp ? T.CONCLUSION_CAVEATS : [T.CONCLUSION_CAVEATS[1], T.CONCLUSION_CAVEATS[2].replace("do VB-MAPP", "do mesmo roteiro")]).map((text) => (
         <P key={text}>{text}</P>
       ))}
     </Section>
@@ -315,8 +417,8 @@ function Plan({ p }: { p: PlaygroundReportProps }) {
     <Page size="A4" style={styles.page}>
       <Text style={styles.title}>APÊNDICE — PLANO DE ENSINO INDIVIDUALIZADO (PEI)</Text>
       <P>
-        Relaciona cada área de avaliação do VB-MAPP à especialidade da clínica responsável por ela, a partir das pontuações
-        lançadas. Domínios em ordem crescente de pontuação, que é a ordem de prioridade de ensino.
+        Organiza os domínios avaliados a partir das pontuações lançadas, em ordem crescente de pontuação, que é a ordem de
+        prioridade de ensino.
       </P>
       {evaluated.map((r) => (
         <View key={r.text.key} wrap={false}>
@@ -332,6 +434,29 @@ function Plan({ p }: { p: PlaygroundReportProps }) {
           </P>
         </View>
       ))}
+      {p.others.map((o) => (
+        <Fragment key={o.text.label}>
+          <Text style={styles.section} minPresenceAhead={80}>
+            {o.text.label}
+          </Text>
+          {o.results
+            .filter((r) => r.average !== null)
+            .sort((a, b) => a.average! - b.average!)
+            .map((r) => (
+              <View key={r.key} wrap={false}>
+                <Text style={styles.sub}>
+                  {r.label} — {share(r)}% do máximo
+                </Text>
+                <P lead="Objetivo geral:">{r.goal}</P>
+                <P lead="Objetivo específico:">
+                  {r.nextItem && r.classification !== "consolidado"
+                    ? `trabalhar o próximo item ainda não consolidado do domínio (código ${r.nextItem} do roteiro).`
+                    : "manter e generalizar o repertório consolidado e avançar para os itens seguintes do domínio."}
+                </P>
+              </View>
+            ))}
+        </Fragment>
+      ))}
       <Footer clinic={p.clinic} label="Apêndice · " rubricAll />
     </Page>
   );
@@ -339,7 +464,14 @@ function Plan({ p }: { p: PlaygroundReportProps }) {
 
 export function PlaygroundReportDocument(p: PlaygroundReportProps) {
   const now = totals(p.results);
-  const title = `RELATÓRIO PSICOLÓGICO — AVALIAÇÃO COMPORTAMENTAL (VB-MAPP)${p.previous ? " — REAVALIAÇÃO" : ""}`;
+  const vbmapp = p.results.length > 0;
+  const reassessment = Boolean(p.previous) || p.others.some((o) => o.previous);
+  const names = [vbmapp && "VB-MAPP", ...p.others.map((o) => o.text.label)].filter(Boolean).join(", ");
+  const title = `RELATÓRIO PSICOLÓGICO — AVALIAÇÃO COMPORTAMENTAL (${names})${reassessment ? " — REAVALIAÇÃO" : ""}`;
+  const references = [
+    ...(vbmapp ? T.REFERENCES : [CFP_REFERENCE]),
+    ...p.others.flatMap((o) => o.text.references),
+  ];
   const areas = Object.entries(T.AREAS) as [keyof typeof T.AREAS, string][];
   const ordered = areas.flatMap(([area]) => p.results.filter((r) => r.text.area === area));
   return (
@@ -360,7 +492,7 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
 
         <Section title="2. OBJETIVO DO RELATÓRIO">
           <P>{T.OBJECTIVE}</P>
-          {p.previous && (
+          {reassessment && (
             <P>
               Por se tratar de reavaliação, este documento apresenta também a evolução em relação à avaliação anterior.
             </P>
@@ -377,7 +509,12 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           <P lead="4.1 Natureza da intervenção e da observação.">
             {T.PROCEDURE_NATURE} {p.sessionFormat}
           </P>
-          <P lead="4.2 Instrumento utilizado.">{T.PROCEDURE_INSTRUMENT}</P>
+          {vbmapp && <P lead="4.2 Instrumento utilizado.">{T.PROCEDURE_INSTRUMENT}</P>}
+          {p.others.map((o, i) => (
+            <P key={o.text.label} lead={!vbmapp && i === 0 ? "4.2 Instrumento utilizado." : `${o.text.label}.`}>
+              {o.text.procedure}
+            </P>
+          ))}
           <P lead="4.3 Método FaçaAmigos — como esta avaliação acontece.">{T.METHOD_INTRO}</P>
           {T.methodSteps(p.encounters, p.methodPlace).map(([name, text], i) => (
             <P key={name} lead={`Etapa ${i + 1} — ${name}:`}>
@@ -386,7 +523,9 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           ))}
         </Section>
 
-        <Section title="5. RESULTADOS DA AVALIAÇÃO — MARCOS DO DESENVOLVIMENTO">
+        <Section title={`5. RESULTADOS DA AVALIAÇÃO${vbmapp ? " — MARCOS DO DESENVOLVIMENTO" : ""}`}>
+          {vbmapp ? (
+            <>
           <P>
             {T.RESULTS_INTRO} Na Avaliação de Marcos, a pontuação geral foi de {fmt(now.points)} de 170 pontos possíveis (
             {([1, 2, 3] as Level[]).map((l) => `Nível ${l}: ${levelText(now.levels[l].points, now.levels[l].max)}`).join(" — ")}).
@@ -402,6 +541,13 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
               <Domain r={r} letter={"abcdefghijklmnop"[i]} p={p} />
             </Fragment>
           ))}
+            </>
+          ) : (
+            <P>{T.RESULTS_INTRO}</P>
+          )}
+          {p.others.map((o) => (
+            <Other key={o.text.label} block={o} p={p} />
+          ))}
 
           <Text style={styles.sub} minPresenceAhead={70}>
             Observações clínicas registradas na avaliação
@@ -414,9 +560,11 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
             </View>
           ))}
 
-          <Profile p={p} />
+          {vbmapp && <Profile p={p} />}
         </Section>
 
+        {vbmapp && (
+          <>
         <Section title="6. BARREIRAS À APRENDIZAGEM">
           <P>{T.BARRIERS}</P>
           <P>{T.NOT_IN_THIS_STAGE}</P>
@@ -425,10 +573,12 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           <P>{T.TRANSITION}</P>
           <P>{T.NOT_IN_THIS_STAGE}</P>
         </Section>
+          </>
+        )}
 
         <Conclusion p={p} />
 
-        <Section title="9. SUGESTÕES DE ENCAMINHAMENTOS">
+        <Section title={`${vbmapp ? 9 : 7}. SUGESTÕES DE ENCAMINHAMENTOS`}>
           <P>{T.REFERRALS_INTRO}</P>
           <P lead="Terapias da clínica indicadas:">{p.referrals.length === 0 ? "nenhuma nesta avaliação." : ""}</P>
           {p.referrals.map((r) => (
@@ -439,9 +589,9 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           <P lead="Encaminhamentos complementares:">{T.COMPLEMENTARY_REFERRAL}</P>
         </Section>
 
-        <Section title="10. REFERÊNCIAS E FECHO">
+        <Section title={`${vbmapp ? 10 : 8}. REFERÊNCIAS E FECHO`}>
           <P>{T.CONFIDENTIALITY_CLOSING}</P>
-          <P lead="Referências:">{T.REFERENCES.join(" ")}</P>
+          <P lead="Referências:">{references.join(" ")}</P>
         </Section>
         {/* A validade é o último parágrafo (art. 17) e não se separa da assinatura. */}
         <View wrap={false}>

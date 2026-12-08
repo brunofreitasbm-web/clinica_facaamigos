@@ -14,7 +14,6 @@ import { INSTRUMENT, METHOD_NAME } from "./report-protocol-texts";
 import { fmt, suggestReferrals } from "./report-pure";
 import {
   buildReportPrompt,
-  normalizeDomain,
   parseReportAi,
   redactNames,
   replacePlaygroundMention,
@@ -39,7 +38,19 @@ export async function draftPlaygroundReport(seriesId: string): Promise<Result<{ 
   if (!loaded.ok) return { success: false, error: loaded.error };
   const { data } = loaded;
 
-  const evaluated = data.results.filter((r) => r.average !== null);
+  const evaluated = [
+    ...data.results.map((r) => ({
+      key: r.text.key,
+      label: r.text.label,
+      average: r.average,
+      classification: r.classification,
+      recommendation: r.text.recommendation,
+      goal: r.text.goal,
+    })),
+    ...data.others.flatMap((o) =>
+      o.results.map((r) => ({ ...r, label: `${o.text.label} · ${r.label}`, recommendation: undefined })),
+    ),
+  ].filter((r) => r.average !== null);
   // Vai só o primeiro nome da criança; sobrenomes e responsáveis são ocultados.
   const hidden = [data.patientName.split(" ").slice(1).join(" "), ...data.guardianNames];
   const clean = (value: string) => redactNames(value, hidden);
@@ -55,12 +66,12 @@ export async function draftPlaygroundReport(seriesId: string): Promise<Result<{ 
         : "não realizada na clínica: diga isso na demanda e use só as observações",
       observacoesDasVisitas: data.observations.map((o) => clean(o.text)),
       dominios: evaluated.map((r) => ({
-        chave: r.text.key,
-        nome: r.text.label,
+        chave: r.key,
+        nome: r.label,
         classificacao: r.classification,
-        semTexto: !r.text.recommendation,
+        semTexto: !r.recommendation,
         itens: data.domains
-          .filter((d) => normalizeDomain(d.domain) === r.text.key)
+          .filter((d) => d.key === r.key)
           .flatMap((d) => d.items.map((i) => `${i.scoreLabel}: ${i.description}`)),
       })),
     }),
@@ -69,23 +80,29 @@ export async function draftPlaygroundReport(seriesId: string): Promise<Result<{ 
 
   return {
     success: true,
-    notice: text ? null : "A redação automática não respondeu. Escreva os textos abaixo ou recarregue a página e tente de novo.",
+    notice:
+      [
+        !text && "A redação automática não respondeu. Escreva os textos abaixo ou recarregue a página e tente de novo.",
+        data.omitted.length > 0 && `Fora do relatório, por falta de texto cadastrado: ${data.omitted.join(", ")}.`,
+      ]
+        .filter(Boolean)
+        .join(" ") || null,
     draft: {
       requester: data.guardianNames[0] ?? "",
-      purpose: data.previous
+      purpose: data.previous || data.others.some((o) => o.previous)
         ? "Apresentar à família a evolução e revisar o plano de intervenção."
         : "Apresentar à família a avaliação inicial e orientar o plano de intervenção.",
       demand: text?.demand ?? "",
       domains: evaluated.map((r) => ({
-        key: r.text.key,
-        label: `${r.text.label} · ${fmt(r.average!)} de 5 · ${r.classification}`,
-        detail: text?.details[r.text.key] ?? "",
-        recommendation: r.text.recommendation ? null : (text?.recommendations[r.text.key] ?? ""),
-        goal: r.text.goal ? null : (text?.goals[r.text.key] ?? ""),
+        key: r.key,
+        label: `${r.label} · ${fmt(r.average!)} de 5 · ${r.classification}`,
+        detail: text?.details[r.key] ?? "",
+        recommendation: r.recommendation ? null : (text?.recommendations[r.key] ?? ""),
+        goal: r.goal ? null : (text?.goals[r.key] ?? ""),
       })),
       observations: data.observations,
       family: text?.family ?? { done: "", developing: "", toLearn: "" },
-      referrals: suggestReferrals(data.results).map((r) => ({
+      referrals: suggestReferrals(evaluated.map((r) => ({ average: r.average, text: r }))).map((r) => ({
         name: r.name,
         include: true,
         text: `indicada pelo repertório de ${r.reasons.map((x) => `${x.text.label} (${fmt(x.average!)} de 5)`).join(", ")}. Foco do atendimento na clínica: ${r.focus}.`,
@@ -135,7 +152,10 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
           ["Responsável", data.guardianNames[0] ?? "não informado"],
           ["Solicitante", clip(draft.requester) || "não informado"],
           ["Finalidade", clip(draft.purpose) || "não informada"],
-          ["Instrumento de avaliação", INSTRUMENT],
+          [
+            "Instrumento de avaliação",
+            [data.results.length > 0 && INSTRUMENT, ...data.others.map((o) => o.text.instrument)].filter(Boolean).join(" "),
+          ],
           ["Período de avaliação", data.period],
           ["Autora", `${data.signerName} — ${data.signerCrp}`],
           ["Local", `${METHOD_NAME}, ${data.place}`],
@@ -148,6 +168,7 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
         methodPlace: data.place,
         sessionsCount: data.sessionsCount,
         results: data.results,
+        others: data.others,
         details: byKey("detail"),
         recommendations: byKey("recommendation"),
         goals: byKey("goal"),

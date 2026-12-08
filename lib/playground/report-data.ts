@@ -6,14 +6,16 @@ import type { Supa } from "@/lib/supa";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { getPlaygroundDetail, type PlaygroundDetailSeries } from "./detail";
+import { protocolBlocks } from "./report-other-pure";
+import { OTHER_PROTOCOLS } from "./report-other-texts";
+import { PROTOCOL_LABEL } from "@/lib/protocol-catalog";
 import { compareMilestones, domainResults, type Milestone } from "./report-pure";
-import { describeSessions, formatCrp, replacePlaygroundMention, reportSufficiency, toMilestone } from "./report-draft-pure";
+import { describeSessions, formatCrp, normalizeDomain, replacePlaygroundMention, reportSufficiency, toMilestone } from "./report-draft-pure";
 
 const fmtDate = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", year: "numeric" });
 const fmtMonth = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, month: "long", year: "numeric" });
 const date = (iso: string) => fmtDate.format(new Date(iso));
 
-/** O relatório é do VB-MAPP: a avaliação pode ter outros protocolos junto. */
 const vbmappDomains = (s: PlaygroundDetailSeries) =>
   s.domains.filter((d) => d.protocol === "vbmapp").map((d) => ({ ...d, domain: d.area }));
 
@@ -55,14 +57,23 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
   }
 
   const milestones = milestonesOf(current);
-  if (milestones.length === 0) {
-    return { ok: false as const, error: "O relatório em PDF está disponível só para avaliações com itens do VB-MAPP." };
+  const others = protocolBlocks(
+    current.domains,
+    detail.slice(index + 1).map((s) => s.domains),
+  );
+  const included = current.domains.filter((d) => d.protocol === "vbmapp" || d.protocol in OTHER_PROTOCOLS);
+  const omitted = [...new Set(current.domains.filter((d) => !included.includes(d)).map((d) => PROTOCOL_LABEL[d.protocol] ?? d.protocol))];
+  if (included.length === 0 && omitted.length > 0) {
+    return { ok: false as const, error: `Ainda não há texto de relatório para ${omitted.join(", ")}. Peça à supervisão o texto do protocolo.` };
   }
   const visits = current.visits.filter((v) => v.entryCount > 0);
-  const insufficient = reportSufficiency(visits.length, milestones.length);
+  const insufficient = reportSufficiency(
+    visits.length,
+    included.reduce((a, d) => a + d.items.length, 0),
+  );
   if (insufficient) return { ok: false as const, error: insufficient };
 
-  const previousSeries = detail.slice(index + 1).find((s) => milestonesOf(s).length > 0);
+  const previousSeries = milestones.length ? detail.slice(index + 1).find((s) => milestonesOf(s).length > 0) : undefined;
   const previousVisit = previousSeries?.visits.find((v) => v.entryCount > 0);
   const previous = previousSeries && {
     label: previousVisit ? `Avaliação anterior (${fmtMonth.format(new Date(previousVisit.scheduledStart))})` : "Avaliação anterior",
@@ -80,7 +91,7 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
   );
 
   const people = new Map<string, string>();
-  for (const e of [...vbmappDomains(current).flatMap((d) => d.items), ...current.evolutions]) {
+  for (const e of [...included.flatMap((d) => d.items), ...current.evolutions]) {
     people.set(e.authorName, e.authorSpecialty ? `${e.authorName} (${e.authorSpecialty})` : e.authorName);
   }
 
@@ -94,8 +105,14 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     signerName: signer.responsavel_tecnico,
     signerCrp: formatCrp(signer.responsavel_tecnico_conselho),
     anamnesis,
-    domains: vbmappDomains(current),
-    results: domainResults(milestones),
+    // Domínio de outro protocolo leva a mesma chave do resultado ("esdm|Brincar").
+    domains: included.map((d) => ({
+      key: d.protocol === "vbmapp" ? normalizeDomain(d.area) : `${d.protocol}|${d.area.replace(/^[A-Z]\. /, "")}`,
+      items: d.items,
+    })),
+    results: milestones.length ? domainResults(milestones) : [],
+    others,
+    omitted,
     previous,
     sessionsCount: visits.length,
     period: `${date(visits[0].scheduledStart)} a ${date(visits[visits.length - 1].scheduledStart)}`,

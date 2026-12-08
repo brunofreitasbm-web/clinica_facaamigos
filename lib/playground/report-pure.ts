@@ -97,7 +97,7 @@ const THERAPIES: { name: string; focus: string; domains: "all" | string[] }[] = 
 ];
 
 /** ABA entra por qualquer domínio não consolidado; as demais, só abaixo de "avançado". */
-export function suggestReferrals(results: DomainResult[]) {
+export function suggestReferrals(results: { average: number | null; text: { key: string; label: string } }[]) {
   return THERAPIES.flatMap(({ name, focus, domains }) => {
     const reasons = results.filter(
       (r) =>
@@ -110,8 +110,15 @@ export function suggestReferrals(results: DomainResult[]) {
 
 export type Change = { gained: number; advanced: number; kept: number; regressed: number; newlyEvaluated: number };
 
+type Scored = { domain: string; milestone: number | string; score: number };
+
 /** Compara marco a marco; o que não foi pontuado antes conta à parte. */
-export function compareMilestones(previous: Milestone[], current: Milestone[]): Change {
+export function compareMilestones(
+  previous: Scored[],
+  current: Scored[],
+  /** Nota máxima do item. */
+  max = 2,
+): Change {
   const before = new Map(previous.map((m) => [`${m.domain}|${m.milestone}`, m.score]));
   const change: Change = { gained: 0, advanced: 0, kept: 0, regressed: 0, newlyEvaluated: 0 };
   for (const m of current) {
@@ -119,7 +126,7 @@ export function compareMilestones(previous: Milestone[], current: Milestone[]): 
     if (old === undefined) change.newlyEvaluated++;
     else if (m.score === old) change.kept++;
     else if (m.score < old) change.regressed++;
-    else if (m.score === 2) change.gained++;
+    else if (m.score === max) change.gained++;
     else change.advanced++;
   }
   return change;
