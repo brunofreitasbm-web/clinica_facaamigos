@@ -198,6 +198,10 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
         return { ...base, kind: "plano_respondeu", group: "agir", ...answerText(check, pending.procedureCode) };
       }
       const guide = job.portalGuideNumber ? ` · guia ${job.portalGuideNumber}` : "";
+      const lido = portalSituation(check);
+      if (lido && check) {
+        return { ...base, kind: "aguardando_plano", group: "aguardando", tone: "info", text: `${lido} · conferido em ${shortDate(check.checkedAt.slice(0, 10))}${guide}` };
+      }
       const seen = check?.situation === "nao_encontrada" ? " · o robô não achou no portal" : "";
       return { ...base, kind: "aguardando_plano", group: "aguardando", tone: "info", text: `Enviada ao plano em ${shortDate((job.finishedAt ?? job.requestedAt).slice(0, 10))}${guide}${seen}` };
     }
@@ -226,6 +230,13 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
     return { ...base, kind: "renovar", group: "renovar", tone: "warning", text: `Renovar: vence em ${shortDate(current.validTo)}` };
   }
   return { ...base, kind: "em_dia", group: "em_dia", tone: "ok", text: `Em dia até ${shortDate(current.validTo)} · ${left} de ${current.sessionsAuthorized} sessões` };
+}
+
+/** Situação ainda sem resposta lida no portal ("EM ANÁLISE" → "Em análise no plano"), ou null. */
+export function portalSituation(check: PlanCheck | null | undefined): string | null {
+  if (!check || check.situation !== "pendente" || !check.portalText?.trim()) return null;
+  const t = check.portalText.trim().toLowerCase();
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)} no plano`;
 }
 
 /** O que o plano respondeu para esta terapia, lido pelo robô no portal. */
@@ -461,7 +472,8 @@ export function buildOrders(item: BoardItem): BoardOrder[] {
         e.tone = "danger";
       } else if (o.kind === "enviado" && e.line.step.kind === "aguardando_plano") {
         // O título do pedido já diz quando foi enviado e o nº da guia.
-        e.text = e.line.lastJob?.planCheck?.situation === "nao_encontrada" ? "O robô não achou no portal" : "Aguardando o plano";
+        const check = e.line.lastJob?.planCheck;
+        e.text = check?.situation === "nao_encontrada" ? "O robô não achou no portal" : (portalSituation(check) ?? "Aguardando o plano");
         e.tone = "info";
       } else if (o.kind === "preparo" && e.line.step.kind === "enviar_robo") {
         e.text = "Falta enviar";
