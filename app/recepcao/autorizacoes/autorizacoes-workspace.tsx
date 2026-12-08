@@ -15,6 +15,7 @@ import {
   shortDate,
   sortBoard,
   tabOf,
+  tabsOf,
   type BoardTab,
   type BoardItem,
   type BoardLine,
@@ -76,7 +77,7 @@ export function AutorizacoesWorkspace({
   // Numa aba de trabalho, o paciente aberto pode sair dela depois de uma ação (ex.: enviado → Aguardando o plano).
   const selectedTab = selected ? tabOf(selected) : null;
   const movedTo =
-    selected && tab !== "pacientes" && selectedTab !== tab
+    selected && tab !== "pacientes" && !tabsOf(selected).includes(tab)
       ? (BOARD_TABS.find((g) => g.key === (selectedTab ?? "pacientes")) ?? null)
       : null;
 

@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.4.0"
+VERSAO = "1.4.1"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -413,5 +413,40 @@ def main():
                     pass
 
 
+def testar_consulta(numero, desde=None):
+    """
+    Teste manual, sem o CRM: python agente.py --consultar 52414305 [--desde 01/12/2026]
+    Lê a guia no portal como a conferência automática faz, mostra o resultado e, se
+    estiver autorizada, salva a guia TISS na pasta guias_tiss/ ao lado do robô.
+    """
+    import re
+    from playwright.sync_api import sync_playwright
+
+    portal = ConectaPortal(CFG, TIMEOUT_MS, log, env("PORTAL_URL", "https://portalconectasaude.com.br/"),
+                           env("PORTAL_USUARIO"), env("PORTAL_SENHA"))
+    pasta = PASTA / "guias_tiss"
+    pasta.mkdir(exist_ok=True)
+    hoje = datetime.now().strftime("%d/%m/%Y")
+    desde = desde or (datetime.now() - timedelta(days=60)).strftime("%d/%m/%Y")
+    log(f"Teste: conferindo a guia {numero} no portal (período {desde} a {hoje})...")
+    with sync_playwright() as pw:
+        ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS, viewport={"width": 1400, "height": 900})
+        try:
+            page = _pagina_viva(ctx) or ctx.new_page()
+            page.set_default_timeout(TIMEOUT_MS)
+            dados = consultar_guia(portal, page, numero, desde, hoje, pasta_tiss=str(pasta))
+        finally:
+            ctx.close()
+    print(json.dumps(dados, ensure_ascii=False, indent=2))
+    if dados.get("tiss_file"):
+        log(f"Guia TISS salva em: {dados['tiss_file']}")
+    elif re.search(r"autorizad", dados.get("situation") or "", re.I):
+        log("A guia está autorizada, mas não consegui baixar a guia TISS.", "aviso")
+    return 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--consultar":
+        desde = sys.argv[sys.argv.index("--desde") + 1] if "--desde" in sys.argv else None
+        sys.exit(testar_consulta(sys.argv[2], desde))
     sys.exit(main())

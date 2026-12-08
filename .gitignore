@@ -20,6 +20,7 @@ twilio/api keys.png
 agente-robo/.env
 agente-robo/.venv/
 agente-robo/sessao_navegador/
+agente-robo/guias_tiss/
 agente-robo/agente.log
 agente-robo/__pycache__/
 
