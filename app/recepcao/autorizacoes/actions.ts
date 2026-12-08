@@ -1,9 +1,9 @@
 "use server";
 
-// Ações da área Autorizações (app/recepcao/autorizacoes) que não existiam em
-// outro lugar: pedir ao plano uma terapia que o paciente vai começar e listar os
-// documentos do paciente no próprio painel. Renovar, robô e resposta do plano
-// reaproveitam as ações de app/recepcao/pacientes/pendencias.
+// Ações da área Autorizações (app/recepcao/autorizacoes): médico do paciente,
+// documentos do painel, desistir de terapia pedida, conferir no portal e o
+// registro automático. O pedido ao plano é o formulário do robô
+// (app/recepcao/pacientes/pendencias/portal-robot-actions.ts).
 
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,69 +12,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { requireStaff } from "@/lib/require-staff";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
-import { normalizeProfessional, robotPortalForInsurer, type PortalRobotProfessional } from "@/lib/portal-robot-pure";
-import { validateRenewalPeriod, type RenewalPeriodInput } from "@/app/recepcao/pacientes/pendencias/authorization-renewal-pure";
+import { monthRange, normalizeProfessional, suggestedReferenceMonth, type PortalRobotProfessional } from "@/lib/portal-robot-pure";
+import { loadAuthorizationsBoard } from "@/lib/autorizacoes/load-board";
+import { renewalCandidates } from "@/lib/autorizacoes/board-pure";
 
 type Fail = { success: false; error: string };
-
-/**
- * Terapia nova no pedido de autorização: grava uma guia "pendente" sem guia
- * anterior, no plano do robô do paciente. Em seguida a tela abre o formulário do
- * robô, que já traz essa terapia junto com as do último pedido.
- */
-export async function requestNewTherapy(
-  patientId: string,
-  input: { procedureCode: string } & RenewalPeriodInput,
-): Promise<{ success: true; authorizationId: string } | Fail> {
-  const staff = await requireStaff();
-  if (!staff.ok) return { success: false, error: staff.error };
-
-  const code = input.procedureCode.replace(/\D/g, "");
-  if (code.length < 6) return { success: false, error: "Escolha a terapia ou digite o código do plano (só números)." };
-  const invalid = validateRenewalPeriod(input);
-  if (invalid) return { success: false, error: invalid };
-
-  const supabase = await createClient();
-  const { data: plans } = await supabase
-    .from("patient_insurance")
-    .select("id, insurers(name)")
-    .eq("patient_id", patientId)
-    .eq("is_private", false);
-  const plan = ((plans ?? []) as { id: string; insurers: { name: string } | { name: string }[] | null }[]).find((p) =>
-    robotPortalForInsurer(Array.isArray(p.insurers) ? p.insurers[0]?.name : p.insurers?.name),
-  );
-  if (!plan) return { success: false, error: "Paciente sem carteirinha do plano do robô. Cadastre a carteirinha na ficha." };
-
-  const { data: open } = await supabase
-    .from("authorizations")
-    .select("status")
-    .eq("patient_insurance_id", plan.id)
-    .eq("procedure_code", code)
-    .in("status", ["pendente", "ativa"])
-    .limit(1);
-  const existing = (open ?? [])[0] as { status: string } | undefined;
-  if (existing?.status === "ativa") return { success: false, error: "O paciente já tem guia ativa dessa terapia. Use “Renovar pelo robô” na linha dela." };
-  if (existing) return { success: false, error: "Essa terapia já foi pedida e espera resposta do plano." };
-
-  const { data: created, error } = await supabase
-    .from("authorizations")
-    .insert({
-      patient_insurance_id: plan.id,
-      procedure_code: code,
-      sessions_authorized: input.sessions,
-      valid_from: input.validFrom,
-      valid_to: input.validTo,
-      status: "pendente",
-      requested_at: new Date().toISOString(),
-    })
-    .select("id")
-    .single();
-  if (error || !created) return { success: false, error: "Não foi possível registrar o pedido da terapia. Tente de novo." };
-
-  revalidatePath("/recepcao/autorizacoes");
-  revalidatePath(`/recepcao/pacientes/${patientId}`);
-  return { success: true, authorizationId: created.id };
-}
 
 export type PatientDocumentRow = {
   id: string;
@@ -426,4 +368,89 @@ export async function undoAutoRegistration(jobId: string): Promise<{ success: tr
 
   revalidatePath("/recepcao/autorizacoes");
   return { success: true, kept };
+}
+
+// ---------------------------------------------------------------- preparar renovações
+
+/**
+ * "Preparar renovações": para cada terapia com guia acabando (ou vencida há pouco) e sem
+ * pedido, cria a guia pendente da renovação — mesmas sessões da guia atual, mês de
+ * referência sugerido. No painel ela vira o "Pedido · Ainda não enviado ao plano" e a
+ * recepção só confere e envia pelo robô. `patientIds` null = todos os pacientes da tela.
+ */
+export async function prepareRenewals(patientIds: string[] | null): Promise<{ success: true; prepared: number; patients: number } | Fail> {
+  const staff = await requireStaff(["recepcao", "supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  const board = await loadAuthorizationsBoard();
+  const items = patientIds ? board.items.filter((i) => patientIds.includes(i.patientId)) : board.items;
+  const wanted = items.map((i) => ({ patientId: i.patientId, candidates: renewalCandidates(i, board.today) })).filter((w) => w.candidates.length > 0);
+  if (wanted.length === 0) return { success: true, prepared: 0, patients: 0 };
+
+  const ids = wanted.flatMap((w) => w.candidates.map((c) => c.previousId));
+  const { data: rows, error } = await supabase.from("authorizations").select("id, patient_insurance_id, procedure_code").in("id", ids);
+  if (error) return { success: false, error: "Não foi possível preparar as renovações. Tente de novo." };
+  const previous = new Map(((rows ?? []) as { id: string; patient_insurance_id: string; procedure_code: string }[]).map((r) => [r.id, r]));
+
+  // Outra pessoa pode ter pedido no meio tempo: não duplica pendente do mesmo código no mesmo plano.
+  const plans = [...new Set([...previous.values()].map((r) => r.patient_insurance_id))];
+  const { data: open } = await supabase.from("authorizations").select("patient_insurance_id, procedure_code").in("patient_insurance_id", plans).eq("status", "pendente");
+  const taken = new Set(((open ?? []) as { patient_insurance_id: string; procedure_code: string }[]).map((o) => `${o.patient_insurance_id}:${o.procedure_code}`));
+
+  const period = monthRange(suggestedReferenceMonth(new Date()));
+  const now = new Date().toISOString();
+  const inserts = wanted.flatMap((w) =>
+    w.candidates.flatMap((c) => {
+      const prev = previous.get(c.previousId);
+      if (!prev || taken.has(`${prev.patient_insurance_id}:${prev.procedure_code}`)) return [];
+      taken.add(`${prev.patient_insurance_id}:${prev.procedure_code}`);
+      return [
+        {
+          patient_insurance_id: prev.patient_insurance_id,
+          procedure_code: prev.procedure_code,
+          sessions_authorized: c.sessions,
+          valid_from: period.from,
+          valid_to: period.to,
+          status: "pendente",
+          requested_at: now,
+          previous_authorization_id: prev.id,
+        },
+      ];
+    }),
+  );
+  if (inserts.length === 0) return { success: true, prepared: 0, patients: 0 };
+  const { error: insertError } = await supabase.from("authorizations").insert(inserts);
+  if (insertError) return { success: false, error: "Não foi possível preparar as renovações. Tente de novo." };
+
+  revalidatePath("/recepcao/autorizacoes");
+  const patients = new Set(inserts.map((i) => i.patient_insurance_id)).size;
+  return { success: true, prepared: inserts.length, patients };
+}
+
+// ---------------------------------------------------------------- saúde do robô
+
+/** Último sinal do robô e situação dos últimos pedidos — o aviso da tela consulta a cada minuto. */
+export async function getRobotHealth(): Promise<{ success: true; lastSeenAt: string | null; recentStatuses: string[]; lastError: string | null } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+  const [{ data: agents }, { data: jobs }] = await Promise.all([
+    supabase.from("portal_robot_agents").select("last_seen_at").eq("active", true),
+    supabase
+      .from("portal_robot_jobs")
+      .select("status, error")
+      .in("status", ["enviado", "simulado", "erro", "verificar", "cancelado"])
+      .is("payload->lookup_only", null)
+      .not("finished_at", "is", null)
+      .order("finished_at", { ascending: false })
+      .limit(5),
+  ]);
+  const seen = ((agents ?? []) as { last_seen_at: string | null }[])
+    .map((a) => a.last_seen_at)
+    .filter((v): v is string => Boolean(v))
+    .sort()
+    .at(-1) ?? null;
+  const list = ((jobs ?? []) as { status: string; error: string | null }[]).filter((j) => j.status !== "cancelado");
+  return { success: true, lastSeenAt: seen, recentStatuses: list.map((j) => j.status), lastError: list.find((j) => j.status === "erro")?.error ?? null };
 }
