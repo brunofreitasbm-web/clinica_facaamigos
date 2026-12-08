@@ -55,14 +55,28 @@ export type BoardGroup = "agir" | "renovar" | "aguardando" | "em_dia";
  * Abas da área (pedido da recepção em 12/2026):
  *  - Pacientes: todos os pacientes do plano, de A a Z — é abrindo o paciente que se pede
  *    renovação ou terapia nova;
- *  - Aguardando o plano: robô trabalhando ou guia enviada sem resposta.
+ *  - Aguardando o plano: robô trabalhando ou guia enviada sem resposta;
+ *  - Plano respondeu: o robô leu a resposta no portal e falta a recepção conferir e registrar.
  */
-export type BoardTab = "pacientes" | "aguardando";
+export type BoardTab = "pacientes" | "aguardando" | "respondeu";
 
 export const BOARD_TABS: readonly { key: BoardTab; label: string; hint: string }[] = [
   { key: "pacientes", label: "Pacientes", hint: "Todos os pacientes do plano, de A a Z." },
   { key: "aguardando", label: "Aguardando o plano", hint: "Enviadas ao plano ou com o robô trabalhando." },
+  { key: "respondeu", label: "Plano respondeu", hint: "O robô leu a resposta no portal: confira e registre." },
 ];
+
+function answeredLines(item: BoardItem): BoardLine[] {
+  return item.lines.filter((l) => l.step.kind === "plano_respondeu");
+}
+
+/** Abas de trabalho em que o paciente aparece (pode ser mais de uma: uma terapia respondida e outra esperando). */
+export function tabsOf(item: BoardItem): Exclude<BoardTab, "pacientes">[] {
+  const tabs: Exclude<BoardTab, "pacientes">[] = [];
+  if (answeredLines(item).length > 0) tabs.push("respondeu");
+  if (waitingLines(item).length > 0) tabs.push("aguardando");
+  return tabs;
+}
 
 /** Terapia cujo pedido está com o robô (trabalhando) ou com o plano (enviada, sem resposta). */
 const WAITING_KINDS: ReadonlySet<string> = new Set(["robo_trabalhando", "aguardando_plano", "robo_verificar"]);
@@ -75,8 +89,14 @@ function waitingLines(item: BoardItem): BoardLine[] {
  * "aguardando" quando alguma terapia está com o robô ou com o plano, mesmo que outra
  * terapia do paciente peça ação — a aba é a lista completa do que está fora da clínica.
  */
-export function tabOf(item: BoardItem): "aguardando" | null {
-  return waitingLines(item).length > 0 ? "aguardando" : null;
+export function tabOf(item: BoardItem): Exclude<BoardTab, "pacientes"> | null {
+  return tabsOf(item)[0] ?? null;
+}
+
+/** Quando o robô leu a resposta mais antiga ainda sem registro (ISO), ou null. */
+function answeredSince(item: BoardItem): string | null {
+  const times = answeredLines(item).flatMap((l) => (l.lastJob?.planCheck ? [l.lastJob.planCheck.checkedAt] : []));
+  return times.length > 0 ? times.sort()[0] : null;
 }
 
 /** Desde quando o pedido mais antigo do paciente está com o robô/plano (ISO), ou null. */
@@ -90,6 +110,11 @@ export function waitingSince(item: BoardItem): string | null {
  * `also` traz o que o paciente ainda pede de ação, quando há.
  */
 export function rowStep(item: BoardItem, tab: BoardTab): { step: LineStep; also: LineStep | null } {
+  if (tab === "respondeu") {
+    const answered = answeredLines(item);
+    const extra = answered.length > 1 ? ` (+${answered.length - 1} terapia${answered.length > 2 ? "s" : ""})` : "";
+    return { step: { ...(answered[0]?.step ?? item.step), text: `${(answered[0]?.step ?? item.step).text}${extra}` }, also: null };
+  }
   if (tab !== "aguardando") return { step: item.step, also: null };
   const waiting = waitingLines(item).sort((a, b) =>
     (a.lastJob?.finishedAt ?? a.lastJob?.requestedAt ?? "").localeCompare(b.lastJob?.finishedAt ?? b.lastJob?.requestedAt ?? ""),
@@ -322,11 +347,10 @@ export function requestOutcome(job: BoardRobotJob): string {
 }
 
 export function countByTab(items: BoardItem[], query = ""): Record<BoardTab, number> {
-  const counts: Record<BoardTab, number> = { pacientes: 0, aguardando: 0 };
+  const counts: Record<BoardTab, number> = { pacientes: 0, aguardando: 0, respondeu: 0 };
   for (const i of filterBoard(items, query)) {
     counts.pacientes++;
-    const tab = tabOf(i);
-    if (tab) counts[tab]++;
+    for (const tab of tabsOf(i)) counts[tab]++;
   }
   return counts;
 }
@@ -341,7 +365,7 @@ export function filterBoard(items: BoardItem[], query: string, tab: BoardTab = "
   const digits = q.replace(/\D/g, "");
   return items.filter(
     (i) =>
-      (tab === "pacientes" || tabOf(i) === tab) &&
+      (tab === "pacientes" || tabsOf(i).includes(tab)) &&
       (!q || normalize(i.name).includes(q) || (digits.length >= 3 && (i.cardNumber ?? "").replace(/\D/g, "").includes(digits))),
   );
 }
@@ -350,7 +374,8 @@ export function filterBoard(items: BoardItem[], query: string, tab: BoardTab = "
 export function sortBoard(items: BoardItem[], tab: BoardTab = "pacientes"): BoardItem[] {
   const byName = (a: BoardItem, b: BoardItem) => a.name.localeCompare(b.name, "pt-BR");
   if (tab === "pacientes") return [...items].sort(byName);
-  return [...items].sort((a, b) => (waitingSince(a) ?? "9").localeCompare(waitingSince(b) ?? "9") || byName(a, b));
+  const since = tab === "respondeu" ? answeredSince : waitingSince;
+  return [...items].sort((a, b) => (since(a) ?? "9").localeCompare(since(b) ?? "9") || byName(a, b));
 }
 
 /**

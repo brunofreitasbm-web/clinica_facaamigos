@@ -135,12 +135,12 @@ test("abas: Pacientes tem todos (A a Z); Aguardando o plano só quem está com o
     item([atual, guide({ id: "q", status: "pendente", previousId: "x" })], [job({ id: "k", authorizationId: "q", status: "em_andamento" })], "Duda"),
   ];
   assert.deepEqual(items.map(tabOf), [null, null, null, "aguardando", "aguardando"]);
-  assert.deepEqual(countByTab(items), { pacientes: 5, aguardando: 2 });
+  assert.deepEqual(countByTab(items), { pacientes: 5, aguardando: 2, respondeu: 0 });
   assert.deepEqual(sortBoard(filterBoard(items, "", "pacientes"), "pacientes").map((i) => i.name), ["Alice", "Bianca", "Caio", "Duda", "João Pedro"]);
   assert.deepEqual(filterBoard(items, "", "aguardando").map((i) => i.name), ["Caio", "Duda"]);
   assert.deepEqual(filterBoard(items, "joao").map((i) => i.name), ["João Pedro"]);
   assert.equal(filterBoard(items, "3930").length, 5);
-  assert.deepEqual(countByTab(items, "bia"), { pacientes: 1, aguardando: 0 });
+  assert.deepEqual(countByTab(items, "bia"), { pacientes: 1, aguardando: 0, respondeu: 0 });
 });
 
 test("conferência automática: só guias enviadas pelo robô, as mais antigas primeiro", () => {
@@ -303,4 +303,20 @@ test("robô leu EM ANÁLISE no portal: a terapia mostra a situação do plano", 
   assert.equal(i.lines[0].step.text, "Em análise no plano · conferido em 08/12 · guia 52646936");
   assert.equal(tabOf(i), "aguardando");
   assert.equal(buildOrders(i)[0].entries[0].text, "Em análise no plano");
+});
+
+test("aba Plano respondeu: quem tem resposta lida no portal para conferir", async () => {
+  const { tabsOf, countByTab, filterBoard } = await import("../lib/autorizacoes/board-pure.ts");
+  const to = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const fono = guide({ id: "fono", procedureCode: "80011186", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const planCheck = {
+    checkedAt: "2026-12-08T12:29:00Z", situation: "autorizada" as const, portalText: "AUTORIZADA", operatorGuide: "23977574", password: "1", validUntil: null, authorizedOn: null,
+    items: [{ code: "80040055", description: "TO", requested: 1, authorized: 1, canceled: false }],
+  };
+  const respondido = item([to], [job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["80040055"], planCheck })], "Leonardo");
+  const esperando = item([fono], [job({ id: "k", authorizationId: "fono", status: "enviado", procedureCodes: ["80011186"] })], "Bia");
+  assert.deepEqual(tabsOf(respondido), ["respondeu"]);
+  assert.deepEqual(tabsOf(esperando), ["aguardando"]);
+  assert.deepEqual(countByTab([respondido, esperando]), { pacientes: 2, aguardando: 1, respondeu: 1 });
+  assert.deepEqual(filterBoard([respondido, esperando], "", "respondeu").map((i) => i.name), ["Leonardo"]);
 });
