@@ -296,7 +296,7 @@ describe("pacientes por convênio e receita por convênio", () => {
   const ins = (patient_id: string, insurer_id: string | null, insurers: unknown = null, is_private = false) => ({ patient_id, insurer_id, is_private, insurers });
   const insurers = [{ id: "i1", name: "Unimed" }, { id: "i2", name: "Bradesco" }];
 
-  it("conta cada paciente ativo (com check-in) uma vez; particular/sem convênio recebe o restante; convênios sem paciente aparecem com 0", async () => {
+  it("conta cada paciente ativo (com check-in) uma vez; particular marcado conta à parte; convênios sem paciente aparecem com 0", async () => {
     const list = ["a", "b", "c", "d"].map((id) => checkedIn(id));
     const inactive = checkedIn("e", "2026-11-03T12:00:00Z", { status: "alta" });
     const { m } = await runInteligencia({
@@ -319,7 +319,7 @@ describe("pacientes por convênio e receita por convênio", () => {
       [
         ["i1", "Unimed", 1, 25],
         ["i2", "Bradesco", 1, 25],
-        ["particular", "Particular / sem convênio", 1, 25],
+        ["particular", "Particular", 1, 25],
         ["i3", "Amil", 1, 25],
       ],
     );

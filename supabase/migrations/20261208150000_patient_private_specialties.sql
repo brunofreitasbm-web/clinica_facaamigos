@@ -1,10 +1,6 @@
 -- Particular: o que a família fechou na recepção (specialties.value).
 alter table patients add column if not exists private_specialties text[] not null default '{}';
 
--- "Particular" gravado como se fosse convênio vira particular de verdade.
-update patient_insurance pi set is_private = true, insurer_id = null
-from insurers i
-where i.id = pi.insurer_id and lower(trim(i.name)) = 'particular';
 
 -- BI: pacientes e sessões particulares por especialidade, mês atual x anterior.
 create or replace view metabase_private_specialty_kpis with (security_invoker = true) as
