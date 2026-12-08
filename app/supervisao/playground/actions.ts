@@ -6,6 +6,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION } from "@/lib/playground/constants";
 import { findPlaygroundUnit, PLAYGROUND_UNIT_HELP } from "@/lib/playground/units";
+import { isValidPlaygroundLevel, resolveActivePlaygroundProtocol } from "@/lib/playground/protocol";
 import type { ActionResult } from "@/lib/action-result";
 
 const PATH = "/supervisao/playground";
@@ -92,7 +93,16 @@ export async function createSeries(input: {
 
   if (!input.patientId) return { success: false, error: "Escolha a criança." };
   if (!input.locationId) return { success: false, error: "Escolha o local do playground." };
-  if (![1, 2, 3].includes(input.level)) return { success: false, error: "Escolha o nível do VB-MAPP." };
+  const protocol = await resolveActivePlaygroundProtocol(supabase, DEV_CLINIC_ID);
+  if (!protocol) {
+    return {
+      success: false,
+      error: "Nenhum protocolo ativo (VB-MAPP ou Meus Progressos) cadastrado na clínica. Verifique em Cadastros → Protocolos.",
+    };
+  }
+  if (!isValidPlaygroundLevel(protocol.name, input.level)) {
+    return { success: false, error: `Escolha uma opção válida para ${protocol.levelFieldLabel}.` };
+  }
   if (input.visits.length < 1) {
     return { success: false, error: "Informe pelo menos 1 visita." };
   }
@@ -100,16 +110,6 @@ export async function createSeries(input: {
   for (const v of input.visits) {
     const problem = validateVisit(v, today);
     if (problem) return { success: false, error: problem };
-  }
-
-  const { data: protocol } = await supabase
-    .from("protocols")
-    .select("id")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .eq("name", "vbmapp")
-    .maybeSingle();
-  if (!protocol) {
-    return { success: false, error: "O VB-MAPP ainda não está cadastrado na clínica. Cadastre-o em Cadastros, Terapias." };
   }
 
   // Uma série em andamento por criança.

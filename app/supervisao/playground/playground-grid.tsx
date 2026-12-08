@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { PLAYGROUND_UNIT_TONE, blockForTime, blocksForUnit, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
-import { NewSeriesDialog, VisitRowActions, type SeriesPreset } from "./playground-client";
+import { NewSeriesDialog, VisitRowActions, type PlaygroundProtocolConfig, type SeriesPreset } from "./playground-client";
 
 export type GridUnit = { locationId: string; posUnitId: string; name: string };
 export type GridVisit = {
@@ -62,10 +62,11 @@ type Props = {
   visits: GridVisit[];
   patients: { id: string; full_name: string }[];
   locations: { id: string; name: string }[];
+  protocolConfig?: PlaygroundProtocolConfig;
 };
 
 /** Dois quadros 50/50 (um por playground), com turnos fechados de 2h. Clicar no turno já abre o agendamento preenchido. */
-export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units, visits, patients, locations }: Props) {
+export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units, visits, patients, locations, protocolConfig }: Props) {
   const [preset, setPreset] = useState<SeriesPreset | null>(null);
 
   function pick(unit: GridUnit, block: PlaygroundBlock, count: number) {
@@ -157,6 +158,7 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
           key={`${preset.locationId}-${preset.time}`}
           patients={patients}
           locations={locations}
+          protocolConfig={protocolConfig}
           preset={preset}
           onClose={() => setPreset(null)}
           hideTrigger

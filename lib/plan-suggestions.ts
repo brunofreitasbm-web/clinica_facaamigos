@@ -69,9 +69,11 @@ export async function getSuggestedGoals(
     const domains = [...new Set(tab.items.map((i) => i.domain))];
     for (const domain of domains) {
       const domainItems = tab.items.filter((i) => i.domain === domain);
-      // Avaliação do playground é preenchida por várias pessoas, em partes: item
-      // nunca respondido é "não observado" e não vira meta (nas demais, segue contando como 0).
-      const observedOnly = latest.source === "playground";
+      // Avaliação do playground (preenchida em partes) e protocolos com opção
+      // explícita de "Não verificado" (ex.: Meus Progressos) tratam item sem
+      // pontuação como ainda não sondado — só itens pontuados abaixo do critério
+      // de domínio viram sugestão de meta.
+      const observedOnly = latest.source === "playground" || Boolean(tab.scale.notVerifiedLabel);
       const pending = domainItems.filter((i) => {
         const score = latest.scores[i.id];
         if (score === undefined) return !observedOnly;

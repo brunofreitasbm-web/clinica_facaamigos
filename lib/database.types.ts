@@ -7152,6 +7152,7 @@ export type Database = {
       }
       protocols: {
         Row: {
+          active: boolean
           area: string | null
           clinic_id: string
           digitization_risk_accepted_at: string
@@ -7168,6 +7169,7 @@ export type Database = {
           version: string | null
         }
         Insert: {
+          active?: boolean
           area?: string | null
           clinic_id: string
           digitization_risk_accepted_at: string
@@ -7184,6 +7186,7 @@ export type Database = {
           version?: string | null
         }
         Update: {
+          active?: boolean
           area?: string | null
           clinic_id?: string
           digitization_risk_accepted_at?: string
@@ -7212,6 +7215,58 @@ export type Database = {
             columns: ["digitization_risk_accepted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reinforcer_assessments: {
+        Row: {
+          assessed_at: string
+          assessed_by: string
+          clinic_id: string
+          id: string
+          items: Json
+          notes: string | null
+          patient_id: string
+        }
+        Insert: {
+          assessed_at?: string
+          assessed_by: string
+          clinic_id: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          patient_id: string
+        }
+        Update: {
+          assessed_at?: string
+          assessed_by?: string
+          clinic_id?: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reinforcer_assessments_assessed_by_fkey"
+            columns: ["assessed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reinforcer_assessments_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reinforcer_assessments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]

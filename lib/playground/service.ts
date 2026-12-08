@@ -4,6 +4,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { lockOn } from "@/lib/locks-server";
 import { getProtocolScale } from "@/lib/protocol-assessments";
+import { playgroundLevelFilter, resolveActivePlaygroundProtocol } from "./protocol";
 import { ageLabel, buildDisplayNames } from "./display.ts";
 import { buildSnapshotScores, latestItemEntries } from "./snapshot.ts";
 import { computeVisitStatus, isConclusionPending, type PlaygroundVisitStatus } from "./status.ts";
@@ -20,14 +21,9 @@ const ok = <T>(data: T): ServiceOk<T> => ({ ok: true, data });
 
 const MAX_ENTRIES_PER_BATCH = 50;
 const MAX_EVOLUTION_LENGTH = 4000;
-const VBMAPP_NAME = "vbmapp";
 
 function asString(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
-}
-
-function levelPrefix(level: number): string {
-  return `Nível ${level}`;
 }
 
 type Author = { employeeId: string; name: string; specialty: string | null };
@@ -120,14 +116,9 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
     .maybeSingle();
   if (!location) return ok(empty);
 
-  const { data: protocol } = await admin
-    .from("protocols")
-    .select("id, scale")
-    .eq("clinic_id", location.clinic_id)
-    .eq("name", VBMAPP_NAME)
-    .maybeSingle();
-  if (!protocol) return ok(empty);
-  const scale = getProtocolScale(protocol.scale);
+  const activeProtocol = await resolveActivePlaygroundProtocol(admin, location.clinic_id);
+  if (!activeProtocol) return ok(empty);
+  const scale = activeProtocol.scale;
 
   const { data: seriesList } = await admin
     .from("playground_series")
@@ -166,17 +157,37 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
 
   const visitNoById = new Map(visitsAll.map((v) => [v.id, v.visit_no]));
 
-  // Catálogo só dos níveis usados hoje.
-  const levels = [...new Set(todaysVisits.map((v) => seriesById.get(v.series_id)?.level).filter((l): l is number => !!l))];
+  // Catálogo dos protocolos/níveis usados nas visitas de hoje (respeita o
+  // protocol_id de cada série para manter séries antigas de VB-MAPP íntegras
+  // mesmo após a clínica migrar para Meus Progressos).
+  const seriesProtocolIds = [...new Set(todaysVisits.map((v) => seriesById.get(v.series_id)?.protocol_id).filter((id): id is string => Boolean(id)))];
+  const { data: seriesProtocols } = seriesProtocolIds.length
+    ? await admin.from("protocols").select("id, name, scale").in("id", seriesProtocolIds)
+    : { data: [] };
+  const protocolNameById = new Map((seriesProtocols ?? []).map((p) => [p.id, p.name]));
+
+  const levelProtocolPairs = new Map<number, { protocolId: string; protocolName: string }>();
+  for (const v of todaysVisits) {
+    const s = seriesById.get(v.series_id);
+    if (!s || levelProtocolPairs.has(s.level)) continue;
+    levelProtocolPairs.set(s.level, {
+      protocolId: s.protocol_id,
+      protocolName: protocolNameById.get(s.protocol_id) ?? activeProtocol.name,
+    });
+  }
+
   const catalogs: Record<string, unknown> = {};
   await Promise.all(
-    levels.map(async (level) => {
-      const { data: items } = await admin
+    [...levelProtocolPairs.entries()].map(async ([level, info]) => {
+      const filter = playgroundLevelFilter(info.protocolName, level);
+      let query = admin
         .from("protocol_items")
         .select("id, domain, item_code, description, sort_order")
-        .eq("protocol_id", protocol.id)
-        .like("level", `${levelPrefix(level)}%`)
+        .eq("protocol_id", info.protocolId)
         .order("sort_order", { ascending: true });
+      if (filter.kind === "like") query = query.like("level", filter.value);
+      else if (filter.kind === "eq") query = query.eq("level", filter.value);
+      const { data: items } = await query;
       const domains: { domain: string; label: string; items: { id: string; code: string; description: string }[] }[] = [];
       for (const item of items ?? []) {
         let group = domains.find((d) => d.domain === item.domain);
@@ -379,15 +390,18 @@ export async function recordEntries(admin: Admin, body: Record<string, unknown>,
   }
   if (!visit.arrived_at) return fail(409, "not_arrived", "Marque a chegada da criança antes de avaliar.");
 
-  const { data: protocol } = await admin.from("protocols").select("scale").eq("id", series.protocol_id).maybeSingle();
+  const { data: protocol } = await admin.from("protocols").select("name, scale").eq("id", series.protocol_id).maybeSingle();
   const scale = getProtocolScale(protocol?.scale);
 
-  // Itens válidos: só os do nível da série.
-  const { data: levelItems } = await admin
+  // Itens válidos: só os do nível/área da série (ou todos os 200 no Meus Progressos completo).
+  const filter = playgroundLevelFilter(protocol?.name ?? "vbmapp", series.level);
+  let levelItemsQuery = admin
     .from("protocol_items")
     .select("id")
-    .eq("protocol_id", series.protocol_id)
-    .like("level", `${levelPrefix(series.level)}%`);
+    .eq("protocol_id", series.protocol_id);
+  if (filter.kind === "like") levelItemsQuery = levelItemsQuery.like("level", filter.value);
+  else if (filter.kind === "eq") levelItemsQuery = levelItemsQuery.eq("level", filter.value);
+  const { data: levelItems } = await levelItemsQuery;
   const validItemIds = new Set((levelItems ?? []).map((i) => i.id));
 
   const rejected: { idempotencyKey: string; code: string; error: string }[] = [];

@@ -8,6 +8,7 @@ import { listClinicInstruments } from "@/lib/clinic-instruments";
 import { DISCIPLINES } from "@/app/supervisao/planos/novo/disciplines";
 import { InstrumentosManager, type InstrumentRow } from "../instrumentos/instrumentos-manager";
 import { ProtocolosTabs } from "./protocolos-tabs";
+import { ProtocolActiveToggle } from "./protocol-active-toggle";
 import { PageContainer } from "@/components/page-container";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ export default async function ProtocolosPage() {
     enabled: i.enabled,
   }));
 
+  const hasMeusProgressosActive = protocols.some((p) => p.slug === "meus_progressos" && p.active);
+
   const protocolsPanel = (
     <>
       <div className="flex justify-end px-6 sm:px-10">
@@ -43,6 +46,7 @@ export default async function ProtocolosPage() {
           <thead>
             <tr>
               <th>Protocolo</th>
+              <th>Status</th>
               <th>Área</th>
               <th>Origem</th>
               <th>Versão</th>
@@ -54,8 +58,17 @@ export default async function ProtocolosPage() {
           </thead>
           <tbody>
             {protocols.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className={p.active ? undefined : "opacity-65"}>
                 <td className="font-semibold">{p.name}</td>
+                <td>
+                  <ProtocolActiveToggle
+                    protocolId={p.id}
+                    protocolSlug={p.slug}
+                    protocolName={p.name}
+                    initialActive={p.active}
+                    hasMeusProgressosActive={hasMeusProgressosActive}
+                  />
+                </td>
                 <td>{p.area ?? "—"}</td>
                 <td>{p.isGeneric ? "Genérico" : "Licenciado"}</td>
                 <td>{p.version ?? "—"}</td>
@@ -73,7 +86,7 @@ export default async function ProtocolosPage() {
             ))}
             {protocols.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-ink-faint">
+                <td colSpan={9} className="text-ink-faint">
                   Nenhum protocolo cadastrado ainda.
                 </td>
               </tr>

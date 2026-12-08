@@ -5,6 +5,7 @@ import { addCalendarDays, shortDate } from "@/lib/calendar-grid";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { PageContainer } from "@/components/page-container";
 import { findPlaygroundUnit } from "@/lib/playground/units";
+import { resolveActivePlaygroundProtocol } from "@/lib/playground/protocol";
 import { computeVisitStatus, type PlaygroundVisitStatus } from "@/lib/playground/status";
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
@@ -89,7 +90,7 @@ export default async function PlaygroundPage({
   const { dia, q } = await searchParams;
   const selectedDay = dia && DAY_RE.test(dia) ? dia : today;
 
-  const [{ data: locationRows }, { data: seriesRows }, { data: patientRows }, { data: slaRows }, allAssessments] =
+  const [{ data: locationRows }, { data: seriesRows }, { data: patientRows }, { data: slaRows }, allAssessments, activePlaygroundProtocol] =
     await Promise.all([
       supabase.from("playground_locations").select("id, name, pos_unit_id").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("name"),
       supabase
@@ -111,7 +112,16 @@ export default async function PlaygroundPage({
       getSessionProfile().then(async ({ user }) =>
         user && (await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : [],
       ),
+      resolveActivePlaygroundProtocol(supabase, DEV_CLINIC_ID),
     ]);
+  const protocolConfig = activePlaygroundProtocol
+    ? {
+        displayName: activePlaygroundProtocol.displayName,
+        levelFieldLabel: activePlaygroundProtocol.levelFieldLabel,
+        levelOptions: activePlaygroundProtocol.levelOptions,
+        defaultLevel: activePlaygroundProtocol.defaultLevel,
+      }
+    : undefined;
   const assessmentRows = filterAssessmentIndex(allAssessments, q);
 
   const locations = locationRows ?? [];
@@ -259,6 +269,7 @@ export default async function PlaygroundPage({
           <NewSeriesDialog
             patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
             locations={locations}
+            protocolConfig={protocolConfig}
           />
         </div>
 
@@ -290,6 +301,7 @@ export default async function PlaygroundPage({
             visits={gridVisits}
             patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
             locations={locations}
+            protocolConfig={protocolConfig}
           />
         )}
 

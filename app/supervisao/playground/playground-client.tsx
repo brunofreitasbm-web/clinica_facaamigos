@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PLAYGROUND_UNITS, findPlaygroundUnit } from "@/lib/playground/units";
 import { PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_VISIT_DURATIONS } from "@/lib/playground/constants";
+import { VBMAPP_PLAYGROUND_LEVELS, type PlaygroundLevelOption } from "@/lib/playground/protocol";
 import Link from "next/link";
 import { Check, MessageCircle, Plus, X } from "lucide-react";
 import {
@@ -19,12 +20,19 @@ import {
 
 type PatientOption = { id: string; full_name: string };
 type LocationOption = { id: string; name: string };
+export type PlaygroundProtocolConfig = {
+  displayName: string;
+  levelFieldLabel: string;
+  levelOptions: PlaygroundLevelOption[];
+  defaultLevel: number;
+};
 
-const LEVELS = [
-  { value: 1, label: "Nível 1 (0 a 18 meses)" },
-  { value: 2, label: "Nível 2 (18 a 30 meses)" },
-  { value: 3, label: "Nível 3 (30 a 48 meses)" },
-];
+const DEFAULT_PROTOCOL_CONFIG: PlaygroundProtocolConfig = {
+  displayName: "VB-MAPP",
+  levelFieldLabel: "Nível do VB-MAPP",
+  levelOptions: VBMAPP_PLAYGROUND_LEVELS,
+  defaultLevel: 1,
+};
 
 type VisitDraft = { date: string; time: string; durationMin: number };
 const emptyVisit = (): VisitDraft => ({ date: "", time: "", durationMin: PLAYGROUND_DEFAULT_DURATION });
@@ -174,12 +182,14 @@ export type SeriesPreset = { locationId: string; date: string; time: string; war
 export function NewSeriesDialog({
   patients,
   locations,
+  protocolConfig = DEFAULT_PROTOCOL_CONFIG,
   preset,
   onClose,
   hideTrigger = false,
 }: {
   patients: PatientOption[];
   locations: LocationOption[];
+  protocolConfig?: PlaygroundProtocolConfig;
   preset?: SeriesPreset;
   onClose?: () => void;
   hideTrigger?: boolean;
@@ -187,7 +197,7 @@ export function NewSeriesDialog({
   const [open, setOpen] = useState(!!preset);
   const [patientId, setPatientId] = useState("");
   const [locationId, setLocationId] = useState(preset?.locationId ?? locations[0]?.id ?? "");
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(protocolConfig.defaultLevel);
   const [visits, setVisits] = useState<VisitDraft[]>([
     preset ? { date: preset.date, time: preset.time, durationMin: PLAYGROUND_DEFAULT_DURATION } : emptyVisit(),
   ]);
@@ -263,9 +273,9 @@ export function NewSeriesDialog({
                     </select>
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-                    Nível do VB-MAPP
+                    {protocolConfig.levelFieldLabel}
                     <select className="input" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-                      {LEVELS.map((l) => (
+                      {protocolConfig.levelOptions.map((l) => (
                         <option key={l.value} value={l.value}>
                           {l.label}
                         </option>

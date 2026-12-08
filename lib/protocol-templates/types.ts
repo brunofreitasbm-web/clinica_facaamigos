@@ -36,6 +36,10 @@ export type ProtocolScale = {
   min?: number;
   /** Rótulo de cada valor inteiro de min..max que aparece como opção. Valores ausentes não são exibidos. */
   labels: Record<number, string>;
+  /** Rótulo opcional de "Não verificado" (quando presente, aparece como botão que omite o item de scores). */
+  notVerifiedLabel?: string;
+  /** Legenda curta de cada opção exibida no cabeçalho da aplicação. */
+  legend?: Record<string, string>;
 };
 
 export type ProtocolTemplate = {
