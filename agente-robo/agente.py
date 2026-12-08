@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.4.1"
+VERSAO = "1.4.2"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -343,6 +343,7 @@ def main():
     if CONSULTA_MINUTOS > 0:
         log(f"Conferência da resposta do plano a cada {CONSULTA_MINUTOS:g} min, quando não houver pedido.")
     with sync_playwright() as pw:
+        portal.pw = pw  # para gerar o PDF da guia TISS num navegador invisível
         ctx = None
         fechado = {"sim": False}  # vira True quando a janela do navegador é fechada
         ultima_conferencia = 0.0
@@ -430,6 +431,7 @@ def testar_consulta(numero, desde=None):
     desde = desde or (datetime.now() - timedelta(days=60)).strftime("%d/%m/%Y")
     log(f"Teste: conferindo a guia {numero} no portal (período {desde} a {hoje})...")
     with sync_playwright() as pw:
+        portal.pw = pw
         ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS, viewport={"width": 1400, "height": 900})
         try:
             page = _pagina_viva(ctx) or ctx.new_page()

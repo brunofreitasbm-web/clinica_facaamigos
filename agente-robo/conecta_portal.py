@@ -619,32 +619,114 @@ def _ajustar_periodo(page, desde, ate):
 
 
 def _baixar_guia_tiss(portal, page, pasta, numero):
-    """Botão de baixar/imprimir a guia TISS nos Detalhes. Devolve o caminho do PDF ou None."""
-    botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"TISS|Imprimir|Baixar|Download", re.I)).first
-    if not botao.count():
-        return None
+    """
+    "Gerar Guia TISS" nos Detalhes. O portal abre a guia para imprimir: o robô desliga a
+    janela de impressão e guarda o PDF, venha ele como download, como resposta PDF, numa
+    aba nova (PDF ou blob) ou como página para imprimir (vira PDF num navegador invisível).
+    Devolve o caminho do PDF ou None.
+    """
     destino = Path(pasta) / f"guia_tiss_{numero}.pdf"
+    botao = page.get_by_role("button", name=re.compile(r"Gerar Guia TISS", re.I))
+    if not botao.count():
+        botao = page.get_by_role("link", name=re.compile(r"Gerar Guia TISS", re.I))
+    if not botao.count():
+        botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"Guia TISS", re.I))
+    if not botao.count():
+        portal.log("   não achei o botão 'Gerar Guia TISS'.", "aviso")
+        return None
+
+    ctx = page.context
+    sem_imprimir = "window.print = () => {};"
     try:
-        with page.expect_download(timeout=20000) as dl:
-            botao.click()
-        dl.value.save_as(str(destino))
-        return destino
+        ctx.add_init_script(sem_imprimir)
+        page.evaluate(sem_imprimir)
     except Exception:
         pass
-    # Alguns portais abrem o PDF numa aba nova em vez de baixar: pega o arquivo pelo endereço.
+    downloads, respostas, abas = [], [], []
+    on_download = lambda d: downloads.append(d)  # noqa: E731
+    on_response = lambda r: respostas.append(r) if "pdf" in (r.headers.get("content-type") or "").lower() else None  # noqa: E731
+    on_page = lambda p: abas.append(p)  # noqa: E731
+    page.on("download", on_download)
+    ctx.on("response", on_response)
+    ctx.on("page", on_page)
     try:
-        with page.context.expect_page(timeout=10000) as nova:
-            botao.click()
-        aba = nova.value
-        aba.wait_for_load_state("domcontentloaded")
-        r = page.context.request.get(aba.url)
-        if r.ok and r.body()[:4] == b"%PDF":
-            destino.write_bytes(r.body())
-            aba.close()
+        botao.first.click()
+        for _ in range(40):  # até ~20 s
+            page.wait_for_timeout(500)
+            for aba in abas:
+                try:
+                    aba.on("download", on_download)
+                except Exception:
+                    pass
+            if downloads or respostas or (abas and abas[-1].url not in ("", "about:blank")):
+                page.wait_for_timeout(1500)
+                break
+
+        if downloads:
+            downloads[0].save_as(str(destino))
             return destino
-        aba.close()
+        for r in respostas:
+            try:
+                corpo = r.body()
+                if corpo[:4] == b"%PDF":
+                    destino.write_bytes(corpo)
+                    return destino
+            except Exception:
+                continue
+        if abas:
+            aba = abas[-1]
+            try:
+                aba.wait_for_load_state("load", timeout=20000)
+            except Exception:
+                pass
+            url = aba.url
+            if url.startswith("blob:"):
+                b64 = aba.evaluate(
+                    """async (u) => { const b = await (await fetch(u)).arrayBuffer();
+                         let s = ''; const v = new Uint8Array(b); for (let i = 0; i < v.length; i++) s += String.fromCharCode(v[i]);
+                         return btoa(s); }""",
+                    url,
+                )
+                import base64
+                corpo = base64.b64decode(b64)
+                if corpo[:4] == b"%PDF":
+                    destino.write_bytes(corpo)
+                    return destino
+            elif url.startswith(("http", "file:")):
+                try:
+                    r = ctx.request.get(url)
+                    if r.ok and r.body()[:4] == b"%PDF":
+                        destino.write_bytes(r.body())
+                        return destino
+                except Exception:
+                    pass
+                # Página de impressão (HTML): vira PDF num navegador invisível com o mesmo login.
+                pw = getattr(portal, "pw", None)
+                if pw is not None:
+                    invisivel = pw.chromium.launch(headless=True)
+                    try:
+                        c2 = invisivel.new_context(storage_state=ctx.storage_state())
+                        p2 = c2.new_page()
+                        p2.goto(url, wait_until="networkidle", timeout=portal.timeout)
+                        p2.pdf(path=str(destino), format="A4", landscape=True, print_background=True)
+                        return destino
+                    finally:
+                        invisivel.close()
+        portal.log("   cliquei em 'Gerar Guia TISS', mas o portal não entregou o arquivo.", "aviso")
     except Exception as e:
         portal.log(f"   não consegui baixar a guia TISS ({msg_curta(e)}).", "aviso")
+    finally:
+        for aba in abas:
+            try:
+                aba.close()
+            except Exception:
+                pass
+        try:
+            page.remove_listener("download", on_download)
+            ctx.remove_listener("response", on_response)
+            ctx.remove_listener("page", on_page)
+        except Exception:
+            pass
     return None
 
 
