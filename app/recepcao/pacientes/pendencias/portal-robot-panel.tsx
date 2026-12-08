@@ -330,6 +330,12 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
           setProf({ ...d.professionals[0] });
         }
       }
+      // Médico definido no paciente (Autorizações) vence o do último pedido.
+      const mine = d.patientProfessionalId ? d.professionals.find((p) => p.id === d.patientProfessionalId) : undefined;
+      if (mine) {
+        setProfId(mine.id);
+        setProf({ name: mine.name, council: mine.council, register: mine.register, uf: mine.uf ?? "", cbo: mine.cbo });
+      }
     });
     return () => {
       alive = false;

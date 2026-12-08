@@ -6,10 +6,11 @@
 // reaproveitam as ações de app/recepcao/pacientes/pendencias.
 
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
-import { robotPortalForInsurer } from "@/lib/portal-robot-pure";
+import { normalizeProfessional, robotPortalForInsurer, type PortalRobotProfessional } from "@/lib/portal-robot-pure";
 import { validateRenewalPeriod, type RenewalPeriodInput } from "@/app/recepcao/pacientes/pendencias/authorization-renewal-pure";
 
 type Fail = { success: false; error: string };
@@ -108,4 +109,76 @@ export async function listPatientDocuments(patientId: string): Promise<{ success
       validUntil: d.valid_until,
     })),
   };
+}
+
+// ---------------------------------------------------------------- médico do paciente
+
+export type RobotProfessionalOption = PortalRobotProfessional & { id: string };
+
+const MISSING_DOCTOR_COLUMN =
+  "O médico do paciente ainda não foi ativado no banco (falta a migration 20261208120000_patients_robot_professional). Avise o responsável pelo sistema.";
+
+function missingColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "PGRST204" || error.code === "42703" || /column .* does not exist|Could not find the '.*' column/i.test(error.message ?? "");
+}
+
+/** Médico solicitante do paciente e os médicos já usados pela clínica (para escolher). */
+export async function getPatientDoctor(
+  patientId: string,
+): Promise<{ success: true; professionalId: string | null; professionals: RobotProfessionalOption[]; available: boolean } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+
+  // Coluna e tabela do robô ainda fora dos tipos gerados (mesmo cast de portal-robot-actions).
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+  const [patientRes, profsRes] = await Promise.all([
+    supabase.from("patients").select("portal_robot_professional_id").eq("id", patientId).maybeSingle(),
+    supabase.from("portal_robot_professionals").select("id, name, council, register, uf, cbo").eq("active", true).order("name"),
+  ]);
+  if (profsRes.error) return { success: false, error: "Não foi possível carregar os médicos. Tente de novo." };
+  const available = !missingColumn(patientRes.error);
+  const row = patientRes.data as { portal_robot_professional_id?: string | null } | null;
+  return {
+    success: true,
+    professionalId: available ? (row?.portal_robot_professional_id ?? null) : null,
+    professionals: ((profsRes.data ?? []) as RobotProfessionalOption[]).map((p) => ({ ...p, uf: p.uf ?? "" })) as RobotProfessionalOption[],
+    available,
+  };
+}
+
+/**
+ * Define o médico solicitante do paciente: um já cadastrado (id) ou um novo
+ * (nome, conselho, nº, UF, CBO), que passa a valer em todos os pedidos do robô.
+ */
+export async function setPatientDoctor(
+  patientId: string,
+  choice: { professionalId: string } | { professional: PortalRobotProfessional },
+): Promise<{ success: true; professionalId: string } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+  // Coluna e tabela do robô ainda fora dos tipos gerados (mesmo cast de portal-robot-actions).
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  let professionalId: string;
+  if ("professionalId" in choice) {
+    professionalId = choice.professionalId;
+  } else {
+    const parsed = normalizeProfessional(choice.professional);
+    if (!parsed.ok) return { success: false, error: parsed.error };
+    const { data: patient } = await supabase.from("patients").select("clinic_id").eq("id", patientId).maybeSingle();
+    if (!patient) return { success: false, error: "Paciente não encontrado." };
+    const { data: saved, error } = await supabase
+      .from("portal_robot_professionals")
+      .upsert({ clinic_id: patient.clinic_id, ...parsed.value, active: true }, { onConflict: "clinic_id,council,register" })
+      .select("id")
+      .single();
+    if (error || !saved) return { success: false, error: "Não foi possível salvar o médico. Tente de novo." };
+    professionalId = saved.id;
+  }
+
+  const { error } = await supabase.from("patients").update({ portal_robot_professional_id: professionalId }).eq("id", patientId);
+  if (missingColumn(error)) return { success: false, error: MISSING_DOCTOR_COLUMN };
+  if (error) return { success: false, error: "Não foi possível salvar o médico do paciente. Tente de novo." };
+  return { success: true, professionalId };
 }

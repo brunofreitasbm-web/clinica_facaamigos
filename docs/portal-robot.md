@@ -66,6 +66,12 @@ Quando o plano responder, **Registrar resposta do plano** na mesma linha.
 
 Contato novo (1ª guia) continua na **Fila de entrada**.
 
+## Médico do paciente e descrição automática
+
+- Cada paciente tem um **médico solicitante** (`patients.portal_robot_professional_id`), definido uma vez no painel do paciente em Autorizações ("Definir médico" / "Trocar"). O formulário do robô usa sempre esse médico, inclusive no primeiro pedido. Paciente sem médico definido herda o médico do primeiro pedido enviado.
+- A **descrição** de cada terapia vazia no formulário vem do nome na tabela de preços do plano (`insurer_price_tables`).
+- Exige a migration `20261208120000_patients_robot_professional.sql`. Sem ela, o painel esconde o bloco do médico e o formulário volta a usar o médico do último pedido.
+
 ## Conferência automática da resposta do plano (próximo passo)
 
 A tela já separa o que o robô vai conferir: `planCheckCandidates()` devolve as
