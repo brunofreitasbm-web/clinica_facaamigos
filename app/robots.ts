@@ -22,5 +22,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     return { rules: { userAgent: "*", allow: ["/"] } };
   }
 
-  return { rules: { userAgent: "*", disallow: ["/"] } };
+  // /site era a antiga página pública da clínica e ainda está no índice do Google. O Google só tira a
+  // URL se puder rastreá-la e ver o noindex (proxy.ts), então /site e /login ficam rastreáveis; o resto
+  // do sistema segue bloqueado. Depois que a URL sair do índice, pode voltar a ser só Disallow: /.
+  return { rules: { userAgent: "*", allow: ["/site", "/login"], disallow: ["/"] } };
 }
