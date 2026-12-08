@@ -9224,6 +9224,29 @@ export type Database = {
         }
         Relationships: []
       }
+      metabase_attendance_detail: {
+        Row: {
+          attendance_id: string | null
+          clinic_id: string | null
+          conversation_id: string | null
+          kind: string | null
+          mes: string | null
+          opened_at: string | null
+          closed_at: string | null
+          outcome: string | null
+          closed_by_kind: string | null
+          handled_by: string | null
+          bot_primeira_resposta_seg: number | null
+          humano_resposta_min_uteis: number | null
+          horas_ate_fechamento: number | null
+          aguardando_clinica: boolean | null
+          aguardando_humano: boolean | null
+          meta_bot_seg: number | null
+          meta_humano_min_uteis: number | null
+          meta_fechamento_horas: number | null
+        }
+        Relationships: []
+      }
       metabase_chatbot_perguntas_sem_resposta: {
         Row: {
           clinic_id: string | null

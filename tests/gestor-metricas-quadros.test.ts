@@ -357,3 +357,27 @@ describe("getOnboardingFunnel", () => {
     assert.deepEqual(r.pipelineNow, { interessados: 1, awaitingEvaluation: 1, evaluatedNoGuide: 1, authorizedNoGrid: 2, stuck3d: 2 });
   });
 });
+
+describe("buildBotAttendanceStat", () => {
+  const row = (handled_by: string, humano_resposta_min_uteis: number | null = null) => ({ handled_by, humano_resposta_min_uteis });
+
+  it("calcula % só robô sobre todos e a mediana da espera humana, com o período anterior", async () => {
+    const { buildBotAttendanceStat } = await import("@/app/gestor/inteligencia/quadros-operacao");
+    const stat = buildBotAttendanceStat(
+      [row("bot"), row("bot"), row("sem_resposta"), row("misto", 600), row("humano", 4), row("misto", 10)],
+      [row("bot"), row("humano", 10), row("misto", 21)],
+    );
+    assert.equal(stat.botPct, 33);
+    assert.equal(stat.prevBotPct, 33);
+    assert.equal(stat.humanMedianMin, 10);
+    assert.equal(stat.prevHumanMedianMin, 16);
+    assert.equal(stat.humanSamples, 3);
+  });
+
+  it("sem atendimentos, não inventa número", async () => {
+    const { buildBotAttendanceStat } = await import("@/app/gestor/inteligencia/quadros-operacao");
+    const stat = buildBotAttendanceStat([], []);
+    assert.equal(stat.botPct, null);
+    assert.equal(stat.humanMedianMin, null);
+  });
+});

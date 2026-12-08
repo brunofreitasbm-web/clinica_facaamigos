@@ -45,7 +45,7 @@ const ROOM_SELECT = "id, room_id, starts_at, ends_at, status, patients!inner(cli
 export function inteligenciaRules(s: InteligenciaScenario): Rule[] {
   const err = { data: null, error: { message: "boom" } };
   if (s.allError) {
-    return ["appointments", "profiles", "billing_items", "patients", "rooms", "specialties", "insurers", "patient_insurance", "registration_drafts", "twilio_conversations", "insurance_intake_leads", "authorizations", "session_notes", "professional_availability", "targets", "metric_snapshots"].map(
+    return ["appointments", "profiles", "billing_items", "patients", "rooms", "specialties", "insurers", "patient_insurance", "registration_drafts", "twilio_conversations", "insurance_intake_leads", "metabase_attendance_detail", "authorizations", "session_notes", "professional_availability", "targets", "metric_snapshots"].map(
       (table) => ({ table, result: err }),
     );
   }

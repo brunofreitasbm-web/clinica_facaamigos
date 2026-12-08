@@ -15,6 +15,7 @@ import { fetchInteligenciaRaw } from "./data-fetch";
 import { resolveLiveWindows, resolvePeriodRange } from "./periodo";
 import {
   buildBillingTotals,
+  buildBotAttendanceStat,
   buildHourlyFlow,
   buildLiveRooms,
   buildStatusDonut,
@@ -47,6 +48,7 @@ export type {
   RoomRankingItem,
   AniversarianteItem,
   LeadsStat,
+  BotAttendanceStat,
   InteligenciaMetrics,
   ClinicCapacityPeriodKey,
   ClinicCapacityItem,
@@ -100,6 +102,12 @@ export async function getInteligenciaMetrics(
     raw.faqResolvedCount ?? 0,
     raw.intakeScheduledCount ?? 0,
   );
+  const horasEconomizadasPrev = estimateHoursSaved(
+    raw.prevDraftsAutomatedCount ?? 0,
+    raw.prevFaqResolvedCount ?? 0,
+    raw.prevIntakeScheduledCount ?? 0,
+  );
+  const botAttendance = buildBotAttendanceStat(raw.attendanceRows ?? [], raw.prevAttendanceRows ?? []);
   const { hourlyFlow, peakHourLabel } = buildHourlyFlow(attendedAppointments);
   const liveRooms = buildLiveRooms(raw.liveAppointmentsData ?? [], rooms);
 
@@ -154,6 +162,8 @@ export async function getInteligenciaMetrics(
     pacientesAtivos: activePatientsCount,
     equipeCount: therapists.length,
     horasEconomizadas,
+    horasEconomizadasPrev,
+    botAttendance,
 
     hourlyFlow,
     peakHourLabel,
