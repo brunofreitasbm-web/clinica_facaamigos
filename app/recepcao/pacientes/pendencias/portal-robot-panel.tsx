@@ -13,6 +13,7 @@ import {
   getPortalRobotFormDefaults,
   getPortalRobotState,
   requestPortalRobot,
+  savePortalRobotDraft,
   uploadPortalRobotLaudo,
   type PortalRobotFormDefaults,
   type PortalRobotJobView,
@@ -299,6 +300,8 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
   const [procs, setProcs] = useState<ProcRow[]>([{ code: "", description: "", quantity: "1" }]);
   const [fileId, setFileId] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -336,6 +339,21 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
         setProfId(mine.id);
         setProf({ name: mine.name, council: mine.council, register: mine.register, uf: mine.uf ?? "", cbo: mine.cbo });
       }
+      // "Salvar sem enviar": o formulário volta exatamente como a recepção deixou.
+      const s = d.saved;
+      if (s) {
+        setMode(s.mode === "simular" ? "simular" : "autorizar");
+        setCard(s.cardNumber);
+        setCid(s.cid);
+        if (s.referenceMonth) setMonth(s.referenceMonth);
+        setObservation(s.observation ?? "");
+        setProf({ ...s.professional });
+        const savedProf = d.professionals.find((p) => p.council === s.professional.council && p.register === s.professional.register);
+        setProfId(savedProf?.id ?? "novo");
+        if (s.procedures.length > 0) setProcs(s.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
+        if (d.files.some((f) => f.id === s.laudoFileId)) setFileId(s.laudoFileId);
+        setSavedAt(s.savedAt);
+      }
     });
     return () => {
       alive = false;
@@ -349,6 +367,28 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
   };
 
   const setProc = (i: number, patch: Partial<ProcRow>) => setProcs((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  const saveDraft = () => {
+    setError(null);
+    startTransition(async () => {
+      const res = await savePortalRobotDraft(target, {
+        mode,
+        cardNumber: card,
+        cid,
+        referenceMonth: month,
+        observation,
+        professional: prof,
+        procedures: procs,
+        laudoFileId: fileId,
+      });
+      if (!res.success) {
+        setError(res.error);
+        return;
+      }
+      setSavedAt(res.savedAt);
+      setJustSaved(true);
+    });
+  };
 
   const submit = () => {
     setError(null);
@@ -557,10 +597,21 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
           </p>
         )}
 
+        {savedAt && (
+          <p role="status" className={`m-0 text-sm ${justSaved ? "font-semibold text-status-positive-text" : "text-ink-soft"}`}>
+            {justSaved ? "Salvo. Nada foi enviado ao plano; pode fechar e continuar depois." : `Rascunho salvo em ${fmtDateTime(savedAt, CLINIC_TIMEZONE)}.`}
+          </p>
+        )}
+
         <div className="flex flex-wrap justify-end gap-2">
           <Btn onClick={onClose} disabled={isPending}>
-            Cancelar
+            {justSaved ? "Fechar" : "Cancelar"}
           </Btn>
+          {defaults?.canSave && (
+            <Btn onClick={saveDraft} disabled={isPending || uploading}>
+              Salvar sem enviar
+            </Btn>
+          )}
           <Btn primary onClick={submit} disabled={isPending || uploading || !defaults}>
             {isPending ? "Enviando…" : mode === "simular" ? "Simular no portal" : "Colocar na fila do robô"}
           </Btn>
