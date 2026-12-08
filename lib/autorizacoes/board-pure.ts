@@ -358,3 +358,113 @@ export function planCheckCandidates(items: BoardItem[]): PlanCheckCandidate[] {
   }
   return out.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 }
+
+// ---------------------------------------------------------------- painel do paciente por pedido
+//
+// Pedido da recepção (12/2026): o painel do paciente mostra PEDIDOS, não terapias soltas.
+// Uma guia autorizada é um pedido (as terapias com o mesmo nº de guia juntas); cada envio do
+// robô é um pedido com as terapias que foram nele; o que ainda não foi enviado é o pedido "em
+// preparo". Terapia nova só entra pelo formulário do robô.
+
+export type OrderKind = "guia" | "preparo" | "robo" | "enviado" | "negado";
+
+export type OrderEntry = {
+  line: BoardLine;
+  /** "guia": a guia autorizada da terapia; "pedido": o que foi pedido ao plano. */
+  role: "guia" | "pedido";
+  text: string;
+  tone: LineStep["tone"];
+};
+
+export type BoardOrder = {
+  key: string;
+  /** 1 = o mais antigo. */
+  number: number;
+  kind: OrderKind;
+  /** Data que ordena e aparece no título (ISO). */
+  date: string;
+  job: BoardRobotJob | null;
+  guideNumber: string | null;
+  entries: OrderEntry[];
+  /** Guia pendente que o painel do robô deste pedido usa (preparo e robô trabalhando). */
+  robotTargetId: string | null;
+};
+
+const SENT: ReadonlySet<string> = new Set(["enviado", "verificar"]);
+const WITH_ROBOT: ReadonlySet<string> = new Set(["na_fila", "em_andamento", "aguardando_confirmacao", "confirmado"]);
+
+/** Pedidos do paciente, do mais novo para o mais antigo; o "em preparo" sempre em cima. */
+export function buildOrders(item: BoardItem): BoardOrder[] {
+  const orders = new Map<string, BoardOrder>();
+  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries">, entry: Omit<OrderEntry, "text" | "tone">) => {
+    const order = orders.get(key) ?? { key, number: 0, entries: [], ...base };
+    if (base.date < order.date) order.date = base.date;
+    order.entries.push({ ...entry, text: "", tone: "info" });
+    orders.set(key, order);
+  };
+
+  for (const line of item.lines) {
+    const { pending, current, lastJob } = line;
+    if (current) {
+      add(
+        `guia:${current.guideNumber ?? current.id}`,
+        { kind: "guia", date: current.validFrom, job: null, guideNumber: current.guideNumber, robotTargetId: null },
+        { line, role: "guia" },
+      );
+    }
+    if (pending) {
+      const status = lastJob?.status ?? "";
+      if (lastJob && (SENT.has(status) || WITH_ROBOT.has(status))) {
+        add(
+          `job:${lastJob.id}`,
+          { kind: SENT.has(status) ? "enviado" : "robo", date: lastJob.requestedAt, job: lastJob, guideNumber: lastJob.portalGuideNumber, robotTargetId: lastJob.authorizationId },
+          { line, role: "pedido" },
+        );
+      } else {
+        add("preparo", { kind: "preparo", date: pending.createdAt, job: null, guideNumber: null, robotTargetId: null }, { line, role: "pedido" });
+      }
+    } else if (!current && line.step.kind === "plano_negou") {
+      add(`negado:${line.procedureCode}`, { kind: "negado", date: "", job: null, guideNumber: null, robotTargetId: null }, { line, role: "pedido" });
+    }
+  }
+
+  // Preparo: o painel do robô aponta para a pendente da última simulação/erro, ou para a primeira.
+  const prep = orders.get("preparo");
+  if (prep) {
+    const pendings = prep.entries.map((e) => e.line);
+    const ids = new Set(pendings.map((l) => l.pending!.id));
+    const tried = pendings
+      .filter((l) => l.lastJob)
+      .sort((a, b) => b.lastJob!.requestedAt.localeCompare(a.lastJob!.requestedAt))[0];
+    prep.job = tried?.lastJob ?? null;
+    prep.robotTargetId = tried?.lastJob?.authorizationId && ids.has(tried.lastJob.authorizationId) ? tried.lastJob.authorizationId : pendings[0].pending!.id;
+  }
+
+  const list = [...orders.values()].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
+  list.forEach((o, i) => (o.number = i + 1));
+  const numberOfPending = new Map<string, number>();
+  for (const o of list) for (const e of o.entries) if (e.role === "pedido" && e.line.pending) numberOfPending.set(e.line.pending.id, o.number);
+
+  for (const o of list) {
+    for (const e of o.entries) {
+      if (e.role === "guia" && e.line.pending) {
+        e.text = `Renovação no Pedido ${numberOfPending.get(e.line.pending.id) ?? "novo"}`;
+        e.tone = "info";
+      } else if (e.role === "guia" && e.line.step.kind === "plano_negou") {
+        e.text = "Plano negou a renovação";
+        e.tone = "danger";
+      } else if (o.kind === "enviado" && e.line.step.kind === "aguardando_plano") {
+        // O título do pedido já diz quando foi enviado e o nº da guia.
+        e.text = e.line.lastJob?.planCheck?.situation === "nao_encontrada" ? "O robô não achou no portal" : "Aguardando o plano";
+        e.tone = "info";
+      } else if (o.kind === "preparo" && e.line.step.kind === "enviar_robo") {
+        e.text = "Falta enviar";
+        e.tone = "warning";
+      } else {
+        e.text = e.line.step.text;
+        e.tone = e.line.step.tone;
+      }
+    }
+  }
+  return list.sort((a, b) => Number(b.kind === "preparo") - Number(a.kind === "preparo") || b.date.localeCompare(a.date));
+}
