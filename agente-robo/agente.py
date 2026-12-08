@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.2.0"
+VERSAO = "1.3.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -144,6 +144,11 @@ def enviar_conferencia(job_id, dados):
     return _requisicao("plan-check", json.dumps(corpo).encode("utf-8"))
 
 
+def enviar_guia_tiss(job_id, arquivo):
+    corpo = Path(arquivo).read_bytes()
+    return _requisicao(f"plan-check-file?job_id={job_id}", corpo, content_type="application/pdf", timeout=120)
+
+
 def conferir_respostas(page, portal):
     """Parado sem pedido: lê no portal a resposta das guias enviadas (só leitura)."""
     try:
@@ -161,15 +166,24 @@ def conferir_respostas(page, portal):
         if pedido:
             d = datetime.strptime(pedido, "%Y-%m-%d") - timedelta(days=3)
             desde = d.strftime("%d/%m/%Y")
+        pasta = tempfile.mkdtemp(prefix="tiss_")
         try:
-            dados = consultar_guia(portal, page, numero, desde, datetime.now().strftime("%d/%m/%Y"))
+            dados = consultar_guia(portal, page, numero, desde, datetime.now().strftime("%d/%m/%Y"), pasta_tiss=pasta)
         except Exception as e:
             log(f"   conferência da guia {numero} ({nome}) falhou: {msg_curta(e)}", "aviso")
             continue
+        # Não achou e não deu para ampliar o período: guia antiga pode só estar fora do padrão do portal.
+        if not dados.get("found") and not dados.get("date_filter") and pedido:
+            if datetime.now() - datetime.strptime(pedido, "%Y-%m-%d") > timedelta(days=9):
+                log(f"   conferência: guia {numero} · {nome} · fora do período da pesquisa; confira no portal", "aviso")
+                continue
+        tiss = dados.pop("tiss_file", None)
         situacao = dados.get("situation") or ("não encontrada" if not dados.get("found") else "?")
-        log(f"   conferência: guia {numero} · {nome} · {situacao}")
+        log(f"   conferência: guia {numero} · {nome} · {situacao}" + (" · guia TISS baixada" if tiss else ""))
         try:
             enviar_conferencia(g["job_id"], dados)
+            if tiss:
+                enviar_guia_tiss(g["job_id"], tiss)
         except RuntimeError as e:
             log(f"   não consegui avisar o CRM da conferência: {e}", "aviso")
 

@@ -6,6 +6,7 @@ aqui para o agente que conversa com o CRM. Cada método recebe a página do
 Playwright; o agente decide a ordem, o andamento e a confirmação.
 """
 import re
+from pathlib import Path
 import time
 
 class ErroPortal(RuntimeError):
@@ -531,41 +532,96 @@ def _busca(texto, padrao):
     return m.group(1).strip() if m else None
 
 
-def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
+def _abrir_pesquisa(portal, page):
+    """Pesquisa de Guias. Pelo endereço; se o portal não abrir assim, pelo menu (caminho gravado)."""
+    campo = page.get_by_role("textbox", name=re.compile(r"Guia\s*Prestador", re.I))
+    page.goto(portal.url_pesquisa, wait_until="domcontentloaded")
+    try:
+        campo.first.wait_for(state="visible", timeout=15000)
+        return campo.first
+    except Exception:
+        pass
+    page.get_by_role("link", name=re.compile(r"Pesquisar Guias")).first.click()
+    page.get_by_role("link", name=re.compile(r"Pesquisa de Guias")).first.click()
+    campo.first.wait_for(state="visible", timeout=portal.timeout)
+    return campo.first
+
+
+def _ajustar_periodo(page, desde, ate):
+    """
+    Campos de data da solicitação, se der para achar habilitados (o de atendimento fica
+    bloqueado). Devolve True se ajustou; sem isso a pesquisa usa o período padrão do portal.
+    """
+    for de_sel, ate_sel in (
+        ('input[name="DataSolicitacao.De"]', 'input[name="DataSolicitacao.Ate"]'),
+        ('input[id*="Solicitacao"][id$=".De"]:enabled', 'input[id*="Solicitacao"][id$=".Ate"]:enabled'),
+        ('input[name*="Solicitacao"][name$="De"]:enabled', 'input[name*="Solicitacao"][name$="Ate"]:enabled'),
+    ):
+        de, fim = page.locator(de_sel).first, page.locator(ate_sel).first
+        try:
+            if de.count() and fim.count() and de.is_enabled() and fim.is_enabled():
+                for campo, valor in ((de, desde), (fim, ate)):
+                    campo.fill(valor, timeout=3000)
+                    campo.press("Tab")
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def _baixar_guia_tiss(portal, page, pasta, numero):
+    """Botão de baixar/imprimir a guia TISS nos Detalhes. Devolve o caminho do PDF ou None."""
+    botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"TISS|Imprimir|Baixar|Download", re.I)).first
+    if not botao.count():
+        return None
+    destino = Path(pasta) / f"guia_tiss_{numero}.pdf"
+    try:
+        with page.expect_download(timeout=20000) as dl:
+            botao.click()
+        dl.value.save_as(str(destino))
+        return destino
+    except Exception:
+        pass
+    # Alguns portais abrem o PDF numa aba nova em vez de baixar: pega o arquivo pelo endereço.
+    try:
+        with page.context.expect_page(timeout=10000) as nova:
+            botao.click()
+        aba = nova.value
+        aba.wait_for_load_state("domcontentloaded")
+        r = page.context.request.get(aba.url)
+        if r.ok and r.body()[:4] == b"%PDF":
+            destino.write_bytes(r.body())
+            aba.close()
+            return destino
+        aba.close()
+    except Exception as e:
+        portal.log(f"   não consegui baixar a guia TISS ({msg_curta(e)}).", "aviso")
+    return None
+
+
+def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tiss=None):
     """
     Lê no portal a resposta do plano para uma guia enviada. Só lê: não clica em
     nada que altere a guia. Devolve o dict que o CRM espera em /plan-check.
+    Caminho gravado pela equipe (12/2026, playwright codegen).
     """
     portal._login(page)
-    page.goto(portal.url_pesquisa, wait_until="domcontentloaded")
+    campo = _abrir_pesquisa(portal, page)
+    campo.click()
+    campo.fill(str(guia_prestador))
+
+    ajustou = bool(desde and ate and _ajustar_periodo(page, desde, ate))
+
+    page.get_by_role("button", name=re.compile(r"Pesquisar\s*$")).first.click()
     page.wait_for_load_state("networkidle", timeout=portal.timeout)
-
-    _, grupo = portal._grupo(page, re.compile(r"N[ºo°]\s*Guia\s*Prestador", re.I))
-    grupo.locator("input:visible").first.fill(str(guia_prestador))
-
-    # O portal abre com um período curto; amplia para pegar a guia pedida há mais tempo.
-    if desde and ate:
-        try:
-            _, gdata = portal._grupo(page, re.compile(r"Data da Solicita", re.I))
-            datas = gdata.locator("input:visible")
-            if datas.count() < 2:
-                datas = gdata.locator("xpath=..").locator("input:visible")
-            for i, valor in ((0, desde), (1, ate)):
-                campo = datas.nth(i)
-                campo.fill(valor)
-                campo.press("Tab")
-        except Exception as e:
-            portal.log(f"   não consegui ajustar o período da pesquisa ({e}); sigo com o padrão.", "aviso")
-
-    page.locator("button:visible, a.btn:visible, input[type=submit]:visible").filter(has_text=re.compile(r"^\W*Pesquisar\s*$")).first.click()
-    page.wait_for_load_state("networkidle", timeout=portal.timeout)
-    # "Não existem registros" já aparece antes da pesquisa: espera o resultado e, sem ele, confere a lista vazia.
-    try:
-        page.get_by_text(re.compile(r"resultados? encontrados?", re.I)).first.wait_for(timeout=15000)
-    except Exception:
-        page.wait_for_timeout(1000)
-
     alvo = _so_digitos(guia_prestador)
+    linha_guia = page.get_by_role("row", name=re.compile(rf"\b{alvo}\b"))
+    try:
+        linha_guia.first.wait_for(state="visible", timeout=15000)
+    except Exception:
+        # Não apareceu: sem o período ajustado pode ser só que a guia é mais antiga que o padrão.
+        return {"found": False, "date_filter": ajustou}
+
     linha_idx, linha, headers = -1, None, []
     for tabela in page.evaluate(_JS_TABELAS):
         col = _coluna(tabela["headers"], r"Guia\s*Prestador")
@@ -577,12 +633,10 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
                 break
         if linha:
             break
-    if not linha:
-        return {"found": False}
 
     def cel(padrao):
         i = _coluna(headers, padrao)
-        return linha[i] if 0 <= i < len(linha) else None
+        return linha[i] if linha and 0 <= i < len(linha) else None
 
     resposta = {
         "found": True,
@@ -593,10 +647,9 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
 
     # Detalhes: marca a guia na lista e abre (senha, validade e itens autorizados).
     try:
-        corpo = page.locator("table:visible:has(th:has-text('Situação')) tbody tr").nth(linha_idx)
-        corpo.locator("input[type=checkbox]").first.check()
-        page.locator("a:visible, button:visible").filter(has_text=re.compile(r"^\W*Detalhes\s*$")).first.click()
-        page.wait_for_url(re.compile(r"Detalhes", re.I), timeout=portal.timeout)
+        linha_guia.first.get_by_role("checkbox").first.check()
+        page.get_by_role("link", name=re.compile(r"Detalhes")).first.click()
+        page.get_by_text(re.compile(r"Qtd\.?\s*Aut|SITUA[ÇC][ÃA]O", re.I)).first.wait_for(timeout=portal.timeout)
         page.wait_for_load_state("networkidle", timeout=portal.timeout)
         texto = page.locator("body").inner_text()
         resposta["situation"] = _busca(texto, r"SITUA[ÇC][ÃA]O:\s*([^\n]+)") or resposta["situation"]
@@ -614,8 +667,7 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
             for cels in tabela["rows"]:
                 if len(cels) <= max(c_proc, c_sol, c_aut):
                     continue
-                proc = cels[c_proc]
-                m = re.match(r"\s*(\d[\d.\-]*)\s*-?\s*(.*)", proc)
+                m = re.match(r"\s*(\d[\d.\-]*)\s*-?\s*(.*)", cels[c_proc])
                 if not m:
                     continue
                 resposta["items"].append({
@@ -626,8 +678,12 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
                     "canceled": cels[c_can] if 0 <= c_can < len(cels) else "",
                 })
             break
+        # Autorizada (toda ou em parte): baixa a guia TISS para guardar no CRM.
+        if pasta_tiss and re.search(r"autorizad", resposta.get("situation") or "", re.I):
+            arquivo = _baixar_guia_tiss(portal, page, pasta_tiss, alvo)
+            if arquivo:
+                resposta["tiss_file"] = str(arquivo)
     except Exception as e:
         # A lista já deu a situação; sem os Detalhes a recepção confere a quantidade na tela.
-        portal.log(f"   não consegui abrir os Detalhes da guia ({e}); envio só a situação da lista.", "aviso")
+        portal.log(f"   não consegui abrir os Detalhes da guia ({msg_curta(e)}); envio só a situação da lista.", "aviso")
     return resposta
-
