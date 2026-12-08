@@ -32,7 +32,7 @@ type JourneyStep = 1 | 2 | 3 | 4 | 5;
 export const JOURNEY_STEPS: readonly { n: JourneyStep; label: string }[] = [
   { n: 1, label: "Plano autorizado" },
   { n: 2, label: "Avaliação agendada" },
-  { n: 3, label: "Avaliação realizada" },
+  { n: 3, label: "Anamnese" },
   { n: 4, label: "Guia registrada" },
   { n: 5, label: "PTS" },
 ];

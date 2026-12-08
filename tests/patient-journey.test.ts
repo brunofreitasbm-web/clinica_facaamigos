@@ -4,7 +4,7 @@
 // plano autorizado vem antes da avaliação; avaliação cancelada não conta.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeJourney, type JourneyInput } from "../lib/patient-journey-pure.ts";
+import { computeJourney, JOURNEY_STEPS, type JourneyInput } from "../lib/patient-journey-pure.ts";
 
 const base: JourneyInput = {
   patient: { status: "avaliacao", evaluated_at: null, first_session_at: null },
@@ -63,4 +63,9 @@ test("ativo ou com 1ª sessão: sem ação", () => {
   const j = computeJourney({ ...base, patient: { ...base.patient, first_session_at: "2026-11-20" } });
   assert.equal(j.key, "ativo");
   assert.equal(j.ctaLabel, null);
+});
+
+test("etapa 3 da jornada exibe rótulo Anamnese", () => {
+  const step3 = JOURNEY_STEPS.find((s) => s.n === 3);
+  assert.equal(step3?.label, "Anamnese");
 });
