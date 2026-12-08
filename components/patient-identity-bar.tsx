@@ -17,7 +17,7 @@ export function PatientIdentityBar({
   /** Com o id, plano não identificado ganha a caixinha "É particular". */
   patientId?: string;
   patientName: string;
-  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null } | null;
+  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null; closed?: string[] } | null;
   emergencyContact: { name: string; phone: string } | null;
   variant?: "bar" | "sidebar";
 }) {
@@ -30,6 +30,10 @@ export function PatientIdentityBar({
     ) : !planName ? (
       <ParticularToggle patientId={patientId} />
     ) : null
+  ) : null;
+
+  const closed = insurance?.closed?.length ? (
+    <span className="text-xs text-ink-soft">Fechou: {insurance.closed.join(" · ")}</span>
   ) : null;
 
   if (variant === "sidebar") {
@@ -62,11 +66,12 @@ export function PatientIdentityBar({
         <div className="flex flex-col gap-3 text-sm">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Plano de Saúde</p>
-            <div className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               <HealthPlanBadge name={planName} color={planColor} size="md" />
               {insurance?.cardNumber && (
                 <span className="text-xs text-ink-soft">Cartão: {insurance.cardNumber}</span>
               )}
+              {closed}
             </div>
           </div>
 
@@ -109,6 +114,7 @@ export function PatientIdentityBar({
           {insurance?.cardNumber && (
             <span className="text-xs text-ink-soft">carteirinha {insurance.cardNumber}</span>
           )}
+          {closed}
         </div>
       </div>
       <div>

@@ -1,3 +1,4 @@
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { Users, Clock, Send } from "lucide-react";
@@ -74,7 +75,7 @@ export default async function ListaEsperaPage() {
           <NewEntryDialog
             patients={patientRows ?? []}
             specialties={specialtyRows ?? []}
-            insurers={insurerRows ?? []}
+            insurers={(insurerRows ?? []).filter((i) => !isParticularInsurerName(i.name))}
           />
         </div>
 

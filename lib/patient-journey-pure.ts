@@ -102,7 +102,7 @@ export function computeJourney(input: JourneyInput): Journey {
 
   // Quem tem prontuário já foi promovido (promoteToPatient) — plano autorizado.
   const authorized =
-    input.planAuthorizedByDraft || input.hasActiveAuthorization || !["interessado", "aguardando"].includes(patient.status);
+    input.planAuthorizedByDraft || input.authorizationWaived || input.hasActiveAuthorization || !["interessado", "aguardando"].includes(patient.status);
 
   if (!authorized) {
     return input.guideSent

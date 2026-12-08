@@ -85,6 +85,7 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
   }
 
   revalidatePath(CONTRATOS_PATH);
+  revalidatePath("/supervisao/particulares");
   return { success: true };
 }
 

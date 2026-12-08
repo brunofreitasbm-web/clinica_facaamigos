@@ -158,7 +158,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
           (d) => d.plan_authorized_at || d.authorization_waived || d.scheduling_enabled_at,
         ),
         guideSent: (draftsByPatient.get(p.id) ?? []).some((d) => d.guide_sent_at),
-        authorizationWaived: (draftsByPatient.get(p.id) ?? []).some((d) => d.authorization_waived),
+        authorizationWaived: planPill.kind === "particular" || (draftsByPatient.get(p.id) ?? []).some((d) => d.authorization_waived),
         hasActiveAuthorization: activeAuthPatientIds.has(p.id),
         evaluations: evaluationsByPatient.get(p.id) ?? [],
         formatDateTime: (iso) => fmtDateTime(iso, CLINIC_TIMEZONE),

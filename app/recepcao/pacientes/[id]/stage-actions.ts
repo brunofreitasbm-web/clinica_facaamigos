@@ -1,5 +1,6 @@
 "use server";
 
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { findGuideSharedWith } from "@/lib/guide-sharing";
 import { saveGuideDocument } from "@/lib/guide-document";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ type ActionResult = { success: true; /** Agendou, mas o responsável não foi av
 export async function getInsurersList(): Promise<{ id: string; name: string }[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("insurers").select("id, name").order("name");
-  return data ?? [];
+  return (data ?? []).filter((i) => !isParticularInsurerName(i.name));
 }
 
 
