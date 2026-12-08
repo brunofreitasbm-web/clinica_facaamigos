@@ -87,6 +87,10 @@ Agente 1.1.0+. Quando não há pedido na fila, a cada `CONSULTA_MINUTOS` (padrã
 
 Na área Autorizações, cada terapia daquele pedido passa a "Plano autorizou N de M sessões: conferir", "Plano não autorizou esta terapia: conferir" ou "Plano negou a guia: conferir". O botão "Conferir e registrar" abre a "Resposta do plano" já preenchida: autorizado/negado, nº da guia da operadora, sessões autorizadas da terapia e validade, se for menor. A recepção confere e salva. A gravação continua sendo `registerAuthorizationRenewalResponse`. Autorização parcial é tratada por terapia: item com 0 autorizado vem como negado.
 
+Os seletores da pesquisa vêm da gravação da equipe (`playwright codegen`, 12/2026): o textbox "Nº Guia Prestador", o botão "Pesquisar", a linha da guia com o checkbox e o link "Detalhes". O período da pesquisa só é ampliado quando os campos de data da solicitação estão habilitados. Se não der para ampliar e a guia tiver mais de 9 dias, o agente não marca "não encontrada".
+
+**Guia TISS (agente 1.3.0+):** com a guia autorizada (total ou parcial), o agente clica no botão de baixar/imprimir a guia TISS nos Detalhes e manda o PDF para `POST /api/portal-robot/plan-check-file?job_id=…`. Ela vira documento "Autorização" do paciente, uma vez por pedido (`plan_check.tissDocumentId`), e a nota de "Conferir e registrar" avisa que a guia está salva.
+
 Situação ainda em análise: a linha continua em "Aguardando o plano" e o robô consulta de novo depois. Guia não encontrada na pesquisa: a linha mostra "o robô não achou no portal".
 
 ## Regras de segurança do fluxo

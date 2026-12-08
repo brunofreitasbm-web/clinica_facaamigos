@@ -280,6 +280,8 @@ export type PlanCheck = {
   validUntil: string | null;
   authorizedOn: string | null;
   items: PlanCheckItem[];
+  /** Guia TISS baixada pelo robô e guardada nos documentos do paciente (Autorização). */
+  tissDocumentId?: string | null;
 };
 
 /** A resposta do plano já saiu (não há mais o que esperar no portal). */

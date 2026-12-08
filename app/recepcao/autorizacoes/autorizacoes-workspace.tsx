@@ -380,6 +380,7 @@ function planPrefill(line: BoardLine): RenewalResponsePrefill | undefined {
     check.password ? `senha ${check.password}` : null,
     check.operatorGuide ? `guia da operadora ${check.operatorGuide}` : null,
     check.validUntil ? `validade ${check.validUntil.split("-").reverse().join("/")}` : null,
+    check.tissDocumentId ? "guia TISS salva nos documentos do paciente" : null,
   ].filter(Boolean);
   return {
     outcome: denied ? "negada" : "autorizada",
