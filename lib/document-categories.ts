@@ -45,6 +45,8 @@ export const DOCUMENT_CATEGORIES = [
   // eletrônica em /assinar/[documentId], junto com termo_lgpd e
   // termo_imagem (20260914040000_documents_tcle_category.sql).
   { value: "tcle", label: "TCLE — Termo de Consentimento Livre e Esclarecido" },
+  // Relatório psicológico da avaliação do playground (lib/playground/report-actions.ts).
+  { value: "relatorio_playground", label: "Relatório psicológico de avaliação" },
 ] as const;
 
 export const DOCUMENT_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(

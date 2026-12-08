@@ -22,6 +22,7 @@ import type { ChargeRow } from "./charges-panel";
 import type { PatientTagRow } from "./patient-tags";
 import { TeamPanel, type TeamMemberRow, type ProfileOption } from "./team-panel";
 import { GuardiansPanel, type GuardianRow } from "./guardians-panel";
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { PageContainer } from "@/components/page-container";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export default async function GestaoPacientePage({
   const { data: patient, error: patientError } = await supabase
     .from("patients")
     .select(
-      "id, full_name, birth_date, status, complaint, cid, support_level, medication, allergies, comorbidities, entry_source, photo_storage_path, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf",
+      "id, full_name, birth_date, status, complaint, cid, support_level, medication, allergies, comorbidities, entry_source, photo_storage_path, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf, private_specialties",
     )
     .eq("id", id)
     .maybeSingle();
@@ -68,7 +69,7 @@ export default async function GestaoPacientePage({
     supabase.from("patient_tags").select("id, label").eq("patient_id", id).order("created_at"),
     supabase
       .from("patient_insurance")
-      .select("id, insurer_id, plan_name, card_number, insurers(name)")
+      .select("id, insurer_id, is_private, plan_name, card_number, insurers(name)")
       .eq("patient_id", id),
     supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
     supabase
@@ -130,6 +131,10 @@ export default async function GestaoPacientePage({
 
   const tags: PatientTagRow[] = (tagsRaw ?? []).map((t) => ({ id: t.id, label: t.label }));
 
+  const { data: specialtyOptions } = (insuranceRaw ?? []).some((pi) => pi.is_private)
+    ? await supabase.from("specialties").select("value, label").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("sort_order")
+    : { data: [] };
+
   const convenios: ConvenioRow[] = (insuranceRaw ?? []).map((pi) => ({
     id: pi.id,
     insurerId: pi.insurer_id ?? "",
@@ -137,9 +142,10 @@ export default async function GestaoPacientePage({
       (Array.isArray(pi.insurers) ? pi.insurers[0]?.name : pi.insurers?.name) ?? "Convênio sem nome",
     planName: pi.plan_name,
     cardNumber: pi.card_number,
+    particular: pi.is_private ? { options: specialtyOptions ?? [], selected: patient.private_specialties } : undefined,
   }));
 
-  const insurers: InsurerOption[] = insurersRaw ?? [];
+  const insurers: InsurerOption[] = (insurersRaw ?? []).filter((i) => !isParticularInsurerName(i.name));
 
   const professionals: ProfessionalRow[] = (teamRaw ?? []).map((t) => {
     const profile = Array.isArray(t.profiles) ? t.profiles[0] : t.profiles;

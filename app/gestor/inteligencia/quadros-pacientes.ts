@@ -73,7 +73,7 @@ export function buildPatientsByInsurer(
   // particular) cai em "Particular / sem convênio" com a contagem real — antes
   // havia um piso de 1 e 8 pacientes ficavam fora da soma.
   const PARTICULAR_ID = "particular";
-  insurerPatientMap.set(PARTICULAR_ID, { name: "Particular / sem convênio", count: 0 });
+  insurerPatientMap.set(PARTICULAR_ID, { name: "Particular", count: 0 });
   const patientsWithInsurer = new Set<string>();
   for (const pi of patientInsuranceList ?? []) {
     if (!activePatientIds.has(pi.patient_id) || patientsWithInsurer.has(pi.patient_id)) continue;
@@ -85,7 +85,15 @@ export function buildPatientsByInsurer(
     insurerPatientMap.get(pi.insurer_id)!.count++;
     patientsWithInsurer.add(pi.patient_id);
   }
-  insurerPatientMap.get(PARTICULAR_ID)!.count = activePatientsCount - patientsWithInsurer.size;
+  const privateCount = new Set(
+    (patientInsuranceList ?? [])
+      .filter((pi) => pi.is_private && activePatientIds.has(pi.patient_id) && !patientsWithInsurer.has(pi.patient_id))
+      .map((pi) => pi.patient_id),
+  ).size;
+  insurerPatientMap.get(PARTICULAR_ID)!.count = privateCount;
+  // Quem não tem plano nenhum aparece à parte, para a soma fechar.
+  const unknown = activePatientsCount - patientsWithInsurer.size - privateCount;
+  if (unknown > 0) insurerPatientMap.set("sem_plano", { name: "Sem plano informado", count: unknown });
 
   const activeTotalPats = Math.max(1, activePatientsCount);
   return [...insurerPatientMap.entries()]

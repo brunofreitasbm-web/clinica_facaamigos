@@ -3,7 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { resolvePlanPill } from "@/lib/patient-plan-pure";
 
 type PatientIdentitySummary = {
-  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null } | null;
+  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null; closed?: string[] } | null;
   emergencyContact: { name: string; phone: string } | null;
   activeAuthorization: {
     guideNumber: string | null;
@@ -59,6 +59,15 @@ export async function getPatientIdentitySummary(
     (patientInsurances ?? []).find((pi) => pi.id === activeAuth?.patient_insurance_id) ??
     (patientInsurances ?? [])[0] ??
     null;
+  // Particular: o que a família fechou, com o nome da especialidade.
+  let closed: string[] = [];
+  if (pill.kind === "particular") {
+    const [{ data: patient }, { data: specialties }] = await Promise.all([
+      supabase.from("patients").select("private_specialties").eq("id", patientId).maybeSingle(),
+      supabase.from("specialties").select("value, label"),
+    ]);
+    closed = (patient?.private_specialties ?? []).map((v) => specialties?.find((s) => s.value === v)?.label ?? v);
+  }
   const insurance =
     pill.kind === "unknown"
       ? null
@@ -66,6 +75,7 @@ export async function getPatientIdentitySummary(
           insurerName: pill.name,
           cardNumber: pill.kind === "plan" ? (activeInsuranceRow?.card_number ?? null) : null,
           badgeColor: pill.color,
+          closed,
         };
 
   const emergencyGuardian =

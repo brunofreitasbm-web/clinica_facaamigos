@@ -1,277 +1,470 @@
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
-import { LetterheadHeader, LetterheadFooter } from "@/lib/letterhead-pdf";
-import { CONFIDENTIAL_NOTICE, METHOD_NAME } from "@/lib/playground/report-protocol-texts";
+import { Fragment } from "react";
+import { Document, Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { LOGO_VERTICAL_PNG_BASE64 } from "@/lib/brand-assets";
 import type { ClinicIdentity } from "@/lib/clinic-identity";
+import * as T from "@/lib/playground/report-protocol-texts";
+import { fmt, totals, type Change, type DomainResult, type Level } from "@/lib/playground/report-pure";
 
 /**
- * Relatório de Avaliação Inicial (linha de base) para a família. Não faz query
- * nem calcula nada: recebe tudo resolvido, como lib/at-school-report-pdf.tsx.
+ * Relatório psicológico (avaliação e reavaliação) no formato validado pela
+ * psicóloga. Não faz query: recebe os resultados e os textos já revisados.
  */
 
 const PETROLEO = "#065264";
+const TURQUESA = "#07C5C8";
+const AMARELO = "#FDC51D";
+const ANTERIOR = "#8fb9c2";
 
+// lineHeight só em Text com fontSize: na Page some a numeração (react-pdf).
 const styles = StyleSheet.create({
-  page: { paddingTop: 34, paddingHorizontal: 40, paddingBottom: 70, fontSize: 10, fontFamily: "Helvetica", color: "#1a1a1a" },
-  // lineHeight vai em cada Text com fontSize: na Page some a numeração e em View o espaço dobra (react-pdf).
-  banner: { backgroundColor: "#faf1de", borderLeft: "3 solid #c99020", paddingVertical: 4, paddingHorizontal: 8, marginBottom: 12, fontSize: 8, fontFamily: "Helvetica-Bold", color: "#574009" },
-  bottomNotice: { position: "absolute", bottom: 40, left: 40, right: 40, fontSize: 7, color: "#574009", textAlign: "center" },
-  title: { fontSize: 14, fontFamily: "Helvetica-Bold", color: PETROLEO, lineHeight: 1.3 },
-  subtitle: { fontSize: 9, color: "#555", marginTop: 3 },
-  sectionTitle: { fontSize: 11, fontFamily: "Helvetica-Bold", color: PETROLEO, marginTop: 14, marginBottom: 6, paddingBottom: 3, borderBottom: "1 solid #b8d6dc" },
-  subTitle: { fontFamily: "Helvetica-Bold", color: PETROLEO, marginTop: 6, marginBottom: 2 },
-  paragraph: { fontSize: 10, lineHeight: 1.45, marginBottom: 5, textAlign: "justify" },
-  bold: { fontFamily: "Helvetica-Bold" },
-  row: { flexDirection: "row", marginBottom: 2 },
-  label: { width: 120, fontFamily: "Helvetica-Bold" },
-  value: { flex: 1, fontSize: 10, lineHeight: 1.4 },
-  item: { flexDirection: "row", marginBottom: 3 },
-  bullet: { width: 14 },
-  reference: { fontSize: 8.5, marginBottom: 3 },
-  tableRow: { flexDirection: "row", borderBottom: "0.5 solid #ccc", paddingVertical: 3, fontSize: 8.5 },
-  tableHead: { flexDirection: "row", backgroundColor: PETROLEO, color: "#fff", paddingVertical: 4, fontSize: 8, fontFamily: "Helvetica-Bold" },
-  tableTotal: { flexDirection: "row", backgroundColor: "#e1eef0", paddingVertical: 4, fontSize: 8.5, fontFamily: "Helvetica-Bold" },
-  cellArea: { width: "30%", paddingHorizontal: 4 },
-  cellNumber: { width: "14%", textAlign: "center" },
-  cellHint: { fontSize: 7, color: "#555", marginTop: 3 },
-  signatureLine: { marginTop: 3 },
-  signature: { marginTop: 44, width: 270, borderTop: "1 solid #555", paddingTop: 5 },
+  page: { paddingTop: 40, paddingHorizontal: 56, paddingBottom: 86, fontSize: 11, fontFamily: "Times-Roman", color: "#1a1a1a" },
+  logo: { width: 120, alignSelf: "center" },
+  motto: { fontSize: 9, fontFamily: "Times-Italic", color: PETROLEO, textAlign: "center", marginTop: 6, marginBottom: 16 },
+  title: { fontSize: 14, fontFamily: "Times-Bold", color: PETROLEO, textAlign: "center", lineHeight: 1.3, marginBottom: 6 },
+  section: { fontSize: 12, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 14, marginBottom: 6 },
+  sub: { fontSize: 11, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 8, marginBottom: 4 },
+  p: { fontSize: 11, lineHeight: 1.45, marginBottom: 6, textAlign: "justify" },
+  bold: { fontFamily: "Times-Bold" },
+  small: { fontSize: 8.5, color: "#555", marginTop: 2 },
+  tiles: { flexDirection: "row", gap: 6, marginVertical: 8 },
+  tile: { flex: 1, border: "1 solid #b8d6dc", borderTop: `3 solid ${PETROLEO}`, padding: 6 },
+  tileLabel: { fontSize: 8, color: "#444" },
+  tileValue: { fontSize: 15, fontFamily: "Times-Bold", color: PETROLEO, marginTop: 2 },
+  chartRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  chartLabel: { width: 190, fontSize: 8.5, paddingRight: 6 },
+  track: { width: 220, borderLeft: "1 solid #777" },
+  barLine: { flexDirection: "row", alignItems: "center", height: 11 },
+  barValue: { fontSize: 8, lineHeight: 1, marginLeft: 4 },
+  legend: { flexDirection: "row", gap: 14, marginBottom: 6, fontSize: 8.5 },
+  swatch: { width: 10, height: 7, marginRight: 4, marginTop: 1 },
+  signature: { marginTop: 48, width: 270, alignSelf: "center", borderTop: "1 solid #555", paddingTop: 4, textAlign: "center" },
+  footer: { position: "absolute", left: 56, right: 56, bottom: 22 },
+  stripes: { flexDirection: "row", height: 3, marginBottom: 4 },
+  footerText: { fontSize: 7.5, color: "#444", textAlign: "center", marginBottom: 1 },
+  pageInfo: { position: "absolute", left: 56, right: 56, bottom: 70, fontSize: 8, color: "#444", textAlign: "right" },
 });
-
-export type ReportDomainRow = {
-  domain: string;
-  observes: string | null;
-  evaluated: number;
-  mastered: number;
-  emerging: number;
-  toLearn: number;
-  pct: number;
-};
-
-export type ReportNarrative = {
-  demand: string;
-  behavior: string;
-  mastered: string;
-  emerging: string;
-  toLearn: string;
-  synthesis: string;
-  goals: string[];
-  referrals: string[];
-  guidance: { title: string; text: string }[];
-};
 
 export type PlaygroundReportProps = {
   clinic: ClinicIdentity;
+  identification: [label: string, value: string][];
   patientName: string;
-  birthDateWithAge: string;
-  guardian: string;
-  locationName: string;
-  issuedAt: string;
-  instrument: string;
-  sessions: string;
-  evaluators: string;
-  protocolIntro: string;
-  scaleLegend: { label: string; meaning: string }[];
-  references: string[];
-  domains: ReportDomainRow[];
-  total: Omit<ReportDomainRow, "domain" | "observes">;
-  narrative: ReportNarrative;
-  reassessmentBy: string;
+  demand: string;
+  periodAndPlace: string;
+  sessionFormat: string;
+  encounters: string;
+  methodPlace: string;
+  sessionsCount: number;
+  results: DomainResult[];
+  /** Detalhamento (IA, revisado) por domínio avaliado, chave = nome no banco. */
+  details: Record<string, string>;
+  /** Recomendação e objetivo do PEI dos domínios sem texto validado (revisados na tela). */
+  recommendations?: Record<string, string>;
+  goals?: Record<string, string>;
+  observations: { text: string; byline: string }[];
+  familySummary: [title: string, text: string][];
+  referrals: { name: string; text: string }[];
+  signedPlaceAndDate: string;
   signerName: string;
   signerCouncil: string;
-  signedPlaceAndDate: string;
+  includePlan: boolean;
+  /** Presente só na reavaliação. */
+  previous?: { label: string; results: DomainResult[]; change: Change };
 };
 
-/** `keep` impede que a seção quebre entre páginas (blocos curtos). */
-function Section({ title, keep, children }: { title: string; keep?: boolean; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View wrap={!keep}>
-      <Text style={styles.sectionTitle}>
+    <>
+      <Text style={styles.section} minPresenceAhead={50}>
         {title}
       </Text>
       {children}
-    </View>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
-    </View>
-  );
-}
-
-function List({ items, numbered }: { items: React.ReactNode[]; numbered?: boolean }) {
-  return (
-    <View>
-      {items.map((item, i) => (
-        <View key={i} style={styles.item} wrap={false}>
-          <Text style={styles.bullet}>{numbered ? `${i + 1}.` : "•"}</Text>
-          <Text style={styles.value}>{item}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Numbers({ row }: { row: PlaygroundReportProps["total"] }) {
-  return (
-    <>
-      {[row.evaluated, row.mastered, row.emerging, row.toLearn, `${row.pct}%`].map((n, i) => (
-        <Text key={i} style={styles.cellNumber}>
-          {n}
-        </Text>
-      ))}
     </>
   );
 }
 
-export function PlaygroundReportDocument(p: PlaygroundReportProps) {
-  const { narrative } = p;
+function P({ lead, children }: { lead?: string; children: React.ReactNode }) {
   return (
-    <Document title={`Relatório de Avaliação Inicial — ${p.patientName}`} language="pt-BR">
-      <Page size="A4" style={styles.page}>
-        <LetterheadHeader clinic={p.clinic} />
-        <Text style={styles.banner} fixed>
-          {CONFIDENTIAL_NOTICE.toUpperCase()}
-        </Text>
+    <Text style={styles.p}>
+      {lead && <Text style={styles.bold}>{lead} </Text>}
+      {children}
+    </Text>
+  );
+}
 
-        <Text style={styles.title}>Relatório de Avaliação Inicial · {METHOD_NAME}</Text>
-        <Text style={styles.subtitle}>Linha de base para as próximas reavaliações</Text>
+function Footer({ clinic, label, rubricAll }: { clinic: ClinicIdentity; label: string; rubricAll?: boolean }) {
+  const contact = [clinic.site?.replace(/^https?:\/\/|\/$/g, ""), clinic.whatsapp && `WhatsApp ${clinic.whatsapp}`].filter(Boolean);
+  return (
+    <>
+      {/* Rubrica da 1ª à penúltima lauda; a última leva a assinatura (CFP 06/2019, art. 5º §8º). */}
+      <Text
+        style={styles.pageInfo}
+        fixed
+        render={({ subPageNumber, subPageTotalPages }) =>
+          `${rubricAll || subPageNumber < subPageTotalPages ? "Rubrica: ______________    " : ""}${label}página ${subPageNumber} de ${subPageTotalPages}`
+        }
+      />
+      <View style={styles.footer} fixed>
+        <View style={styles.stripes}>
+          <View style={{ flex: 3, backgroundColor: TURQUESA }} />
+          <View style={{ flex: 1, backgroundColor: AMARELO }} />
+        </View>
+        <Text style={[styles.footerText, styles.bold]}>FaçaAmigos — Centro de Terapia Comportamental</Text>
+        {clinic.endereco && <Text style={styles.footerText}>{clinic.endereco}</Text>}
+        {contact.length > 0 && <Text style={styles.footerText}>{contact.join(" · ")}</Text>}
+        <Text style={styles.footerText}>{T.CONFIDENTIAL_NOTICE}</Text>
+      </View>
+    </>
+  );
+}
 
-        <Section title="1. Identificação do paciente">
-          <Field label="Criança" value={p.patientName} />
-          <Field label="Data de nascimento" value={p.birthDateWithAge} />
-          <Field label="Responsável" value={p.guardian} />
-          <Field label="Local" value={`${METHOD_NAME}, ${p.locationName}`} />
-          <Field label="Emissão" value={p.issuedAt} />
-        </Section>
+const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
+const levelText = (value: number | null, max: number) => (value === null ? "não avaliado" : `${fmt(value)} de ${max}`);
 
-        <Section title="2. Descrição da demanda · evolução da anamnese">
-          <Text style={styles.paragraph}>{narrative.demand}</Text>
-        </Section>
+function Panel({ p }: { p: PlaygroundReportProps }) {
+  const now = totals(p.results);
+  const before = p.previous && totals(p.previous.results);
+  const tiles: [string, string, string][] = [
+    ["Pontuação total", `${fmt(now.points)} de 170`, before ? `${signed(now.points - before.points)} vs. avaliação anterior` : "linha de base"],
+    ["Nível de trabalho", `Nível ${now.workingLevel}`, before ? `antes: Nível ${before.workingLevel}` : "de 3 níveis"],
+    ["Domínios avaliados", `${now.evaluatedDomains} de ${now.totalDomains}`, before ? `antes: ${before.evaluatedDomains}` : "linha de base"],
+    ["Encontros realizados", String(p.sessionsCount), "base desta pontuação"],
+  ];
+  return (
+    <View style={styles.tiles} wrap={false}>
+      {tiles.map(([label, value, compare]) => (
+        <View key={label} style={styles.tile}>
+          <Text style={styles.tileLabel}>{label}</Text>
+          <Text style={styles.tileValue}>{value}</Text>
+          <Text style={styles.small}>{compare}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
-        <Section title="3. Protocolos adotados">
-          <Field label="Instrumento" value={p.instrument} />
-          <Field label="Sessões realizadas" value={p.sessions} />
-          <Field label="Avaliadores" value={p.evaluators} />
-          <Field
-            label="Aplicação"
-            value={`${METHOD_NAME}: observação direta da criança em brincadeira livre e em atividades propostas, sem caráter de prova.`}
-          />
-        </Section>
+function Bar({ value, color }: { value: number | null; color: string }) {
+  return (
+    <View style={styles.barLine}>
+      {value !== null && <View style={{ width: (value / 5) * 190, height: 7, backgroundColor: color }} />}
+      <Text style={styles.barValue}>{value === null ? "— não avaliado" : fmt(value)}</Text>
+    </View>
+  );
+}
 
-        <Section title="4. Referências bibliográficas e científicas">
-          {p.references.map((r) => (
-            <Text key={r} style={styles.reference}>
-              {r}
-            </Text>
-          ))}
-        </Section>
-
-        <Section title="5. Como ler o protocolo" keep>
-          <Text style={styles.paragraph}>{p.protocolIntro}</Text>
-          <List
-            items={p.scaleLegend.map((s) => (
-              <Text key={s.label}>
-                <Text style={styles.bold}>{s.label}: </Text>
-                {s.meaning}
-              </Text>
-            ))}
-          />
-          <Text style={styles.paragraph}>
-            O aproveitamento (%) resume cada área. Não é nota nem comparação com outras crianças: é o ponto de partida da
-            própria criança. O resultado descreve o que foi visto nestas sessões e neste ambiente, e não é diagnóstico.
-          </Text>
-        </Section>
-
-        <Section title={`6. Resultados (linha de base em ${p.issuedAt})`} keep>
-          <View style={styles.tableHead} wrap={false}>
-            <Text style={styles.cellArea}>Área e o que observa</Text>
-            {["Itens", "Já faz", "Em desenvolvimento", "Precisa aprender", "Aproveitamento"].map((h) => (
-              <Text key={h} style={styles.cellNumber}>
-                {h}
-              </Text>
-            ))}
-          </View>
-          {p.domains.map((d) => (
-            <View key={d.domain} style={styles.tableRow} wrap={false}>
-              <View style={styles.cellArea}>
-                <Text>{d.domain}</Text>
-                {d.observes && <Text style={styles.cellHint}>{d.observes}</Text>}
-              </View>
-              <Numbers row={d} />
+function Profile({ p }: { p: PlaygroundReportProps }) {
+  const before = new Map(p.previous?.results.map((r) => [r.text.key, r.byLevel]));
+  return (
+    <>
+      <Text style={styles.sub} minPresenceAhead={120}>
+        Perfil de marcos (pontos de 0 a 5 por domínio em cada nível)
+      </Text>
+      {p.previous && (
+        <View style={styles.legend}>
+          {(
+            [
+              [ANTERIOR, p.previous.label],
+              [PETROLEO, "Avaliação atual"],
+            ] as const
+          ).map(([color, label]) => (
+            <View key={label} style={{ flexDirection: "row" }}>
+              <View style={[styles.swatch, { backgroundColor: color }]} />
+              <Text>{label}</Text>
             </View>
           ))}
-          <View style={styles.tableTotal} wrap={false}>
-            <Text style={styles.cellArea}>Total</Text>
-            <Numbers row={p.total} />
-          </View>
-        </Section>
-
-        {(
-          [
-            ["Como a criança se mostrou", narrative.behavior],
-            ["O que já faz", narrative.mastered],
-            ["O que está em desenvolvimento", narrative.emerging],
-            ["O que precisa aprender", narrative.toLearn],
-          ] as const
-        ).map(([title, text], i) => (
-          // Cada bloco é inteiro; o título da seção anda junto com o primeiro.
-          <View key={title} wrap={false}>
-            {i === 0 && <Text style={styles.sectionTitle}>7. Análise</Text>}
-            <Text style={styles.subTitle}>{title}</Text>
-            <Text style={styles.paragraph}>{text}</Text>
-          </View>
-        ))}
-
-        <Section title="8. Conclusão">
-          <Text style={styles.paragraph}>{narrative.synthesis}</Text>
-          <Text style={styles.subTitle} minPresenceAhead={40}>
-            Objetivos para os próximos seis meses
-          </Text>
-          <List numbered items={narrative.goals} />
-          <Text style={styles.subTitle} minPresenceAhead={40}>
-            Encaminhamentos
-          </Text>
-          <List items={narrative.referrals} />
-          <Text style={styles.subTitle} minPresenceAhead={40}>
-            Orientações para a família
-          </Text>
-          <List
-            items={narrative.guidance.map((g) => (
-              <Text key={g.title}>
-                <Text style={styles.bold}>{g.title} </Text>
-                {g.text}
-              </Text>
+        </View>
+      )}
+      {([1, 2, 3] as Level[]).map((level) => {
+        const rows = p.results.filter((r) => r.text.levels.includes(level));
+        const empty = rows.every((r) => r.byLevel[level] === null && (before.get(r.text.key)?.[level] ?? null) === null);
+        if (empty) return <Text key={level} style={styles.p}>Nível {level}: não avaliado neste momento.</Text>;
+        return (
+          <View key={level} wrap={false} style={{ marginBottom: 8 }}>
+            <Text style={[styles.bold, { marginBottom: 4 }]}>Nível {level}</Text>
+            {rows.map((r) => (
+              <View key={r.text.key} style={styles.chartRow}>
+                <Text style={styles.chartLabel}>{r.text.label}</Text>
+                <View style={styles.track}>
+                  {p.previous && <Bar value={before.get(r.text.key)?.[level] ?? null} color={ANTERIOR} />}
+                  <Bar value={r.byLevel[level]} color={PETROLEO} />
+                </View>
+              </View>
             ))}
-          />
+          </View>
+        );
+      })}
+      <Text style={styles.small}>Fonte: marcos do VB-MAPP pontuados nos encontros desta avaliação.</Text>
+    </>
+  );
+}
+
+function Domain({ r, letter, p }: { r: DomainResult; letter: string; p: PlaygroundReportProps }) {
+  const max = r.text.levels.length * 5;
+  const before = p.previous?.results.find((x) => x.text.key === r.text.key);
+  const evaluated = r.average !== null;
+  const byLevel = r.text.levels.map((l) => `Nível ${l}: ${r.byLevel[l] === null ? "não pontuado" : `${fmt(r.byLevel[l])} de 5`}`).join("; ");
+  const prefix =
+    r.classification === "consolidado"
+      ? "manter e generalizar as habilidades já demonstradas e "
+      : r.classification === "avançado"
+        ? ""
+        : "priorizar o ensino sistemático das habilidades ainda não consolidadas e ";
+  return (
+    <>
+      <View wrap={false}>
+        <Text style={styles.sub}>
+          {letter}) {r.text.label} — {evaluated ? `${fmt(r.points)} de ${max} pontos` : "não avaliado neste momento"}.
+        </Text>
+        <P>{r.text.definition}</P>
+      </View>
+      {evaluated ? (
+        <>
+          <P>
+            <Text style={styles.bold}>Pontuação obtida: </Text>
+            {fmt(r.points)} de {max} pontos possíveis no domínio ({byLevel}), o que, considerando apenas os níveis pontuados,
+            corresponde a um repertório {r.classification}. {T.DETAIL_CAVEAT}
+          </P>
+          {before && before.average !== null && (
+            <P lead="Evolução:">
+              de {fmt(before.points)} para {fmt(r.points)} pontos ({signed(r.points - before.points)}); repertório antes{" "}
+              {before.classification}.
+            </P>
+          )}
+          {p.details[r.text.key] && <P lead="Detalhamento:">{p.details[r.text.key]}</P>}
+          {!r.text.recommendation && p.recommendations?.[r.text.key] && (
+            <P lead="Recomendação para este domínio:">{p.recommendations[r.text.key]}</P>
+          )}
+          {r.text.recommendation && (
+            <P lead="Recomendação para este domínio:">
+              Considerando o repertório {r.classification === "intermediário, em aquisição" ? "em aquisição" : r.classification} neste domínio, recomenda-se {prefix}
+              {r.text.recommendation}.
+            </P>
+          )}
+        </>
+      ) : (
+        <>
+          <P>{T.NOT_EVALUATED}</P>
+          <P lead="Recomendação para este domínio:">{T.NOT_EVALUATED_RECOMMENDATION}</P>
+        </>
+      )}
+    </>
+  );
+}
+
+function Conclusion({ p }: { p: PlaygroundReportProps }) {
+  const now = totals(p.results);
+  const groups: [string, DomainResult["classification"]][] = [
+    ["Repertórios consolidados:", "consolidado"],
+    ["Repertórios avançados:", "avançado"],
+    ["Repertórios intermediários, em aquisição:", "intermediário, em aquisição"],
+    ["Repertórios iniciais, emergentes:", "inicial, emergente"],
+    ["Repertórios não demonstrados:", "não demonstrado"],
+  ];
+  const change = p.previous?.change;
+  return (
+    <Section title="8. CONCLUSÃO">
+      <P>
+        A Avaliação de Marcos do VB-MAPP evidenciou repertório global de {fmt(now.points)} de 170 pontos, com nível de trabalho
+        atual no Nível {now.workingLevel} do protocolo.
+      </P>
+      {p.previous && change && (
+        <P lead="Comparação com a avaliação anterior:">
+          eram {fmt(totals(p.previous.results).points)} pontos. Entre os marcos pontuados nas duas ocasiões, {change.gained} foram
+          conquistados, {change.advanced} avançaram, {change.kept} se mantiveram e {change.regressed} recuaram; {change.newlyEvaluated}{" "}
+          marcos foram avaliados pela primeira vez.
+        </P>
+      )}
+      {groups.map(([lead, classification]) => {
+        const list = p.results.filter((r) => r.classification === classification);
+        return list.length === 0 ? null : (
+          <P key={lead} lead={lead}>
+            {list.map((r) => `${r.text.label} (${fmt(r.average!)} de 5 nos níveis pontuados)`).join(", ")}.
+          </P>
+        );
+      })}
+      <Text style={styles.sub} minPresenceAhead={60}>
+        Em palavras simples, para a família
+      </Text>
+      {p.familySummary.map(([title, text]) => (
+        <P key={title} lead={`${title}:`}>
+          {text}
+        </P>
+      ))}
+      {T.CONCLUSION_CAVEATS.map((text) => (
+        <P key={text}>{text}</P>
+      ))}
+    </Section>
+  );
+}
+
+function Plan({ p }: { p: PlaygroundReportProps }) {
+  const evaluated = p.results.filter((r) => r.average !== null).sort((a, b) => a.average! - b.average!);
+  const level = totals(p.results).workingLevel;
+  return (
+    <Page size="A4" style={styles.page}>
+      <Text style={styles.title}>APÊNDICE — PLANO DE ENSINO INDIVIDUALIZADO (PEI)</Text>
+      <P>
+        Relaciona cada área de avaliação do VB-MAPP à especialidade da clínica responsável por ela, a partir das pontuações
+        lançadas. Domínios em ordem crescente de pontuação, que é a ordem de prioridade de ensino.
+      </P>
+      {evaluated.map((r) => (
+        <View key={r.text.key} wrap={false}>
+          <Text style={styles.sub}>
+            {r.text.label} — {fmt(r.average!)} de 5 (Nível {r.text.levels.includes(level) ? level : r.text.levels.at(-1)})
+          </Text>
+          <P lead="Especialidade responsável:">{r.text.specialty}.</P>
+          {(r.text.goal ?? p.goals?.[r.text.key]) && <P lead="Objetivo geral:">{r.text.goal ?? p.goals?.[r.text.key]}</P>}
+          <P lead="Objetivo específico:">
+            {r.nextMilestone && r.classification !== "consolidado"
+              ? `trabalhar o próximo marco do domínio, código ${r.nextMilestone}M do VB-MAPP.`
+              : "manter e generalizar o repertório consolidado neste nível e avançar para os marcos seguintes do domínio."}
+          </P>
+        </View>
+      ))}
+      <Footer clinic={p.clinic} label="Apêndice · " rubricAll />
+    </Page>
+  );
+}
+
+export function PlaygroundReportDocument(p: PlaygroundReportProps) {
+  const now = totals(p.results);
+  const title = `RELATÓRIO PSICOLÓGICO — AVALIAÇÃO COMPORTAMENTAL (VB-MAPP)${p.previous ? " — REAVALIAÇÃO" : ""}`;
+  const areas = Object.entries(T.AREAS) as [keyof typeof T.AREAS, string][];
+  const ordered = areas.flatMap(([area]) => p.results.filter((r) => r.text.area === area));
+  return (
+    <Document title={`${title} — ${p.patientName}`} language="pt-BR">
+      <Page size="A4" style={styles.page}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do @react-pdf/renderer não tem alt. */}
+        <Image src={`data:image/png;base64,${LOGO_VERTICAL_PNG_BASE64}`} style={styles.logo} />
+        <Text style={styles.motto}>{T.MOTTO}</Text>
+        <Text style={styles.title}>{title}</Text>
+
+        <Section title="1. IDENTIFICAÇÃO">
+          {p.identification.map(([label, value]) => (
+            <P key={label} lead={`${label}:`}>
+              {value}
+            </P>
+          ))}
         </Section>
 
-        {/* Assinatura nunca se separa da reavaliação e da validade. */}
+        <Section title="2. OBJETIVO DO RELATÓRIO">
+          <P>{T.OBJECTIVE}</P>
+          {p.previous && (
+            <P>
+              Por se tratar de reavaliação, este documento apresenta também a evolução em relação à avaliação anterior.
+            </P>
+          )}
+        </Section>
+
+        <Section title="3. DESCRIÇÃO DA DEMANDA">
+          <P>{p.demand}</P>
+          <P>Este relatório não produz diagnóstico psicológico (Resolução CFP nº 06/2019, art. 11).</P>
+        </Section>
+
+        <Section title="4. PROCEDIMENTO">
+          <P>{p.periodAndPlace}</P>
+          <P lead="4.1 Natureza da intervenção e da observação.">
+            {T.PROCEDURE_NATURE} {p.sessionFormat}
+          </P>
+          <P lead="4.2 Instrumento utilizado.">{T.PROCEDURE_INSTRUMENT}</P>
+          <P lead="4.3 Método FaçaAmigos — como esta avaliação acontece.">{T.METHOD_INTRO}</P>
+          {T.methodSteps(p.encounters, p.methodPlace).map(([name, text], i) => (
+            <P key={name} lead={`Etapa ${i + 1} — ${name}:`}>
+              {text}
+            </P>
+          ))}
+        </Section>
+
+        <Section title="5. RESULTADOS DA AVALIAÇÃO — MARCOS DO DESENVOLVIMENTO">
+          <P>
+            {T.RESULTS_INTRO} Na Avaliação de Marcos, a pontuação geral foi de {fmt(now.points)} de 170 pontos possíveis (
+            {([1, 2, 3] as Level[]).map((l) => `Nível ${l}: ${levelText(now.levels[l].points, now.levels[l].max)}`).join(" — ")}).
+          </P>
+          <Panel p={p} />
+          {ordered.map((r, i) => (
+            <Fragment key={r.text.key}>
+              {r.text.area !== ordered[i - 1]?.text.area && (
+                <Text style={styles.section} minPresenceAhead={110}>
+                  Área: {T.AREAS[r.text.area]}.
+                </Text>
+              )}
+              <Domain r={r} letter={"abcdefghijklmnop"[i]} p={p} />
+            </Fragment>
+          ))}
+
+          <Text style={styles.sub} minPresenceAhead={70}>
+            Observações clínicas registradas na avaliação
+          </Text>
+          {p.observations.length === 0 && <P>Sem observações incluídas neste relatório.</P>}
+          {p.observations.map((o, i) => (
+            <View key={i} wrap={false}>
+              <Text style={[styles.p, { marginBottom: 1 }]}>{o.text}</Text>
+              <Text style={[styles.small, { marginBottom: 8 }]}>({o.byline})</Text>
+            </View>
+          ))}
+
+          <Profile p={p} />
+        </Section>
+
+        <Section title="6. BARREIRAS À APRENDIZAGEM">
+          <P>{T.BARRIERS}</P>
+          <P>{T.NOT_IN_THIS_STAGE}</P>
+        </Section>
+        <Section title="7. TRANSIÇÃO">
+          <P>{T.TRANSITION}</P>
+          <P>{T.NOT_IN_THIS_STAGE}</P>
+        </Section>
+
+        <Conclusion p={p} />
+
+        <Section title="9. SUGESTÕES DE ENCAMINHAMENTOS">
+          <P>{T.REFERRALS_INTRO}</P>
+          <P lead="Terapias da clínica indicadas:">{p.referrals.length === 0 ? "nenhuma nesta avaliação." : ""}</P>
+          {p.referrals.map((r) => (
+            <P key={r.name} lead={`${r.name}:`}>
+              {r.text}
+            </P>
+          ))}
+          <P lead="Encaminhamentos complementares:">{T.COMPLEMENTARY_REFERRAL}</P>
+        </Section>
+
+        <Section title="10. REFERÊNCIAS E FECHO">
+          <P>{T.CONFIDENTIALITY_CLOSING}</P>
+          <P lead="Referências:">{T.REFERENCES.join(" ")}</P>
+        </Section>
+        {/* A validade é o último parágrafo (art. 17) e não se separa da assinatura. */}
         <View wrap={false}>
-          <Text style={styles.sectionTitle}>9. Reavaliação, validade e assinatura</Text>
-          <Field
-            label="Reavaliação"
-            value={`Recomendada em 6 meses (${p.reassessmentBy}), com o mesmo instrumento, comparando com esta linha de base.`}
-          />
-          <Field
-            label="Validade"
-            value="6 meses a partir da emissão. Depois disso, os resultados podem não representar mais o desenvolvimento da criança."
-          />
+          <P>{T.VALIDITY}</P>
+          <Text style={{ marginTop: 8 }}>{p.signedPlaceAndDate}</Text>
           <View style={styles.signature}>
             <Text style={styles.bold}>{p.signerName}</Text>
-            <Text style={styles.signatureLine}>{p.signerCouncil}</Text>
-            <Text style={styles.signatureLine}>{p.clinic.nomeFantasia}</Text>
-            <Text style={styles.signatureLine}>{p.signedPlaceAndDate}</Text>
+            <Text>{p.signerCouncil}</Text>
           </View>
         </View>
 
-        <Text style={styles.bottomNotice} fixed>
-          {CONFIDENTIAL_NOTICE} Entrega a terceiros somente com autorização do responsável.
-        </Text>
-        <LetterheadFooter clinic={p.clinic} />
+        <Footer clinic={p.clinic} label="" />
+      </Page>
+
+      {p.includePlan && <Plan p={p} />}
+
+      <Page size="A4" style={styles.page}>
+        <Text style={styles.title}>PROTOCOLO DE ENTREGA</Text>
+        <P>
+          Declaro que recebi, em entrevista devolutiva, o Relatório Psicológico de {p.patientName}, emitido por {p.signerName} (
+          {p.signerCouncil}), e que fui orientado(a) sobre o seu conteúdo e sobre o dever de sigilo (Resolução CFP nº 06/2019,
+          arts. 16 e 18).
+        </P>
+        {["Nome de quem recebe", "Documento (CPF ou RG)", "Parentesco ou vínculo", "Data da entrega"].map((field) => (
+          <Text key={field} style={{ marginTop: 20 }}>
+            {field}: ________________________________________________
+          </Text>
+        ))}
+        <View style={styles.signature}>
+          <Text>Assinatura do responsável</Text>
+        </View>
+        <View style={styles.signature}>
+          <Text>Assinatura da psicóloga</Text>
+        </View>
+        <Footer clinic={p.clinic} label="Protocolo · " rubricAll />
       </Page>
     </Document>
   );

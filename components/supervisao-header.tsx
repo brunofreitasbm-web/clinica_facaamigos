@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, FileText } from "lucide-react";
+import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, FileText, Wallet } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
@@ -27,6 +27,8 @@ const PLAYGROUND_LINK = { key: "playground", label: "Avaliação em Ambiente Nat
 
 /** Emissão e gestão de contratos particulares (migrado da Gestão para Supervisão). */
 const CONTRATOS_LINK = { key: "contratos", label: "Contratos Particulares", href: "/supervisao/contratos", icon: FileText } as const;
+
+const PARTICULARES_LINK = { key: "particulares", label: "Particulares", href: "/supervisao/particulares", icon: Wallet } as const;
 
 const GESTAO_LINKS = [
   { key: "reagendamentos", label: "Reagendamentos a aprovar", href: "/supervisao/reagendamentos", icon: CalendarRange },
@@ -113,6 +115,7 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
         <div className="flex items-center gap-1">
           <HeaderLink link={PRONTUARIO_LINK} />
           <HeaderLink link={PLAYGROUND_LINK} />
+          <HeaderLink link={PARTICULARES_LINK} />
           <HeaderLink link={CONTRATOS_LINK} />
           <NavGroupDropdown label="Gestão e Escala" icon={CalendarRange} links={GESTAO_LINKS} />
           <button

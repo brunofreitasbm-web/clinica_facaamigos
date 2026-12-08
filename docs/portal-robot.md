@@ -73,6 +73,10 @@ Contato novo (1ª guia) continua na **Fila de entrada**.
 - **Salvar sem enviar**: o formulário do robô pode ser guardado como está (`patients.portal_robot_form_draft`, um rascunho por paciente) e volta igual ao abrir de novo; é apagado quando o pedido entra na fila. Migration `20261208130000_patients_robot_form_draft.sql`; sem ela o botão não aparece.
 - Exige a migration `20261208120000_patients_robot_professional.sql`. Sem ela, o painel esconde o bloco do médico e o formulário volta a usar o médico do último pedido.
 
+## Vários anexos no mesmo pedido
+
+O formulário do robô aceita o laudo e mais até 4 arquivos ("+ Outro anexo"; "Enviar do computador" aceita vários). Eles vão em `payload.extra_attachments`, e a rota `claim` entrega `extra_urls`. O agente 1.2.0+ anexa todos no passo 5, um depois do outro. Agentes antigos anexam só o laudo.
+
 ## Conferência automática da resposta do plano
 
 Agente 1.1.0+. Quando não há pedido na fila, a cada `CONSULTA_MINUTOS` (padrão 30) o agente:

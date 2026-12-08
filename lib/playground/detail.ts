@@ -33,7 +33,8 @@ export type PlaygroundDetailSeries = {
     entryCount: number;
     authors: string[];
   }[];
-  domains: { domain: string; items: PlaygroundDetailItem[] }[];
+  /** `domain` é o título na tela; `area` e `protocol` são o domínio e o protocolo do item. */
+  domains: { domain: string; area: string; protocol: string; items: PlaygroundDetailItem[] }[];
   evolutions: { visitNo: number | null; text: string; authorName: string; authorSpecialty: string | null; savedAt: string }[];
 };
 
@@ -70,7 +71,7 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
     itemRows.map((i) => {
       const protocol = Array.isArray(i.protocols) ? i.protocols[0] : i.protocols;
       const name = protocol?.name ?? "";
-      return [i.id, { ...i, protocolLabel: PROTOCOL_LABEL[name] ?? name, scale: getProtocolScale(protocol?.scale) }];
+      return [i.id, { ...i, protocolName: name, protocolLabel: PROTOCOL_LABEL[name] ?? name, scale: getProtocolScale(protocol?.scale) }];
     }),
   );
   const locationById = new Map((locationRows ?? []).map((l) => [l.id, l.name]));
@@ -105,7 +106,7 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
       const label = protocols.length > 1 ? `${item.protocolLabel} · ${item.domain}` : item.domain;
       let group = domains.find((d) => d.domain === label);
       if (!group) {
-        group = { domain: label, items: [] };
+        group = { domain: label, area: item.domain, protocol: item.protocolName, items: [] };
         domains.push(group);
       }
       const score = l.score as number;

@@ -43,7 +43,9 @@ export type PortalRobotPayload = {
   observation: string;
   professional: PortalRobotProfessional;
   procedures: PortalRobotProcedure[];
-  laudo: { file_id: string; storage_path: string; name: string; mime_type: string };
+  laudo: PortalRobotAttachment;
+  /** Outros arquivos anexados no mesmo pedido (pedido médico, relatório…), depois do laudo. */
+  extra_attachments?: PortalRobotAttachment[];
 };
 
 /** O que a recepção preenche no formulário "Enviar pelo robô". */
@@ -56,13 +58,24 @@ export type PortalRobotRequestInput = {
   professional: { name: string; council: string; register: string; uf: string; cbo: string };
   procedures: { code: string; description: string; quantity: number | string }[];
   laudoFileId: string;
+  /** Mais arquivos para anexar no portal, além do principal. */
+  extraFileIds?: string[];
 };
+
+export type PortalRobotAttachment = { file_id: string; storage_path: string; name: string; mime_type: string };
+
+/** Quantos anexos (contando o principal) o robô manda no mesmo pedido. */
+export const MAX_ATTACHMENTS = 5;
 
 const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 // CID-10: letra + 2 dígitos, decimal opcional (F84, F84.0, F840). O portal da IASEP usa CID-10.
 const CID10 = /^[A-Z]\d{2}(\.?\d{1,2})?$/;
 
-type NormalizedRequest = Omit<PortalRobotPayload, "patient_name" | "laudo"> & { mode: PortalRobotMode; laudoFileId: string };
+type NormalizedRequest = Omit<PortalRobotPayload, "patient_name" | "laudo" | "extra_attachments"> & {
+  mode: PortalRobotMode;
+  laudoFileId: string;
+  extraFileIds: string[];
+};
 
 /** Limpa e valida o médico solicitante (formulário do robô e "Médico do paciente" em Autorizações). */
 export function normalizeProfessional(
@@ -133,6 +146,8 @@ export function normalizeRequest(input: PortalRobotRequestInput): { ok: true; va
       professional,
       procedures,
       laudoFileId: input.laudoFileId,
+      // Sem repetir o principal nem o mesmo arquivo duas vezes.
+      extraFileIds: [...new Set((input.extraFileIds ?? []).filter((id) => id && id !== input.laudoFileId))].slice(0, MAX_ATTACHMENTS - 1),
     },
   };
 }

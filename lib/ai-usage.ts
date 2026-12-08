@@ -16,7 +16,8 @@ export type AiFeature =
   | "importacao_convenio"
   | "evolucao_voz"
   | "evolucao_playground"
-  | "relatorio_devolutiva";
+  | "relatorio_devolutiva"
+  | "relatorio_playground";
 
 export interface AiUsageEntry {
   provider: "gemini" | "anthropic" | "deepseek";

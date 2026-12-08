@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PlaygroundAssessmentRow } from "@/lib/playground/assessment-index-pure";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
+import { EmitReportButton } from "@/components/playground/emit-report-button";
 
 const fmtDay = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit" });
 const day = (iso: string | null) => (iso ? fmtDay.format(new Date(iso)) : "");
@@ -17,11 +18,14 @@ export function PlaygroundAssessmentIndexList({
   query,
   totalCount,
   hrefPrefix,
+  canEmit = false,
 }: {
   rows: PlaygroundAssessmentRow[];
   query: string;
   totalCount: number;
   hrefPrefix?: string;
+  /** Mostra "Emitir relatório em PDF" (supervisão e gestor; o servidor confere). */
+  canEmit?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -42,10 +46,10 @@ export function PlaygroundAssessmentIndexList({
           style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}
         >
           {rows.map((r) => (
-            <li key={r.seriesId}>
+            <li key={r.seriesId} className="flex flex-wrap items-center">
               <Link
                 href={hrefPrefix ? `${hrefPrefix}/${r.patientId}` : `/terapeuta/paciente/${r.patientId}/playground`}
-                className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 no-underline hover:bg-neutral-50"
+                className="flex min-h-[56px] min-w-0 flex-1 basis-64 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 no-underline hover:bg-neutral-50"
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-ink">{r.patientName}</div>
@@ -59,6 +63,11 @@ export function PlaygroundAssessmentIndexList({
                 </div>
                 <span className={`tag-status ${r.status === "concluida" ? "st-realizada" : "st-agendada"}`}>{r.statusLabel}</span>
               </Link>
+              {canEmit && r.visitsDone > 0 && (
+                <div className="px-4 pb-3 sm:py-3 sm:pl-0">
+                  <EmitReportButton seriesId={r.seriesId} patientName={r.patientName} />
+                </div>
+              )}
             </li>
           ))}
         </ul>
