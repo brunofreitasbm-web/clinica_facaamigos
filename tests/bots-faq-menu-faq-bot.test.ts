@@ -375,7 +375,7 @@ test("preços particulares no prompt: só PART-PLANO-* e a avaliação neuro vig
   await run(AI_BODY);
   const sys = state.aiCalls[0].systemInstruction;
   const block = /=== VALORES PARTICULAR \(sem convênio\): PLANOS MENSAIS ===\n(.*)\n/.exec(sys)?.[1] ?? "";
-  // PINADO: os preços particulares do prompt vêm do banco (insurer_price_tables), mas a regra 6 do prompt fixa "R$ 190" para a sessão avulsa e "3x no cartão" em texto.
+  // PINADO: os preços particulares do prompt vêm do banco (insurer_price_tables), mas a regra 6 do prompt fixa "R$ 312,50" para a sessão avulsa e "3x no cartão" em texto.
   const parts = block.split("; ");
   assert.equal(parts.length, 4);
   // PINADO: plano de 1 sessão sai como "1 sessão(ões)/mês" e plano sem número de sessões na observação sai só com o preço.
@@ -386,12 +386,12 @@ test("preços particulares no prompt: só PART-PLANO-* e a avaliação neuro vig
   assert.doesNotMatch(block, /Antigo|Futuro|Fono por sessão/);
 });
 
-test("a regra 6 do prompt mantém o texto fixo de valores (R$ 190 avulsa, 3x no cartão, bloco de 3 sessões ABA)", async () => {
+test("a regra 6 do prompt mantém o texto fixo de valores (R$ 312,50 avulsa, 3x no cartão, bloco de 3 sessões ABA)", async () => {
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY);
   const sys = state.aiCalls[0].systemInstruction;
   // PINADO: preço da sessão avulsa e parcelamento fixos no texto do prompt (cópia da fonte oficial insurer_price_tables).
-  assert.match(sys, /sem plano é uma sessão avulsa de R\$ 190/);
+  assert.match(sys, /sem plano é uma sessão avulsa de R\$ 312,50/);
   assert.match(sys, /parcelamos em até 3x no cartão/);
   assert.match(sys, /Treino ABA \(3 sessões seguidas\) conta como 3 sessões/);
 });
