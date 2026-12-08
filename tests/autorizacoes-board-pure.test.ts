@@ -335,3 +335,16 @@ test("guia TISS baixada pelo robô aparece no pedido enviado e, depois de regist
   assert.equal(orders[0].kind, "guia");
   assert.equal(orders[0].tissDocumentId, "doc-tiss");
 });
+
+test("guia antiga: busca da guia TISS pelo robô liga o PDF à guia ou avisa que não achou", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const antiga = guide({ id: "g", procedureCode: "90014065", guideNumber: "50427687", validTo: "2027-01-25" });
+  const achou = job({ id: "l", authorizationId: "g", status: "enviado", portalGuideNumber: "50427687", planCheck: {
+    checkedAt: "2026-12-08T13:00:00Z", situation: "autorizada" as const, portalText: "AUTORIZADA", operatorGuide: "1", password: "2", validUntil: null, authorizedOn: null, items: [], tissDocumentId: "doc" } });
+  assert.equal(buildOrders(item([antiga], [achou]))[0].tissDocumentId, "doc");
+  const naoAchou = job({ id: "m", authorizationId: "g", status: "enviado", portalGuideNumber: "50427687", planCheck: {
+    checkedAt: "2026-12-08T13:00:00Z", situation: "nao_encontrada" as const, portalText: null, operatorGuide: null, password: null, validUntil: null, authorizedOn: null, items: [] } });
+  const o = buildOrders(item([antiga], [naoAchou]))[0];
+  assert.equal(o.tissDocumentId, null);
+  assert.equal(o.tissNotFound, true);
+});

@@ -432,6 +432,8 @@ export type BoardOrder = {
   robotTargetId: string | null;
   /** PDF da guia TISS que o robô baixou no portal (documento do paciente), quando há. */
   tissDocumentId: string | null;
+  /** A busca da guia TISS desta guia antiga foi feita e o robô não achou a guia no portal. */
+  tissNotFound: boolean;
 };
 
 const SENT: ReadonlySet<string> = new Set(["enviado", "verificar"]);
@@ -440,8 +442,8 @@ const WITH_ROBOT: ReadonlySet<string> = new Set(["na_fila", "em_andamento", "agu
 /** Pedidos do paciente, do mais novo para o mais antigo; o "em preparo" sempre em cima. */
 export function buildOrders(item: BoardItem): BoardOrder[] {
   const orders = new Map<string, BoardOrder>();
-  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries" | "tissDocumentId">, entry: Omit<OrderEntry, "text" | "tone">) => {
-    const order: BoardOrder = orders.get(key) ?? { key, number: 0, entries: [], ...base, tissDocumentId: null };
+  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries" | "tissDocumentId" | "tissNotFound">, entry: Omit<OrderEntry, "text" | "tone">) => {
+    const order: BoardOrder = orders.get(key) ?? { key, number: 0, entries: [], ...base, tissDocumentId: null, tissNotFound: false };
     if (base.date < order.date) order.date = base.date;
     order.entries.push({ ...entry, text: "", tone: "info" });
     orders.set(key, order);
@@ -493,6 +495,10 @@ export function buildOrders(item: BoardItem): BoardOrder[] {
       const n = o.guideNumber.replace(/\D/g, "");
       const match = jobs.find((j) => [j.planCheck?.operatorGuide, j.planCheck?.password, j.portalGuideNumber].some((v) => (v ?? "").replace(/\D/g, "") === n));
       o.tissDocumentId = match?.planCheck?.tissDocumentId ?? null;
+      const ids = new Set(o.entries.flatMap((e) => (e.line.current ? [e.line.current.id] : [])));
+      o.tissNotFound =
+        !o.tissDocumentId &&
+        o.entries.some((e) => e.line.lastRequest && ids.has(e.line.lastRequest.authorizationId ?? "") && e.line.lastRequest.planCheck?.situation === "nao_encontrada");
     }
   }
 

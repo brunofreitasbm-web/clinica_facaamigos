@@ -469,6 +469,8 @@ async function lastPayload(db: SupabaseClient, target: PortalRobotTarget, patien
       .from("portal_robot_jobs")
       .select("payload")
       .eq(column, target.id)
+      // Busca da guia TISS de guia antiga (lookup_only) não é pedido: não serve de modelo.
+      .is("payload->lookup_only", null)
       .order("requested_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -480,6 +482,7 @@ async function lastPayload(db: SupabaseClient, target: PortalRobotTarget, patien
     .from("portal_robot_jobs")
     .select("payload")
     .eq("patient_id", patientId)
+    .is("payload->lookup_only", null)
     .order("requested_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -493,7 +496,14 @@ export async function getPortalRobotState(target: PortalRobotTarget): Promise<{ 
 
   const column = target.kind === "draft" ? "draft_id" : target.kind === "patient" ? "patient_id" : "authorization_id";
   const [{ data: job }, { data: agents }] = await Promise.all([
-    db.from("portal_robot_jobs").select("*").eq(column, target.id).order("requested_at", { ascending: false }).limit(1).maybeSingle(),
+    db
+      .from("portal_robot_jobs")
+      .select("*")
+      .eq(column, target.id)
+      .is("payload->lookup_only", null)
+      .order("requested_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     db.from("portal_robot_agents").select("last_seen_at").eq("active", true),
   ]);
   const now = new Date();

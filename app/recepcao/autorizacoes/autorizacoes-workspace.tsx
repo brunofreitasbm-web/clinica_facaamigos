@@ -342,9 +342,22 @@ function OrderCard({
     <li className="rounded-xl border border-paper-line-strong px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="m-0 text-base font-extrabold text-ink">{title}</p>
-        {order.tissDocumentId && <OpenGuideButton documentId={order.tissDocumentId} />}
+        {order.tissDocumentId ? (
+          <OpenGuideButton documentId={order.tissDocumentId} />
+        ) : (
+          order.kind === "guia" &&
+          order.guideNumber &&
+          order.entries[0]?.line.current && (
+            <CheckNowButton patientId={patientId} authorizationId={order.entries[0].line.current.id} label="Buscar guia TISS no portal" variant="link" />
+          )
+        )}
       </div>
       {detail && <p className="m-0 mt-0.5 text-sm text-ink-soft">{detail}</p>}
+      {order.tissNotFound && (
+        <p className="m-0 mt-0.5 text-sm font-semibold text-status-pending-text">
+          O robô não achou esta guia no portal pelo nº do prestador. Confira o número na ficha.
+        </p>
+      )}
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
         {order.entries.map((entry) => (
           <OrderEntryRow

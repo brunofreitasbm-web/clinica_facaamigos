@@ -2,14 +2,25 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { requestPlanCheckNow } from "./actions";
+import { requestOldGuideTiss, requestPlanCheckNow } from "./actions";
 
 /**
  * "Conferir agora": pede ao robô para consultar no portal a resposta do plano (de um
  * paciente ou de todos), sem esperar a rodada de 30 min. A tela se atualiza sozinha por
  * alguns minutos para mostrar o resultado quando ele chegar.
  */
-export function CheckNowButton({ patientId, label }: { patientId: string | null; label: string }) {
+export function CheckNowButton({
+  patientId,
+  label,
+  authorizationId,
+  variant = "button",
+}: {
+  patientId: string | null;
+  label: string;
+  /** Guia antiga (sem robô): buscar a guia TISS dela no portal. */
+  authorizationId?: string;
+  variant?: "button" | "link";
+}) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -22,7 +33,7 @@ export function CheckNowButton({ patientId, label }: { patientId: string | null;
   const ask = () => {
     setMessage(null);
     startTransition(async () => {
-      const res = await requestPlanCheckNow(patientId);
+      const res = authorizationId ? await requestOldGuideTiss(authorizationId) : await requestPlanCheckNow(patientId);
       if (!res.success) return setMessage({ ok: false, text: res.error });
       if (res.count === 0) return setMessage({ ok: true, text: "Nenhuma guia enviada para conferir." });
       setMessage({ ok: true, text: `Pedido ao robô: ${res.count === 1 ? "1 guia" : `${res.count} guias`} em até 1 minuto. A tela se atualiza sozinha.` });
@@ -38,7 +49,12 @@ export function CheckNowButton({ patientId, label }: { patientId: string | null;
 
   return (
     <div className="flex flex-col gap-1">
-      <button type="button" onClick={ask} disabled={isPending} className="btn btn-secondary w-fit">
+      <button
+        type="button"
+        onClick={ask}
+        disabled={isPending}
+        className={variant === "link" ? "min-h-11 w-fit text-sm font-bold text-ink underline-offset-2 hover:underline" : "btn btn-secondary w-fit"}
+      >
         {isPending ? "Pedindo…" : label}
       </button>
       {message && (
