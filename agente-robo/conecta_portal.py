@@ -516,6 +516,55 @@ _JS_TABELAS = """
 """
 
 
+_SITUACOES = re.compile(
+    r"autorizad[ao]\s+parcialmente|n[ãa]o\s+autorizad[ao]|autorizad[ao]|negad[ao]|indeferid[ao]|cancelad[ao]"
+    r"|em\s+an[áa]lise|em\s+auditoria|aguardando[^\n|]{0,30}|pendente|em\s+estudo",
+    re.I,
+)
+
+
+def _situacao_no_texto(texto):
+    """Situação da guia escrita em qualquer texto (linha da lista ou tela de Detalhes)."""
+    m = re.search(r"SITUA[ÇC][ÃA]O:\s*([^\n]+)", texto or "")
+    if m:
+        return m.group(1).strip()
+    m = _SITUACOES.search(texto or "")
+    return m.group(0).strip() if m else None
+
+
+def _tabelas(page):
+    """
+    Tabelas visíveis com cabeçalho e linhas. Junta o cabeçalho que alguns grids desenham
+    numa tabela separada das linhas; sem <th>, usa a primeira linha como cabeçalho.
+    """
+    brutas = page.evaluate(_JS_TABELAS)
+    saida, pendente = [], None
+    for t in brutas:
+        headers, rows = t["headers"], [r for r in t["rows"] if any(c for c in r)]
+        if not headers and rows and pendente is None and len(rows) > 1:
+            headers, rows = rows[0], rows[1:]
+        if headers and not rows:
+            pendente = headers
+            continue
+        if not headers and pendente:
+            headers, pendente = pendente, None
+        saida.append({"headers": headers, "rows": rows})
+    return saida
+
+
+def _esperar_detalhes(page, timeout_ms):
+    """Tela de Detalhes carregada: o texto "SITUAÇÃO:" aparece na página (sem depender de qual elemento)."""
+    fim = time.time() + timeout_ms / 1000
+    while time.time() < fim:
+        try:
+            if re.search(r"SITUA[ÇC][ÃA]O:", page.locator("body").inner_text(timeout=5000)):
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(700)
+    raise RuntimeError("a tela de Detalhes da guia não carregou")
+
+
 def _coluna(headers, padrao):
     for i, h in enumerate(headers):
         if re.search(padrao, h, re.I):
@@ -623,7 +672,7 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
         return {"found": False, "date_filter": ajustou}
 
     linha_idx, linha, headers = -1, None, []
-    for tabela in page.evaluate(_JS_TABELAS):
+    for tabela in _tabelas(page):
         col = _coluna(tabela["headers"], r"Guia\s*Prestador")
         if col < 0 or _coluna(tabela["headers"], r"Situa") < 0:
             continue
@@ -638,9 +687,14 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
         i = _coluna(headers, padrao)
         return linha[i] if linha and 0 <= i < len(linha) else None
 
+    # Situação: coluna da lista; se o grid não deu para ler, o texto da própria linha.
+    try:
+        texto_linha = linha_guia.first.inner_text(timeout=5000)
+    except Exception:
+        texto_linha = ""
     resposta = {
         "found": True,
-        "situation": cel(r"Situa"),
+        "situation": cel(r"Situa") or _situacao_no_texto(texto_linha),
         "operator_guide": _so_digitos(cel(r"Guia\s*Operadora")) or None,
         "items": [],
     }
@@ -649,15 +703,18 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
     try:
         linha_guia.first.get_by_role("checkbox").first.check()
         page.get_by_role("link", name=re.compile(r"Detalhes")).first.click()
-        page.get_by_text(re.compile(r"Qtd\.?\s*Aut|SITUA[ÇC][ÃA]O", re.I)).first.wait_for(timeout=portal.timeout)
-        page.wait_for_load_state("networkidle", timeout=portal.timeout)
+        _esperar_detalhes(page, portal.timeout)
+        try:
+            page.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
         texto = page.locator("body").inner_text()
-        resposta["situation"] = _busca(texto, r"SITUA[ÇC][ÃA]O:\s*([^\n]+)") or resposta["situation"]
+        resposta["situation"] = _situacao_no_texto(texto) or resposta["situation"]
         resposta["password"] = _busca(texto, r"Senha:\s*([0-9A-Za-z]+)")
         resposta["valid_until"] = _busca(texto, r"Validade:\s*(\d{2}/\d{2}/\d{4})")
         resposta["authorized_on"] = _busca(texto, r"Data da Autoriza[çc][ãa]o:\s*(\d{2}/\d{2}/\d{4})")
         resposta["operator_guide"] = _busca(texto, r"N[ºo°]\s*Guia Operadora:\s*(\d+)") or resposta["operator_guide"]
-        for tabela in page.evaluate(_JS_TABELAS):
+        for tabela in _tabelas(page):
             c_proc = _coluna(tabela["headers"], r"Procedimento")
             c_sol = _coluna(tabela["headers"], r"Qtd\.?\s*Solic")
             c_aut = _coluna(tabela["headers"], r"Qtd\.?\s*Aut")
