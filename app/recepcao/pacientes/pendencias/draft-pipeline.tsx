@@ -9,7 +9,7 @@ import { fmtDateTime } from "@/lib/format";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PendingRegistrationDraft, DraftAuthorizedGuide } from "@/lib/reception-queue";
 import { HelpHint } from "@/components/ui/help-hint";
-import { visiblePills } from "@/lib/lead-pendencies";
+import { holdingPills } from "@/lib/lead-pendencies";
 import { buildPlanAuthorizedMessage, buildWhatsappLink } from "@/lib/whatsapp-message";
 import {
   disableDraftScheduling,
@@ -438,9 +438,7 @@ export function DraftPipelineColumns({
   const [feedback, setFeedback] = useState<{ tone: "error" | "note"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const missingLabels = visiblePills(draft.pendencies)
-    .filter((p) => p.state === "faltando")
-    .map((p) => p.label);
+  const missingLabels = holdingPills(draft.pendencies, pipeline.authorization).map((p) => p.label);
 
   const handleMarkGuideSent = () => {
     if (missingLabels.length > 0 && !window.confirm(`Ainda falta: ${missingLabels.join(", ")}. Marcar como enviada mesmo assim?`)) {

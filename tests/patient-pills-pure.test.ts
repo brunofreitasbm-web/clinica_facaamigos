@@ -11,7 +11,7 @@ const keys = (pills: { key: string }[]) => pills.map((p) => p.key);
 
 test("convênio sem documentos nem e-mail: RG, laudo, carteirinha e e-mail", () => {
   const pills = registrationPills({ docCategories: [], guardianEmails: [null, ""], insurancePrivateFlags: [false] });
-  assert.deepEqual(keys(pills), ["rg", "laudo", "carteirinha", "email"]);
+  assert.deepEqual(keys(pills), ["rg", "laudo", "pedido_medico", "carteirinha", "email"]);
 });
 
 test("particular não cobra laudo nem carteirinha", () => {
@@ -24,16 +24,16 @@ test("sem convênio cadastrado: não cobra laudo nem carteirinha", () => {
   assert.deepEqual(keys(pills), []);
 });
 
-test("pedido médico resolve a pendência de laudo", () => {
+test("pedido médico não substitui o laudo", () => {
   const pills = registrationPills({
     docCategories: ["documento_identidade", "pedido_medico", "carteirinha"],
     guardianEmails: ["a@b.com"],
     insurancePrivateFlags: [false],
   });
-  assert.deepEqual(keys(pills), []);
+  assert.deepEqual(keys(pills), ["laudo"]);
 });
 
-test("contato pendente: só faltando vira pílula, e só as quatro pedidas", () => {
+test("contato pendente: só faltando vira pílula, e só as de cadastro", () => {
   const pills = pillsFromLeadPendencies([
     { key: "doc_responsavel", state: "faltando" },
     { key: "laudo", state: "aviso" },
