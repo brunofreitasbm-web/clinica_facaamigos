@@ -348,3 +348,13 @@ test("guia antiga: busca da guia TISS pelo robô liga o PDF à guia ou avisa que
   assert.equal(o.tissDocumentId, null);
   assert.equal(o.tissNotFound, true);
 });
+
+test("registro automático: a guia gravada pelo robô mostra quando e de qual pedido (para desfazer)", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const ativa = guide({ id: "to", procedureCode: "80040055", guideNumber: "23977574", validFrom: "2026-12-01", validTo: "2026-12-31" });
+  const j = job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["80040055"], autoRegistered: { at: "2026-12-08T13:00:00Z", ids: ["to"] } });
+  const o = buildOrders(item([ativa], [j]))[0];
+  assert.equal(o.kind, "guia");
+  assert.deepEqual(o.autoRegistered, { jobId: "j", at: "2026-12-08T13:00:00Z" });
+  assert.equal(buildOrders(item([ativa], [{ ...j, autoRegistered: null }]))[0].autoRegistered, null);
+});

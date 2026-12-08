@@ -379,3 +379,35 @@ export function pendingWasSent(row: { id: string; code: string; createdAt: strin
   const code = row.code.replace(/\D/g, "");
   return sentJobs.some((j) => j.authorizationId === row.id || (j.procedureCodes.includes(code) && j.requestedAt >= row.createdAt));
 }
+
+// ---------------------------------------------------------------- registro automático da resposta
+
+export type PendingForRegistration = { id: string; code: string; validFrom: string; validTo: string };
+
+export type PlannedRegistration =
+  | { id: string; outcome: "autorizada"; guideNumber: string; sessions: number; validFrom: string; validTo: string }
+  | { id: string; outcome: "negada" };
+
+/**
+ * O que gravar em cada guia pendente a partir da resposta lida no portal. Terapia que não
+ * aparece na guia, ou autorizada sem número de guia, fica de fora (a recepção registra à mão).
+ * Item com 0 autorizado (ou cancelado) numa autorização parcial vira negada.
+ */
+export function planRegistration(pendings: readonly PendingForRegistration[], check: PlanCheck): PlannedRegistration[] {
+  if (!isFinalSituation(check.situation)) return [];
+  if (check.situation === "negada" || check.situation === "cancelada") return pendings.map((p) => ({ id: p.id, outcome: "negada" as const }));
+  const guideNumber = (check.operatorGuide ?? check.password ?? "").trim();
+  const out: PlannedRegistration[] = [];
+  for (const p of pendings) {
+    const item = planItemFor(check, p.code);
+    if (!item) continue;
+    if (item.authorized <= 0 || item.canceled) {
+      out.push({ id: p.id, outcome: "negada" });
+      continue;
+    }
+    if (!guideNumber) continue;
+    const validTo = check.validUntil && check.validUntil < p.validTo ? check.validUntil : p.validTo;
+    out.push({ id: p.id, outcome: "autorizada", guideNumber, sessions: item.authorized, validFrom: p.validFrom, validTo });
+  }
+  return out;
+}

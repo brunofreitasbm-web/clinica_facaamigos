@@ -30,7 +30,7 @@ import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
 import { CheckNowButton } from "./check-now-button";
 import { getDocumentUrl } from "@/app/recepcao/pacientes/[id]/documents-actions";
-import { cancelTherapyRequest } from "./actions";
+import { cancelTherapyRequest, undoAutoRegistration } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 
 const TONE_CLASS: Record<LineStep["tone"], string> = {
@@ -353,6 +353,7 @@ function OrderCard({
         )}
       </div>
       {detail && <p className="m-0 mt-0.5 text-sm text-ink-soft">{detail}</p>}
+      {order.autoRegistered && <AutoRegisteredNote jobId={order.autoRegistered.jobId} at={order.autoRegistered.at} />}
       {order.tissNotFound && (
         <p className="m-0 mt-0.5 text-sm font-semibold text-status-pending-text">
           O robô não achou esta guia no portal pelo nº do prestador. Confira o número na ficha.
@@ -382,6 +383,47 @@ function OrderCard({
         </div>
       )}
     </li>
+  );
+}
+
+/** "Registrado pelo robô em …" com "Desfazer" (volta a guia a pendente para registrar à mão). */
+function AutoRegisteredNote({ jobId, at }: { jobId: string; at: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const undo = () =>
+    startTransition(async () => {
+      const res = await undoAutoRegistration(jobId);
+      if (!res.success) return setMessage(res.error);
+      setConfirming(false);
+      setMessage(res.kept > 0 ? `Desfeito. ${res.kept} guia(s) já com sessão usada ficaram como estavam.` : "Desfeito. Confira e registre a resposta.");
+      router.refresh();
+    });
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      <span>Registrado pelo robô em {when(at)}, com o que ele leu no portal.</span>
+      {!confirming ? (
+        <button type="button" onClick={() => setConfirming(true)} className="min-h-11 font-bold text-ink underline-offset-2 hover:underline">
+          Desfazer
+        </button>
+      ) : (
+        <>
+          <span className="font-semibold text-ink">Voltar para conferir à mão?</span>
+          <button type="button" onClick={undo} disabled={isPending} className="btn btn-secondary">
+            {isPending ? "Desfazendo…" : "Sim, desfazer"}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} disabled={isPending} className="min-h-11 font-bold text-ink underline-offset-2 hover:underline">
+            Voltar
+          </button>
+        </>
+      )}
+      {message && (
+        <span role="status" className="w-full font-semibold text-ink">
+          {message}
+        </span>
+      )}
+    </div>
   );
 }
 
