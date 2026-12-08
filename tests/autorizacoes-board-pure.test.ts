@@ -221,3 +221,66 @@ test("Aguardando o plano: entra quem tem ao menos uma terapia com o plano, mesmo
   );
   assert.deepEqual(sortBoard([agatha, antigo], "aguardando").map((i) => i.name), ["Zeca", "Agatha"]);
 });
+
+test("robô leu a resposta no portal: a terapia pede conferência, com o que o plano deu para ela", () => {
+  const to = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-03T10:00:00Z" });
+  const aba = guide({ id: "aba", procedureCode: "80040061", status: "pendente", guideNumber: null, createdAt: "2026-12-03T10:00:00Z" });
+  const planCheck = {
+    checkedAt: "2026-12-08T12:00:00Z",
+    situation: "parcial" as const,
+    portalText: "Autorizada parcialmente",
+    operatorGuide: "23646080",
+    password: "236460803",
+    validUntil: "2027-03-03",
+    authorizedOn: "2026-12-07",
+    items: [
+      { code: "80040055", description: "TO", requested: 2, authorized: 2, canceled: false },
+      { code: "80040061", description: "ABA", requested: 2, authorized: 0, canceled: false },
+    ],
+  };
+  const enviado = job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["80040055", "80040061"], planCheck });
+  const i = item([to, aba], [enviado]);
+  assert.deepEqual(
+    i.lines.map((l) => [l.step.kind, l.step.text]),
+    [
+      ["plano_respondeu", "Plano autorizou 2 de 2 sessões: conferir"],
+      ["plano_respondeu", "Plano não autorizou esta terapia: conferir"],
+    ],
+  );
+  assert.equal(i.group, "agir");
+
+  const semResposta = job({ id: "k", authorizationId: "to", status: "enviado", procedureCodes: ["80040055"], planCheck: { ...planCheck, situation: "pendente" as const } });
+  assert.equal(item([to], [semResposta]).lines[0].step.kind, "aguardando_plano");
+});
+
+test("painel por pedido: guia antiga é o Pedido 1, o envio do robô é o Pedido 2 com as terapias dele", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const psico = guide({ id: "psico", procedureCode: "90014065", guideNumber: "50426486", validFrom: "2026-11-25", validTo: "2027-01-25", sessionsAuthorized: 4, sessionsUsed: 0 });
+  const renova = guide({ id: "psico2", procedureCode: "90014065", status: "pendente", guideNumber: null, previousId: "psico", createdAt: "2026-12-07T20:00:00Z" });
+  const to = guide({ id: "to", procedureCode: "25110009", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const nutri = guide({ id: "nutri", procedureCode: "92011001", status: "pendente", guideNumber: null, createdAt: "2026-12-08T01:00:00Z" });
+  const enviado = job({ id: "j2", authorizationId: "to", status: "enviado", portalGuideNumber: "52645798", procedureCodes: ["25110009", "90014065"], requestedAt: "2026-12-07T21:35:00Z" });
+  const orders = buildOrders(item([psico, renova, to, nutri], [enviado]));
+
+  assert.deepEqual(
+    orders.map((o) => [o.number, o.kind, o.entries.map((e) => `${e.line.procedureCode}:${e.role}`)]),
+    [
+      [3, "preparo", ["92011001:pedido"]],
+      [2, "enviado", ["25110009:pedido", "90014065:pedido"]],
+      [1, "guia", ["90014065:guia"]],
+    ],
+  );
+  assert.equal(orders[2].guideNumber, "50426486");
+  assert.equal(orders[2].entries[0].text, "Renovação no Pedido 2");
+  assert.equal(orders[1].guideNumber, "52645798");
+  assert.equal(orders[0].robotTargetId, "nutri");
+});
+
+test("painel por pedido: guias com o mesmo número viram um pedido só", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const a = guide({ id: "a", procedureCode: "80040055", guideNumber: "23646080", validTo: "2027-03-03" });
+  const b = guide({ id: "b", procedureCode: "80040062", guideNumber: "23646080", validTo: "2027-03-03" });
+  const orders = buildOrders(item([a, b]));
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].entries.length, 2);
+});

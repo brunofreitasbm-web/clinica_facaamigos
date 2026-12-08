@@ -148,3 +148,67 @@ test("normalizeProfessional: limpa os campos e exige nome, nº e CBO de 6 dígit
   assert.equal(normalizeProfessional({ name: "Ana", register: "1", cbo: "123" }).ok, false);
   assert.equal(normalizeProfessional(null).ok, false);
 });
+
+test("classifyPlanSituation: texto do portal vira situação do CRM", async () => {
+  const { classifyPlanSituation, isFinalSituation } = await import("../lib/portal-robot-pure.ts");
+  assert.equal(classifyPlanSituation("Autorizada parcialmente"), "parcial");
+  assert.equal(classifyPlanSituation("AUTORIZADA"), "autorizada");
+  assert.equal(classifyPlanSituation("Negada"), "negada");
+  assert.equal(classifyPlanSituation("Não autorizada"), "negada");
+  assert.equal(classifyPlanSituation("Em análise"), "pendente");
+  assert.equal(classifyPlanSituation(""), "pendente");
+  assert.equal(isFinalSituation("parcial"), true);
+  assert.equal(isFinalSituation("pendente"), false);
+});
+
+test("normalizePlanCheck: limpa o que o robô leu nos Detalhes da guia", async () => {
+  const { normalizePlanCheck, planItemFor } = await import("../lib/portal-robot-pure.ts");
+  const check = normalizePlanCheck(
+    {
+      found: true,
+      situation: "Autorizada parcialmente",
+      operator_guide: "23646080",
+      password: "236460803",
+      valid_until: "03/03/2027",
+      authorized_on: "07/12/2026",
+      items: [
+        { code: "80040055 - TERAPIA OCUPACIONAL", description: "TERAPIA OCUPACIONAL - PACOTE MENSAL", requested: "2", authorized: "2", canceled: "Não" },
+        { code: "80040065", description: "TO C/ INTEGRAÇÃO SENSORIAL", requested: 4, authorized: 0, canceled: "Não" },
+        { code: "", description: "lixo" },
+      ],
+    },
+    new Date("2026-12-08T12:00:00Z"),
+  );
+  assert.equal(check.situation, "parcial");
+  assert.equal(check.validUntil, "2027-03-03");
+  assert.equal(check.authorizedOn, "2026-12-07");
+  assert.equal(check.items.length, 2);
+  assert.equal(planItemFor(check, "8004.0055")?.authorized, 2);
+  assert.equal(planItemFor(check, "80040065")?.authorized, 0);
+  assert.equal(planItemFor(check, "99999999"), null);
+  assert.equal(normalizePlanCheck({ found: false }, new Date()).situation, "nao_encontrada");
+});
+
+test("withNewerRequests: terapia pedida depois do rascunho entra; a tirada antes continua fora", async () => {
+  const { withNewerRequests } = await import("../lib/portal-robot-pure.ts");
+  const saved = [{ code: "25110009", description: "", quantity: "1" }];
+  const requested = [
+    { code: "25110009", description: "", quantity: 8 },
+    { code: "92011001", description: "", quantity: 8 },
+    { code: "90014065", description: "", quantity: 4 },
+  ];
+  const since = { "25110009": "2026-12-07T20:00:00Z", "92011001": "2026-12-08T02:05:00Z", "90014065": "2026-12-07T21:00:00Z" };
+  const out = withNewerRequests(saved, requested, since, "2026-12-08T02:00:12Z");
+  assert.deepEqual(out.map((p) => [p.code, String(p.quantity)]), [["25110009", "1"], ["92011001", "8"]]);
+});
+
+test("monthRange e pendingWasSent", async () => {
+  const { monthRange, pendingWasSent } = await import("../lib/portal-robot-pure.ts");
+  assert.deepEqual(monthRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual(monthRange("2027-02"), { from: "2027-02-01", to: "2027-02-28" });
+  const row = { id: "n", code: "92011001", createdAt: "2026-12-08T02:00:00Z" };
+  assert.equal(pendingWasSent(row, []), false);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "n", procedureCodes: [], requestedAt: "2026-12-01T00:00:00Z" }]), true);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-08T03:00:00Z" }]), true);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-01T00:00:00Z" }]), false);
+});

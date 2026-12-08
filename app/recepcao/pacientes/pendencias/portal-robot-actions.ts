@@ -15,13 +15,17 @@ import {
   laudoMimeFromPath,
   mergeProcedures,
   normalizeRequest,
+  withNewerRequests,
+  monthRange,
   OPEN_STATUSES,
+  pendingWasSent,
   robotPortalForInsurer,
   suggestedReferenceMonth,
   type PortalRobotPayload,
   type PortalRobotProfessional,
   type PortalRobotRequestInput,
   type PortalRobotTarget,
+  type SentJobRef,
 } from "@/lib/portal-robot-pure";
 
 /**
@@ -66,6 +70,8 @@ export type PortalRobotFormDefaults = {
   fallbackProcedures: PortalRobotPayload["procedures"];
   /** Médico solicitante definido para o paciente em Autorizações (vence o do último pedido). */
   patientProfessionalId: string | null;
+  /** Terapias da tabela do plano (código → nome): lista para escolher no formulário. */
+  therapyNames: Record<string, string>;
   /** Formulário salvo sem enviar ("Salvar sem enviar"): quando existe, vence todo o resto. */
   saved: PortalRobotSavedForm | null;
   /** O paciente pode guardar rascunho (há paciente e a coluna existe no banco). */
@@ -133,9 +139,15 @@ type TargetContext = {
   fallbackProcedures: PortalRobotPayload["procedures"];
   /** Terapias pedidas e ainda sem resposta (renovação ou terapia nova): entram no formulário mesmo com pedido anterior. */
   requestedProcedures: PortalRobotPayload["procedures"];
+  requestedSince: Record<string, string>;
+  /** Carteirinha do plano do robô (patient_insurance), onde as guias pedidas são gravadas. */
+  planId: string | null;
+  /** Códigos já enviados ao plano e sem resposta (fora de um pedido novo). */
+  waiting: string[];
 };
 
-const TARGET_LABEL = { draft: "contato", authorization: "guia" } as const;
+const TARGET_LABEL = { draft: "contato", authorization: "guia", patient: "paciente" } as const;
+const NOT_FOUND = { draft: "Contato não encontrado.", authorization: "Guia não encontrada.", patient: "Paciente não encontrado." } as const;
 
 /** PostgREST quando a coluna não existe no banco (migration ainda não aplicada). */
 function isMissingColumn(error: { code?: string; message?: string }): boolean {
@@ -185,6 +197,37 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
           : null,
       fallbackProcedures: [],
       requestedProcedures: [],
+      requestedSince: {},
+      planId: null,
+      waiting: [],
+    };
+  }
+
+  if (target.kind === "patient") {
+    const [{ data: patient }, { data: plans }] = await Promise.all([
+      db.from("patients").select("id, full_name, cid, clinic_id").eq("id", target.id).maybeSingle(),
+      db.from("patient_insurance").select("id, card_number, insurers(name)").eq("patient_id", target.id).eq("is_private", false),
+    ]);
+    if (!patient) return null;
+    const plan = ((plans ?? []) as { id: string; card_number: string | null; insurers: { name: string } | { name: string }[] | null }[]).find((p) =>
+      robotPortalForInsurer(Array.isArray(p.insurers) ? p.insurers[0]?.name : p.insurers?.name),
+    );
+    const { all: fallbackProcedures, requested: requestedProcedures, requestedSince, waiting } = await patientProcedures(db, patient.id, {
+      code: "",
+      quantity: 0,
+    });
+    return {
+      clinicId: patient.clinic_id,
+      patientId: patient.id,
+      patientName: patient.full_name ?? null,
+      cardNumber: digits(plan?.card_number),
+      cid: String(patient.cid ?? "").toUpperCase(),
+      blocked: plan ? null : "Paciente sem carteirinha do plano do robô. Cadastre a carteirinha na ficha.",
+      fallbackProcedures,
+      requestedProcedures,
+      requestedSince,
+      planId: plan?.id ?? null,
+      waiting,
     };
   }
 
@@ -222,7 +265,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
     if (sent && sent.length > 0) blocked = "Este pedido já foi enviado ao plano pelo robô.";
   }
 
-  const { all: fallbackProcedures, requested: requestedProcedures } = await patientProcedures(db, patient.id, {
+  const { all: fallbackProcedures, requested: requestedProcedures, requestedSince, waiting } = await patientProcedures(db, patient.id, {
     code: digits(auth.procedure_code),
     quantity: Number(auth.sessions_authorized) || 1,
   });
@@ -235,6 +278,9 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
     blocked,
     fallbackProcedures,
     requestedProcedures,
+    requestedSince,
+    planId: auth.patient_insurance_id,
+    waiting,
   };
 }
 
@@ -247,9 +293,17 @@ async function patientProcedures(
   db: SupabaseClient,
   patientId: string,
   current: { code: string; quantity: number },
-): Promise<{ all: PortalRobotPayload["procedures"]; requested: PortalRobotPayload["procedures"] }> {
+): Promise<{
+  all: PortalRobotPayload["procedures"];
+  requested: PortalRobotPayload["procedures"];
+  requestedSince: Record<string, string>;
+  /** Terapias enviadas ao plano e sem resposta: ficam fora do formulário de um pedido novo. */
+  waiting: string[];
+}> {
   const byCode = new Map<string, PortalRobotPayload["procedures"][number]>();
   const requested = new Map<string, PortalRobotPayload["procedures"][number]>();
+  // Quando cada terapia foi pedida: a pedida depois de um rascunho salvo entra nele.
+  const requestedSince: Record<string, string> = {};
   if (current.code) {
     const row = { code: current.code, description: "", quantity: current.quantity };
     byCode.set(current.code, row);
@@ -258,16 +312,26 @@ async function patientProcedures(
 
   const { data: plans } = await db.from("patient_insurance").select("id").eq("patient_id", patientId).eq("is_private", false);
   const planIds = (plans ?? []).map((p: { id: string }) => p.id);
-  if (planIds.length === 0) return { all: [...byCode.values()], requested: [...requested.values()] };
+  if (planIds.length === 0) return { all: [...byCode.values()], requested: [...requested.values()], requestedSince: {}, waiting: [] };
 
-  const { data: auths } = await db
-    .from("authorizations")
-    .select("procedure_code, sessions_authorized, status, created_at")
-    .in("patient_insurance_id", planIds)
-    .in("status", ["pendente", "ativa"])
-    .order("created_at", { ascending: false });
+  const [{ data: auths }, sentJobs] = await Promise.all([
+    db
+      .from("authorizations")
+      .select("id, procedure_code, sessions_authorized, status, created_at")
+      .in("patient_insurance_id", planIds)
+      .in("status", ["pendente", "ativa"])
+      .order("created_at", { ascending: false }),
+    sentRobotJobs(db, patientId),
+  ]);
   // Renovação pedida ("pendente") tem as sessões novas; vale mais que a guia ativa do mesmo código.
-  const rows = ((auths ?? []) as { procedure_code: string; sessions_authorized: number; status: string }[]).sort(
+  // Pedida e já enviada ao plano (espera resposta): não volta para um pedido novo.
+  const all = (auths ?? []) as { id: string; procedure_code: string; sessions_authorized: number; status: string; created_at: string }[];
+  const isWaiting = (a: (typeof all)[number]) =>
+    a.status === "pendente" && pendingWasSent({ id: a.id, code: a.procedure_code, createdAt: a.created_at }, sentJobs);
+  const waiting = [...new Set(all.filter(isWaiting).map((a) => digits(a.procedure_code)))];
+  const rows = all
+    .filter((a) => !isWaiting(a) && !waiting.includes(digits(a.procedure_code)))
+    .sort(
     (a, b) => Number(b.status === "pendente") - Number(a.status === "pendente"),
   );
   for (const a of rows) {
@@ -275,9 +339,87 @@ async function patientProcedures(
     if (!code) continue;
     const row = { code, description: "", quantity: Number(a.sessions_authorized) || 1 };
     if (a.status === "pendente" && !requested.has(code)) requested.set(code, row);
+    if (a.status === "pendente") requestedSince[code] ??= a.created_at;
     if (!byCode.has(code)) byCode.set(code, row);
   }
-  return { all: [...byCode.values()], requested: [...requested.values()] };
+  for (const code of waiting) {
+    byCode.delete(code);
+    requested.delete(code);
+  }
+  return { all: [...byCode.values()], requested: [...requested.values()], requestedSince, waiting };
+}
+
+/** Pedidos do robô do paciente que chegaram ao plano (enviado ou a conferir). */
+async function sentRobotJobs(db: SupabaseClient, patientId: string): Promise<SentJobRef[]> {
+  const { data, error } = await db
+    .from("portal_robot_jobs")
+    .select("authorization_id, requested_at, procedures:payload->procedures")
+    .eq("patient_id", patientId)
+    .in("status", ["enviado", "verificar"]);
+  if (error) return [];
+  return ((data ?? []) as { authorization_id: string | null; requested_at: string; procedures: { code?: string }[] | null }[]).map((j) => ({
+    authorizationId: j.authorization_id,
+    requestedAt: j.requested_at,
+    procedureCodes: (Array.isArray(j.procedures) ? j.procedures : []).map((p) => digits(p?.code)).filter(Boolean),
+  }));
+}
+
+/**
+ * O formulário do robô é o pedido: cada terapia dele vira (ou atualiza) uma guia "pendente"
+ * no plano do paciente — renovação quando já há guia daquele código, terapia nova quando não.
+ * Terapia já enviada ao plano e sem resposta não entra de novo (AGENTS.md §3).
+ * Devolve o id da primeira pendente (o pedido do robô aponta para ela).
+ */
+async function ensurePendingRows(
+  db: SupabaseClient,
+  ctx: TargetContext,
+  procedures: { code: string; quantity: number }[],
+  referenceMonth: string,
+): Promise<{ ok: true; firstId: string } | { ok: false; error: string }> {
+  if (!ctx.planId || !ctx.patientId) return { ok: false, error: "Paciente sem carteirinha do plano do robô. Cadastre a carteirinha na ficha." };
+  const [{ data: guides }, sentJobs] = await Promise.all([
+    db
+      .from("authorizations")
+      .select("id, procedure_code, status, created_at")
+      .eq("patient_insurance_id", ctx.planId)
+      .order("created_at", { ascending: false }),
+    sentRobotJobs(db, ctx.patientId),
+  ]);
+  const rows = (guides ?? []) as { id: string; procedure_code: string; status: string; created_at: string }[];
+  const period = monthRange(referenceMonth);
+  let firstId: string | null = null;
+  for (const proc of procedures) {
+    const code = digits(proc.code);
+    const same = rows.filter((g) => digits(g.procedure_code) === code);
+    const pending = same.filter((g) => g.status === "pendente");
+    if (pending.some((g) => pendingWasSent({ id: g.id, code, createdAt: g.created_at }, sentJobs))) {
+      return { ok: false, error: `A terapia ${code} já foi enviada ao plano e espera resposta. Tire do formulário.` };
+    }
+    const open = pending[0];
+    if (open) {
+      await db.from("authorizations").update({ sessions_authorized: proc.quantity, valid_from: period.from, valid_to: period.to }).eq("id", open.id);
+      firstId ??= open.id;
+      continue;
+    }
+    const previous = same.find((g) => g.status === "ativa" || g.status === "vencida" || g.status === "esgotada");
+    const { data: created, error } = await db
+      .from("authorizations")
+      .insert({
+        patient_insurance_id: ctx.planId,
+        procedure_code: code,
+        sessions_authorized: proc.quantity,
+        valid_from: period.from,
+        valid_to: period.to,
+        status: "pendente",
+        requested_at: new Date().toISOString(),
+        previous_authorization_id: previous?.id ?? null,
+      })
+      .select("id")
+      .single();
+    if (error || !created) return { ok: false, error: "Não foi possível registrar as terapias do pedido. Tente de novo." };
+    firstId ??= created.id;
+  }
+  return firstId ? { ok: true, firstId } : { ok: false, error: "Coloque ao menos uma terapia no pedido." };
 }
 
 /** Arquivos que podem ir como laudo: os do contato (WhatsApp) ou os documentos do paciente. */
@@ -321,15 +463,17 @@ async function listLaudoFiles(db: SupabaseClient, target: PortalRobotTarget, ctx
 }
 
 async function lastPayload(db: SupabaseClient, target: PortalRobotTarget, patientId: string | null): Promise<PortalRobotPayload | null> {
-  const column = target.kind === "draft" ? "draft_id" : "authorization_id";
-  const { data: own } = await db
-    .from("portal_robot_jobs")
-    .select("payload")
-    .eq(column, target.id)
-    .order("requested_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (own) return (own as { payload: PortalRobotPayload }).payload;
+  if (target.kind !== "patient") {
+    const column = target.kind === "draft" ? "draft_id" : "authorization_id";
+    const { data: own } = await db
+      .from("portal_robot_jobs")
+      .select("payload")
+      .eq(column, target.id)
+      .order("requested_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (own) return (own as { payload: PortalRobotPayload }).payload;
+  }
   if (!patientId) return null;
   // Mês seguinte: o último pedido do paciente (médico, CID, terapias) vem pronto.
   const { data: last } = await db
@@ -347,7 +491,7 @@ export async function getPortalRobotState(target: PortalRobotTarget): Promise<{ 
   const { db, user } = await session();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
-  const column = target.kind === "draft" ? "draft_id" : "authorization_id";
+  const column = target.kind === "draft" ? "draft_id" : target.kind === "patient" ? "patient_id" : "authorization_id";
   const [{ data: job }, { data: agents }] = await Promise.all([
     db.from("portal_robot_jobs").select("*").eq(column, target.id).order("requested_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("portal_robot_agents").select("last_seen_at").eq("active", true),
@@ -396,7 +540,7 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
   const ctx = await loadTarget(db, target);
-  if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
+  if (!ctx) return { success: false, error: NOT_FOUND[target.kind] };
 
   const [files, { data: professionals }, previous, patientProfessionalId, names, draft] = await Promise.all([
     listLaudoFiles(db, target, ctx),
@@ -406,10 +550,11 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
     robotTherapyNames(db),
     savedForm(db, ctx.patientId),
   ]);
-  const merged =
-    previous && ctx.requestedProcedures.length > 0
-      ? { ...previous, procedures: mergeProcedures(previous.procedures, ctx.requestedProcedures) }
-      : previous;
+  // Terapia enviada ao plano e ainda sem resposta não entra de novo num pedido.
+  const notWaiting = <T extends { code: string }>(list: T[]) => list.filter((p) => !ctx.waiting.includes(digits(p.code)));
+  const merged = previous
+    ? { ...previous, procedures: notWaiting(ctx.requestedProcedures.length > 0 ? mergeProcedures(previous.procedures, ctx.requestedProcedures) : previous.procedures) }
+    : null;
 
   // O laudo/pedido médico é o anexo que o plano exige; o mais recente primeiro.
   const preferred = files.find((f) => f.detectedType === "pedido_medico") ?? files.find((f) => f.detectedType === "laudo") ?? null;
@@ -429,7 +574,20 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
       previous: merged ? { ...merged, procedures: fillProcedureDescriptions(merged.procedures, names) } : null,
       fallbackProcedures: fillProcedureDescriptions(ctx.fallbackProcedures, names),
       patientProfessionalId,
-      saved: draft.saved,
+      therapyNames: Object.fromEntries(Object.entries(names).map(([code, name]) => [digits(code), name])),
+      // Rascunho salvo + terapias pedidas depois dele (ex.: Nutrição adicionada depois de salvar).
+      saved: draft.saved
+        ? {
+            ...draft.saved,
+            procedures: fillProcedureDescriptions(
+              notWaiting(withNewerRequests(draft.saved.procedures, ctx.requestedProcedures, ctx.requestedSince, draft.saved.savedAt)).map((p) => ({
+                ...p,
+                quantity: String(p.quantity),
+              })),
+              names,
+            ),
+          }
+        : null,
       canSave: draft.available,
     },
   };
@@ -459,7 +617,7 @@ export async function uploadPortalRobotLaudo(
 
   // RLS: só enxerga o contato/guia quem pode trabalhar nele.
   const ctx = await loadTarget(db, target);
-  if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
+  if (!ctx) return { success: false, error: NOT_FOUND[target.kind] };
 
   // Tipo real pelos bytes, não pelo nome/`file.type` que vêm do navegador.
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -469,7 +627,7 @@ export async function uploadPortalRobotLaudo(
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const admin = robotAdmin();
 
-  if (target.kind === "authorization") {
+  if (target.kind !== "draft") {
     if (!ctx.patientId) return { success: false, error: "Paciente não encontrado." };
     // Mesmo fluxo do upload de documentos da ficha (documents-actions.ts): insert
     // com o client de sessão (a RLS de documents é o portão), depois o arquivo.
@@ -533,7 +691,7 @@ export async function savePortalRobotDraft(target: PortalRobotTarget, input: Por
   const { db, user } = await session();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
   const ctx = await loadTarget(db, target);
-  if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
+  if (!ctx) return { success: false, error: NOT_FOUND[target.kind] };
   if (!ctx.patientId) return { success: false, error: "Este contato ainda não tem paciente cadastrado para guardar o rascunho." };
 
   const text = (v: unknown, max = 200) => String(v ?? "").slice(0, max);
@@ -576,7 +734,7 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
   const req = parsed.value;
 
   const ctx = await loadTarget(db, target);
-  if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
+  if (!ctx) return { success: false, error: NOT_FOUND[target.kind] };
   if (ctx.blocked) return { success: false, error: ctx.blocked };
 
   const file = (await listLaudoFiles(db, target, ctx)).find((f) => f.id === req.laudoFileId);
@@ -593,17 +751,25 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
     laudo: { file_id: file.id, storage_path: file.storagePath, name: file.name, mime_type: file.mimeType },
   };
 
+  // Autorizações: as terapias do formulário são o pedido (viram guias pendentes do paciente).
+  let authorizationId: string | null = target.kind === "authorization" ? target.id : null;
+  if (target.kind !== "draft") {
+    const ensured = await ensurePendingRows(db, ctx, req.procedures, req.reference_month);
+    if (!ensured.ok) return { success: false, error: ensured.error };
+    authorizationId ??= ensured.firstId;
+  }
+
   const base = { clinic_id: ctx.clinicId, mode: req.mode, payload, requested_by: user.id };
   let { error } = await db.from("portal_robot_jobs").insert({
     ...base,
     draft_id: target.kind === "draft" ? target.id : null,
-    authorization_id: target.kind === "authorization" ? target.id : null,
+    authorization_id: authorizationId,
     patient_id: ctx.patientId,
   });
   // Banco sem a migration 20261111120000_portal_robot_renewals (colunas
   // authorization_id/patient_id): o contato novo continua funcionando como antes.
   if (error && isMissingColumn(error)) {
-    if (target.kind === "authorization") {
+    if (target.kind !== "draft") {
       return { success: false, error: "O robô na renovação ainda não foi ativado no banco (falta a migration 20261111120000_portal_robot_renewals). Avise o responsável pelo sistema." };
     }
     ({ error } = await db.from("portal_robot_jobs").insert({ ...base, draft_id: target.id }));

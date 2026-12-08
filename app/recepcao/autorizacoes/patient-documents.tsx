@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { getDocumentUrl, uploadDocument } from "@/app/recepcao/pacientes/[id]/documents-actions";
-import { listPatientDocuments, type PatientDocumentRow } from "./actions";
+import { deleteMistakenDocument, listPatientDocuments, type PatientDocumentRow } from "./actions";
 
 /** As categorias que importam para a autorização vêm primeiro; o resto continua na ficha do paciente. */
 const UPLOAD_CATEGORIES = [
@@ -31,6 +31,9 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
   const [category, setCategory] = useState<string>("laudo");
   const [validUntil, setValidUntil] = useState("");
   const [openingId, setOpeningId] = useState<string | null>(null);
+  // Exclusão em dois passos na própria linha (sem caixa do navegador).
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -53,6 +56,16 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
     setOpeningId(null);
     if (res.success) window.open(res.url, "_blank", "noopener");
     else setError(res.error);
+  };
+
+  const remove = async (id: string) => {
+    setDeletingId(id);
+    setError(null);
+    const res = await deleteMistakenDocument(id);
+    setDeletingId(null);
+    setConfirmId(null);
+    if (!res.success) return setError(res.error);
+    setDocs((list) => (list ?? []).filter((d) => d.id !== id));
   };
 
   const send = () => {
@@ -148,14 +161,42 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
                     {d.validUntil ? ` · ${expired ? "venceu" : "vale até"} ${fmt(d.validUntil)}` : ""}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => open(d.id)}
-                  disabled={openingId === d.id}
-                  className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline"
-                >
-                  {openingId === d.id ? "Abrindo…" : "Abrir"}
-                </button>
+                {confirmId === d.id ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-ink">Excluir este documento?</span>
+                    <button type="button" onClick={() => remove(d.id)} disabled={deletingId === d.id} className="btn btn-secondary">
+                      {deletingId === d.id ? "Excluindo…" : "Sim, excluir"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmId(null)}
+                      disabled={deletingId === d.id}
+                      className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline"
+                    >
+                      Voltar
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => open(d.id)}
+                      disabled={openingId === d.id}
+                      className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline"
+                    >
+                      {openingId === d.id ? "Abrindo…" : "Abrir"}
+                    </button>
+                    {d.deletable && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(d.id)}
+                        className="min-h-11 rounded-lg px-3 text-sm font-bold text-status-negative-text underline-offset-2 hover:underline"
+                      >
+                        Excluir
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}

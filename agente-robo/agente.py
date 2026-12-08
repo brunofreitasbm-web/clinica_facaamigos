@@ -19,14 +19,14 @@ import traceback
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from conecta_portal import ConectaPortal, msg_curta
+from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.0.2"
+VERSAO = "1.1.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -41,6 +41,9 @@ INTERVALO = float(env("INTERVALO_SEGUNDOS", "10"))
 CONFIRMACAO_MAX = float(env("CONFIRMACAO_MAX_MINUTOS", "20")) * 60
 TIMEOUT_MS = int(env("TIMEOUT_PADRAO_SEGUNDOS", "60")) * 1000
 HEADLESS = env("HEADLESS", "0") == "1"
+# Conferência da resposta do plano: de quanto em quanto tempo, parado, olha o portal (0 desliga).
+CONSULTA_MINUTOS = float(env("CONSULTA_MINUTOS", "30"))
+CONSULTA_POR_RODADA = int(env("CONSULTA_POR_RODADA", "5"))
 PASTA_SESSAO = PASTA / "sessao_navegador"
 LOG_ARQUIVO = PASTA / "agente.log"
 
@@ -130,6 +133,45 @@ def resultado(job_id, outcome, portal_status=None, guide_number=None, message=No
             time.sleep(5)
     log("   ATENÇÃO: não consegui avisar o CRM do resultado. Confira o pedido na tela.", "erro")
     return None
+
+
+def guias_para_conferir():
+    return _requisicao("plan-checks").get("checks") or []
+
+
+def enviar_conferencia(job_id, dados):
+    corpo = dict(dados, job_id=job_id)
+    return _requisicao("plan-check", json.dumps(corpo).encode("utf-8"))
+
+
+def conferir_respostas(page, portal):
+    """Parado sem pedido: lê no portal a resposta das guias enviadas (só leitura)."""
+    try:
+        guias = guias_para_conferir()
+    except RuntimeError as e:
+        log(f"Sem conexão com o CRM para a conferência: {e}", "aviso")
+        return
+    for g in guias[:CONSULTA_POR_RODADA]:
+        numero = g.get("guide_number")
+        if not numero:
+            continue
+        nome = g.get("patient_name") or g.get("card_number") or ""
+        pedido = (g.get("requested_at") or "")[:10]
+        desde = None
+        if pedido:
+            d = datetime.strptime(pedido, "%Y-%m-%d") - timedelta(days=3)
+            desde = d.strftime("%d/%m/%Y")
+        try:
+            dados = consultar_guia(portal, page, numero, desde, datetime.now().strftime("%d/%m/%Y"))
+        except Exception as e:
+            log(f"   conferência da guia {numero} ({nome}) falhou: {msg_curta(e)}", "aviso")
+            continue
+        situacao = dados.get("situation") or ("não encontrada" if not dados.get("found") else "?")
+        log(f"   conferência: guia {numero} · {nome} · {situacao}")
+        try:
+            enviar_conferencia(g["job_id"], dados)
+        except RuntimeError as e:
+            log(f"   não consegui avisar o CRM da conferência: {e}", "aviso")
 
 
 def baixar_laudo(job):
@@ -253,9 +295,36 @@ def main():
     portal = ConectaPortal(CFG, TIMEOUT_MS, log, env("PORTAL_URL", "https://portalconectasaude.com.br/"),
                            env("PORTAL_USUARIO"), env("PORTAL_SENHA"))
     log(f"Agente {VERSAO} ligado. CRM: {CRM_URL}. Esperando pedidos (Ctrl+C para parar).")
+    if CONSULTA_MINUTOS > 0:
+        log(f"Conferência da resposta do plano a cada {CONSULTA_MINUTOS:g} min, quando não houver pedido.")
     with sync_playwright() as pw:
         ctx = None
         fechado = {"sim": False}  # vira True quando a janela do navegador é fechada
+        ultima_conferencia = 0.0
+
+        def navegador():
+            # Se alguém fechou a janela do navegador, abre de novo em vez de
+            # falhar em todos os pedidos seguintes. O aviso de "fechado" só
+            # chega quando o Playwright é usado, então testamos o navegador
+            # de verdade antes de cada uso.
+            nonlocal ctx
+            page = _pagina_viva(ctx) if ctx is not None else None
+            if ctx is not None and (page is None or fechado["sim"]):
+                log("A janela do navegador foi fechada: abrindo de novo.", "aviso")
+                try:
+                    ctx.close()
+                except Exception:
+                    pass
+                ctx, page = None, None
+            if ctx is None:
+                fechado["sim"] = False
+                ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS,
+                                                            viewport={"width": 1400, "height": 900})
+                ctx.on("close", lambda *_: fechado.update(sim=True))
+                page = _pagina_viva(ctx) or ctx.new_page()
+            page.set_default_timeout(TIMEOUT_MS)
+            return page
+
         try:
             while True:
                 try:
@@ -265,27 +334,15 @@ def main():
                     time.sleep(max(INTERVALO, 30))
                     continue
                 if not job:
+                    if CONSULTA_MINUTOS > 0 and time.time() - ultima_conferencia >= CONSULTA_MINUTOS * 60:
+                        ultima_conferencia = time.time()
+                        try:
+                            conferir_respostas(navegador(), portal)
+                        except Exception as e:
+                            log(f"Falha na conferência: {e}", "aviso")
                     time.sleep(INTERVALO)
                     continue
-                # Se alguém fechou a janela do navegador, abre de novo em vez de
-                # falhar em todos os pedidos seguintes. O aviso de "fechado" só
-                # chega quando o Playwright é usado, então testamos o navegador
-                # de verdade antes de cada pedido.
-                page = _pagina_viva(ctx) if ctx is not None else None
-                if ctx is not None and (page is None or fechado["sim"]):
-                    log("A janela do navegador foi fechada: abrindo de novo.", "aviso")
-                    try:
-                        ctx.close()
-                    except Exception:
-                        pass
-                    ctx, page = None, None
-                if ctx is None:
-                    fechado["sim"] = False
-                    ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS,
-                                                                viewport={"width": 1400, "height": 900})
-                    ctx.on("close", lambda *_: fechado.update(sim=True))
-                    page = _pagina_viva(ctx) or ctx.new_page()
-                page.set_default_timeout(TIMEOUT_MS)
+                page = navegador()
                 try:
                     processar(page, portal, job)
                 except Exception as e:

@@ -9,8 +9,8 @@ import {
   BOARD_TABS,
   countByTab,
   filterBoard,
+  buildOrders,
   planCheckCandidates,
-  requestOutcome,
   rowStep,
   shortDate,
   sortBoard,
@@ -18,12 +18,13 @@ import {
   type BoardTab,
   type BoardItem,
   type BoardLine,
+  type BoardOrder,
   type LineStep,
+  type OrderEntry,
 } from "@/lib/autorizacoes/board-pure";
-import { PortalRobotPanel } from "@/app/recepcao/pacientes/pendencias/portal-robot-panel";
-import { RenewalResponseDialog } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
-import { RenewDialog } from "./renew-dialog";
-import { AddTherapyDialog } from "./add-therapy-dialog";
+import { PortalRobotPanel, PortalRobotRequestDialog } from "@/app/recepcao/pacientes/pendencias/portal-robot-panel";
+import { RenewalResponseDialog, type RenewalResponsePrefill } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
+import { isFinalSituation, planItemFor } from "@/lib/portal-robot-pure";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
 import { cancelTherapyRequest } from "./actions";
@@ -36,11 +37,9 @@ const TONE_CLASS: Record<LineStep["tone"], string> = {
   ok: "text-status-positive-text",
 };
 
-const RENEW_KINDS: ReadonlySet<LineStep["kind"]> = new Set(["renovar", "sem_guia", "plano_negou"]);
-
 /**
  * Mestre-detalhe da área Autorizações (mesmo padrão da Fila de entrada): abas por situação, busca, lista de
- * pacientes com o próximo passo e, no detalhe, uma linha por terapia com a ação dela.
+ * pacientes com o próximo passo e, no detalhe, os pedidos do paciente (guias e envios do robô) com as terapias de cada um.
  */
 export function AutorizacoesWorkspace({
   items,
@@ -208,10 +207,6 @@ export function AutorizacoesWorkspace({
   );
 }
 
-function therapyLabel(code: string, names: Record<string, string>): string {
-  return names[code] ?? `Terapia ${code}`;
-}
-
 function PatientDetail({
   item,
   therapyNames,
@@ -226,30 +221,13 @@ function PatientDetail({
   onPin: () => void;
 }) {
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
-  // Terapia recém-adicionada ou renovada: o formulário do robô (um só, com todas as terapias) já abre.
-  const [openRobotFor, setOpenRobotFor] = useState<string | null>(null);
-  const robotTarget = openRobotFor ?? item.robotTargetId;
-  const requested = (id: string) => {
-    onPin();
-    setOpenRobotFor(id);
-    router.refresh();
-  };
-  const addButton = (primary: boolean) => (
-    <button
-      type="button"
-      onClick={() => {
-        onPin();
-        setAdding(true);
-      }}
-      className={`btn ${primary ? "btn-primary" : "btn-secondary"} w-fit`}
-    >
-      Adicionar terapia
-    </button>
-  );
+  const [newOrder, setNewOrder] = useState(false);
+  const orders = useMemo(() => buildOrders(item), [item]);
+  // Um pedido em preparo já é o pedido novo: o botão dele envia; o de cima só aparece sem ele.
+  const hasPrep = orders.some((o) => o.kind === "preparo");
 
   return (
-    <section aria-label={`Guias de ${item.name}`} className="min-w-0 flex-[999_1_560px] rounded-2xl border border-paper-line-strong bg-white p-5 sm:p-6">
+    <section aria-label={`Pedidos de ${item.name}`} className="min-w-0 flex-[999_1_560px] rounded-2xl border border-paper-line-strong bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-paper-line pb-4">
         <div className="min-w-0">
           <h2 className="m-0 truncate text-xl font-extrabold text-ink">{item.name}</h2>
@@ -264,69 +242,43 @@ function PatientDetail({
 
       <PatientDoctor patientId={item.patientId} />
 
-      {item.lines.length === 0 ? (
-        <div className="mt-4 flex flex-col gap-2">
-          <p className="m-0 text-base font-semibold text-status-negative-text">Nenhuma terapia com guia no sistema.</p>
-          <p className="m-0 text-sm text-ink-soft">Adicione a terapia para pedir ao plano pelo robô, ou registre na ficha uma guia que já foi autorizada.</p>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            {addButton(true)}
-            <Link href={`/recepcao/pacientes/${item.patientId}`} className="text-sm font-bold text-ink underline-offset-2 hover:underline">
-              Registrar guia já autorizada
-            </Link>
-          </div>
-        </div>
+      {!hasPrep && (
+        <button
+          type="button"
+          onClick={() => {
+            onPin();
+            setNewOrder(true);
+          }}
+          className="btn btn-primary mt-4 w-fit"
+        >
+          Novo pedido pelo robô
+        </button>
+      )}
+
+      {orders.length === 0 ? (
+        <p className="m-0 mt-4 text-sm text-ink-soft">Nenhum pedido nem guia no sistema. Faça o primeiro pedido pelo robô.</p>
       ) : (
-        <>
-          <ul className="m-0 mt-2 flex list-none flex-col p-0">
-            {item.lines.map((line) => (
-              <TherapyLine
-                key={line.procedureCode}
-                patientName={item.name}
-                line={line}
-                therapy={therapyLabel(line.procedureCode, therapyNames)}
-                today={today}
-                onPin={onPin}
-                onRequested={requested}
-              />
-            ))}
-          </ul>
-          {robotTarget && (
-            <div className="mb-4 max-w-xl rounded-xl border border-paper-line-strong p-4">
-              <p className="m-0 mb-2 text-base font-extrabold text-ink">Pedido ao plano</p>
-              <p className="m-0 mb-3 text-sm text-ink-soft">Uma guia só, com todas as terapias pedidas acima.</p>
-              <PortalRobotPanel key={robotTarget} target={{ kind: "authorization", id: robotTarget }} canRequest openForm={Boolean(openRobotFor)} />
-            </div>
-          )}
-          <div className="mb-2">{addButton(false)}</div>
-        </>
+        <ol className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
+          {orders.map((order) => (
+            <OrderCard key={order.key} order={order} patientName={item.name} therapyNames={therapyNames} today={today} onPin={onPin} />
+          ))}
+        </ol>
       )}
 
       <PatientDocuments patientId={item.patientId} today={today} />
 
-      {adding && (
-        <AddTherapyDialog
-          patientId={item.patientId}
-          patientName={item.name}
-          therapyNames={therapyNames}
-          takenCodes={item.lines.map((l) => l.procedureCode)}
-          onClose={() => setAdding(false)}
-          onDone={(id) => {
-            setAdding(false);
-            requested(id);
+      {newOrder && (
+        <PortalRobotRequestDialog
+          target={{ kind: "patient", id: item.patientId }}
+          onClose={() => setNewOrder(false)}
+          onSent={() => {
+            setNewOrder(false);
+            router.refresh();
           }}
         />
       )}
     </section>
   );
-}
-
-function guideSummary(line: BoardLine, today: string): string {
-  const g = line.current;
-  if (!g) return line.pending ? `Terapia nova · ${line.pending.sessionsAuthorized} sessões pedidas` : "Nenhuma guia anterior";
-  const left = Math.max(0, g.sessionsAuthorized - g.sessionsUsed);
-  const number = g.guideNumber ? `Guia ${g.guideNumber} · ` : "";
-  const ended = g.status !== "ativa" || g.validTo < today;
-  return `${number}${left} de ${g.sessionsAuthorized} sessões · ${ended ? "terminou" : "até"} ${shortDate(g.validTo)}`;
 }
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", {
@@ -338,40 +290,130 @@ const WHEN = new Intl.DateTimeFormat("pt-BR", {
   minute: "2-digit",
 });
 
-/** "Último pedido: 07/12/2026 às 21:36 · simulação (nada enviado)". */
-function lastRequestText(line: BoardLine): string {
-  const job = line.lastRequest;
-  if (!job) return "Nenhum pedido pelo robô ainda";
-  const [date, time] = WHEN.format(new Date(job.requestedAt)).split(", ");
-  return `Último pedido: ${date} às ${time} · ${requestOutcome(job)}`;
+function when(iso: string): string {
+  const [date, time] = WHEN.format(new Date(iso)).split(", ");
+  return `${date} às ${time}`;
 }
 
-function TherapyLine({
+/** Título do pedido: o que ele é e em que pé está. */
+function orderTitle(order: BoardOrder): { title: string; detail: string | null } {
+  const n = `Pedido ${order.number}`;
+  switch (order.kind) {
+    case "guia":
+      return { title: `${n} · ${order.guideNumber ? `Guia ${order.guideNumber}` : "Guia registrada"}`, detail: null };
+    case "preparo":
+      return { title: `${n} · Ainda não enviado ao plano`, detail: "Confira as terapias e envie pelo robô." };
+    case "robo":
+      return { title: `${n} · Com o robô`, detail: order.job ? `Pedido em ${when(order.job.requestedAt)}` : null };
+    case "enviado": {
+      const guide = order.guideNumber ? ` · guia do prestador ${order.guideNumber}` : "";
+      return { title: `${n} · Enviado ao plano`, detail: order.job ? `Em ${when(order.job.finishedAt ?? order.job.requestedAt)}${guide}` : null };
+    }
+    default:
+      return { title: `${n} · Plano negou`, detail: null };
+  }
+}
+
+function OrderCard({
+  order,
   patientName,
-  line,
+  therapyNames,
+  today,
+  onPin,
+}: {
+  order: BoardOrder;
+  patientName: string;
+  therapyNames: Record<string, string>;
+  today: string;
+  onPin: () => void;
+}) {
+  const { title, detail } = orderTitle(order);
+  return (
+    <li className="rounded-xl border border-paper-line-strong px-4 py-3">
+      <p className="m-0 text-base font-extrabold text-ink">{title}</p>
+      {detail && <p className="m-0 mt-0.5 text-sm text-ink-soft">{detail}</p>}
+      <ul className="m-0 mt-1 flex list-none flex-col p-0">
+        {order.entries.map((entry) => (
+          <OrderEntryRow
+            key={`${entry.role}:${entry.line.procedureCode}`}
+            entry={entry}
+            order={order}
+            patientName={patientName}
+            therapy={therapyNames[entry.line.procedureCode] ?? `Terapia ${entry.line.procedureCode}`}
+            today={today}
+            onPin={onPin}
+          />
+        ))}
+      </ul>
+      {order.robotTargetId && (order.kind === "preparo" || order.kind === "robo") && (
+        <div className="mt-2 max-w-xl">
+          <PortalRobotPanel key={order.robotTargetId} target={{ kind: "authorization", id: order.robotTargetId }} canRequest={order.kind === "preparo"} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function entrySummary(entry: OrderEntry, today: string): string {
+  const { line, role } = entry;
+  if (role === "pedido" && line.pending) {
+    const what = line.pending.previousId || line.current ? "renovação" : "terapia nova";
+    return `${line.pending.sessionsAuthorized} sessões pedidas · ${what}`;
+  }
+  const g = line.current;
+  if (!g) return "Sem guia";
+  const left = Math.max(0, g.sessionsAuthorized - g.sessionsUsed);
+  const ended = g.status !== "ativa" || g.validTo < today;
+  return `${left} de ${g.sessionsAuthorized} sessões · ${ended ? "terminou" : "até"} ${shortDate(g.validTo)}`;
+}
+
+/** Resposta lida no portal pelo robô → formulário "Resposta do plano" já preenchido. */
+function planPrefill(line: BoardLine): RenewalResponsePrefill | undefined {
+  const check = line.lastJob?.planCheck;
+  if (!check || !isFinalSituation(check.situation) || !line.pending) return undefined;
+  const item = planItemFor(check, line.procedureCode);
+  const denied = check.situation === "negada" || check.situation === "cancelada" || !item || item.authorized <= 0 || item.canceled;
+  const validTo = check.validUntil && check.validUntil < line.pending.validTo ? check.validUntil : null;
+  const facts = [
+    check.portalText,
+    item ? `${item.authorized} de ${item.requested} sessões desta terapia` : "esta terapia não aparece na guia",
+    check.password ? `senha ${check.password}` : null,
+    check.operatorGuide ? `guia da operadora ${check.operatorGuide}` : null,
+    check.validUntil ? `validade ${check.validUntil.split("-").reverse().join("/")}` : null,
+  ].filter(Boolean);
+  return {
+    outcome: denied ? "negada" : "autorizada",
+    guideNumber: check.operatorGuide ?? check.password ?? "",
+    sessions: item && item.authorized > 0 ? item.authorized : null,
+    validTo,
+    note: `Lido no portal em ${when(check.checkedAt)}: ${facts.join(" · ")}.`,
+  };
+}
+
+function OrderEntryRow({
+  entry,
+  order,
+  patientName,
   therapy,
   today,
   onPin,
-  onRequested,
 }: {
+  entry: OrderEntry;
+  order: BoardOrder;
   patientName: string;
-  line: BoardLine;
   therapy: string;
   today: string;
   onPin: () => void;
-  /** Renovação registrada: o pedido único do robô abre com ela. */
-  onRequested: (pendingId: string) => void;
 }) {
   const router = useRouter();
-  const [renewing, setRenewing] = useState(false);
   const [answering, setAnswering] = useState(false);
-  const [justRenewedId, setJustRenewedId] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [isRemoving, startRemove] = useTransition();
-  const { step } = line;
-  const pendingToRemove = !justRenewedId && step.kind === "enviar_robo" ? line.pending : null;
+  const { line, role } = entry;
+  const pendingToRemove = role === "pedido" && order.kind === "preparo" ? line.pending : null;
+  const canAnswer = role === "pedido" && order.kind === "enviado" && line.pending && (line.step.kind === "aguardando_plano" || line.step.kind === "plano_respondeu");
   const remove = () => {
     if (!pendingToRemove) return;
     setRemoveError(null);
@@ -383,34 +425,18 @@ function TherapyLine({
       router.refresh();
     });
   };
-  // Renova a partir da guia vigente ou da última vencida/esgotada da terapia.
-  const renewFrom = line.current;
 
   return (
-    <li className="flex flex-col gap-3 border-b border-paper-line py-4 last:border-b-0">
+    <li className="flex flex-col gap-2 border-b border-paper-line py-3 last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
-          <p className="m-0 text-base font-extrabold text-ink">{therapy}</p>
+          <p className="m-0 text-[15px] font-extrabold text-ink">{therapy}</p>
           <p className="m-0 mt-0.5 text-sm text-ink-soft">
-            Código {line.procedureCode} · {guideSummary(line, today)}
+            Código {line.procedureCode} · {entrySummary(entry, today)}
           </p>
-          <p className="m-0 mt-0.5 text-sm text-ink-soft">{lastRequestText(line)}</p>
         </div>
-        <p className={`m-0 text-[15px] font-bold ${TONE_CLASS[step.tone]}`}>{done ?? step.text}</p>
+        <p className={`m-0 text-sm font-bold ${TONE_CLASS[entry.tone]}`}>{done ?? entry.text}</p>
       </div>
-
-      {!justRenewedId && RENEW_KINDS.has(step.kind) && renewFrom && (
-        <button
-          type="button"
-          onClick={() => {
-            onPin();
-            setRenewing(true);
-          }}
-          className="btn btn-secondary w-fit"
-        >
-          {step.kind === "plano_negou" ? "Pedir de novo" : "Renovar"}
-        </button>
-      )}
 
       {pendingToRemove && !done && (
         <div className="flex flex-wrap items-center gap-3">
@@ -421,17 +447,15 @@ function TherapyLine({
                 onPin();
                 setRemoving(true);
               }}
-              className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline"
+              className="min-h-11 w-fit text-sm font-bold text-ink underline-offset-2 hover:underline"
             >
               Não pedir mais
             </button>
           ) : (
             <>
-              <span className="text-sm font-semibold text-ink">
-                {pendingToRemove.previousId || line.current ? "Desistir desta renovação?" : "Tirar esta terapia do pedido?"}
-              </span>
+              <span className="text-sm font-semibold text-ink">Tirar esta terapia do pedido?</span>
               <button type="button" onClick={remove} disabled={isRemoving} className="btn btn-secondary">
-                {isRemoving ? "Tirando…" : "Sim, não pedir"}
+                {isRemoving ? "Tirando…" : "Sim, tirar"}
               </button>
               <button
                 type="button"
@@ -454,31 +478,17 @@ function TherapyLine({
         </div>
       )}
 
-      {!justRenewedId && step.kind === "aguardando_plano" && line.pending && !done && (
+      {canAnswer && !done && (
         <button
           type="button"
           onClick={() => {
             onPin();
             setAnswering(true);
           }}
-          className="btn btn-secondary w-fit"
+          className={`btn ${line.step.kind === "plano_respondeu" ? "btn-primary" : "btn-secondary"} w-fit`}
         >
-          Registrar resposta do plano
+          {line.step.kind === "plano_respondeu" ? "Conferir e registrar" : "Registrar resposta do plano"}
         </button>
-      )}
-
-      {renewing && renewFrom && (
-        <RenewDialog
-          patientName={patientName}
-          therapy={therapy}
-          from={renewFrom}
-          onClose={() => setRenewing(false)}
-          onDone={(id) => {
-            setRenewing(false);
-            setJustRenewedId(id);
-            onRequested(id);
-          }}
-        />
       )}
 
       {answering && line.pending && (
@@ -495,6 +505,7 @@ function TherapyLine({
               validTo: line.pending.validTo,
             },
           }}
+          prefill={planPrefill(line)}
           onClose={() => setAnswering(false)}
           onDone={(message) => {
             setAnswering(false);
