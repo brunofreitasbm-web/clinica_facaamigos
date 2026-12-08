@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.4.2"
+VERSAO = "1.4.3"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -163,14 +163,22 @@ def _pular(job_id):
         pass
 
 
-def conferir_respostas(page, portal):
-    """Parado sem pedido: lê no portal a resposta das guias enviadas (só leitura)."""
+def conferir_respostas(abrir_navegador, portal):
+    """
+    Parado sem pedido: lê no portal a resposta das guias enviadas (só leitura).
+    Só abre o navegador se houver guia para conferir; quem chama fecha a janela no fim.
+    Devolve True se abriu o navegador.
+    """
     try:
         guias = guias_para_conferir()
     except RuntimeError as e:
         log(f"Sem conexão com o CRM para a conferência: {e}", "aviso")
-        return
-    for g in guias[:CONSULTA_POR_RODADA]:
+        return False
+    guias = [g for g in guias[:CONSULTA_POR_RODADA] if g.get("guide_number")]
+    if not guias:
+        return False
+    page = abrir_navegador()
+    for g in guias:
         numero = g.get("guide_number")
         if not numero:
             continue
@@ -202,6 +210,7 @@ def conferir_respostas(page, portal):
                 enviar_guia_tiss(g["job_id"], tiss)
         except RuntimeError as e:
             log(f"   não consegui avisar o CRM da conferência: {e}", "aviso")
+    return True
 
 
 def baixar_laudo(job):
@@ -386,10 +395,21 @@ def main():
                         log("A recepção pediu para conferir agora.")
                     if pedido_recepcao or (CONSULTA_MINUTOS > 0 and agora >= CONSULTA_MINUTOS * 60):
                         ultima_conferencia = time.time()
+                        abriu = False
                         try:
-                            conferir_respostas(navegador(), portal)
+                            abriu = conferir_respostas(navegador, portal)
                         except Exception as e:
+                            abriu = True
                             log(f"Falha na conferência: {e}", "aviso")
+                        # Terminou a conferência (guia lida, em análise ou TISS baixada): fecha a janela.
+                        # O login fica guardado na pasta da sessão e o próximo uso abre de novo.
+                        if abriu and ctx is not None:
+                            try:
+                                ctx.close()
+                            except Exception:
+                                pass
+                            ctx = None
+                            log("Conferência terminada: janela do navegador fechada.")
                     time.sleep(INTERVALO)
                     continue
                 page = navegador()
