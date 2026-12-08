@@ -294,3 +294,13 @@ test("robô clicou em Autorizar sem ler a resposta: fica em Aguardando o plano a
   const naoAchou = job({ ...verificar, planCheck: { checkedAt: "2026-12-08T10:00:00Z", situation: "nao_encontrada" as const, portalText: null, operatorGuide: null, password: null, validUntil: null, authorizedOn: null, items: [] } });
   assert.equal(item([to], [naoAchou]).lines[0].step.group, "agir");
 });
+
+test("robô leu EM ANÁLISE no portal: a terapia mostra a situação do plano", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const to = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const planCheck = { checkedAt: "2026-12-08T12:29:00Z", situation: "pendente" as const, portalText: "EM ANÁLISE", operatorGuide: "23977574", password: null, validUntil: null, authorizedOn: null, items: [] };
+  const i = item([to], [job({ id: "j", authorizationId: "to", status: "enviado", portalGuideNumber: "52646936", procedureCodes: ["80040055"], planCheck })]);
+  assert.equal(i.lines[0].step.text, "Em análise no plano · conferido em 08/12 · guia 52646936");
+  assert.equal(tabOf(i), "aguardando");
+  assert.equal(buildOrders(i)[0].entries[0].text, "Em análise no plano");
+});
