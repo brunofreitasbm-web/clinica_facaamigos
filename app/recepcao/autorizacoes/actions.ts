@@ -182,3 +182,58 @@ export async function setPatientDoctor(
   if (error) return { success: false, error: "Não foi possível salvar o médico do paciente. Tente de novo." };
   return { success: true, professionalId };
 }
+
+// ---------------------------------------------------------------- desistir de uma terapia pedida
+
+const ROBOT_OPEN = ["na_fila", "em_andamento", "aguardando_confirmacao", "confirmado"];
+const ROBOT_SENT = ["enviado", "verificar"];
+
+/**
+ * "Não pedir mais": apaga a guia "pendente" (renovação ou terapia nova) que ainda
+ * não foi enviada ao plano. Simulações dela passam para outra terapia pendente do
+ * paciente, para o histórico e o próximo formulário não se perderem.
+ */
+export async function cancelTherapyRequest(authorizationId: string): Promise<{ success: true } | Fail> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  const { data: auth } = await supabase
+    .from("authorizations")
+    .select("id, status, patient_insurance_id")
+    .eq("id", authorizationId)
+    .maybeSingle();
+  if (!auth) return { success: false, error: "Pedido não encontrado. Atualize a página." };
+  if (auth.status !== "pendente") return { success: false, error: "Só dá para tirar terapia que ainda espera envio ao plano." };
+
+  const { data: jobs, error: jobsError } = await supabase.from("portal_robot_jobs").select("id, status").eq("authorization_id", authorizationId);
+  const list = jobsError ? [] : ((jobs ?? []) as { id: string; status: string }[]);
+  if (list.some((j) => ROBOT_OPEN.includes(j.status))) {
+    return { success: false, error: "O robô está com este pedido agora. Cancele no quadro “Pedido ao plano” e tente de novo." };
+  }
+  if (list.some((j) => ROBOT_SENT.includes(j.status))) {
+    return { success: false, error: "Este pedido já foi enviado ao plano. Use “Registrar resposta do plano” quando o plano responder." };
+  }
+
+  if (list.length > 0) {
+    const { data: other } = await supabase
+      .from("authorizations")
+      .select("id")
+      .eq("patient_insurance_id", auth.patient_insurance_id)
+      .eq("status", "pendente")
+      .neq("id", authorizationId)
+      .limit(1);
+    const keep = ((other ?? []) as { id: string }[])[0];
+    if (keep) await supabase.from("portal_robot_jobs").update({ authorization_id: keep.id }).eq("authorization_id", authorizationId);
+  }
+
+  const { error } = await supabase.from("authorizations").delete().eq("id", authorizationId).eq("status", "pendente");
+  if (error?.code === "23503") {
+    return { success: false, error: "Este pedido já está ligado a atendimentos e não pode ser tirado aqui. Abra a ficha do paciente." };
+  }
+  if (error) return { success: false, error: "Não foi possível tirar a terapia do pedido. Tente de novo." };
+
+  revalidatePath("/recepcao/autorizacoes");
+  revalidatePath("/recepcao/pacientes/pendencias");
+  return { success: true };
+}
