@@ -70,6 +70,7 @@ Contato novo (1ª guia) continua na **Fila de entrada**.
 
 - Cada paciente tem um **médico solicitante** (`patients.portal_robot_professional_id`), definido uma vez no painel do paciente em Autorizações ("Definir médico" / "Trocar"). O formulário do robô usa sempre esse médico, inclusive no primeiro pedido. Paciente sem médico definido herda o médico do primeiro pedido enviado.
 - A **descrição** de cada terapia vazia no formulário vem do nome na tabela de preços do plano (`insurer_price_tables`).
+- **Salvar sem enviar**: o formulário do robô pode ser guardado como está (`patients.portal_robot_form_draft`, um rascunho por paciente) e volta igual ao abrir de novo; é apagado quando o pedido entra na fila. Migration `20261208130000_patients_robot_form_draft.sql`; sem ela o botão não aparece.
 - Exige a migration `20261208120000_patients_robot_professional.sql`. Sem ela, o painel esconde o bloco do médico e o formulário volta a usar o médico do último pedido.
 
 ## Conferência automática da resposta do plano (próximo passo)

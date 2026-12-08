@@ -66,7 +66,13 @@ export type PortalRobotFormDefaults = {
   fallbackProcedures: PortalRobotPayload["procedures"];
   /** Médico solicitante definido para o paciente em Autorizações (vence o do último pedido). */
   patientProfessionalId: string | null;
+  /** Formulário salvo sem enviar ("Salvar sem enviar"): quando existe, vence todo o resto. */
+  saved: PortalRobotSavedForm | null;
+  /** O paciente pode guardar rascunho (há paciente e a coluna existe no banco). */
+  canSave: boolean;
 };
+
+export type PortalRobotSavedForm = PortalRobotRequestInput & { savedAt: string };
 
 async function session() {
   const supabase = await createClient();
@@ -365,6 +371,15 @@ async function patientProfessional(db: SupabaseClient, patientId: string | null)
   return (data as { portal_robot_professional_id?: string | null } | null)?.portal_robot_professional_id ?? null;
 }
 
+/** Rascunho do formulário guardado no paciente. `available` falso: banco sem a coluna (ou sem paciente). */
+async function savedForm(db: SupabaseClient, patientId: string | null): Promise<{ saved: PortalRobotSavedForm | null; available: boolean }> {
+  if (!patientId) return { saved: null, available: false };
+  const { data, error } = await db.from("patients").select("portal_robot_form_draft").eq("id", patientId).maybeSingle();
+  if (error) return { saved: null, available: !isMissingColumn(error) };
+  const draft = (data as { portal_robot_form_draft?: PortalRobotSavedForm | null } | null)?.portal_robot_form_draft ?? null;
+  return { saved: draft && Array.isArray(draft.procedures) ? draft : null, available: true };
+}
+
 /** Nome de cada terapia na tabela de preços do plano do robô (código → nome). */
 async function robotTherapyNames(db: SupabaseClient): Promise<Record<string, string>> {
   const { data } = await db.from("insurer_price_tables").select("procedure_code, procedure_name, insurers(name)");
@@ -383,12 +398,13 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
   const ctx = await loadTarget(db, target);
   if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
 
-  const [files, { data: professionals }, previous, patientProfessionalId, names] = await Promise.all([
+  const [files, { data: professionals }, previous, patientProfessionalId, names, draft] = await Promise.all([
     listLaudoFiles(db, target, ctx),
     db.from("portal_robot_professionals").select("id, name, council, register, uf, cbo").eq("active", true).order("name"),
     lastPayload(db, target, ctx.patientId),
     patientProfessional(db, ctx.patientId),
     robotTherapyNames(db),
+    savedForm(db, ctx.patientId),
   ]);
   const merged =
     previous && ctx.requestedProcedures.length > 0
@@ -413,6 +429,8 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
       previous: merged ? { ...merged, procedures: fillProcedureDescriptions(merged.procedures, names) } : null,
       fallbackProcedures: fillProcedureDescriptions(ctx.fallbackProcedures, names),
       patientProfessionalId,
+      saved: draft.saved,
+      canSave: draft.available,
     },
   };
 }
@@ -507,6 +525,48 @@ export async function uploadPortalRobotLaudo(
 }
 
 /** Coloca o pedido na fila do robô. Um pedido em aberto por contato/guia (índice único no banco). */
+/**
+ * "Salvar sem enviar": guarda o formulário como está, sem validar (pode estar
+ * incompleto), para a recepção continuar depois. Nada vai para o robô nem ao plano.
+ */
+export async function savePortalRobotDraft(target: PortalRobotTarget, input: PortalRobotRequestInput): Promise<{ success: true; savedAt: string } | Fail> {
+  const { db, user } = await session();
+  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+  const ctx = await loadTarget(db, target);
+  if (!ctx) return { success: false, error: target.kind === "draft" ? "Contato não encontrado." : "Guia não encontrada." };
+  if (!ctx.patientId) return { success: false, error: "Este contato ainda não tem paciente cadastrado para guardar o rascunho." };
+
+  const text = (v: unknown, max = 200) => String(v ?? "").slice(0, max);
+  const savedAt = new Date().toISOString();
+  const draft: PortalRobotSavedForm = {
+    mode: input.mode === "simular" ? "simular" : "autorizar",
+    cardNumber: text(input.cardNumber, 40),
+    cid: text(input.cid, 20),
+    referenceMonth: text(input.referenceMonth, 7),
+    observation: text(input.observation, 500),
+    professional: {
+      name: text(input.professional?.name),
+      council: text(input.professional?.council, 10),
+      register: text(input.professional?.register, 20),
+      uf: text(input.professional?.uf, 2),
+      cbo: text(input.professional?.cbo, 10),
+    },
+    procedures: (input.procedures ?? []).slice(0, 20).map((p) => ({
+      code: text(p.code, 20),
+      description: text(p.description),
+      quantity: text(p.quantity, 4),
+    })),
+    laudoFileId: text(input.laudoFileId, 64),
+    savedAt,
+  };
+  const { error } = await db.from("patients").update({ portal_robot_form_draft: draft }).eq("id", ctx.patientId);
+  if (error && isMissingColumn(error)) {
+    return { success: false, error: "Salvar sem enviar ainda não foi ativado no banco (falta a migration 20261208130000_patients_robot_form_draft). Avise o responsável pelo sistema." };
+  }
+  if (error) return { success: false, error: "Não foi possível salvar. Tente de novo." };
+  return { success: true, savedAt };
+}
+
 export async function requestPortalRobot(target: PortalRobotTarget, input: PortalRobotRequestInput): Promise<{ success: true } | Fail> {
   const { db, user } = await session();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
@@ -562,6 +622,9 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
     .upsert({ clinic_id: ctx.clinicId, ...req.professional, active: true }, { onConflict: "clinic_id,council,register" })
     .select("id")
     .maybeSingle();
+  // Pedido na fila: o rascunho salvo já foi usado (banco sem a coluna: ignora).
+  if (ctx.patientId) await db.from("patients").update({ portal_robot_form_draft: null }).eq("id", ctx.patientId);
+
   // Paciente ainda sem médico definido: o deste pedido passa a ser o dele (banco sem a coluna: ignora).
   if (ctx.patientId && savedProf?.id) {
     await db
