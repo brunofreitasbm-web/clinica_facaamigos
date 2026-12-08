@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION } from "@/lib/playground/constants";
-import { findPlaygroundUnit, PLAYGROUND_UNIT_HELP } from "@/lib/playground/units";
 import type { ActionResult } from "@/lib/action-result";
 
 const PATH = "/supervisao/playground";
@@ -14,7 +13,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 type VisitInput = { date: string; time: string; durationMin: number };
 
-/** Só gestor e supervisor mexem no playground (a RLS também barra). */
+/** Só gestor e supervisor mexem na agenda e nos locais (a RLS também barra). */
 async function requireStaff() {
   const supabase = await createClient();
   const {
@@ -23,7 +22,7 @@ async function requireStaff() {
   if (!user) return { ok: false as const, error: "Sessão expirada. Entre de novo." };
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (!profile || (profile.role !== "gestor" && profile.role !== "supervisor")) {
-    return { ok: false as const, error: "Só a Supervisão pode gerenciar o playground." };
+    return { ok: false as const, error: "Só a Supervisão pode gerenciar estas avaliações." };
   }
   return { ok: true as const, supabase, userId: user.id };
 }
@@ -37,52 +36,60 @@ function validateVisit(v: VisitInput, today: string): string | null {
 
 const toIso = (v: { date: string; time: string }) => zonedDateTimeToUtc(v.date, v.time, CLINIC_TIMEZONE).toISOString();
 
-export async function saveLocation(posUnitId: string): Promise<ActionResult> {
+function revalidateLocations() {
+  revalidatePath(PATH);
+  revalidatePath("/gestor/cadastros/locais-avaliacao");
+}
+
+function parseLocation(name: string, placeHint: string) {
+  const n = name.trim();
+  const h = placeHint.trim();
+  if (!n || n.length > 80 || h.length > 160) return null;
+  return { name: n, place_hint: h || null };
+}
+
+const locationError = (code: string | undefined) =>
+  code === "23505" ? "Já existe um local com este nome." : "Não foi possível salvar o local. Tente de novo.";
+
+export async function saveLocation(name: string, placeHint: string): Promise<ActionResult> {
   const auth = await requireStaff();
   if (!auth.ok) return { success: false, error: auth.error };
-  const unit = findPlaygroundUnit(posUnitId);
-  if (!unit) return { success: false, error: PLAYGROUND_UNIT_HELP };
+  const values = parseLocation(name, placeHint);
+  if (!values) return { success: false, error: "Informe o nome do local." };
 
-  const { error } = await auth.supabase
-    .from("playground_locations")
-    .insert({ clinic_id: DEV_CLINIC_ID, name: unit.name, pos_unit_id: unit.posUnitId });
-  if (error) {
-    return {
-      success: false,
-      error: error.code === "23505" ? "Este playground já está cadastrado." : "Não foi possível salvar o local.",
-    };
-  }
-  revalidatePath(PATH);
+  const { error } = await auth.supabase.from("playground_locations").insert({ clinic_id: DEV_CLINIC_ID, ...values });
+  if (error) return { success: false, error: locationError(error.code) };
+  revalidateLocations();
   return { success: true };
 }
 
-/** Corrige a unidade de um local já cadastrado (o nome acompanha a unidade escolhida). */
-export async function updateLocation(id: string, posUnitId: string): Promise<ActionResult> {
+/** Edita nome e referência. A ligação com o PDV (`pos_unit_id`) nunca muda por aqui. */
+export async function updateLocation(id: string, name: string, placeHint: string): Promise<ActionResult> {
   const auth = await requireStaff();
   if (!auth.ok) return { success: false, error: auth.error };
-  const unit = findPlaygroundUnit(posUnitId);
-  if (!unit) return { success: false, error: PLAYGROUND_UNIT_HELP };
+  const values = parseLocation(name, placeHint);
+  if (!values) return { success: false, error: "Informe o nome do local." };
 
-  const { data, error } = await auth.supabase
-    .from("playground_locations")
-    .update({ name: unit.name, pos_unit_id: unit.posUnitId })
-    .eq("id", id)
-    .select("id");
-  if (error) {
-    return {
-      success: false,
-      error: error.code === "23505" ? "Este playground já está cadastrado." : "Não foi possível salvar o local.",
-    };
-  }
+  const { data, error } = await auth.supabase.from("playground_locations").update(values).eq("id", id).select("id");
+  if (error) return { success: false, error: locationError(error.code) };
   if (!data || data.length === 0) return { success: false, error: "Local não encontrado. Atualize a página." };
-  revalidatePath(PATH);
+  revalidateLocations();
+  return { success: true };
+}
+
+/** Desativado some do agendamento; o histórico fica. */
+export async function setLocationActive(id: string, active: boolean): Promise<ActionResult> {
+  const auth = await requireStaff();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const { data, error } = await auth.supabase.from("playground_locations").update({ active }).eq("id", id).select("id");
+  if (error || !data || data.length === 0) return { success: false, error: "Não foi possível alterar o local." };
+  revalidateLocations();
   return { success: true };
 }
 
 export async function createSeries(input: {
   patientId: string;
   locationId: string;
-  level: number;
   visits: VisitInput[];
   release: boolean;
 }): Promise<ActionResult> {
@@ -91,8 +98,7 @@ export async function createSeries(input: {
   const { supabase, userId } = auth;
 
   if (!input.patientId) return { success: false, error: "Escolha a criança." };
-  if (!input.locationId) return { success: false, error: "Escolha o local do playground." };
-  if (![1, 2, 3].includes(input.level)) return { success: false, error: "Escolha o nível do VB-MAPP." };
+  if (!input.locationId) return { success: false, error: "Escolha o local da avaliação." };
   if (input.visits.length < 1) {
     return { success: false, error: "Informe pelo menos 1 visita." };
   }
@@ -100,16 +106,6 @@ export async function createSeries(input: {
   for (const v of input.visits) {
     const problem = validateVisit(v, today);
     if (problem) return { success: false, error: problem };
-  }
-
-  const { data: protocol } = await supabase
-    .from("protocols")
-    .select("id")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .eq("name", "vbmapp")
-    .maybeSingle();
-  if (!protocol) {
-    return { success: false, error: "O VB-MAPP ainda não está cadastrado na clínica. Cadastre-o em Cadastros, Terapias." };
   }
 
   // Uma série em andamento por criança.
@@ -120,7 +116,7 @@ export async function createSeries(input: {
     .in("status", ["rascunho", "liberada"])
     .limit(1);
   if (open && open.length > 0) {
-    return { success: false, error: "Esta criança já tem uma avaliação do playground em andamento. Conclua ou cancele a atual." };
+    return { success: false, error: "Esta criança já tem uma avaliação em andamento. Conclua ou cancele a atual." };
   }
 
   const ordered = [...input.visits].sort((a, b) => toIso(a).localeCompare(toIso(b)));
@@ -130,8 +126,6 @@ export async function createSeries(input: {
       clinic_id: DEV_CLINIC_ID,
       patient_id: input.patientId,
       location_id: input.locationId,
-      protocol_id: protocol.id,
-      level: input.level,
       total_visits: ordered.length,
       status: input.release ? "liberada" : "rascunho",
       released_at: input.release ? new Date().toISOString() : null,
@@ -159,7 +153,7 @@ export async function createSeries(input: {
   return { success: true };
 }
 
-/** O OK da Supervisão: a série passa a aparecer no PDV do local. */
+/** O OK da Supervisão: a série passa a aparecer para quem avalia. */
 export async function releaseSeries(seriesId: string): Promise<ActionResult> {
   const auth = await requireStaff();
   if (!auth.ok) return { success: false, error: auth.error };
@@ -236,7 +230,6 @@ export async function extendSeries(
   return { success: true };
 }
 
-/** Tira uma visita da agenda (o X do quadro). Se era a última da avaliação, a avaliação é cancelada junto. */
 /** Registra que a operadora abriu o WhatsApp com a confirmação desta visita. */
 export async function markConfirmationSent(visitId: string): Promise<ActionResult> {
   const auth = await requireStaff();
@@ -251,6 +244,7 @@ export async function markConfirmationSent(visitId: string): Promise<ActionResul
   return { success: true };
 }
 
+/** Tira uma visita da agenda (o X do quadro). Se era a última da avaliação, a avaliação é cancelada junto. */
 export async function cancelVisit(visitId: string): Promise<ActionResult> {
   const auth = await requireStaff();
   if (!auth.ok) return { success: false, error: auth.error };

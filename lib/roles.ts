@@ -52,6 +52,7 @@ export const ROLE_ALLOWED_PREFIXES: Record<Role, string[]> = {
     "/supervisao",
     "/recepcao",
     "/terapeuta/paciente",
+    "/terapeuta/avaliacao-naturalistica",
     "/gestor/cadastros/salas",
     "/gestor/cadastros/comportamentos",
     // Acompanha o Acompanhamento Terapêutico (AT) do mesmo jeito que já

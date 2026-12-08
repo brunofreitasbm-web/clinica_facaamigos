@@ -100,3 +100,17 @@ export function statusUrgency(status: PlaygroundVisitStatus): number {
   ];
   return order.indexOf(status);
 }
+
+export const VISIT_STATUS_LABEL: Record<PlaygroundVisitStatus, string> = {
+  futura: "Agendada",
+  aguardando_chegada: "Aguardando chegada",
+  no_playground: "Em avaliação",
+  confirmar_saida: "Confirmar saída",
+  avaliar_agora: "Avaliar agora",
+  atrasada: "Atrasada",
+  registrada_no_prazo: "Registrada",
+  registrada_com_atraso: "Registrada com atraso",
+  nao_feita: "Não feita",
+  faltou: "Faltou",
+  cancelada: "Cancelada",
+};

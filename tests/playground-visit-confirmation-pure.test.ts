@@ -24,6 +24,7 @@ test("mensagem traz criança, dia, hora e referência da unidade, sem a palavra 
     dateLabel: "quarta-feira, 18/11",
     time: "14:00",
     unitName: "Bosque Grão-Pará",
+    placeHint: "de frente para a Loja Renner",
   });
   assert.match(bosque, /^Olá, Maria! 💙/);
   assert.match(bosque, /Pedro/);
@@ -35,10 +36,10 @@ test("mensagem traz criança, dia, hora e referência da unidade, sem a palavra 
     patientName: "Pedro",
     dateLabel: "quarta-feira, 18/11",
     time: "14:00",
-    unitName: "Parque Shopping",
+    unitName: "Escola Girassol",
   });
   assert.match(parque, /^Olá! 💙/);
-  assert.match(parque, /próximo às Lojas Americanas/);
+  assert.match(parque, /Local: Escola Girassol\./);
   assert.doesNotMatch(parque, /playground/i);
 });
 

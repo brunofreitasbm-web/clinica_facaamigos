@@ -4,8 +4,11 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { lockOn } from "@/lib/locks-server";
 import { getProtocolScale } from "@/lib/protocol-assessments";
+import { isUuid } from "@/lib/uuid";
+import { assignCatalogKeys, playgroundLevelFilter, resolveActivePlaygroundProtocol } from "./protocol";
+import { fetchAll } from "./fetch-all.ts";
 import { ageLabel, buildDisplayNames } from "./display.ts";
-import { buildSnapshotScores, latestItemEntries } from "./snapshot.ts";
+import { buildSnapshotScores, groupScoresByProtocol, latestItemEntries } from "./snapshot.ts";
 import { computeVisitStatus, isConclusionPending, type PlaygroundVisitStatus } from "./status.ts";
 import { isSavedAtPlausible, isSavedOnVisitDay } from "./window.ts";
 
@@ -20,14 +23,9 @@ const ok = <T>(data: T): ServiceOk<T> => ({ ok: true, data });
 
 const MAX_ENTRIES_PER_BATCH = 50;
 const MAX_EVOLUTION_LENGTH = 4000;
-const VBMAPP_NAME = "vbmapp";
 
 function asString(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
-}
-
-function levelPrefix(level: number): string {
-  return `Nível ${level}`;
 }
 
 type Author = { employeeId: string; name: string; specialty: string | null };
@@ -56,7 +54,7 @@ type VisitRow = Database["public"]["Tables"]["playground_visits"]["Row"];
 type SeriesRow = Database["public"]["Tables"]["playground_series"]["Row"];
 
 /** Com a trava do OK desligada, série em rascunho vale como liberada. */
-async function openStatuses(admin: Admin): Promise<string[]> {
+export async function openStatuses(admin: Admin): Promise<string[]> {
   return (await lockOn(admin, "playground_ok_serie")) ? ["liberada"] : ["liberada", "rascunho"];
 }
 
@@ -120,14 +118,9 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
     .maybeSingle();
   if (!location) return ok(empty);
 
-  const { data: protocol } = await admin
-    .from("protocols")
-    .select("id, scale")
-    .eq("clinic_id", location.clinic_id)
-    .eq("name", VBMAPP_NAME)
-    .maybeSingle();
-  if (!protocol) return ok(empty);
-  const scale = getProtocolScale(protocol.scale);
+  const activeProtocol = await resolveActivePlaygroundProtocol(admin, location.clinic_id);
+  if (!activeProtocol) return ok(empty);
+  const scale = activeProtocol.scale;
 
   const { data: seriesList } = await admin
     .from("playground_series")
@@ -157,26 +150,49 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
   const { data: patients } = await admin.from("patients").select("id, full_name, birth_date").in("id", patientIds);
   const patientById = new Map((patients ?? []).map((p) => [p.id, p]));
 
-  const { data: entriesRaw } = await admin
-    .from("playground_entries")
-    .select("*")
-    .in("series_id", seriesIds)
-    .order("saved_at", { ascending: true });
-  const entries = entriesRaw ?? [];
+  const entries = await fetchAll((from, to) =>
+    admin.from("playground_entries").select("*").in("series_id", seriesIds).order("saved_at").order("id").range(from, to),
+  );
 
   const visitNoById = new Map(visitsAll.map((v) => [v.id, v.visit_no]));
 
-  // Catálogo só dos níveis usados hoje.
-  const levels = [...new Set(todaysVisits.map((v) => seriesById.get(v.series_id)?.level).filter((l): l is number => !!l))];
+  // O PDV mostra um catálogo por série: o protocolo/nível gravado nas séries antigas;
+  // nas novas (sem protocolo), o protocolo ativo inteiro.
+  const pairBySeries = new Map(
+    series.map((s) => [
+      s.id,
+      { protocolId: s.protocol_id ?? activeProtocol.id, level: s.protocol_id ? (s.level ?? 0) : 0 },
+    ]),
+  );
+  const todaysPairs = todaysVisits.map((v) => pairBySeries.get(v.series_id)!);
+  const catalogKeys = assignCatalogKeys(todaysPairs);
+  const levelOf = (seriesId: string) => {
+    const pair = pairBySeries.get(seriesId)!;
+    return catalogKeys.get(`${pair.protocolId}:${pair.level}`) ?? pair.level;
+  };
+
+  const todaysProtocolIds = [...new Set(todaysPairs.map((p) => p.protocolId))];
+  const { data: todaysProtocols } = todaysProtocolIds.length
+    ? await admin.from("protocols").select("id, name, scale").in("id", todaysProtocolIds)
+    : { data: [] };
+  const protocolById = new Map((todaysProtocols ?? []).map((p) => [p.id, p]));
+  // O PDV aceita uma escala só: a do protocolo do dia, quando for um.
+  const dayProtocol = todaysProtocolIds.length === 1 ? protocolById.get(todaysProtocolIds[0]!) : undefined;
+  const dayScale = dayProtocol ? getProtocolScale(dayProtocol.scale) : scale;
+
   const catalogs: Record<string, unknown> = {};
   await Promise.all(
-    levels.map(async (level) => {
-      const { data: items } = await admin
+    [...catalogKeys.entries()].map(async ([pairId, key]) => {
+      const [protocolId, level] = pairId.split(":") as [string, string];
+      const filter = playgroundLevelFilter(protocolById.get(protocolId)?.name ?? activeProtocol.name, Number(level));
+      let query = admin
         .from("protocol_items")
         .select("id, domain, item_code, description, sort_order")
-        .eq("protocol_id", protocol.id)
-        .like("level", `${levelPrefix(level)}%`)
+        .eq("protocol_id", protocolId)
         .order("sort_order", { ascending: true });
+      if (filter.kind === "like") query = query.like("level", filter.value);
+      else if (filter.kind === "eq") query = query.eq("level", filter.value);
+      const { data: items } = await query;
       const domains: { domain: string; label: string; items: { id: string; code: string; description: string }[] }[] = [];
       for (const item of items ?? []) {
         let group = domains.find((d) => d.domain === item.domain);
@@ -186,7 +202,7 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
         }
         group.items.push({ id: item.id, code: item.item_code, description: item.description });
       }
-      catalogs[String(level)] = domains;
+      catalogs[String(key)] = domains;
     }),
   );
 
@@ -212,7 +228,7 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
       durationMin: v.duration_min,
       displayName: displayNames.get(v.id) ?? "Criança",
       ageLabel: p?.birth_date ? ageLabel(p.birth_date, today) : "",
-      level: s.level,
+      level: levelOf(s.id),
       status: computeVisitStatus(
         {
           scheduledStart: v.scheduled_start,
@@ -294,7 +310,7 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
   return ok({
     serverNow: now.toISOString(),
     protocolConfigured: true,
-    scale,
+    scale: dayScale,
     visits,
     catalogs,
     state,
@@ -364,7 +380,12 @@ type EntryInput = {
   savedAt: string;
 };
 
-export async function recordEntries(admin: Admin, body: Record<string, unknown>, now: Date) {
+export async function recordEntries(
+  admin: Admin,
+  body: Record<string, unknown>,
+  now: Date,
+  opts: { allowProtocol?: (name: string) => boolean } = {},
+) {
   const author = parseAuthor(body.author);
   if (!author) return fail(400, "bad_request", "Autor inválido.");
   const rawEntries = Array.isArray(body.entries) ? body.entries : null;
@@ -379,16 +400,22 @@ export async function recordEntries(admin: Admin, body: Record<string, unknown>,
   }
   if (!visit.arrived_at) return fail(409, "not_arrived", "Marque a chegada da criança antes de avaliar.");
 
-  const { data: protocol } = await admin.from("protocols").select("scale").eq("id", series.protocol_id).maybeSingle();
-  const scale = getProtocolScale(protocol?.scale);
-
-  // Itens válidos: só os do nível da série.
-  const { data: levelItems } = await admin
-    .from("protocol_items")
-    .select("id")
-    .eq("protocol_id", series.protocol_id)
-    .like("level", `${levelPrefix(series.level)}%`);
-  const validItemIds = new Set((levelItems ?? []).map((i) => i.id));
+  // Vale item de protocolo ativo da clínica (ou o da própria série antiga), com a escala dele.
+  // Sem `allowProtocol` (ponte do PDV, sem login) só os dois que o PDV mostra: ESDM exige certificação.
+  const allowProtocol = opts.allowProtocol ?? ((name: string) => name === "vbmapp" || name === "meus_progressos");
+  const itemIds = [...new Set(rawEntries.map((e) => (e as Record<string, unknown> | null)?.itemId).filter(isUuid))];
+  const { data: itemRows, error: itemsError } = itemIds.length
+    ? await admin.from("protocol_items").select("id, protocol_id, protocols!inner(name, scale, active, clinic_id)").in("id", itemIds)
+    : { data: [], error: null };
+  if (itemsError) return fail(500, "server_error", "Não foi possível salvar agora.");
+  const scaleByItem = new Map<string, ReturnType<typeof getProtocolScale>>();
+  for (const row of itemRows ?? []) {
+    const protocol = Array.isArray(row.protocols) ? row.protocols[0] : row.protocols;
+    if (!protocol || protocol.clinic_id !== series.clinic_id) continue;
+    if (!protocol.active && row.protocol_id !== series.protocol_id) continue;
+    if (!allowProtocol(protocol.name)) continue;
+    scaleByItem.set(row.id, getProtocolScale(protocol.scale));
+  }
 
   const rejected: { idempotencyKey: string; code: string; error: string }[] = [];
   const valid: EntryInput[] = [];
@@ -412,8 +439,9 @@ export async function recordEntries(admin: Admin, body: Record<string, unknown>,
     }
     if (e.kind === "item") {
       const itemId = asString(e.itemId);
-      if (!validItemIds.has(itemId)) {
-        reject("bad_request", "Item fora do nível desta avaliação.");
+      const scale = scaleByItem.get(itemId);
+      if (!scale) {
+        reject("bad_request", "Item de um protocolo que não está disponível.");
         continue;
       }
       let score: number | null = null;
@@ -492,7 +520,12 @@ export async function recordEntries(admin: Admin, body: Record<string, unknown>,
 
 // ---------------------------------------------------------------- conclude
 
-export async function concludeSeries(admin: Admin, body: Record<string, unknown>, now: Date) {
+export async function concludeSeries(
+  admin: Admin,
+  body: Record<string, unknown>,
+  now: Date,
+  opts: { assessedBy?: string } = {},
+) {
   const author = parseAuthor(body.author);
   if (!author) return fail(400, "bad_request", "Autor inválido.");
   const savedAt = asString(body.savedAt);
@@ -510,50 +543,60 @@ export async function concludeSeries(admin: Admin, body: Record<string, unknown>
     return fail(409, "day_closed", "O dia desta visita já terminou.");
   }
 
-  const { data: entries } = await admin
-    .from("playground_entries")
-    .select("kind, protocol_item_id, score, saved_at")
-    .eq("series_id", series.id);
+  const entries = await fetchAll((from, to) =>
+    admin
+      .from("playground_entries")
+      .select("kind, protocol_item_id, score, saved_at")
+      .eq("series_id", series.id)
+      .order("saved_at")
+      .order("id")
+      .range(from, to),
+  );
   const scores = buildSnapshotScores(
-    (entries ?? []).map((e) => ({
+    entries.map((e) => ({
       kind: e.kind as "item" | "evolution",
       protocolItemId: e.protocol_item_id,
       score: e.score,
       savedAt: e.saved_at,
     })),
   );
-  if (Object.keys(scores).length === 0) {
+  const scoredIds = Object.keys(scores);
+  if (scoredIds.length === 0) {
     return fail(409, "empty", "Preencha ao menos um item antes de concluir a avaliação.");
   }
 
-  const { data: assessment, error: insertError } = await admin
-    .from("protocol_assessments")
-    .insert({
+  const protocolByItem = new Map<string, string>();
+  // Em blocos para a URL da consulta não estourar.
+  for (let i = 0; i < scoredIds.length; i += 200) {
+    const { data, error } = await admin.from("protocol_items").select("id, protocol_id").in("id", scoredIds.slice(i, i + 200));
+    if (error) return fail(500, "server_error", "Não foi possível concluir agora.");
+    for (const item of data ?? []) protocolByItem.set(item.id, item.protocol_id);
+  }
+
+  // ignoreDuplicates: conclusão repetida (outro tablet ou reenvio) reaproveita o que já existe.
+  const { error: insertError } = await admin.from("protocol_assessments").upsert(
+    [...groupScoresByProtocol(scores, protocolByItem)].map(([protocolId, protocolScores]) => ({
       patient_id: series.patient_id,
-      protocol_id: series.protocol_id,
-      assessed_by: null,
+      protocol_id: protocolId,
+      assessed_by: opts.assessedBy ?? null,
       source: "playground",
       playground_series_id: series.id,
-      scores,
+      scores: protocolScores,
       assessed_at: savedAt,
-    })
-    .select("id")
-    .single();
-
-  let assessmentId = assessment?.id ?? null;
+    })),
+    { onConflict: "playground_series_id,protocol_id", ignoreDuplicates: true },
+  );
   if (insertError) {
-    if (insertError.code !== "23505") {
-      console.error("[playground] falha ao gerar o registro oficial:", insertError);
-      return fail(500, "server_error", "Não foi possível concluir agora.");
-    }
-    // Conclusão repetida (outro tablet ou reenvio): reaproveita o registro já criado.
-    const { data: existing } = await admin
-      .from("protocol_assessments")
-      .select("id")
-      .eq("playground_series_id", series.id)
-      .maybeSingle();
-    assessmentId = existing?.id ?? null;
+    console.error("[playground] falha ao gerar o registro oficial:", insertError);
+    return fail(500, "server_error", "Não foi possível concluir agora.");
   }
+  const { data: created } = await admin
+    .from("protocol_assessments")
+    .select("id")
+    .eq("playground_series_id", series.id)
+    .order("protocol_id")
+    .limit(1);
+  const assessmentId = created?.[0]?.id;
   if (!assessmentId) return fail(500, "server_error", "Não foi possível concluir agora.");
 
   await admin

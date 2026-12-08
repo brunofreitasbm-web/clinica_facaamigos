@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getPatientProtocolTabs } from "@/lib/protocol-assessments";
+import { getPatientReinforcerAssessments } from "@/lib/reinforcer-assessments";
 import { ProtocolAssessmentPanel } from "@/components/protocol-assessment-panel";
 import { logRecordAccess } from "@/lib/record-access-log";
 import { findProtocolCatalogEntry, PROTOCOL_LABEL } from "@/lib/protocol-catalog";
@@ -33,7 +34,10 @@ export default async function PatientAssessmentPage({
 
   await logRecordAccess(supabase, patientId, "avaliacao_protocolo");
 
-  const protocols = await getPatientProtocolTabs(supabase, patient.clinic_id, patientId);
+  const [protocols, reinforcerHistory] = await Promise.all([
+    getPatientProtocolTabs(supabase, patient.clinic_id, patientId),
+    getPatientReinforcerAssessments(supabase, patientId),
+  ]);
 
   // Botões de protocolo aparecem sempre (como os instrumentos nativos),
   // mesmo antes do gestor cadastrar os itens do checklist em Cadastros →
@@ -77,7 +81,13 @@ export default async function PatientAssessmentPage({
             )}
           </div>
         ) : (
-          <ProtocolAssessmentPanel patientId={patient.id} protocols={protocols} initialProtocolId={protocolo} />
+          <ProtocolAssessmentPanel
+            patientId={patient.id}
+            clinicId={patient.clinic_id}
+            protocols={protocols}
+            initialProtocolId={protocolo}
+            reinforcerHistory={reinforcerHistory}
+          />
         )}
       </div>
     </main>

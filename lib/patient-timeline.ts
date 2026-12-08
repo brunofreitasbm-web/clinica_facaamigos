@@ -107,7 +107,7 @@ export async function getPatientTimeline(
       id: `assessment-${a.id}`,
       date: a.assessed_at,
       type: `Avaliação de Protocolo — ${protocol?.name ?? "Protocolo"}`,
-      author: a.source === "playground" ? "Equipe do playground" : (evaluator?.full_name ?? "Avaliador"),
+      author: evaluator?.full_name ?? (a.source === "playground" ? "Equipe de avaliação" : "Avaliador"),
       summary: "Aplicação registrada com pontuações no protocolo.",
       detail: "Ver detalhes na ficha de avaliação do paciente",
     };

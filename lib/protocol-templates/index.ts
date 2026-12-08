@@ -4,6 +4,7 @@
  * jurídico completo por instrumento.
  */
 import { vbmappTemplate } from "./vbmapp";
+import { meusProgressosTemplate } from "./meus_progressos";
 import { abllsRTemplate } from "./ablls_r";
 import { esdmTemplate } from "./esdm";
 import { aflsTemplate } from "./afls";
@@ -27,6 +28,7 @@ export { countTemplateItems } from "./types";
 /** Um template por slug do PROTOCOL_CATALOG (lib/protocol-catalog.ts). */
 export const PROTOCOL_TEMPLATES: Record<string, ProtocolTemplate> = {
   vbmapp: vbmappTemplate,
+  meus_progressos: meusProgressosTemplate,
   ablls_r: abllsRTemplate,
   esdm: esdmTemplate,
   afls: aflsTemplate,

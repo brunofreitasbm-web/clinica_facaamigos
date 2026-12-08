@@ -3,14 +3,10 @@
 import { buildWhatsappLink } from "../whatsapp-message.ts";
 import { pickEvaluationRecipient, type GuardianContact } from "../evaluation-recipient-pure.ts";
 
-/** Como a família reconhece cada unidade (nome + ponto de referência). Chave: nome da unidade no sistema. */
-const UNIT_PLACE: Record<string, string> = {
-  "Bosque Grão-Pará": "Bosque Grão-Pará, de frente para a Loja Renner",
-  "Parque Shopping": "Parque Shopping, próximo às Lojas Americanas",
-};
-
-export function unitPlaceDescription(unitName: string): string {
-  return UNIT_PLACE[unitName] ?? unitName;
+/** Como a família reconhece o local: nome + ponto de referência cadastrado. */
+export function placeDescription(name: string, placeHint?: string | null): string {
+  const hint = placeHint?.trim();
+  return hint ? `${name}, ${hint}` : name;
 }
 
 /** "terça-feira, 18/11" e "14:00" no fuso da clínica. */
@@ -36,10 +32,11 @@ export function buildVisitConfirmationMessage(params: {
   dateLabel: string;
   time: string;
   unitName: string;
+  placeHint?: string | null;
 }): string {
   const first = (params.guardianName ?? "").trim().split(/\s+/)[0];
   const greeting = first ? `Olá, ${first}! 💙` : "Olá! 💙";
-  return `${greeting} Passando para confirmar o agendamento de ${params.patientName.trim()} na FaçaAmigos: ${params.dateLabel}, às ${params.time}, no ${unitPlaceDescription(params.unitName)}. Estamos ansiosos para receber vocês! 🤗 Qualquer dúvida, é só chamar por aqui.`;
+  return `${greeting} Passando para confirmar o agendamento de ${params.patientName.trim()} na FaçaAmigos: ${params.dateLabel}, às ${params.time}. Local: ${placeDescription(params.unitName, params.placeHint)}. Estamos ansiosos para receber vocês! 🤗 Qualquer dúvida, é só chamar por aqui.`;
 }
 
 /** Link wa.me pronto, ou null quando nenhum responsável tem telefone. */
@@ -48,6 +45,7 @@ export function buildVisitConfirmationLink(params: {
   patientName: string;
   scheduledStartIso: string;
   unitName: string;
+  placeHint?: string | null;
   timeZone: string;
 }): string | null {
   const recipient = pickEvaluationRecipient(params.guardians);
@@ -59,6 +57,7 @@ export function buildVisitConfirmationLink(params: {
     dateLabel,
     time,
     unitName: params.unitName,
+    placeHint: params.placeHint,
   });
   return buildWhatsappLink(recipient.phone, message);
 }

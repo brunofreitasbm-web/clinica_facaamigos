@@ -2,6 +2,8 @@ import { getProtocolScale } from "@/lib/protocol-assessments";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { computeVisitStatus, type PlaygroundVisitStatus } from "./status.ts";
 import { latestItemEntries } from "./snapshot.ts";
+import { fetchAll } from "./fetch-all.ts";
+import { PROTOCOL_LABEL } from "@/lib/protocol-catalog";
 import type { Supa } from "@/lib/supa";
 
 type PlaygroundDetailItem = {
@@ -19,7 +21,7 @@ type PlaygroundDetailItem = {
 export type PlaygroundDetailSeries = {
   id: string;
   status: string;
-  level: number;
+  protocols: string[];
   totalVisits: number;
   locationName: string;
   concludedAt: string | null;
@@ -31,11 +33,12 @@ export type PlaygroundDetailSeries = {
     entryCount: number;
     authors: string[];
   }[];
-  domains: { domain: string; items: PlaygroundDetailItem[] }[];
+  /** `domain` é o título na tela; `area` e `protocol` são o domínio e o protocolo do item. */
+  domains: { domain: string; area: string; protocol: string; items: PlaygroundDetailItem[] }[];
   evolutions: { visitNo: number | null; text: string; authorName: string; authorSpecialty: string | null; savedAt: string }[];
 };
 
-/** Fichas do playground de um paciente, para o prontuário (somente leitura). */
+/** Fichas de avaliação em ambiente naturalístico de um paciente, para o prontuário (somente leitura). */
 export async function getPlaygroundDetail(supabase: Supa, patientId: string): Promise<PlaygroundDetailSeries[]> {
   const { data: seriesRows } = await supabase
     .from("playground_series")
@@ -47,32 +50,37 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
   if (series.length === 0) return [];
   const seriesIds = series.map((s) => s.id);
 
-  const [{ data: visitRows }, { data: entryRows }, { data: locationRows }, { data: protocolRows }] = await Promise.all([
+  const [{ data: visitRows }, entries, { data: locationRows }] = await Promise.all([
     supabase.from("playground_visits").select("*").in("series_id", seriesIds).order("visit_no"),
-    supabase.from("playground_entries").select("*").in("series_id", seriesIds).order("saved_at"),
+    fetchAll((from, to) =>
+      supabase.from("playground_entries").select("*").in("series_id", seriesIds).order("saved_at").order("id").range(from, to),
+    ),
     supabase.from("playground_locations").select("id, name").in("id", [...new Set(series.map((s) => s.location_id))]),
-    supabase.from("protocols").select("id, scale").in("id", [...new Set(series.map((s) => s.protocol_id))]),
   ]);
   const visits = visitRows ?? [];
-  const entries = entryRows ?? [];
   const itemIds = [...new Set(entries.map((e) => e.protocol_item_id).filter((i): i is string => !!i))];
-  const { data: itemRows } = itemIds.length
-    ? await supabase
-        .from("protocol_items")
-        .select("id, domain, item_code, description, sort_order")
-        .in("id", itemIds)
-        .order("sort_order")
-    : { data: [] };
-  const itemById = new Map((itemRows ?? []).map((i) => [i.id, i]));
+  const itemRows = [];
+  for (let i = 0; i < itemIds.length; i += 200) {
+    const { data } = await supabase
+      .from("protocol_items")
+      .select("id, protocol_id, domain, item_code, description, sort_order, protocols(name, scale)")
+      .in("id", itemIds.slice(i, i + 200));
+    itemRows.push(...(data ?? []));
+  }
+  const itemById = new Map(
+    itemRows.map((i) => {
+      const protocol = Array.isArray(i.protocols) ? i.protocols[0] : i.protocols;
+      const name = protocol?.name ?? "";
+      return [i.id, { ...i, protocolName: name, protocolLabel: PROTOCOL_LABEL[name] ?? name, scale: getProtocolScale(protocol?.scale) }];
+    }),
+  );
   const locationById = new Map((locationRows ?? []).map((l) => [l.id, l.name]));
-  const scaleByProtocol = new Map((protocolRows ?? []).map((p) => [p.id, getProtocolScale(p.scale)]));
   const now = new Date();
 
   return series.map((s) => {
     const own = entries.filter((e) => e.series_id === s.id);
     const ownVisits = visits.filter((v) => v.series_id === s.id);
     const visitNoById = new Map(ownVisits.map((v) => [v.id, v.visit_no]));
-    const scale = scaleByProtocol.get(s.protocol_id);
 
     const latest = latestItemEntries(
       own.map((e) => ({
@@ -86,12 +94,19 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
     const domains: PlaygroundDetailSeries["domains"] = [];
     const ordered = [...latest.values()]
       .filter((l) => l.score !== null && itemById.has(l.protocolItemId as string))
-      .sort((a, b) => (itemById.get(a.protocolItemId!)?.sort_order ?? 0) - (itemById.get(b.protocolItemId!)?.sort_order ?? 0));
+      .sort((a, b) => {
+        const x = itemById.get(a.protocolItemId!)!;
+        const y = itemById.get(b.protocolItemId!)!;
+        return x.protocolLabel.localeCompare(y.protocolLabel) || x.sort_order - y.sort_order;
+      });
+    const protocols = [...new Set(ordered.map((l) => itemById.get(l.protocolItemId!)!.protocolLabel))];
     for (const l of ordered) {
       const item = itemById.get(l.protocolItemId as string)!;
-      let group = domains.find((d) => d.domain === item.domain);
+      // Com mais de um protocolo na ficha, o grupo diz de qual ele é.
+      const label = protocols.length > 1 ? `${item.protocolLabel} · ${item.domain}` : item.domain;
+      let group = domains.find((d) => d.domain === label);
       if (!group) {
-        group = { domain: item.domain, items: [] };
+        group = { domain: label, area: item.domain, protocol: item.protocolName, items: [] };
         domains.push(group);
       }
       const score = l.score as number;
@@ -99,7 +114,7 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
         code: item.item_code,
         description: item.description,
         score,
-        scoreLabel: scale?.labels[score] ?? String(score),
+        scoreLabel: item.scale.labels[score] ?? String(score),
         authorName: l.entry.author_name_snapshot,
         authorSpecialty: l.entry.author_specialty_snapshot,
         visitNo: visitNoById.get(l.entry.visit_id) ?? null,
@@ -110,7 +125,7 @@ export async function getPlaygroundDetail(supabase: Supa, patientId: string): Pr
     return {
       id: s.id,
       status: s.status,
-      level: s.level,
+      protocols,
       totalVisits: s.total_visits,
       locationName: locationById.get(s.location_id) ?? "",
       concludedAt: s.concluded_at,

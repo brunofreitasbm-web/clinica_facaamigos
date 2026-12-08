@@ -36,8 +36,8 @@ export default async function PatientPlaygroundPage({ params }: { params: Promis
     <main className="flex flex-1 flex-col">
       <PageHeader
         axisLabel="Terapeuta"
-        title={`Avaliação do playground — ${patient.full_name}`}
-        description="VB-MAPP preenchido pelos terapeutas do playground ao longo das visitas, com autor e especialidade de cada item."
+        title={`Avaliação em Ambiente Naturalístico — ${patient.full_name}`}
+        description="Itens preenchidos ao longo das visitas, com autor e especialidade."
       />
       <div className="p-6 sm:p-10">
         <PlaygroundAssessmentDetail series={series} />

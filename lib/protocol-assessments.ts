@@ -12,7 +12,13 @@ export const ASSESSMENT_SCORE_LABEL: Record<number, string> = {
 };
 const ASSESSMENT_MAX_SCORE = 2;
 
-export type ProtocolScale = { max: number; min: number; labels: Record<number, string> };
+export type ProtocolScale = {
+  max: number;
+  min: number;
+  labels: Record<number, string>;
+  notVerifiedLabel?: string;
+  legend?: Record<string, string>;
+};
 
 const DEFAULT_SCALE: ProtocolScale = { max: ASSESSMENT_MAX_SCORE, min: 0, labels: ASSESSMENT_SCORE_LABEL };
 
@@ -23,14 +29,29 @@ const DEFAULT_SCALE: ProtocolScale = { max: ASSESSMENT_MAX_SCORE, min: 0, labels
  */
 export function getProtocolScale(rawScale: unknown): ProtocolScale {
   if (!rawScale || typeof rawScale !== "object") return DEFAULT_SCALE;
-  const s = rawScale as { max?: unknown; min?: unknown; labels?: unknown };
+  const s = rawScale as {
+    max?: unknown;
+    min?: unknown;
+    labels?: unknown;
+    notVerifiedLabel?: unknown;
+    legend?: unknown;
+  };
   if (typeof s.max !== "number" || !s.labels || typeof s.labels !== "object") return DEFAULT_SCALE;
   const labels: Record<number, string> = {};
   for (const [key, value] of Object.entries(s.labels as Record<string, unknown>)) {
     if (typeof value === "string") labels[Number(key)] = value;
   }
   const min = typeof s.min === "number" ? s.min : 0;
-  return { max: s.max, min, labels };
+  const notVerifiedLabel = typeof s.notVerifiedLabel === "string" && s.notVerifiedLabel.trim() ? s.notVerifiedLabel : undefined;
+  let legend: Record<string, string> | undefined;
+  if (s.legend && typeof s.legend === "object") {
+    const parsed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(s.legend as Record<string, unknown>)) {
+      if (typeof v === "string") parsed[k] = v;
+    }
+    if (Object.keys(parsed).length > 0) legend = parsed;
+  }
+  return { max: s.max, min, labels, notVerifiedLabel, legend };
 }
 
 type ProtocolItemRow = {
@@ -48,7 +69,7 @@ type AssessmentPoint = {
   assessedAt: string;
   assessedByName: string;
   scores: Record<string, number>;
-  /** 'playground' = avaliação paralela feita por terapeutas do playground (sem perfil na clínica). */
+  /** 'playground' = avaliação em ambiente naturalístico (pelo PDV vem sem perfil da clínica). */
   source: string;
 };
 
@@ -118,8 +139,9 @@ export async function getPatientProtocolTabs(
 ): Promise<ProtocolTabData[]> {
   const { data: protocols } = await supabase
     .from("protocols")
-    .select("id, name, is_generic, scale")
+    .select("id, name, is_generic, scale, active")
     .eq("clinic_id", clinicId)
+    .eq("active", true)
     .order("name");
   const protocolList = protocols ?? [];
   if (protocolList.length === 0) return [];
@@ -165,7 +187,7 @@ export async function getPatientProtocolTabs(
     list.push({
       id: a.id,
       assessedAt: a.assessed_at,
-      assessedByName: a.source === "playground" ? "Equipe do playground" : (assessor?.full_name ?? "—"),
+      assessedByName: assessor?.full_name ?? (a.source === "playground" ? "Equipe de avaliação" : "—"),
       scores: (a.scores as Record<string, number>) ?? {},
       source: a.source,
     });

@@ -125,3 +125,13 @@ Envelope (híbrido, WebCrypto no PDV, sem dependência nova):
 - Clínica (Vercel): `PLAYGROUND_BRIDGE_SECRET`, `PLAYGROUND_BRIDGE_PRIVATE_KEY`, `GEMINI_API_KEY` (já existe).
 - PDV (secrets das Edge Functions): `CLINIC_URL`, `CLINIC_BRIDGE_SECRET` (mesmo valor de `PLAYGROUND_BRIDGE_SECRET`), `PLAYGROUND_BRIDGE_PUBLIC_KEY`.
 - Gerar o par de chaves: `openssl genrsa -out priv.pem 2048 && openssl rsa -in priv.pem -pubout -out pub.pem` e fazer backup da chave privada no cofre de senhas (se for perdida, itens que estão na fila não podem mais ser lidos).
+
+## Mudanças de 2026-12 (Avaliação em Ambiente Naturalístico)
+
+- A tela principal passou a ser a da própria clínica (`/terapeuta/avaliacao-naturalistica`); a ponte
+  continua valendo para os locais com `pos_unit_id` até o PDV ser desligado.
+- Séries novas não têm protocolo nem nível: `today` devolve `level: 0` com o catálogo inteiro do
+  protocolo padrão (VB-MAPP enquanto ativo, senão Meus Progressos).
+- `level` é só a chave de `catalogs`; protocolos diferentes no mesmo dia podem receber chaves >= 10.
+- `entries` pela ponte aceita só item de VB-MAPP ou Meus Progressos ativos (ou o da série antiga).
+- `conclude` gera um registro por protocolo pontuado.
