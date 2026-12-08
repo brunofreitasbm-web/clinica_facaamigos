@@ -27,7 +27,7 @@ export default async function SupervisaoProntuarioPlaygroundPage({ searchParams 
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="playground" showPlayground />
       <PageContainer>
-        <h1 className="m-0">Avaliação playground</h1>
+        <h1 className="m-0">Avaliação em Ambiente Naturalístico</h1>
         <PlaygroundAssessmentIndexList rows={rows} query={q ?? ""} totalCount={all.length} hrefPrefix="/supervisao/playground" />
       </PageContainer>
     </main>

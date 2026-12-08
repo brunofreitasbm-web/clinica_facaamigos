@@ -1,10 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { PLAYGROUND_UNITS, findPlaygroundUnit } from "@/lib/playground/units";
+import { useState } from "react";
 import { PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_VISIT_DURATIONS } from "@/lib/playground/constants";
-import { VBMAPP_PLAYGROUND_LEVELS, type PlaygroundLevelOption } from "@/lib/playground/protocol";
 import Link from "next/link";
 import { Check, MessageCircle, Plus, X } from "lucide-react";
 import {
@@ -14,167 +11,13 @@ import {
   extendSeries,
   releaseSeries,
   rescheduleVisit,
-  saveLocation,
-  updateLocation,
 } from "./actions";
+import { useAction } from "./use-action";
 
 type PatientOption = { id: string; full_name: string };
 type LocationOption = { id: string; name: string };
-export type PlaygroundProtocolConfig = {
-  displayName: string;
-  levelFieldLabel: string;
-  levelOptions: PlaygroundLevelOption[];
-  defaultLevel: number;
-};
-
-const DEFAULT_PROTOCOL_CONFIG: PlaygroundProtocolConfig = {
-  displayName: "VB-MAPP",
-  levelFieldLabel: "Nível do VB-MAPP",
-  levelOptions: VBMAPP_PLAYGROUND_LEVELS,
-  defaultLevel: 1,
-};
-
 type VisitDraft = { date: string; time: string; durationMin: number };
 const emptyVisit = (): VisitDraft => ({ date: "", time: "", durationMin: PLAYGROUND_DEFAULT_DURATION });
-
-function useAction() {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  function run(fn: () => Promise<{ success: true } | { success: false; error: string }>, onDone?: () => void) {
-    setError(null);
-    start(async () => {
-      const res = await fn();
-      if (!res.success) {
-        setError(res.error);
-        return;
-      }
-      onDone?.();
-      router.refresh();
-    });
-  }
-  return { pending, error, run, setError };
-}
-
-type LocationRow = { id: string; name: string; pos_unit_id: string };
-
-/** Escolha do playground: o código da unidade vem pronto, sem digitar. */
-function LocationForm({
-  availableUnitIds,
-  initialUnitId,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: {
-  availableUnitIds: string[];
-  initialUnitId?: string;
-  submitLabel: string;
-  onSubmit: (posUnitId: string) => ReturnType<typeof saveLocation>;
-  onCancel?: () => void;
-}) {
-  const options = PLAYGROUND_UNITS.filter((u) => availableUnitIds.includes(u.posUnitId));
-  const [unit, setUnit] = useState(
-    initialUnitId && options.some((o) => o.posUnitId === initialUnitId) ? initialUnitId : (options[0]?.posUnitId ?? ""),
-  );
-  const { pending, error, run } = useAction();
-  return (
-    <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-        Playground
-        <select className="input" value={unit} onChange={(e) => setUnit(e.target.value)}>
-          {options.map((u) => (
-            <option key={u.posUnitId} value={u.posUnitId}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {error && <p className="text-xs" style={{ color: "var(--status-falta)" }}>{error}</p>}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={pending || !unit}
-          onClick={() => run(() => onSubmit(unit), onCancel)}
-        >
-          {pending ? "Salvando…" : submitLabel}
-        </button>
-        {onCancel && (
-          <button type="button" className="btn btn-secondary" disabled={pending} onClick={onCancel}>
-            Cancelar
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Locais do playground: sempre dá para adicionar o que falta e corrigir um local com unidade inválida. */
-export function LocationsPanel({ locations }: { locations: LocationRow[] }) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const registered = new Set(locations.map((l) => l.pos_unit_id));
-  const missing = PLAYGROUND_UNITS.filter((u) => !registered.has(u.posUnitId)).map((u) => u.posUnitId);
-  const [adding, setAdding] = useState(locations.length === 0);
-
-  return (
-    <div className="flex flex-col gap-3">
-      {locations.length === 0 && (
-        <p className="text-sm text-ink-faint">Cadastre os playgrounds onde as avaliações acontecem. Sem local, não dá para criar avaliações.</p>
-      )}
-      <ul className="m-0 flex list-none flex-col divide-y p-0" style={{ borderColor: "var(--color-neutral-200)" }}>
-        {locations.map((l) => {
-          const known = findPlaygroundUnit(l.pos_unit_id);
-          const editable = [...missing, ...(known ? [known.posUnitId] : [])];
-          return (
-            <li key={l.id} className="py-2">
-              {editingId === l.id ? (
-                <LocationForm
-                  availableUnitIds={editable}
-                  initialUnitId={known?.posUnitId}
-                  submitLabel="Salvar alterações"
-                  onSubmit={(u) => updateLocation(l.id, u)}
-                  onCancel={() => setEditingId(null)}
-                />
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold">{l.name}</div>
-                    {known ? (
-                      <div className="text-xs text-ink-faint">Ligado ao PDV</div>
-                    ) : (
-                      <div className="text-xs font-semibold" style={{ color: "var(--status-falta)" }}>
-                        Unidade inválida: o PDV não vai enxergar este local. Escolha o playground certo.
-                      </div>
-                    )}
-                  </div>
-                  {known ? null : (
-                    <button type="button" className="btn btn-primary" disabled={editable.length === 0} onClick={() => setEditingId(l.id)}>
-                      Corrigir
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {missing.length === 0 ? null : adding ? (
-        <LocationForm
-          availableUnitIds={missing}
-          submitLabel="Salvar local"
-          onSubmit={(u) => saveLocation(u)}
-          onCancel={locations.length > 0 ? () => setAdding(false) : undefined}
-        />
-      ) : (
-        <div>
-          <button type="button" className="btn btn-secondary flex items-center gap-2" onClick={() => setAdding(true)}>
-            <Plus size={16} /> Adicionar playground
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Turno escolhido na grade: o modal abre com local, data e hora já preenchidos. */
 export type SeriesPreset = { locationId: string; date: string; time: string; warning?: string };
@@ -182,14 +25,12 @@ export type SeriesPreset = { locationId: string; date: string; time: string; war
 export function NewSeriesDialog({
   patients,
   locations,
-  protocolConfig = DEFAULT_PROTOCOL_CONFIG,
   preset,
   onClose,
   hideTrigger = false,
 }: {
   patients: PatientOption[];
   locations: LocationOption[];
-  protocolConfig?: PlaygroundProtocolConfig;
   preset?: SeriesPreset;
   onClose?: () => void;
   hideTrigger?: boolean;
@@ -197,7 +38,6 @@ export function NewSeriesDialog({
   const [open, setOpen] = useState(!!preset);
   const [patientId, setPatientId] = useState("");
   const [locationId, setLocationId] = useState(preset?.locationId ?? locations[0]?.id ?? "");
-  const [level, setLevel] = useState(protocolConfig.defaultLevel);
   const [visits, setVisits] = useState<VisitDraft[]>([
     preset ? { date: preset.date, time: preset.time, durationMin: PLAYGROUND_DEFAULT_DURATION } : emptyVisit(),
   ]);
@@ -212,7 +52,7 @@ export function NewSeriesDialog({
   }
   function submit(release: boolean) {
     run(
-      () => createSeries({ patientId, locationId, level, visits, release }),
+      () => createSeries({ patientId, locationId, visits, release }),
       () => {
         close();
         setPatientId("");
@@ -235,7 +75,7 @@ export function NewSeriesDialog({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="m-0">Nova avaliação no playground</h3>
+              <h3 className="m-0">Nova avaliação em ambiente naturalístico</h3>
               <button type="button" aria-label="Fechar" className="btn btn-secondary" onClick={close}>
                 <X size={16} />
               </button>
@@ -243,7 +83,7 @@ export function NewSeriesDialog({
 
             {locations.length === 0 ? (
               <p className="text-sm text-ink-faint">
-                Cadastre ao menos um local em &ldquo;Locais do playground&rdquo;, nesta página, antes de criar uma avaliação.
+                Cadastre ao menos um local em &ldquo;Locais de avaliação&rdquo;, nesta página, antes de agendar.
               </p>
             ) : (
               <div className="flex flex-col gap-4">
@@ -261,28 +101,16 @@ export function NewSeriesDialog({
                   </select>
                 </label>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-                    Local
-                    <select className="input" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-                      {locations.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-                    {protocolConfig.levelFieldLabel}
-                    <select className="input" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-                      {protocolConfig.levelOptions.map((l) => (
-                        <option key={l.value} value={l.value}>
-                          {l.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
+                  Local
+                  <select className="input" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 <fieldset className="flex flex-col gap-2">
                   <legend className="mb-1 text-xs font-semibold text-ink-faint">Visitas</legend>
@@ -334,7 +162,7 @@ export function NewSeriesDialog({
                     Salvar rascunho
                   </button>
                   <button type="button" className="btn btn-primary" disabled={pending} onClick={() => submit(true)}>
-                    {pending ? "Liberando…" : "Liberar para o playground"}
+                    {pending ? "Liberando…" : "Liberar para avaliação"}
                   </button>
                 </div>
               </div>
@@ -404,7 +232,7 @@ export function QueueRowAction({
     <div className="flex flex-col items-end gap-1">
       {action === "liberar" && (
         <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => releaseSeries(seriesId))}>
-          {pending ? "Liberando…" : "Liberar para o playground"}
+          {pending ? "Liberando…" : "Liberar para avaliação"}
         </button>
       )}
       {action === "reagendar" && visitId && (

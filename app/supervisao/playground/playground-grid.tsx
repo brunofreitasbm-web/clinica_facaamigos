@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
-import { PLAYGROUND_UNIT_TONE, blockForTime, blocksForUnit, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
-import { NewSeriesDialog, VisitRowActions, type PlaygroundProtocolConfig, type SeriesPreset } from "./playground-client";
+import { PLAYGROUND_BLOCKS, blockForTime, toneForLocation, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
+import { NewSeriesDialog, VisitRowActions, type SeriesPreset } from "./playground-client";
 
-export type GridUnit = { locationId: string; posUnitId: string; name: string };
+export type GridUnit = { locationId: string; name: string };
 export type GridVisit = {
   visitId: string;
   seriesId: string;
@@ -30,7 +30,7 @@ function VisitLine({ v, showTime }: { v: GridVisit; showTime?: boolean }) {
         <Link
           href={`/supervisao/playground/${v.patientId}`}
           className="font-semibold text-ink no-underline hover:underline"
-          title="Ver avaliação realizada no playground"
+          title="Ver a avaliação"
         >
           {v.patientName}
         </Link>
@@ -62,11 +62,10 @@ type Props = {
   visits: GridVisit[];
   patients: { id: string; full_name: string }[];
   locations: { id: string; name: string }[];
-  protocolConfig?: PlaygroundProtocolConfig;
 };
 
-/** Dois quadros 50/50 (um por playground), com turnos fechados de 2h. Clicar no turno já abre o agendamento preenchido. */
-export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units, visits, patients, locations, protocolConfig }: Props) {
+/** Um quadro por local (dois por linha), com turnos fechados de 2h. Clicar no turno já abre o agendamento preenchido. */
+export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units, visits, patients, locations }: Props) {
   const [preset, setPreset] = useState<SeriesPreset | null>(null);
 
   function pick(unit: GridUnit, block: PlaygroundBlock, count: number) {
@@ -92,26 +91,26 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {units.map((unit) => {
-          const tone = PLAYGROUND_UNIT_TONE[unit.posUnitId];
+        {units.map((unit, index) => {
+          const tone = toneForLocation(index);
           const own = visits.filter((v) => v.locationId === unit.locationId);
-          const outside = own.filter((v) => !blockForTime(unit.posUnitId, v.time));
+          const outside = own.filter((v) => !blockForTime(v.time));
           return (
             <div
               key={unit.locationId}
               className="flex flex-col gap-3 rounded-xl border-2 p-4"
-              style={{ background: tone?.bg, borderColor: tone?.border }}
+              style={{ background: tone.bg, borderColor: tone.border }}
             >
-              <h4 className="m-0" style={{ color: tone?.text }}>
+              <h4 className="m-0" style={{ color: tone.text }}>
                 {unit.name}
               </h4>
-              {blocksForUnit(unit.posUnitId).map((block) => {
-                const inBlock = own.filter((v) => blockForTime(unit.posUnitId, v.time)?.start === block.start);
+              {PLAYGROUND_BLOCKS.map((block) => {
+                const inBlock = own.filter((v) => blockForTime(v.time)?.start === block.start);
                 const warn = capacityMessage(inBlock.length);
                 return (
-                  <div key={block.start} className="rounded-lg bg-white p-3" style={{ border: `1px solid ${tone?.border}` }}>
+                  <div key={block.start} className="rounded-lg bg-white p-3" style={{ border: `1px solid ${tone.border}` }}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold" style={{ color: tone?.text }}>
+                      <span className="text-sm font-bold" style={{ color: tone.text }}>
                         {block.label}
                       </span>
                       <span className="tabular-figure text-xs text-ink-faint">{inBlock.length} crianças</span>
@@ -139,7 +138,7 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
                 );
               })}
               {outside.length > 0 && (
-                <div className="rounded-lg bg-white p-3" style={{ border: `1px solid ${tone?.border}` }}>
+                <div className="rounded-lg bg-white p-3" style={{ border: `1px solid ${tone.border}` }}>
                   <span className="text-xs font-bold text-ink-faint">Fora dos turnos</span>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm">
                     {outside.map((v) => (
@@ -158,7 +157,6 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
           key={`${preset.locationId}-${preset.time}`}
           patients={patients}
           locations={locations}
-          protocolConfig={protocolConfig}
           preset={preset}
           onClose={() => setPreset(null)}
           hideTrigger

@@ -31,7 +31,7 @@ import {
   pickNextVisit,
   shouldShowMetodo,
 } from "@/lib/portal-metodo-pure";
-import { formatConfirmationWhen, unitPlaceDescription } from "@/lib/playground/visit-confirmation-pure";
+import { formatConfirmationWhen, placeDescription } from "@/lib/playground/visit-confirmation-pure";
 import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { ImageConsentToggle } from "./image-consent-toggle";
 import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
@@ -355,7 +355,7 @@ export default async function FamiliaPage({
       const admin = createAdminClient();
       const { data: series } = await admin
         .from("playground_series")
-        .select("status, playground_locations(name), playground_visits(scheduled_start, cancelled_at)")
+        .select("status, playground_locations(name, place_hint), playground_visits(scheduled_start, cancelled_at)")
         .eq("patient_id", patientId);
       const rows = series ?? [];
       if (shouldShowMetodo({ anamneseRealizada, seriesStatuses: rows.map((r) => r.status as string) })) {
@@ -364,7 +364,7 @@ export default async function FamiliaPage({
           const loc = Array.isArray(r.playground_locations) ? r.playground_locations[0] : r.playground_locations;
           return ((r.playground_visits ?? []) as { scheduled_start: string; cancelled_at: string | null }[]).map((v) => ({
             ...v,
-            place: unitPlaceDescription(loc?.name ?? "Playground"),
+            place: placeDescription(loc?.name ?? "FaçaAmigos", loc?.place_hint),
           }));
         });
         const next = pickNextVisit(withPlace, Date.now());

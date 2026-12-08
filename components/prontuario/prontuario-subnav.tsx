@@ -21,7 +21,7 @@ export function ProntuarioSubnav({
       activeTab={activeTab}
       items={[
         { key: "pacientes", label: "Pacientes", href: base },
-        { key: "playground", label: "Avaliação playground", href: `${base}/playground` },
+        { key: "playground", label: "Ambiente Naturalístico", href: `${base}/playground` },
       ]}
     />
   );

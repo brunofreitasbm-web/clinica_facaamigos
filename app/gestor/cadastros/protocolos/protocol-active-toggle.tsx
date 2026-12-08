@@ -26,8 +26,8 @@ export function ProtocolActiveToggle({
     const nextActive = !active;
     if (!nextActive && protocolSlug === "vbmapp") {
       const playgroundNotice = hasMeusProgressosActive
-        ? " O Playground passará automaticamente a usar o protocolo Meus Progressos para novas avaliações."
-        : " Cadastre e mantenha o protocolo Meus Progressos ativo para que o Playground passe a usá-lo.";
+        ? " O tablet do PDV passará a usar o Meus Progressos."
+        : " Sem o Meus Progressos ativo, o tablet do PDV fica sem protocolo.";
       const confirmed = window.confirm(
         `Desativar ${protocolName}? As avaliações já registradas continuam preservadas no histórico.${playgroundNotice}`,
       );

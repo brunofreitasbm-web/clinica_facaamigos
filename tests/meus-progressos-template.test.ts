@@ -12,7 +12,7 @@ import {
 } from "../lib/reinforcer-assessments.ts";
 import {
   chooseActivePlaygroundProtocol,
-  isValidPlaygroundLevel,
+  assignCatalogKeys,
   playgroundLevelFilter,
 } from "../lib/playground/protocol.ts";
 
@@ -116,23 +116,16 @@ test("Playground: usa VB-MAPP enquanto ativo e troca para Meus Progressos ao des
     { id: "p-mp", name: "meus_progressos", active: true, scale: meusProgressosTemplate.scale },
   ]);
   assert.equal(bothActive?.name, "vbmapp");
-  assert.equal(bothActive?.defaultLevel, 1);
-  assert.equal(isValidPlaygroundLevel("vbmapp", 1), true);
-  assert.equal(isValidPlaygroundLevel("vbmapp", 0), false);
 
   const vbDeactivated = chooseActivePlaygroundProtocol([
     { id: "p-vb", name: "vbmapp", active: false, scale: null },
     { id: "p-mp", name: "meus_progressos", active: true, scale: meusProgressosTemplate.scale },
   ]);
   assert.equal(vbDeactivated?.name, "meus_progressos");
-  assert.equal(vbDeactivated?.defaultLevel, 0);
-  assert.equal(vbDeactivated?.levelOptions.length, 6);
-  assert.equal(isValidPlaygroundLevel("meus_progressos", 0), true);
-  assert.equal(isValidPlaygroundLevel("meus_progressos", 5), true);
-  assert.equal(isValidPlaygroundLevel("meus_progressos", 6), false);
 
   assert.deepEqual(playgroundLevelFilter("meus_progressos", 0), { kind: "all" });
   assert.deepEqual(playgroundLevelFilter("meus_progressos", 1), { kind: "eq", value: "Habilidades Comunicativas" });
+  assert.deepEqual(playgroundLevelFilter("vbmapp", 0), { kind: "all" });
   assert.deepEqual(playgroundLevelFilter("vbmapp", 2), { kind: "like", value: "Nível 2%" });
 
   const noneActive = chooseActivePlaygroundProtocol([
@@ -140,4 +133,14 @@ test("Playground: usa VB-MAPP enquanto ativo e troca para Meus Progressos ao des
     { id: "p-mp", name: "meus_progressos", active: false, scale: meusProgressosTemplate.scale },
   ]);
   assert.equal(noneActive, null);
+});
+
+test("PDV: protocolos diferentes no mesmo nível não dividem o catálogo", () => {
+  const keys = assignCatalogKeys([
+    { protocolId: "vb", level: 1 },
+    { protocolId: "mp", level: 1 },
+    { protocolId: "vb", level: 1 },
+  ]);
+  assert.equal(keys.size, 2);
+  assert.notEqual(keys.get("vb:1"), keys.get("mp:1"));
 });

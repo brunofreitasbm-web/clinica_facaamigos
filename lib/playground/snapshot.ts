@@ -30,3 +30,19 @@ export function buildSnapshotScores<T extends PlaygroundEntryLike>(entries: T[])
   }
   return scores;
 }
+
+/** Um registro oficial por protocolo: separa as notas pelo protocolo de cada item. */
+export function groupScoresByProtocol(
+  scores: Record<string, number>,
+  protocolByItem: ReadonlyMap<string, string>,
+): Map<string, Record<string, number>> {
+  const groups = new Map<string, Record<string, number>>();
+  for (const [itemId, score] of Object.entries(scores)) {
+    const protocolId = protocolByItem.get(itemId);
+    if (!protocolId) continue;
+    const group = groups.get(protocolId) ?? {};
+    group[itemId] = score;
+    groups.set(protocolId, group);
+  }
+  return groups;
+}

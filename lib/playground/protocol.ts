@@ -1,33 +1,15 @@
 import { getProtocolScale, type ProtocolScale } from "../protocol-assessments.ts";
 import { MEUS_PROGRESSOS_AREAS } from "../protocol-templates/meus_progressos.ts";
 
-export type PlaygroundProtocolSlug = "vbmapp" | "meus_progressos";
-
-export type PlaygroundLevelOption = {
-  value: number;
-  label: string;
-};
-
+/**
+ * Só o PDV precisa de um protocolo "padrão": a tela dele mostra um catálogo e uma
+ * escala por vez. Na tela da clínica o terapeuta escolhe entre os protocolos ativos.
+ */
 export type ActivePlaygroundProtocol = {
   id: string;
-  name: PlaygroundProtocolSlug;
-  displayName: string;
+  name: "vbmapp" | "meus_progressos";
   scale: ProtocolScale;
-  levelFieldLabel: string;
-  levelOptions: PlaygroundLevelOption[];
-  defaultLevel: number;
 };
-
-export const VBMAPP_PLAYGROUND_LEVELS: PlaygroundLevelOption[] = [
-  { value: 1, label: "Nível 1 (0 a 18 meses)" },
-  { value: 2, label: "Nível 2 (18 a 30 meses)" },
-  { value: 3, label: "Nível 3 (30 a 48 meses)" },
-];
-
-export const MEUS_PROGRESSOS_PLAYGROUND_LEVELS: PlaygroundLevelOption[] = [
-  { value: 0, label: "Completo (5 áreas — 200 itens)" },
-  ...MEUS_PROGRESSOS_AREAS.map((area, idx) => ({ value: idx + 1, label: area })),
-];
 
 export type ProtocolCandidateRow = {
   id: string;
@@ -36,59 +18,48 @@ export type ProtocolCandidateRow = {
   scale?: unknown;
 };
 
-/**
- * Regra de transição do Playground:
- * - Enquanto o VB-MAPP estiver ativo (`active !== false`), o Playground continua usando VB-MAPP.
- * - Quando o gestor desativar o VB-MAPP em Cadastros → Protocolos, o Playground passa
- *   automaticamente a usar "Meus Progressos" (se cadastrado e ativo).
- */
+/** VB-MAPP enquanto estiver ativo; depois, Meus Progressos. */
 export function chooseActivePlaygroundProtocol(
   rows: readonly ProtocolCandidateRow[],
 ): ActivePlaygroundProtocol | null {
-  const vbmapp = rows.find((r) => r.name === "vbmapp" && r.active !== false);
-  if (vbmapp) {
-    return {
-      id: vbmapp.id,
-      name: "vbmapp",
-      displayName: "VB-MAPP",
-      scale: getProtocolScale(vbmapp.scale),
-      levelFieldLabel: "Nível do VB-MAPP",
-      levelOptions: VBMAPP_PLAYGROUND_LEVELS,
-      defaultLevel: 1,
-    };
+  for (const name of ["vbmapp", "meus_progressos"] as const) {
+    const row = rows.find((r) => r.name === name && r.active !== false);
+    if (row) return { id: row.id, name, scale: getProtocolScale(row.scale) };
   }
-
-  const meusProgressos = rows.find((r) => r.name === "meus_progressos" && r.active !== false);
-  if (meusProgressos) {
-    return {
-      id: meusProgressos.id,
-      name: "meus_progressos",
-      displayName: "Meus Progressos",
-      scale: getProtocolScale(meusProgressos.scale),
-      levelFieldLabel: "Área do Meus Progressos",
-      levelOptions: MEUS_PROGRESSOS_PLAYGROUND_LEVELS,
-      defaultLevel: 0,
-    };
-  }
-
   return null;
 }
 
-export function isValidPlaygroundLevel(protocolName: PlaygroundProtocolSlug, level: number): boolean {
-  if (protocolName === "vbmapp") return [1, 2, 3].includes(level);
-  return Number.isInteger(level) && level >= 0 && level <= MEUS_PROGRESSOS_AREAS.length;
-}
-
+/** Recorte de itens das séries antigas. Nível 0 (série sem nível) = protocolo inteiro. */
 export function playgroundLevelFilter(
   protocolName: string,
   level: number,
 ): { kind: "all" } | { kind: "eq"; value: string } | { kind: "like"; value: string } {
+  if (level === 0) return { kind: "all" };
   if (protocolName === "meus_progressos") {
-    if (level === 0) return { kind: "all" };
     const area = MEUS_PROGRESSOS_AREAS[level - 1];
     return area ? { kind: "eq", value: area } : { kind: "all" };
   }
   return { kind: "like", value: `Nível ${level}%` };
+}
+
+/**
+ * O PDV indexa os catálogos só pelo número do nível. Protocolos diferentes com o
+ * mesmo nível ganham números distintos, senão uma criança recebe os itens da outra.
+ */
+export function assignCatalogKeys(
+  pairs: readonly { protocolId: string; level: number }[],
+): Map<string, number> {
+  const keys = new Map<string, number>();
+  const used = new Set<number>();
+  for (const { protocolId, level } of pairs) {
+    const id = `${protocolId}:${level}`;
+    if (keys.has(id)) continue;
+    let key = level;
+    if (used.has(key)) for (key = 10; used.has(key); key += 1);
+    used.add(key);
+    keys.set(id, key);
+  }
+  return keys;
 }
 
 export async function resolveActivePlaygroundProtocol(

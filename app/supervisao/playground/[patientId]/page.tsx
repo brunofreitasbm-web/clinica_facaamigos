@@ -38,15 +38,15 @@ export default async function SupervisaoPlaygroundPatientPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Playground · Avaliação paralela
+              Supervisão
             </h6>
-            <h1 className="m-0">Avaliação do playground — {patient.full_name}</h1>
+            <h1 className="m-0">Avaliação em Ambiente Naturalístico — {patient.full_name}</h1>
             <p className="mt-1 text-sm text-ink-faint">
-              VB-MAPP preenchido pelos terapeutas do playground ao longo das visitas, com autor e especialidade de cada item.
+              Itens preenchidos ao longo das visitas, com autor e especialidade.
             </p>
           </div>
           <Link href="/supervisao/playground" className="btn btn-secondary flex items-center gap-1.5">
-            <ArrowLeft size={16} aria-hidden /> Voltar ao Playground
+            <ArrowLeft size={16} aria-hidden /> Voltar
           </Link>
         </div>
 

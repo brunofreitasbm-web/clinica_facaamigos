@@ -8,7 +8,7 @@ const fmtDay = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, day
 const day = (iso: string | null) => (iso ? fmtDay.format(new Date(iso)) : "");
 
 /**
- * Lista das avaliações do playground por criança. A linha inteira é o link
+ * Lista das avaliações em ambiente naturalístico por criança. A linha inteira é o link
  * (ação primária: abrir a ficha). Status, progresso e avaliadores ficam em
  * linha secundária.
  */
@@ -33,7 +33,7 @@ export function PlaygroundAssessmentIndexList({
       {rows.length === 0 ? (
         <p className="rounded-xl border p-6 text-sm text-ink-faint" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
           {totalCount === 0
-            ? "Nenhuma avaliação do playground liberada ainda."
+            ? "Nenhuma avaliação liberada ainda."
             : "Nenhuma criança encontrada com esse nome. Limpe a busca para ver todas."}
         </p>
       ) : (
@@ -50,7 +50,9 @@ export function PlaygroundAssessmentIndexList({
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-ink">{r.patientName}</div>
                   <div className="text-xs text-ink-faint">
-                    {r.locationName ? `${r.locationName} · ` : ""}Nível {r.level} · {r.visitsDone} de {r.totalVisits} visitas
+                    {r.locationName ? `${r.locationName} · ` : ""}
+                    {r.protocols.length > 0 ? `${r.protocols.join(", ")} · ` : ""}
+                    {r.visitsDone} de {r.totalVisits} visitas
                     {r.lastVisitAt ? ` · última ${day(r.lastVisitAt)}` : ""}
                     {r.evaluators.length > 0 ? ` · ${r.evaluators.join(", ")}` : ""}
                   </div>

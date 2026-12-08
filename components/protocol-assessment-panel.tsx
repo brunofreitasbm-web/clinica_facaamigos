@@ -110,10 +110,19 @@ function TeachingTipsDrawer({ guide }: { guide: SubareaTeachingGuide }) {
   );
 }
 
-function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: ProtocolTabData }) {
+export function AssessmentForm({
+  patientId,
+  protocol,
+  autosave,
+}: {
+  patientId: string;
+  protocol: ProtocolTabData;
+  /** Cada toque já grava (avaliação em ambiente naturalístico): sem botão Salvar nem histórico. */
+  autosave?: { initialScores: Record<string, number>; onScore: (itemId: string, score: number | null) => void };
+}) {
   const router = useRouter();
   const latest = protocol.assessments[protocol.assessments.length - 1] ?? null;
-  const [scores, setScores] = useState<Record<string, number>>(latest?.scores ?? {});
+  const [scores, setScores] = useState<Record<string, number>>(autosave?.initialScores ?? latest?.scores ?? {});
   const [selectedLevel, setSelectedLevel] = useState<string>("all");
   const [openTipsByDomain, setOpenTipsByDomain] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
@@ -138,9 +147,11 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
 
   function setItemScore(itemId: string, value: number) {
     setScores((prev) => ({ ...prev, [itemId]: value }));
+    autosave?.onScore(itemId, value);
   }
 
   function clearItemScore(itemId: string) {
+    if (scores[itemId] !== undefined) autosave?.onScore(itemId, null);
     setScores((prev) => {
       if (!(itemId in prev)) return prev;
       const next = { ...prev };
@@ -270,7 +281,7 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
+      <div className={`grid grid-cols-1 gap-8 ${autosave ? "" : "lg:grid-cols-[1fr_320px]"}`}>
         <div className="flex flex-col gap-6">
           {domains.map((domain) => {
             const domainItems = visibleItems.filter((i) => i.domain === domain);
@@ -395,6 +406,7 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
           })}
         </div>
 
+        {!autosave && (
         <aside className="flex flex-col gap-4">
           <div className="rounded-xl border border-paper-line-strong bg-paper/60 p-4">
             <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-3 font-semibold">
@@ -431,8 +443,10 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
             )}
           </div>
         </aside>
+        )}
       </div>
 
+      {!autosave && (
       <div className="sticky bottom-4 z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-paper-line-strong bg-paper/95 p-3.5 shadow-lg backdrop-blur-md sm:p-4">
         <div className="flex flex-col">
           <span className="text-xs font-bold text-ink">
@@ -459,6 +473,7 @@ function AssessmentForm({ patientId, protocol }: { patientId: string; protocol: 
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

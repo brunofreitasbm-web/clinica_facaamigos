@@ -202,3 +202,11 @@ test("supervisao/playground: a lista sem RLS só é lida depois de canViewPlaygr
   const src = readFileSync("app/supervisao/playground/page.tsx", "utf8");
   assert.ok(src.includes("(await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : []"));
 });
+
+test("avaliação naturalística: toda ação passa pelo portão antes de usar o cliente admin", () => {
+  const src = readFileSync("app/terapeuta/avaliacao-naturalistica/[visitId]/actions.ts", "utf8");
+  assert.match(src, /async function gate[\s\S]*?requireStaff\(\["terapeuta", "supervisor"\]\)[\s\S]*?canViewPlaygroundAssessments[\s\S]*?createAdminClient\(\)/);
+  const actions = exportedActions(src, 300);
+  assert.deepEqual(actions.map((a) => a.name), ["markVisit", "saveEntries", "concludeEvaluation"]);
+  for (const a of actions) assert.match(a.head, /await gate\(visitId\)/, `${a.name} sem portão`);
+});

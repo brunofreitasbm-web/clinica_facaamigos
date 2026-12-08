@@ -3,6 +3,8 @@
 // Regras da avaliação paralela no playground: status da visita (prazo de 40
 // min depois da saída, virada do dia), janela do dia, assinatura HMAC entre
 // PDV e clínica, nomes na lista e snapshot da conclusão.
+import { groupScoresByProtocol } from "../lib/playground/snapshot.ts";
+import { fetchAll } from "../lib/playground/fetch-all.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeVisitStatus, isConclusionPending, type PlaygroundVisitInput } from "../lib/playground/status.ts";
@@ -258,4 +260,16 @@ test("envelope cifrado: só a chave privada da clínica abre; adulterado ou outr
   assert.equal(decryptSealed(privatePem, envelope.slice(0, -4) + "AAAA"), null);
   assert.equal(decryptSealed(privatePem, "lixo"), null);
   assert.equal(decryptSealed(privatePem, seal(publicPem, { action: "apagar_tudo", body: {} })), null);
+});
+
+test("conclusão separa as notas por protocolo e ignora item desconhecido", () => {
+  const groups = groupScoresByProtocol({ a: 1, b: 0, c: 2 }, new Map([["a", "vb"], ["b", "mp"]]));
+  assert.deepEqual([...groups], [["vb", { a: 1 }], ["mp", { b: 0 }]]);
+});
+
+test("leitura paginada junta todas as páginas e falha alto em erro", async () => {
+  const rows = [1, 2, 3, 4, 5];
+  const all = await fetchAll(async (from, to) => ({ data: rows.slice(from, to + 1), error: null }), 2);
+  assert.deepEqual(all, rows);
+  await assert.rejects(fetchAll(async () => ({ data: null, error: new Error("x") }), 2));
 });

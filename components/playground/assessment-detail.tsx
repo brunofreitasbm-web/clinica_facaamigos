@@ -18,7 +18,7 @@ const STATUS_LABEL: Record<string, string> = {
 const VISIT_LABEL: Record<string, string> = {
   futura: "Agendada",
   aguardando_chegada: "Aguardando chegada",
-  no_playground: "No playground",
+  no_playground: "Em avaliação",
   confirmar_saida: "Saída não confirmada",
   avaliar_agora: "Avaliar agora",
   atrasada: "Atrasada",
@@ -29,13 +29,13 @@ const VISIT_LABEL: Record<string, string> = {
 };
 
 /**
- * Avaliação paralela do playground (VB-MAPP) no prontuário, somente leitura.
+ * Avaliação em ambiente naturalístico no prontuário, somente leitura.
  * Cada item mostra quem preencheu, a especialidade e a visita; item corrigido
  * no mesmo dia mostra quantas vezes foi revisto.
  */
 export function PlaygroundAssessmentDetail({ series }: { series: PlaygroundDetailSeries[] }) {
   if (series.length === 0) {
-    return <p className="text-sm text-ink-faint">Esta criança ainda não tem avaliação do playground.</p>;
+    return <p className="text-sm text-ink-faint">Esta criança ainda não tem avaliação em ambiente naturalístico.</p>;
   }
   return (
     <div className="flex flex-col gap-6">
@@ -43,7 +43,7 @@ export function PlaygroundAssessmentDetail({ series }: { series: PlaygroundDetai
         <section key={s.id} className="rounded-xl border border-paper-line bg-paper p-5 shadow-2xs">
           <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="m-0 text-base font-bold">
-              VB-MAPP · Nível {s.level}
+              {s.protocols.join(", ") || "Sem itens pontuados"}
               <span className="font-normal text-ink-faint"> · {s.locationName}</span>
             </h3>
             <span className="text-xs font-semibold text-ink-faint">
@@ -93,7 +93,7 @@ export function PlaygroundAssessmentDetail({ series }: { series: PlaygroundDetai
 
           {s.evolutions.length > 0 && (
             <div className="mt-4">
-              <h4 className="mb-2 text-sm font-bold">Evolução do playground</h4>
+              <h4 className="mb-2 text-sm font-bold">Evolução</h4>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {s.evolutions.map((e, idx) => (
                   <li key={idx} className="rounded-lg border border-paper-line p-3 text-sm">

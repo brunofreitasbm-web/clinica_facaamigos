@@ -6880,7 +6880,8 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          pos_unit_id: string
+          place_hint: string | null
+          pos_unit_id: string | null
         }
         Insert: {
           active?: boolean
@@ -6888,7 +6889,8 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
-          pos_unit_id: string
+          place_hint?: string | null
+          pos_unit_id?: string | null
         }
         Update: {
           active?: boolean
@@ -6896,7 +6898,8 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
-          pos_unit_id?: string
+          place_hint?: string | null
+          pos_unit_id?: string | null
         }
         Relationships: [
           {
@@ -6916,11 +6919,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
-          level: number
+          level: number | null
           location_id: string
           patient_id: string
           protocol_assessment_id: string | null
-          protocol_id: string
+          protocol_id: string | null
           released_at: string | null
           released_by: string | null
           status: string
@@ -6933,11 +6936,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          level: number
+          level?: number | null
           location_id: string
           patient_id: string
           protocol_assessment_id?: string | null
-          protocol_id: string
+          protocol_id?: string | null
           released_at?: string | null
           released_by?: string | null
           status?: string
@@ -6950,11 +6953,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          level?: number
+          level?: number | null
           location_id?: string
           patient_id?: string
           protocol_assessment_id?: string | null
-          protocol_id?: string
+          protocol_id?: string | null
           released_at?: string | null
           released_by?: string | null
           status?: string

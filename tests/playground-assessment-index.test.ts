@@ -18,7 +18,6 @@ const series = (o: Partial<IndexSeriesInput> & { id: string }): IndexSeriesInput
   patientId: `p-${o.id}`,
   patientName: "Maria Clara",
   status: "liberada",
-  level: 1,
   totalVisits: 5,
   locationName: "Parque",
   concludedAt: null,

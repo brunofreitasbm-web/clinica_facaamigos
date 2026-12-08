@@ -22,8 +22,8 @@ const TABS: { key: SupervisaoTabKey; label: string }[] = [
 /** Link direto (sem submenu) pro Prontuário Unificado — antes vivia dentro do dropdown "Operação Clínica". */
 const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unificado", href: "/supervisao/prontuario-unificado", icon: ShieldCheck } as const;
 
-/** Avaliação paralela no playground (VB-MAPP). Menu próprio da Supervisão. */
-const PLAYGROUND_LINK = { key: "playground", label: "Playground", href: "/supervisao/playground", icon: Trees } as const;
+/** Menu próprio da Supervisão (rota e tabelas mantêm o nome antigo "playground"). */
+const PLAYGROUND_LINK = { key: "playground", label: "Avaliação em Ambiente Naturalístico", href: "/supervisao/playground", icon: Trees } as const;
 
 /** Emissão e gestão de contratos particulares (migrado da Gestão para Supervisão). */
 const CONTRATOS_LINK = { key: "contratos", label: "Contratos Particulares", href: "/supervisao/contratos", icon: FileText } as const;

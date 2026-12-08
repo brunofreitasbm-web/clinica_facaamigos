@@ -4,9 +4,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { addCalendarDays, shortDate } from "@/lib/calendar-grid";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { PageContainer } from "@/components/page-container";
-import { findPlaygroundUnit } from "@/lib/playground/units";
-import { resolveActivePlaygroundProtocol } from "@/lib/playground/protocol";
-import { computeVisitStatus, type PlaygroundVisitStatus } from "@/lib/playground/status";
+import { computeVisitStatus, VISIT_STATUS_LABEL } from "@/lib/playground/status";
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
 import { getPlaygroundAssessmentIndex } from "@/lib/playground/assessment-index";
@@ -16,7 +14,8 @@ import { filterAssessmentIndex } from "@/lib/playground/assessment-index-pure";
 import { PlaygroundAssessmentIndexList } from "@/components/playground/assessment-index-list";
 import type { GuardianContact } from "@/lib/evaluation-recipient-pure";
 import { PlaygroundGrid, type GridVisit } from "./playground-grid";
-import { LocationsPanel, NewSeriesDialog, QueueRowAction, type RowAction } from "./playground-client";
+import { LocationsPanel } from "./locations-panel";
+import { NewSeriesDialog, QueueRowAction, type RowAction } from "./playground-client";
 
 export const dynamic = "force-dynamic";
 
@@ -26,19 +25,19 @@ const day = (iso: string | null) => (iso ? fmtDay.format(new Date(iso)) : "");
 const KIND_TEXT: Record<QueueKind, { title: string; hint: (i: QueueItem) => string; action: RowAction; tone: string }> = {
   atrasada: {
     title: "Avaliação atrasada",
-    hint: (i) => `Saiu do playground na visita ${i.visitNo ?? ""} e ninguém preencheu ainda. O caixa do local já está avisado.`,
+    hint: (i) => `A criança saiu da visita ${i.visitNo ?? ""} e ninguém preencheu ainda.`,
     action: null,
     tone: "var(--status-falta)",
   },
   conclusao_pendente: {
     title: "Falta concluir a avaliação",
-    hint: (i) => `A última visita (${day(i.referenceStart)}) passou sem concluir. Adicione uma visita ou peça ao playground para concluir.`,
+    hint: (i) => `A última visita (${day(i.referenceStart)}) passou sem concluir. Adicione uma visita ou peça a quem avaliou para concluir.`,
     action: "prorrogar",
     tone: "var(--status-falta)",
   },
   confirmar_saida: {
     title: "Saída não confirmada",
-    hint: () => "O caixa do playground ainda não marcou a saída da criança.",
+    hint: () => "A saída da criança ainda não foi marcada.",
     action: null,
     tone: "#b45309",
   },
@@ -56,24 +55,10 @@ const KIND_TEXT: Record<QueueKind, { title: string; hint: (i: QueueItem) => stri
   },
   rascunho: {
     title: "Aguardando o OK",
-    hint: () => "Ainda não aparece no PDV. Libere para o playground receber a criança.",
+    hint: () => "Ainda não aparece para quem avalia. Libere a avaliação.",
     action: "liberar",
     tone: "var(--color-accent-2-600)",
   },
-};
-
-const VISIT_STATUS_LABEL: Record<PlaygroundVisitStatus, string> = {
-  futura: "Agendada",
-  aguardando_chegada: "Aguardando chegada",
-  no_playground: "No playground",
-  confirmar_saida: "Confirmar saída",
-  avaliar_agora: "Avaliar agora",
-  atrasada: "Atrasada",
-  registrada_no_prazo: "Registrada",
-  registrada_com_atraso: "Registrada com atraso",
-  nao_feita: "Não feita",
-  faltou: "Faltou",
-  cancelada: "Cancelada",
 };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -90,12 +75,12 @@ export default async function PlaygroundPage({
   const { dia, q } = await searchParams;
   const selectedDay = dia && DAY_RE.test(dia) ? dia : today;
 
-  const [{ data: locationRows }, { data: seriesRows }, { data: patientRows }, { data: slaRows }, allAssessments, activePlaygroundProtocol] =
+  const [{ data: locationRows }, { data: seriesRows }, { data: patientRows }, { data: slaRows }, allAssessments] =
     await Promise.all([
-      supabase.from("playground_locations").select("id, name, pos_unit_id").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("name"),
+      supabase.from("playground_locations").select("id, name, place_hint, active").eq("clinic_id", DEV_CLINIC_ID).order("name"),
       supabase
         .from("playground_series")
-        .select("id, status, level, total_visits, patient_id, location_id, concluded_at, patients(full_name)")
+        .select("id, status, total_visits, patient_id, location_id, concluded_at, patients(full_name)")
         .eq("clinic_id", DEV_CLINIC_ID)
         .in("status", ["rascunho", "liberada", "concluida"])
         .order("created_at", { ascending: false })
@@ -112,19 +97,11 @@ export default async function PlaygroundPage({
       getSessionProfile().then(async ({ user }) =>
         user && (await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : [],
       ),
-      resolveActivePlaygroundProtocol(supabase, DEV_CLINIC_ID),
     ]);
-  const protocolConfig = activePlaygroundProtocol
-    ? {
-        displayName: activePlaygroundProtocol.displayName,
-        levelFieldLabel: activePlaygroundProtocol.levelFieldLabel,
-        levelOptions: activePlaygroundProtocol.levelOptions,
-        defaultLevel: activePlaygroundProtocol.defaultLevel,
-      }
-    : undefined;
   const assessmentRows = filterAssessmentIndex(allAssessments, q);
 
-  const locations = locationRows ?? [];
+  const allLocations = locationRows ?? [];
+  const locations = allLocations.filter((l) => l.active);
   const dayFrom = zonedDateTimeToUtc(selectedDay, "00:00", CLINIC_TIMEZONE).toISOString();
   const dayTo = zonedDateTimeToUtc(addCalendarDays(selectedDay, 1), "00:00", CLINIC_TIMEZONE).toISOString();
   const { data: dayRows } = await supabase
@@ -194,18 +171,16 @@ export default async function PlaygroundPage({
           guardians: guardiansByPatient.get(sr.patient_id) ?? [],
           patientName: p?.full_name ?? "a criança",
           scheduledStartIso: r.scheduled_start,
-          unitName: locations.find((l) => l.id === sr.location_id)?.name ?? "",
+          unitName: allLocations.find((l) => l.id === sr.location_id)?.name ?? "",
+          placeHint: allLocations.find((l) => l.id === sr.location_id)?.place_hint,
           timeZone: CLINIC_TIMEZONE,
         }),
         confirmationSentAt: r.confirmation_sent_at ? formatSentAt(r.confirmation_sent_at, CLINIC_TIMEZONE) : null,
       },
     ];
   });
-  const gridUnits = locations.flatMap((l) => {
-    const u = findPlaygroundUnit(l.pos_unit_id);
-    return u ? [{ locationId: l.id, posUnitId: u.posUnitId, name: u.name }] : [];
-  });
-  const locationName = new Map(locations.map((l) => [l.id, l.name]));
+  const gridUnits = locations.map((l) => ({ locationId: l.id, name: l.name }));
+  const locationName = new Map(allLocations.map((l) => [l.id, l.name]));
   const series = seriesRows ?? [];
   const seriesIds = series.map((s) => s.id);
 
@@ -264,12 +239,11 @@ export default async function PlaygroundPage({
             <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
               Avaliação paralela
             </h6>
-            <h1 className="m-0">Playground</h1>
+            <h1 className="m-0">Avaliação em Ambiente Naturalístico</h1>
           </div>
           <NewSeriesDialog
             patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
             locations={locations}
-            protocolConfig={protocolConfig}
           />
         </div>
 
@@ -301,7 +275,6 @@ export default async function PlaygroundPage({
             visits={gridVisits}
             patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
             locations={locations}
-            protocolConfig={protocolConfig}
           />
         )}
 
@@ -322,7 +295,7 @@ export default async function PlaygroundPage({
           </summary>
           <div className="mt-4">
             {queue.length === 0 ? (
-              <p className="text-sm text-ink-faint">Nada pendente. As avaliações do playground estão em dia.</p>
+              <p className="text-sm text-ink-faint">Nada pendente. As avaliações estão em dia.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col divide-y p-0" style={{ borderColor: "var(--color-neutral-200)" }}>
                 {queue.map((item) => {
@@ -347,9 +320,9 @@ export default async function PlaygroundPage({
 
         <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="m-0">Avaliações realizadas no Playground</h3>
+            <h3 className="m-0">Avaliações realizadas</h3>
             <span className="text-xs text-ink-faint">
-              {allAssessments.length} avaliação{allAssessments.length === 1 ? "" : "ões"} · clique na criança para ver o VB-MAPP
+              {allAssessments.length} avaliação{allAssessments.length === 1 ? "" : "ões"} · clique na criança para ver a ficha
             </span>
           </div>
           <PlaygroundAssessmentIndexList
@@ -363,11 +336,11 @@ export default async function PlaygroundPage({
         <details
           className="rounded-xl border p-6 shadow-sm"
           style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}
-          open={locations.length === 0 || locations.some((l) => !findPlaygroundUnit(l.pos_unit_id))}
+          open={locations.length === 0}
         >
-          <summary className="cursor-pointer text-base font-semibold">Locais do playground ({locations.length})</summary>
+          <summary className="cursor-pointer text-base font-semibold">Locais de avaliação ({locations.length})</summary>
           <div className="mt-4">
-            <LocationsPanel locations={locations} />
+            <LocationsPanel locations={allLocations} />
           </div>
         </details>
       </PageContainer>

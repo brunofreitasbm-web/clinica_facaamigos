@@ -263,7 +263,7 @@ export default async function TerapeutaFichaPacientePage({
                       className="flex items-center gap-2 rounded-lg border border-paper-line p-2 text-left no-underline transition hover:border-accent-1 hover:bg-paper-surface"
                     >
                       <span className="text-2xl">🛝</span>
-                      <span className="text-sm font-semibold leading-tight text-ink">Playground</span>
+                      <span className="text-sm font-semibold leading-tight text-ink">Ambiente Naturalístico</span>
                     </Link>
                   )}
                   {showJogos && (

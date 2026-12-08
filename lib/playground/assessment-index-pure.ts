@@ -5,7 +5,6 @@ export type IndexSeriesInput = {
   patientId: string;
   patientName: string;
   status: "liberada" | "concluida";
-  level: number;
   totalVisits: number;
   locationName: string;
   concludedAt: string | null;
@@ -17,7 +16,7 @@ export type IndexVisitInput = {
   scheduledStart: string;
   cancelledAt: string | null;
 };
-export type IndexEntryInput = { seriesId: string; visitId: string; authorName: string; savedAt: string };
+export type IndexEntryInput = { seriesId: string; visitId: string; authorName: string; savedAt: string; protocolLabel?: string | null };
 
 export type PlaygroundAssessmentRow = {
   seriesId: string;
@@ -25,7 +24,7 @@ export type PlaygroundAssessmentRow = {
   patientName: string;
   status: "liberada" | "concluida";
   statusLabel: string;
-  level: number;
+  protocols: string[];
   locationName: string;
   visitsDone: number;
   totalVisits: number;
@@ -61,7 +60,7 @@ export function buildPlaygroundAssessmentIndex(input: {
         patientName: s.patientName,
         status: s.status,
         statusLabel: s.status === "concluida" ? "Concluída" : "Em andamento",
-        level: s.level,
+        protocols: [...new Set(entries.flatMap((e) => (e.protocolLabel ? [e.protocolLabel] : [])))].sort(),
         locationName: s.locationName,
         visitsDone: visits.filter((v) => filledVisitIds.has(v.id)).length,
         totalVisits: s.totalVisits,

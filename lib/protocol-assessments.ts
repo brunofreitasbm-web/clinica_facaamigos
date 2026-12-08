@@ -69,7 +69,7 @@ type AssessmentPoint = {
   assessedAt: string;
   assessedByName: string;
   scores: Record<string, number>;
-  /** 'playground' = avaliação paralela feita por terapeutas do playground (sem perfil na clínica). */
+  /** 'playground' = avaliação em ambiente naturalístico (pelo PDV vem sem perfil da clínica). */
   source: string;
 };
 
@@ -187,7 +187,7 @@ export async function getPatientProtocolTabs(
     list.push({
       id: a.id,
       assessedAt: a.assessed_at,
-      assessedByName: a.source === "playground" ? "Equipe do playground" : (assessor?.full_name ?? "—"),
+      assessedByName: assessor?.full_name ?? (a.source === "playground" ? "Equipe de avaliação" : "—"),
       scores: (a.scores as Record<string, number>) ?? {},
       source: a.source,
     });

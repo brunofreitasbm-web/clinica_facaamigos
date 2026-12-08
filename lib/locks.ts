@@ -40,7 +40,7 @@ export const LOCKS = [
   },
   {
     key: "playground_ok_serie",
-    title: "OK da série no Playground",
+    title: "OK da Supervisão na Avaliação em Ambiente Naturalístico",
     effect: "Aplicador só vê a série depois do OK da Supervisão.",
     off: "Séries em rascunho já aparecem para o aplicador.",
   },
