@@ -8,6 +8,8 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { requireStaff } from "@/lib/require-staff";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
 import { normalizeProfessional, robotPortalForInsurer, type PortalRobotProfessional } from "@/lib/portal-robot-pure";
@@ -81,7 +83,16 @@ export type PatientDocumentRow = {
   name: string;
   uploadedAt: string;
   validUntil: string | null;
+  /** Enviado há pouco: pode ser excluído (envio por engano). */
+  deletable: boolean;
 };
+
+/** Documento só pode ser excluído até tantos dias depois de enviado (prontuário fica guardado). */
+const DELETE_WINDOW_DAYS = 7;
+
+function withinDeleteWindow(uploadedAt: string, now = Date.now()): boolean {
+  return now - Date.parse(uploadedAt) <= DELETE_WINDOW_DAYS * 86_400_000;
+}
 
 /** Documentos do paciente para o painel de Autorizações (os mais recentes primeiro). */
 export async function listPatientDocuments(patientId: string): Promise<{ success: true; documents: PatientDocumentRow[] } | Fail> {
@@ -107,6 +118,7 @@ export async function listPatientDocuments(patientId: string): Promise<{ success
       name: decodeURIComponent(d.storage_path.split("/").pop() ?? "arquivo"),
       uploadedAt: d.uploaded_at,
       validUntil: d.valid_until,
+      deletable: withinDeleteWindow(d.uploaded_at),
     })),
   };
 }
@@ -235,5 +247,47 @@ export async function cancelTherapyRequest(authorizationId: string): Promise<{ s
 
   revalidatePath("/recepcao/autorizacoes");
   revalidatePath("/recepcao/pacientes/pendencias");
+  return { success: true };
+}
+
+// ---------------------------------------------------------------- excluir documento enviado por engano
+
+const ROBOT_USED = ["na_fila", "em_andamento", "aguardando_confirmacao", "confirmado", "enviado", "verificar"];
+
+/**
+ * Exclui um documento enviado por engano: só até 7 dias depois do envio e se ele não foi
+ * (nem está sendo) anexado a uma guia pelo robô. Fora isso o documento é prontuário e fica.
+ * `documents` não tem policy de DELETE: a RLS de leitura confere o acesso e o client admin
+ * apaga a linha e o arquivo, depois das regras acima.
+ */
+export async function deleteMistakenDocument(documentId: string): Promise<{ success: true } | Fail> {
+  const staff = await requireStaff(["recepcao", "supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  if (!/^[0-9a-f-]{36}$/i.test(documentId)) return { success: false, error: "Documento não encontrado." };
+
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+  const { data: doc } = await supabase.from("documents").select("id, patient_id, storage_path, uploaded_at").eq("id", documentId).maybeSingle();
+  if (!doc) return { success: false, error: "Documento não encontrado." };
+  if (!withinDeleteWindow(doc.uploaded_at)) {
+    return { success: false, error: `Só dá para excluir documento enviado nos últimos ${DELETE_WINDOW_DAYS} dias. Este faz parte do prontuário.` };
+  }
+
+  const { data: jobs, error: jobsError } = await supabase.from("portal_robot_jobs").select("status").eq("payload->laudo->>file_id", documentId);
+  if (!jobsError && ((jobs ?? []) as { status: string }[]).some((j) => ROBOT_USED.includes(j.status))) {
+    return { success: false, error: "Este documento foi anexado a uma guia pelo robô e não pode ser excluído." };
+  }
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { success: false, error: "Não foi possível excluir agora. Tente de novo." };
+  }
+  const { error } = await admin.from("documents").delete().eq("id", documentId);
+  if (error?.code === "23503") return { success: false, error: "Este documento está ligado a outro registro (cadastro ou guia) e não pode ser excluído." };
+  if (error) return { success: false, error: "Não foi possível excluir. Tente de novo." };
+  await admin.storage.from(CLINIC_DOCUMENTS_BUCKET).remove([doc.storage_path]);
+
+  revalidatePath(`/recepcao/pacientes/${doc.patient_id}`);
   return { success: true };
 }
