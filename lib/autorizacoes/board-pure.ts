@@ -65,7 +65,7 @@ export const BOARD_TABS: readonly { key: BoardTab; label: string; hint: string }
 ];
 
 /** Terapia cujo pedido está com o robô (trabalhando) ou com o plano (enviada, sem resposta). */
-const WAITING_KINDS: ReadonlySet<string> = new Set(["robo_trabalhando", "aguardando_plano"]);
+const WAITING_KINDS: ReadonlySet<string> = new Set(["robo_trabalhando", "aguardando_plano", "robo_verificar"]);
 
 function waitingLines(item: BoardItem): BoardLine[] {
   return item.lines.filter((l) => WAITING_KINDS.has(l.step.kind));
@@ -182,7 +182,13 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
     const s = job?.status;
     if (s === "aguardando_confirmacao") return { ...base, kind: "robo_confirmar", group: "agir", tone: "danger", text: "Robô parou no resumo: confirmar envio" };
     if (s === "erro") return { ...base, kind: "robo_erro", group: "agir", tone: "danger", text: "Robô não conseguiu enviar: ver motivo" };
-    if (s === "verificar") return { ...base, kind: "robo_verificar", group: "agir", tone: "danger", text: "Conferir no portal se a guia foi enviada" };
+    if (s === "verificar" && job) {
+      // O robô clicou em Autorizar mas não leu a resposta: ele mesmo confere no portal (Pesquisa de Guias).
+      if (job.planCheck?.situation === "nao_encontrada") {
+        return { ...base, kind: "robo_verificar", group: "agir", tone: "danger", text: "O robô não achou a guia no portal: conferir" };
+      }
+      return { ...base, kind: "robo_verificar", group: "aguardando", tone: "info", text: "Enviada ao plano · o robô vai confirmar no portal" };
+    }
     if (s === "na_fila" || s === "em_andamento" || s === "confirmado") {
       return { ...base, kind: "robo_trabalhando", group: "aguardando", tone: "info", text: s === "na_fila" ? "Na fila do robô" : "Robô enviando ao plano" };
     }

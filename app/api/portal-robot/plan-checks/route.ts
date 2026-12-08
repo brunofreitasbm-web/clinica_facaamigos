@@ -11,7 +11,7 @@ const RECHECK_HOURS = 2;
 const LIMIT = 10;
 
 /**
- * O agente, parado sem pedido, pergunta quais guias enviadas ao plano ele deve
+ * O agente, parado sem pedido, pergunta quais guias enviadas ao plano (ou a conferir) ele deve
  * conferir no portal (Pesquisar Guias). Só as da clínica dele, com nº da guia do
  * prestador, sem resposta final e não conferidas nas últimas horas; as mais antigas primeiro.
  */
@@ -25,7 +25,8 @@ export async function POST(req: Request) {
     .from("portal_robot_jobs")
     .select("id, payload, result, requested_at, finished_at")
     .eq("clinic_id", agent.clinic_id)
-    .eq("status", "enviado")
+    // "verificar": o robô clicou em Autorizar mas não leu a resposta — a consulta confirma se a guia existe.
+    .in("status", ["enviado", "verificar"])
     .gte("finished_at", since)
     .order("finished_at", { ascending: true })
     .limit(200);
