@@ -32,13 +32,23 @@ export async function POST(req: Request) {
     .maybeSingle();
   if (!job || (job.status !== "enviado" && job.status !== "verificar")) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
+  const previous = (job.result as Record<string, unknown> | null) ?? {};
+  // O pedido de "Conferir agora" foi atendido (com leitura ou não).
+  const { plan_check_requested_at: _asked, ...kept } = previous;
+  void _asked;
+  if (body.skipped === true) {
+    await admin.from("portal_robot_jobs").update({ result: kept }).eq("id", job.id);
+    revalidatePath("/recepcao/autorizacoes");
+    return NextResponse.json({ skipped: true });
+  }
+
   const planCheck = normalizePlanCheck(body, new Date());
   // "verificar" e a guia apareceu na pesquisa do portal: foi enviada de fato.
   const confirmed = job.status === "verificar" && planCheck.situation !== "nao_encontrada";
   const { error } = await admin
     .from("portal_robot_jobs")
     .update({
-      result: { ...((job.result as Record<string, unknown> | null) ?? {}), plan_check: planCheck },
+      result: { ...kept, plan_check: planCheck },
       ...(confirmed ? { status: "enviado", error: null } : {}),
     })
     .eq("id", job.id);

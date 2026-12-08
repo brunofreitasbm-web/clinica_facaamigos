@@ -36,10 +36,15 @@ export async function POST(req: Request) {
   }
 
   const recheckBefore = Date.now() - RECHECK_HOURS * 3_600_000;
-  const checks = ((data ?? []) as Pick<PortalRobotJobRow, "id" | "payload" | "result" | "requested_at">[])
+  type Result = PortalRobotJobRow["result"] & { plan_check?: PlanCheck | null; plan_check_requested_at?: string | null };
+  const rows = (data ?? []) as Pick<PortalRobotJobRow, "id" | "payload" | "result" | "requested_at">[];
+  const asked = (j: (typeof rows)[number]) => Boolean((j.result as Result | null)?.plan_check_requested_at);
+  // "Conferir agora" da recepção vem primeiro e passa por cima do intervalo.
+  const checks = [...rows.filter(asked), ...rows.filter((j) => !asked(j))]
     .filter((j) => {
-      const result = j.result as (PortalRobotJobRow["result"] & { plan_check?: PlanCheck | null }) | null;
+      const result = j.result as Result | null;
       if (!result?.guide_number) return false;
+      if (result.plan_check_requested_at) return true;
       const last = result.plan_check;
       return !last || (!isFinalSituation(last.situation) && Date.parse(last.checkedAt) < recheckBefore);
     })
