@@ -174,7 +174,7 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           <Text style={styles.paragraph}>{p.protocolIntro}</Text>
           <List
             items={p.scaleLegend.map((s) => (
-              <Text>
+              <Text key={s.label}>
                 <Text style={styles.bold}>{s.label}: </Text>
                 {s.meaning}
               </Text>
@@ -241,7 +241,7 @@ export function PlaygroundReportDocument(p: PlaygroundReportProps) {
           </Text>
           <List
             items={narrative.guidance.map((g) => (
-              <Text>
+              <Text key={g.title}>
                 <Text style={styles.bold}>{g.title} </Text>
                 {g.text}
               </Text>
