@@ -1,60 +1,95 @@
 {
-  "version": 2,
   "skills": {
+    "claude-automation-recommender": {
+      "commit": "916f9de6aaf7389197650fe6ecac54288cd9d2c6",
+      "computedHash": "2b9bb52772489edf6b2d5ee8b50051267b2e3bd92534c7059a4be97e8cd84294",
+      "skillPath": "plugins/claude-code-setup/skills/claude-automation-recommender/SKILL.md",
+      "source": "anthropics/claude-plugins-official",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "953ce393b6b6b7357ca076eb7fa04931b90ec655",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
     "supabase": {
-      "source": "supabase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/supabase/SKILL.md",
-      "computedHash": ""
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
     },
     "twilio-content-template-builder": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-content-template-builder/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-messaging-webhooks": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-messaging-webhooks/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-verify-send-otp": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-verify-send-otp/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-voice-outbound-calls": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-voice-outbound-calls/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-voice-twiml": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-voice-twiml/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-whatsapp-manage-senders": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-whatsapp-manage-senders/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
     },
     "twilio-whatsapp-send-message": {
-      "source": "twilio/ai",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/twilio/twilio-whatsapp-send-message/SKILL.md",
-      "computedHash": ""
+      "source": "twilio/ai",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "ad81b313fe9708039bde40a286605540bab736e9",
+      "computedHash": "608f852279c8d796c1e59ddb5a020c1d4f50918d4fea47fe0a8bc6571729cf59",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "8091f22aaf303843caf45528541f746b4767e3de",
+      "computedHash": "304629915f4c8a94e67a467c3b4d2bfe25d092de900a08441aacf0737b7db604",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
     },
     "untangle-codebase": {
-      "source": "caldoai/skills",
       "commit": "d5b68dace378219890d821adb3685538e2c69b04",
-      "sourceType": "github",
+      "computedHash": "73791c30d4da2e001bc095732771966338b764e2e7b57bb30a81439cff85aef4",
       "skillPath": "skills/untangle-codebase/SKILL.md",
-      "computedHash": "73791c30d4da2e001bc095732771966338b764e2e7b57bb30a81439cff85aef4"
+      "source": "caldoai/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
