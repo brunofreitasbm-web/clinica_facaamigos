@@ -95,6 +95,7 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
     result: { guide_number?: string | null; portal_status?: string | null } | null;
     requested_at: string;
     finished_at: string | null;
+    procedures: { code?: string }[] | null;
   };
 
   const [patients, auths, jobs, { data: priceRows }] = await Promise.all([
@@ -114,9 +115,8 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
     selectIn<JobRow>(patientIds, (part) =>
       db
         .from("portal_robot_jobs")
-        .select("id, patient_id, authorization_id, status, mode, result, requested_at, finished_at")
+        .select("id, patient_id, authorization_id, status, mode, result, requested_at, finished_at, procedures:payload->procedures")
         .in("patient_id", part)
-        .not("authorization_id", "is", null)
         .order("requested_at", { ascending: false }),
     ),
     db.from("insurer_price_tables").select("procedure_code, procedure_name").in("insurer_id", insurerIds),
@@ -162,6 +162,7 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
       portalStatus: j.result?.portal_status ?? null,
       requestedAt: j.requested_at,
       finishedAt: j.finished_at,
+      procedureCodes: (Array.isArray(j.procedures) ? j.procedures : []).map((p) => String(p?.code ?? "").replace(/\D/g, "")).filter(Boolean),
     });
     jobsByPatient.set(j.patient_id, list);
   }

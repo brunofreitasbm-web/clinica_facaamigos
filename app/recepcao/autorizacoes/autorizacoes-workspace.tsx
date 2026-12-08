@@ -10,6 +10,7 @@ import {
   countByTab,
   filterBoard,
   planCheckCandidates,
+  requestOutcome,
   shortDate,
   sortBoard,
   tabOf,
@@ -24,6 +25,7 @@ import { RenewDialog } from "./renew-dialog";
 import { AddTherapyDialog } from "./add-therapy-dialog";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
 
 const TONE_CLASS: Record<LineStep["tone"], string> = {
   danger: "text-status-negative-text",
@@ -32,15 +34,6 @@ const TONE_CLASS: Record<LineStep["tone"], string> = {
   ok: "text-status-positive-text",
 };
 
-/** Etapas em que o robô já tem (ou vai ter) um pedido para a guia pendente. */
-const ROBOT_KINDS: ReadonlySet<LineStep["kind"]> = new Set([
-  "enviar_robo",
-  "robo_confirmar",
-  "robo_erro",
-  "robo_verificar",
-  "robo_trabalhando",
-  "aguardando_plano",
-]);
 const RENEW_KINDS: ReadonlySet<LineStep["kind"]> = new Set(["renovar", "sem_guia", "plano_negou"]);
 
 /**
@@ -229,8 +222,14 @@ function PatientDetail({
 }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
-  // Terapia recém-adicionada: quando a linha dela aparecer, o formulário do robô já abre.
+  // Terapia recém-adicionada ou renovada: o formulário do robô (um só, com todas as terapias) já abre.
   const [openRobotFor, setOpenRobotFor] = useState<string | null>(null);
+  const robotTarget = openRobotFor ?? item.robotTargetId;
+  const requested = (id: string) => {
+    onPin();
+    setOpenRobotFor(id);
+    router.refresh();
+  };
   const addButton = (primary: boolean) => (
     <button
       type="button"
@@ -282,10 +281,17 @@ function PatientDetail({
                 therapy={therapyLabel(line.procedureCode, therapyNames)}
                 today={today}
                 onPin={onPin}
-                openRobot={Boolean(openRobotFor) && line.pending?.id === openRobotFor}
+                onRequested={requested}
               />
             ))}
           </ul>
+          {robotTarget && (
+            <div className="mb-4 max-w-xl rounded-xl border border-paper-line-strong p-4">
+              <p className="m-0 mb-2 text-base font-extrabold text-ink">Pedido ao plano</p>
+              <p className="m-0 mb-3 text-sm text-ink-soft">Uma guia só, com todas as terapias pedidas acima.</p>
+              <PortalRobotPanel key={robotTarget} target={{ kind: "authorization", id: robotTarget }} canRequest openForm={Boolean(openRobotFor)} />
+            </div>
+          )}
           <div className="mb-2">{addButton(false)}</div>
         </>
       )}
@@ -301,8 +307,7 @@ function PatientDetail({
           onClose={() => setAdding(false)}
           onDone={(id) => {
             setAdding(false);
-            setOpenRobotFor(id);
-            router.refresh();
+            requested(id);
           }}
         />
       )}
@@ -319,21 +324,38 @@ function guideSummary(line: BoardLine, today: string): string {
   return `${number}${left} de ${g.sessionsAuthorized} sessões · ${ended ? "terminou" : "até"} ${shortDate(g.validTo)}`;
 }
 
+const WHEN = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: CLINIC_TIMEZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** "Último pedido: 07/12/2026 às 21:36 · simulação (nada enviado)". */
+function lastRequestText(line: BoardLine): string {
+  const job = line.lastRequest;
+  if (!job) return "Nenhum pedido pelo robô ainda";
+  const [date, time] = WHEN.format(new Date(job.requestedAt)).split(", ");
+  return `Último pedido: ${date} às ${time} · ${requestOutcome(job)}`;
+}
+
 function TherapyLine({
   patientName,
   line,
   therapy,
   today,
   onPin,
-  openRobot = false,
+  onRequested,
 }: {
   patientName: string;
   line: BoardLine;
   therapy: string;
   today: string;
   onPin: () => void;
-  /** Abre o formulário do robô na montagem (terapia que acabou de ser adicionada). */
-  openRobot?: boolean;
+  /** Renovação registrada: o pedido único do robô abre com ela. */
+  onRequested: (pendingId: string) => void;
 }) {
   const router = useRouter();
   const [renewing, setRenewing] = useState(false);
@@ -341,7 +363,6 @@ function TherapyLine({
   const [justRenewedId, setJustRenewedId] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const { step } = line;
-  const pendingId = justRenewedId ?? step.pendingId;
   // Renova a partir da guia vigente ou da última vencida/esgotada da terapia.
   const renewFrom = line.current;
 
@@ -353,6 +374,7 @@ function TherapyLine({
           <p className="m-0 mt-0.5 text-sm text-ink-soft">
             Código {line.procedureCode} · {guideSummary(line, today)}
           </p>
+          <p className="m-0 mt-0.5 text-sm text-ink-soft">{lastRequestText(line)}</p>
         </div>
         <p className={`m-0 text-[15px] font-bold ${TONE_CLASS[step.tone]}`}>{done ?? step.text}</p>
       </div>
@@ -364,16 +386,10 @@ function TherapyLine({
             onPin();
             setRenewing(true);
           }}
-          className="btn btn-primary w-fit"
+          className="btn btn-secondary w-fit"
         >
-          {step.kind === "plano_negou" ? "Pedir de novo pelo robô" : "Renovar pelo robô"}
+          {step.kind === "plano_negou" ? "Pedir de novo" : "Renovar"}
         </button>
-      )}
-
-      {pendingId && (justRenewedId || ROBOT_KINDS.has(step.kind)) && (
-        <div className="max-w-xl">
-          <PortalRobotPanel target={{ kind: "authorization", id: pendingId }} canRequest openForm={Boolean(justRenewedId) || openRobot} />
-        </div>
       )}
 
       {!justRenewedId && step.kind === "aguardando_plano" && line.pending && !done && (
@@ -398,7 +414,7 @@ function TherapyLine({
           onDone={(id) => {
             setRenewing(false);
             setJustRenewedId(id);
-            router.refresh();
+            onRequested(id);
           }}
         />
       )}
