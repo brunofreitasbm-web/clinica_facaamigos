@@ -27,7 +27,10 @@ export function SupervisaoShell({
   agenda1aTab,
   planosTab,
   inboxTab,
+  initialTab,
 }: {
+  /** `?tab=` da URL: links de fora abrem direto na aba certa. */
+  initialTab?: string;
   nPlanos: number;
   nInbox: number;
   nAcolhimentos?: number;
@@ -39,7 +42,11 @@ export function SupervisaoShell({
   planosTab: ReactNode;
   inboxTab: ReactNode;
 }) {
-  const { tab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
+  const { tab, setTab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
+
+  useEffect(() => {
+    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "inbox") setTab(initialTab);
+  }, [initialTab, setTab]);
 
   useEffect(() => {
     setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, inbox: nInbox });

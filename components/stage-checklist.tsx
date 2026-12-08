@@ -18,27 +18,34 @@ import { JOURNEY_STEPS, type Journey } from "@/lib/patient-journey-pure";
 export function StageChecklist({
   journey,
   actionHref,
+  waiting,
+  hideStatus,
 }: {
   journey: Journey;
   actionHref?: string | null;
+  /** Quem está olhando não age nesta etapa: diz de quem se espera. */
+  waiting?: string | null;
+  /** O passo ao lado já traz o próprio título e botão. */
+  hideStatus?: boolean;
 }) {
   const { step } = journey;
   const total = JOURNEY_STEPS.length;
-  const percentComplete = Math.round(((step - 1) / (total - 1)) * 100);
+  const percentComplete = Math.round(((step - 1) / total) * 100);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-accent-100 bg-accent-100 p-3" role="status">
-        <p className="text-sm font-bold text-ink">{journey.label}</p>
-        {journey.detail && <p className="mt-0.5 text-xs text-ink-soft">{journey.detail}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+      {!hideStatus && (
+        <div className="rounded-lg border border-accent-100 bg-accent-100 p-3" role="status">
+          <p className="text-sm font-bold text-ink">{journey.label}</p>
+          {journey.detail && <p className="mt-0.5 text-xs text-ink-soft">{journey.detail}</p>}
+          {waiting && <p className="mt-0.5 text-xs text-ink-soft">{waiting}</p>}
           {journey.ctaLabel && actionHref && (
-            <Link href={actionHref} className="btn btn-primary text-xs no-underline">
+            <Link href={actionHref} className="btn btn-primary mt-2 min-h-11 no-underline">
               {journey.ctaLabel}
             </Link>
           )}
         </div>
-      </div>
+      )}
 
       <div className="flex items-center justify-between text-xs">
         <span className="font-bold text-ink">Jornada do Paciente</span>

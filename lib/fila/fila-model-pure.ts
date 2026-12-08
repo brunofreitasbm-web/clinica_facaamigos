@@ -315,7 +315,7 @@ function computeStep(
     return {
       kind: "send_guide",
       listText: "Enviar a guia ao plano",
-      title: "Enviar a guia ao plano",
+      title: "Solicitar autorização ao plano",
       description: "Documentos completos. Envie a guia pelo portal do plano e registre o envio aqui.",
       primaryLabel: "Registrar guia enviada",
     };

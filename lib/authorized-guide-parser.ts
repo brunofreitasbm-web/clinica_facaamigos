@@ -25,6 +25,10 @@ export type ParsedAuthorizedGuide = {
   /** Campo 6 — data de validade da senha (= validade da guia), ISO yyyy-mm-dd. */
   validUntil: string | null;
   procedures: GuideProcedure[];
+  /** Campo 5 — senha de autorização. */
+  password: string | null;
+  /** Campo 4 — data da autorização, ISO yyyy-mm-dd. */
+  authorizedOn: string | null;
   warnings: string[];
 };
 
@@ -108,5 +112,10 @@ export function parseAuthorizedGuideText(text: string): ParsedAuthorizedGuide {
   if (!validity.value) warnings.push("Não achei a validade da senha (campo 6) — informe à mão.");
   else if (validity.ambiguous) warnings.push("Havia várias datas na guia — confira a validade da senha (campo 6).");
 
-  return { guideNumber, validUntil: validity.value, procedures, warnings };
+  // Mesmas formas de linha usadas em findValidUntil: "senha validade" e "data-da-autorização nº-da-operadora".
+  const password = lines.map((l) => l.match(/^([A-Za-z0-9]{4,})\s+\d{2}\/\d{2}\/\d{4}$/)?.[1]).find(Boolean) ?? null;
+  const authorized = lines.map((l) => l.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+\d+$/)).find(Boolean);
+  const authorizedOn = authorized ? toIso(authorized[1], authorized[2], authorized[3]) : null;
+
+  return { guideNumber, validUntil: validity.value, procedures, password, authorizedOn, warnings };
 }

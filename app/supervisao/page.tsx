@@ -33,7 +33,8 @@ export const dynamic = "force-dynamic";
 const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export default async function SupervisaoPage() {
+export default async function SupervisaoPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: initialTab } = await searchParams;
   const supabase = await createClient();
 
   const week = currentWeek(todayInTimeZone(CLINIC_TIMEZONE));
@@ -470,6 +471,7 @@ export default async function SupervisaoPage() {
   return (
     <>
     <SupervisaoShell
+      initialTab={initialTab}
       nPlanos={plansToApproveCount}
       nInbox={openFamilyMessages}
       nAcolhimentos={nAcolhimentos}

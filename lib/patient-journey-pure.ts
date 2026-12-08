@@ -24,15 +24,18 @@ type JourneyKey =
   | "agendar_avaliacao"
   | "avaliacao_agendada"
   | "registrar_guia"
-  | "montar_grade"
+  | "criar_pts"
+  | "revisar_pts"
+  | "marcar_sessao"
+  | "aguardando_sessao"
   | "ativo";
 
 type JourneyStep = 1 | 2 | 3 | 4 | 5;
 
 export const JOURNEY_STEPS: readonly { n: JourneyStep; label: string }[] = [
-  { n: 1, label: "Plano autorizado" },
+  { n: 1, label: "Autorização do plano" },
   { n: 2, label: "Avaliação agendada" },
-  { n: 3, label: "Anamnese" },
+  { n: 3, label: "Avaliação realizada" },
   { n: 4, label: "Guia registrada" },
   { n: 5, label: "PTS" },
 ];
@@ -50,6 +53,10 @@ export type JourneyInput = {
   hasActiveAuthorization: boolean;
   /** Todas as avaliações (`is_evaluation`) do paciente, de qualquer status. */
   evaluations: JourneyEvaluation[];
+  /** Situação do PTS; omitido onde não é consultado (lista de pacientes). */
+  planStatus?: "nenhum" | "rascunho" | "aprovado";
+  /** Início da próxima sessão (não avaliação) ainda não realizada. */
+  nextSessionAt?: string | null;
   /** Formata data/hora ISO para exibição; padrão pt-BR no fuso da clínica. */
   formatDateTime?: (iso: string) => string;
 };
@@ -156,11 +163,26 @@ export function computeJourney(input: JourneyInput): Journey {
     };
   }
 
+  const evaluated = "Avaliação realizada — ";
+  if (input.planStatus === "rascunho") {
+    return { key: "revisar_pts", step: 5, label: evaluated + "PTS aguardando aprovação", detail: null, ctaLabel: "Revisar PTS" };
+  }
+  if (input.planStatus === "aprovado") {
+    return input.nextSessionAt
+      ? {
+          key: "aguardando_sessao",
+          step: 5,
+          label: "Aguardando a 1ª sessão",
+          detail: `Sessão marcada para ${fmt(input.nextSessionAt)}. O paciente fica ativo no check-out.`,
+          ctaLabel: null,
+        }
+      : { key: "marcar_sessao", step: 5, label: "PTS aprovado — falta marcar as sessões", detail: null, ctaLabel: "Marcar sessão" };
+  }
   return {
-    key: "montar_grade",
+    key: "criar_pts",
     step: 5,
-    label: "Avaliação realizada — aguardando PTS e grade semanal",
-    detail: "Encaminhado para a Supervisão Clínica definir o PTS e os horários recorrentes.",
-    ctaLabel: "Ver grade na Supervisão",
+    label: evaluated + (input.planStatus ? "falta o PTS" : "aguardando PTS e sessões"),
+    detail: null,
+    ctaLabel: "Criar PTS",
   };
 }

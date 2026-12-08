@@ -228,24 +228,47 @@ function StepButton({
   );
 }
 
-export type GuideValues = { guideNumber: string; validTo: string; procedures: { code: string; description: string; quantity: string }[] };
+export type GuideValues = {
+  guideNumber: string;
+  validTo: string;
+  procedures: { code: string; description: string; quantity: string }[];
+  validFrom?: string | null;
+  password?: string | null;
+  /** PDF escolhido, guardado no prontuário ao salvar. */
+  file?: File | null;
+};
 
 const EMPTY_PROCEDURE = { code: "", description: "", quantity: "" };
 
+/** Argumentos de registerAuthorizedGuide a partir do formulário (usado também pela Fila). */
+export function guideActionArgs(values: GuideValues): [Parameters<typeof registerAuthorizedGuide>[1], FormData | undefined] {
+  let upload: FormData | undefined;
+  if (values.file) {
+    upload = new FormData();
+    upload.set("file", values.file);
+  }
+  return [
+    {
+      guideNumber: values.guideNumber,
+      validTo: values.validTo,
+      validFrom: values.validFrom,
+      password: values.password,
+      procedures: values.procedures.map((p) => ({ code: p.code, description: p.description, quantity: Number(p.quantity) })),
+    },
+    upload,
+  ];
+}
+
+// Só o que se sabe: campo desconhecido abre vazio.
 function defaultGuideValues(suggested?: DraftAuthorizedGuide | null): GuideValues {
-  const defaultValidTo = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   const procedures = suggested?.procedures?.length
     ? suggested.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) }))
-    : [
-        {
-          code: suggested?.procedure_code || "AVAL",
-          description: "1ª Avaliação Global",
-          quantity: String(suggested?.sessions_authorized || "1"),
-        },
-      ];
+    : [{ code: suggested?.procedure_code ?? "", description: "", quantity: String(suggested?.sessions_authorized ?? "") }];
   return {
-    guideNumber: suggested?.guide_number || "",
-    validTo: suggested?.valid_to || defaultValidTo,
+    guideNumber: suggested?.guide_number ?? "",
+    validTo: suggested?.valid_to ?? "",
+    validFrom: suggested?.valid_from,
+    password: suggested?.authorization_password,
     procedures,
   };
 }
@@ -289,6 +312,9 @@ export function AuthorizedGuideDialog({
       }
       const { guide } = result;
       setValues({
+        file,
+        validFrom: guide.authorizedOn,
+        password: guide.password,
         guideNumber: guide.guideNumber ?? "",
         validTo: guide.validUntil ?? "",
         procedures: guide.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })),
@@ -307,6 +333,11 @@ export function AuthorizedGuideDialog({
     setValues((v) => ({ ...v, procedures: v.procedures.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
 
   const canSubmit = !pending && !reading;
+  const missing = [
+    !values.guideNumber.trim() && "nº da guia",
+    !values.validTo && "validade",
+    !values.procedures.some((p) => p.code.trim() && Number(p.quantity) > 0) && "procedimento e sessões",
+  ].filter(Boolean);
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="presentation">
@@ -408,6 +439,12 @@ export function AuthorizedGuideDialog({
           </p>
         )}
 
+        {missing.length > 0 && (
+          <p role="status" className="m-0 text-sm text-status-pending-text">
+            Falta {missing.join(", ")}. Anexe o PDF da guia ou salve assim e complete depois.
+          </p>
+        )}
+
         <div className="flex flex-wrap justify-end gap-2">
           <StepButton onClick={onClose} disabled={pending}>
             Cancelar
@@ -487,19 +524,10 @@ export function DraftPipelineColumns({
   // O link wa.me da recepção deixou de abrir sozinho: continua no botão
   // "Avisar responsável no WhatsApp" para o caso de a oferta automática falhar.
   const confirmAuthorized = (values: GuideValues) => {
-    const procedures = values.procedures.map((p) => ({
-      code: p.code,
-      description: p.description,
-      quantity: Number(p.quantity),
-    }));
     setDialogError(null);
     setFeedback(null);
     startTransition(async () => {
-      const saved = await registerAuthorizedGuide(draft.id, {
-        guideNumber: values.guideNumber,
-        validTo: values.validTo,
-        procedures,
-      });
+      const saved = await registerAuthorizedGuide(draft.id, ...guideActionArgs(values));
       if (!saved.success) {
         setDialogError(saved.error);
         return;

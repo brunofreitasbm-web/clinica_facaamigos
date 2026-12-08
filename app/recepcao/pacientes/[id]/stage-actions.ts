@@ -1,6 +1,7 @@
 "use server";
 
 import { findGuideSharedWith } from "@/lib/guide-sharing";
+import { saveGuideDocument } from "@/lib/guide-document";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { CLINIC_TIMEZONE, STANDARD_SESSION_DURATION_MINUTES } from "@/lib/constants";
@@ -218,8 +219,13 @@ export async function registerAuthorization(
     patientInsuranceId = patientInsurance.id;
   }
 
+  const pdf = formData.get("guide_pdf");
+  const userId = pdf ? (await supabase.auth.getUser()).data.user?.id : undefined;
+  const documentId = pdf && userId ? await saveGuideDocument(supabase, patientId, pdf, userId) : null;
+
   const { error: authError } = await supabase.from("authorizations").insert(
     procedures.map((p) => ({
+      ...(documentId ? { document_id: documentId } : {}),
       patient_insurance_id: patientInsuranceId,
       guide_number: guideNumber || null,
       procedure_code: p.code,

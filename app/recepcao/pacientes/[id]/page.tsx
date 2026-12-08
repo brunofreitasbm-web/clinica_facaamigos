@@ -24,13 +24,18 @@ import { DOCUMENT_ROW_COLUMNS, mapDocumentRows } from "@/lib/patient-dossier";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
 import { FeedPostForm } from "./feed-post-form";
 import { AbsenceReportsList, type PendingAbsenceReport } from "./absence-reports-list";
-import { AuthorizationFormFields } from "./authorization-form-fields";
+import { GuideStep } from "./guide-step";
+import { PlanRequestStep } from "./plan-request-step";
+import { parseAuthorizedGuide, suggestedGuideFromExtraction } from "@/lib/reception-queue/draft-guide";
+import { getSingleRegistrationDraft } from "@/lib/reception-queue/single-draft";
+import { draftToFilaSource } from "@/lib/fila/fila-source";
+import { buildFilaItem } from "@/lib/fila/fila-model-pure";
+import { toFilaDetail } from "@/lib/fila/fila-detail-pure";
 import { NewAuthorizationToggle } from "./new-authorization-toggle";
 import { checkHasPendingPtsNotice } from "@/components/prontuario/notify-pts-actions";
 import {
   scheduleEvaluation,
   markEvaluationDone,
-  registerAuthorization,
   activatePatient,
   markPatientActiveDirectly,
   setEmergencyContact,
@@ -165,6 +170,8 @@ export default async function PacientePage({
     { notesRaw, goalDescriptionById },
     behaviorCatalog,
     abaPrograms,
+    { data: journeyDrafts },
+    { data: healthPlans },
   ] = await Promise.all([
     logRecordAccess(supabase, id, "prontuario", user?.id),
     supabase
@@ -238,6 +245,13 @@ export default async function PacientePage({
     getNotesWithGoalNames(supabase, id),
     getBehaviorCatalog(supabase, { activeOnly: false }),
     getPatientAbaLearningCurves(supabase, patient.id),
+    supabase
+      .from("registration_drafts")
+      .select("id, extracted, authorized_guide, plan_authorized_at, authorization_id, authorization_waived")
+      .eq("patient_id", id)
+      .neq("status", "rejected")
+      .order("created_at", { ascending: false }),
+    supabase.from("patient_insurance").select("insurer_id").eq("patient_id", id).eq("is_private", false),
   ]);
 
   // Nem todo terapeuta é avaliador: a 1ª avaliação só pode ser agendada para
@@ -286,6 +300,52 @@ export default async function PacientePage({
   const canNavigateToSupervisao = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
   // Quadro "Próximo passo": todos veem o status; só recepção/gestor agem.
   const canActOnJourney = viewerProfile?.role === "recepcao" || viewerProfile?.role === "gestor";
+
+  // Passo 1: o cartão da Fila, para o contato mais recente deste paciente.
+  const needsPlanRequest = journey.key === "aguardando_envio_guia" || journey.key === "aguardando_autorizacao";
+  const planDraft =
+    needsPlanRequest && canActOnJourney && journeyDrafts?.[0] ? await getSingleRegistrationDraft(supabase, journeyDrafts[0].id) : null;
+
+  // Guia que o plano já autorizou e que ainda não está no prontuário.
+  const guideDraft = (journeyDrafts ?? []).find((d) => d.authorized_guide) ?? journeyDrafts?.[0];
+  const knownGuide = parseAuthorizedGuide(guideDraft?.authorized_guide) ?? suggestedGuideFromExtraction(guideDraft?.extracted);
+  const knownProcedures = knownGuide?.procedures.length
+    ? knownGuide.procedures.map((p) => ({ code: p.code, sessions: String(p.quantity) }))
+    : [{ code: knownGuide?.procedure_code ?? "", sessions: String(knownGuide?.sessions_authorized ?? "") }];
+  const guideInitial = {
+    insurerId: (healthPlans?.length === 1 && healthPlans[0].insurer_id) || "",
+    // "AUT-…" e "AVAL" eram preenchidos pelo sistema, não pelo plano: não voltam como dado.
+    guideNumber: knownGuide?.guide_number?.startsWith("AUT-") ? "" : (knownGuide?.guide_number ?? ""),
+    procedures: knownProcedures.map((p) => (p.code === "AVAL" ? { code: "", sessions: "" } : p)),
+    validFrom: knownGuide?.valid_from ?? new Date().toLocaleDateString("en-CA", { timeZone: CLINIC_TIMEZONE }),
+    validTo: knownGuide?.valid_to ?? "",
+    password: knownGuide?.authorization_password ?? "",
+    passwordValidUntil: knownGuide?.password_valid_until ?? "",
+    cid: patient.cid ?? "",
+  };
+  const guidePending =
+    !activeAuthorization &&
+    (journeyDrafts ?? []).some((d) => d.plan_authorized_at && !d.authorization_id && !d.authorization_waived);
+
+  const isPtsStage = ["criar_pts", "revisar_pts", "marcar_sessao", "aguardando_sessao"].includes(journey.key);
+  const newPlanHref = `/supervisao/planos/novo?paciente=${patient.id}`;
+  let journeyHref: string | null = null;
+  let journeyWaiting: string | null = null;
+  if (journey.key === "criar_pts") {
+    if (canNavigateToSupervisao) journeyHref = newPlanHref;
+    else journeyWaiting = "Aguardando a supervisão criar o PTS.";
+  } else if (journey.key === "revisar_pts") {
+    if (canNavigateToSupervisao) journeyHref = "/supervisao?tab=planos";
+    else journeyWaiting = "Aguardando a supervisão aprovar.";
+  } else if (journey.key === "marcar_sessao") {
+    if (canActOnJourney || canNavigateToSupervisao) journeyHref = `/recepcao#nova-sessao:${patient.id}`;
+  } else if (!canActOnJourney) {
+    if (canNavigateToSupervisao && (journey.key === "agendar_avaliacao" || journey.key === "avaliacao_agendada")) {
+      journeyHref = "/supervisao?tab=agenda1a";
+    } else if (journey.key === "registrar_guia") {
+      journeyWaiting = "Aguardando a recepção registrar a guia.";
+    }
+  }
 
   const pendingAbsenceReports: PendingAbsenceReport[] = (pendingAbsenceRaw ?? []).map((r) => ({
     id: r.id,
@@ -577,23 +637,24 @@ export default async function PacientePage({
               <div id="proximo-passo" className="card scroll-mt-6">
                 <div className="card-kicker">Próximo passo</div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <StageChecklist
-                    journey={journey}
-                    // Quem pode agir já tem o formulário da etapa ao lado.
-                    // Para a etapa 5 (PTS / Grade), a supervisão recebe o atalho para a Grade.
-                    actionHref={
-                      journey.key === "montar_grade"
-                        ? canNavigateToSupervisao
-                          ? "/supervisao"
-                          : null
-                        : canActOnJourney
-                          ? null
-                          : canNavigateToSupervisao && (journey.key === "agendar_avaliacao" || journey.key === "avaliacao_agendada")
-                            ? "/supervisao?tab=agenda1a"
-                            : null
-                    }
-                  />
-                  <div>
+                  <StageChecklist journey={journey} actionHref={journeyHref} waiting={journeyWaiting} hideStatus={!!planDraft} />
+                  <div className="flex flex-col gap-4">
+                    {planDraft && (
+                      <PlanRequestStep
+                        item={buildFilaItem(
+                          draftToFilaSource(planDraft, {
+                            id: planDraft.id,
+                            patientName: patient.full_name,
+                            assignedToId: null,
+                            assignedToName: null,
+                            overdue: false,
+                            postponed: false,
+                          }),
+                          new Date().getTime(),
+                        )}
+                        detail={toFilaDetail(planDraft)}
+                      />
+                    )}
                     {canActOnJourney && journey.key === "agendar_avaliacao" && (
                       <StageActionForm action={scheduleEvaluation.bind(null, patient.id)} submitLabel="Agendar avaliação">
                         <select name="therapist_id" required className="input" disabled={evaluatorTherapists.length === 0}>
@@ -623,59 +684,32 @@ export default async function PacientePage({
                       </StageActionForm>
                     )}
                     {canActOnJourney && journey.key === "registrar_guia" && (
-                      <StageActionForm action={registerAuthorization.bind(null, patient.id)} submitLabel="Registrar autorização">
-                        <AuthorizationFormFields insurers={insurers} />
-                      </StageActionForm>
+                      <GuideStep patientId={patient.id} insurers={insurers} initial={guideInitial} />
                     )}
-                    {journey.key === "montar_grade" && (
-                      <div className="flex flex-col justify-between rounded-xl border border-dashed border-accent-200 bg-accent-50/40 p-5 text-sm">
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">5</span>
-                            <h4 className="font-semibold text-ink">Etapa da Supervisão Clínica</h4>
-                          </div>
-                          <p className="text-xs text-ink-soft leading-relaxed">
-                            A avaliação inicial e a guia de autorização foram concluídas. A definição do <strong>Plano Terapêutico Singular (PTS)</strong> e a alocação dos horários fixos na <strong>grade semanal recorrente</strong> de atendimento contínuo são atribuições da Supervisão Clínica.
-                          </p>
-                          <div className="rounded-lg border border-paper-line bg-paper p-3 text-xs text-ink-soft space-y-1.5">
-                            <div className="font-semibold text-ink">Próximos passos clínicos:</div>
-                            <ul className="list-disc list-inside space-y-1">
-                              <li>Supervisão valida o laudo e as disciplinas recomendadas.</li>
-                              <li>Alocação dos blocos recorrentes na grade semanal de terapeutas e salas.</li>
-                              <li>Início das sessões regulares e ativação do paciente.</li>
-                            </ul>
-                          </div>
+                    {canActOnJourney && guidePending && journey.key !== "registrar_guia" && !needsPlanRequest && (
+                      <details className="rounded-lg border border-status-pending-text/60 p-3">
+                        <summary className="cursor-pointer text-sm font-semibold text-status-pending-text">
+                          Guia pendente de cadastro: anexar ou preencher
+                        </summary>
+                        <div className="mt-3">
+                          <GuideStep patientId={patient.id} insurers={insurers} initial={guideInitial} />
                         </div>
-
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-paper-line pt-4">
-                          {canNavigateToSupervisao ? (
-                            <a href="/supervisao" className="btn btn-primary text-xs">
-                              Abrir Grade na Supervisão &rarr;
-                            </a>
-                          ) : (
-                            <span className="text-xs text-ink-faint">
-                              Aguardando a Supervisão Clínica alocar os horários recorrentes.
-                            </span>
-                          )}
-
-                          {canActOnJourney && (
-                            <form
-                              action={async () => {
-                                "use server";
-                                await markPatientActiveDirectly(patient.id);
-                              }}
-                            >
-                              <button
-                                type="submit"
-                                className="btn btn-ghost text-xs text-ink-muted hover:text-ink"
-                                title="Ativa o cadastro do paciente diretamente"
-                              >
-                                Ativar diretamente
-                              </button>
-                            </form>
-                          )}
+                      </details>
+                    )}
+                    {canNavigateToSupervisao && journey.key === "registrar_guia" && (
+                      <Link href={newPlanHref} className="btn btn-secondary self-start no-underline">
+                        Criar PTS
+                      </Link>
+                    )}
+                    {isPtsStage && viewerProfile?.role === "gestor" && (
+                      <details>
+                        <summary className="cursor-pointer text-sm font-semibold text-ink-soft">Mais ações</summary>
+                        <div className="mt-2">
+                          <StageActionForm action={markPatientActiveDirectly.bind(null, patient.id)} submitLabel="Ativar sem 1ª sessão">
+                            <p className="text-sm text-ink-soft">Ativa o paciente sem PTS aprovado ou sessão realizada.</p>
+                          </StageActionForm>
                         </div>
-                      </div>
+                      </details>
                     )}
                   </div>
                 </div>

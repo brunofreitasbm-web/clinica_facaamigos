@@ -263,8 +263,7 @@ test("registerAuthorizedGuide: paciente com UM plano grava uma linha ativa por p
     validTo: ISO_FUTURE,
     procedures: [
       { code: " A1 ", description: " Fono ", quantity: 4.9 },
-      { code: "", description: "Terapia ocupacional", quantity: 0 },
-      { code: "B2", description: "", quantity: Number.NaN },
+      { code: "B2", description: "", quantity: 2 },
       { code: "", description: "", quantity: 9 },
     ],
   });
@@ -273,7 +272,7 @@ test("registerAuthorizedGuide: paciente com UM plano grava uma linha ativa por p
   const rows = ins.payload as Array<Record<string, unknown>>;
   assert.deepEqual(
     rows.map((x) => [x.procedure_code, x.sessions_authorized]),
-    [["A1", 4], ["AVAL", 1], ["B2", 1]],
+    [["A1", 4], ["B2", 2]],
   );
   assert.deepEqual(rows[0], {
     patient_insurance_id: "pi-1",
@@ -282,7 +281,9 @@ test("registerAuthorizedGuide: paciente com UM plano grava uma linha ativa por p
     sessions_authorized: 4,
     valid_from: TODAY,
     valid_to: ISO_FUTURE,
+    authorization_password: null,
     password_valid_until: ISO_FUTURE,
+    document_id: null,
     status: "ativa",
     approved_at: NOW,
   });
@@ -333,31 +334,26 @@ test("registerAuthorizedGuide: etapa 2 ja preenchida nao e sobrescrita", async (
   assert.equal(payload.plan_authorized_at, NOW);
 });
 
-test("registerAuthorizedGuide: numero da guia vazio gera AUT- + 6 ultimos digitos do relogio", async () => {
-  programRegister({ patient_id: null });
-  await actions.registerAuthorizedGuide("d1", { ...INPUT, guideNumber: "   " });
-  const guide = (draftUpdates()[0].payload as { authorized_guide: { guide_number: string } }).authorized_guide;
-  assert.equal(guide.guide_number, `AUT-${Date.parse(NOW).toString().slice(-6)}`);
-});
-
-test("registerAuthorizedGuide: sem procedimentos vira 1 sessao de '1ª Avaliação Global' (AVAL)", async () => {
-  programRegister({ patient_id: null });
-  await actions.registerAuthorizedGuide("d1", { ...INPUT, procedures: [] });
-  const guide = (draftUpdates()[0].payload as { authorized_guide: { procedures: unknown; sessions_authorized: number; procedure_code: string } }).authorized_guide;
-  assert.deepEqual(guide.procedures, [{ code: "AVAL", description: "1ª Avaliação Global", quantity: 1 }]);
-  assert.equal(guide.sessions_authorized, 1);
-  assert.equal(guide.procedure_code, "AVAL");
-});
-
-test("registerAuthorizedGuide: PINADO: a validade calculada (padrao +60 dias) nunca e usada; o contato e as guias guardam o validTo CRU do formulario, mesmo vazio ou no passado", async () => {
+test("registerAuthorizedGuide: numero da guia vazio fica vazio (nada inventado) e avisa", async () => {
   programRegister({ patient_id: "p1" }, { plans: [{ id: "pi-1" }] });
   ctx.user.on("authorizations", "insert", { data: [{ id: "auth-a" }] });
-  await actions.registerAuthorizedGuide("d1", { ...INPUT, validTo: "" });
-  const rows = ctx.calls({ table: "authorizations", op: "insert" })[0].payload as Array<{ valid_to: string; password_valid_until: string }>;
-  assert.equal(rows[0].valid_to, "");
-  assert.equal(rows[0].password_valid_until, "");
-  const guide = (draftUpdates()[0].payload as { authorized_guide: { valid_to: string } }).authorized_guide;
-  assert.equal(guide.valid_to, "");
+  const r = await actions.registerAuthorizedGuide("d1", { ...INPUT, guideNumber: "   " });
+  assert.match((r as { note?: string }).note ?? "", /sem número/);
+  const guide = (draftUpdates()[0].payload as { authorized_guide: { guide_number: unknown } }).authorized_guide;
+  assert.equal(guide.guide_number, null);
+});
+
+test("registerAuthorizedGuide: dados faltando salvam no contato, sem guia ativa, e dizem o que falta", async () => {
+  programRegister({ patient_id: "p1" }, { plans: [{ id: "pi-1" }] });
+  const r = await actions.registerAuthorizedGuide("d1", { ...INPUT, procedures: [], validTo: "" });
+  assert.equal(r.success, true);
+  assert.match((r as { note?: string }).note ?? "", /pendente de cadastro: falta código do procedimento, quantidade de sessões, validade/);
+  assert.equal(ctx.calls({ table: "authorizations" }).length, 0);
+  const payload = draftUpdates()[0].payload as { authorization_id: unknown; authorized_guide: Record<string, unknown> };
+  assert.equal(payload.authorization_id, null);
+  assert.deepEqual(payload.authorized_guide.procedures, []);
+  assert.equal(payload.authorized_guide.procedure_code, null);
+  assert.equal(payload.authorized_guide.valid_to, null);
 });
 
 test("registerAuthorizedGuide: paciente com mais de um plano (ou nenhum) guarda a guia no contato e devolve a nota para vincular o plano", async () => {
