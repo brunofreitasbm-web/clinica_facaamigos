@@ -54,7 +54,7 @@ terapia e a situação dela (`lib/autorizacoes/board-pure.ts`):
 | Aba | Quem aparece |
 |---|---|
 | Pacientes | Todos os pacientes do plano, de A a Z, com a situação de cada terapia. Abrindo o paciente: renovar pelo robô, adicionar terapia, documentos. |
-| Aguardando o plano | Robô na fila/enviando, ou guia enviada sem resposta. |
+| Aguardando o plano | Todo paciente com ao menos uma terapia com o robô (fila/enviando) ou enviada ao plano sem resposta, mesmo que outra terapia peça ação ("Também: …"). Quem espera há mais tempo primeiro. |
 
 **Renovar pelo robô** confere sessões e vigência (sugeridas pela guia anterior),
 grava a guia nova como "pendente" (`requestAuthorizationRenewal`, que aceita
