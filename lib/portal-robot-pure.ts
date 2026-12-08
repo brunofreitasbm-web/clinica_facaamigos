@@ -196,7 +196,11 @@ export function normalizeAgentName(raw: unknown): { ok: true; value: string } | 
  * Para onde vai o pedido do robô: um contato novo (etapa 2 de Autorizações) ou
  * uma guia em renovação (linha "pendente" em `authorizations`).
  */
-export type PortalRobotTarget = { kind: "draft"; id: string } | { kind: "authorization"; id: string };
+export type PortalRobotTarget =
+  | { kind: "draft"; id: string }
+  | { kind: "authorization"; id: string }
+  /** Pedido novo do paciente em Autorizações: as terapias saem do próprio formulário do robô. */
+  | { kind: "patient"; id: string };
 
 /** Anexos que o portal aceita, pelo nome do arquivo (documents não guarda mime). */
 export function laudoMimeFromPath(path: string): string | null {
@@ -338,4 +342,23 @@ export function withNewerRequests<T extends { code: string; description: string;
   const have = new Set(saved.map((p) => String(p.code).replace(/\D/g, "")));
   const newer = requested.filter((r) => !have.has(r.code) && (requestedSince[r.code] ?? "") > savedAt);
   return [...saved, ...newer];
+}
+
+/** "2026-12" → primeiro e último dia do mês (validade pedida para a guia nova). */
+export function monthRange(month: string): { from: string; to: string } {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mm = String(m).padStart(2, "0");
+  return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
+}
+
+export type SentJobRef = { authorizationId: string | null; procedureCodes: string[]; requestedAt: string };
+
+/**
+ * A terapia pedida ("pendente") já foi enviada ao plano por algum pedido do robô: o feito
+ * para ela ou um pedido posterior que a levou junto. Enviada não entra em pedido novo.
+ */
+export function pendingWasSent(row: { id: string; code: string; createdAt: string }, sentJobs: readonly SentJobRef[]): boolean {
+  const code = row.code.replace(/\D/g, "");
+  return sentJobs.some((j) => j.authorizationId === row.id || (j.procedureCodes.includes(code) && j.requestedAt >= row.createdAt));
 }

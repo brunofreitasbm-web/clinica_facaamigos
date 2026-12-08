@@ -284,7 +284,7 @@ export function PortalRobotPanel({
 
 type ProcRow = { code: string; description: string; quantity: string };
 
-function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalRobotTarget; onClose: () => void; onSent: () => void }) {
+export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalRobotTarget; onClose: () => void; onSent: () => void }) {
   const [defaults, setDefaults] = useState<PortalRobotFormDefaults | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -320,7 +320,7 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
       setMonth(d.referenceMonth);
       setFileId(prev?.laudo.file_id && d.files.some((f) => f.id === prev.laudo.file_id) ? prev.laudo.file_id : (d.suggestedFileId ?? ""));
       if (prev) {
-        setProcs(prev.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
+        if (prev.procedures.length > 0) setProcs(prev.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
         const saved = d.professionals.find((p) => p.council === prev.professional.council && p.register === prev.professional.register);
         setProfId(saved?.id ?? "novo");
         setProf({ ...prev.professional });
@@ -350,7 +350,7 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
         setProf({ ...s.professional });
         const savedProf = d.professionals.find((p) => p.council === s.professional.council && p.register === s.professional.register);
         setProfId(savedProf?.id ?? "novo");
-        if (s.procedures.length > 0) setProcs(s.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
+        setProcs(s.procedures.length === 0 ? [{ code: "", description: "", quantity: "1" }] : s.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
         if (d.files.some((f) => f.id === s.laudoFileId)) setFileId(s.laudoFileId);
         setSavedAt(s.savedAt);
       }
@@ -523,9 +523,29 @@ function PortalRobotRequestDialog({ target, onClose, onSent }: { target: PortalR
               <legend className="px-1 text-[13px] font-semibold text-ink">Terapias (código do convênio)</legend>
               {procs.map((p, i) => (
                 <div key={i} className="grid grid-cols-[1fr_2fr_70px_auto] items-end gap-2">
+                  {i === 0 && defaults && (
+                    <datalist id="robo-terapias">
+                      {Object.entries(defaults.therapyNames).map(([code, name]) => (
+                        <option key={code} value={code}>
+                          {name}
+                        </option>
+                      ))}
+                    </datalist>
+                  )}
                   <label className="flex flex-col gap-0.5 text-[13px] text-ink-soft">
                     Código
-                    <input value={p.code} onChange={(e) => setProc(i, { code: e.target.value })} inputMode="numeric" className="input" />
+                    <input
+                      value={p.code}
+                      list="robo-terapias"
+                      onChange={(e) => {
+                        // Escolheu da lista da tabela do plano: a descrição vem junto.
+                        const code = e.target.value.replace(/\D/g, "") || e.target.value;
+                        const name = defaults?.therapyNames[code];
+                        setProc(i, name && !p.description.trim() ? { code, description: name } : { code: e.target.value });
+                      }}
+                      inputMode="numeric"
+                      className="input"
+                    />
                   </label>
                   <label className="flex flex-col gap-0.5 text-[13px] text-ink-soft">
                     Descrição

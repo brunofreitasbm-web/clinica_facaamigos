@@ -201,3 +201,14 @@ test("withNewerRequests: terapia pedida depois do rascunho entra; a tirada antes
   const out = withNewerRequests(saved, requested, since, "2026-12-08T02:00:12Z");
   assert.deepEqual(out.map((p) => [p.code, String(p.quantity)]), [["25110009", "1"], ["92011001", "8"]]);
 });
+
+test("monthRange e pendingWasSent", async () => {
+  const { monthRange, pendingWasSent } = await import("../lib/portal-robot-pure.ts");
+  assert.deepEqual(monthRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual(monthRange("2027-02"), { from: "2027-02-01", to: "2027-02-28" });
+  const row = { id: "n", code: "92011001", createdAt: "2026-12-08T02:00:00Z" };
+  assert.equal(pendingWasSent(row, []), false);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "n", procedureCodes: [], requestedAt: "2026-12-01T00:00:00Z" }]), true);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-08T03:00:00Z" }]), true);
+  assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-01T00:00:00Z" }]), false);
+});
