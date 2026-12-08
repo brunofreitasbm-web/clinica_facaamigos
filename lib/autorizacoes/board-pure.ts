@@ -39,6 +39,8 @@ export type BoardRobotJob = {
   procedureCodes: string[];
   /** O que o robô leu no portal sobre a resposta do plano (Pesquisar Guias → Detalhes). */
   planCheck?: PlanCheck | null;
+  /** O robô registrou a resposta sozinho (guias gravadas), se não foi desfeito. */
+  autoRegistered?: { at: string; ids: string[] } | null;
 };
 
 export type BoardPatientInput = {
@@ -434,6 +436,8 @@ export type BoardOrder = {
   tissDocumentId: string | null;
   /** A busca da guia TISS desta guia antiga foi feita e o robô não achou a guia no portal. */
   tissNotFound: boolean;
+  /** Resposta registrada sozinha pelo robô neste pedido: quando, e o pedido para desfazer. */
+  autoRegistered: { jobId: string; at: string } | null;
 };
 
 const SENT: ReadonlySet<string> = new Set(["enviado", "verificar"]);
@@ -442,8 +446,8 @@ const WITH_ROBOT: ReadonlySet<string> = new Set(["na_fila", "em_andamento", "agu
 /** Pedidos do paciente, do mais novo para o mais antigo; o "em preparo" sempre em cima. */
 export function buildOrders(item: BoardItem): BoardOrder[] {
   const orders = new Map<string, BoardOrder>();
-  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries" | "tissDocumentId" | "tissNotFound">, entry: Omit<OrderEntry, "text" | "tone">) => {
-    const order: BoardOrder = orders.get(key) ?? { key, number: 0, entries: [], ...base, tissDocumentId: null, tissNotFound: false };
+  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries" | "tissDocumentId" | "tissNotFound" | "autoRegistered">, entry: Omit<OrderEntry, "text" | "tone">) => {
+    const order: BoardOrder = orders.get(key) ?? { key, number: 0, entries: [], ...base, tissDocumentId: null, tissNotFound: false, autoRegistered: null };
     if (base.date < order.date) order.date = base.date;
     order.entries.push({ ...entry, text: "", tone: "info" });
     orders.set(key, order);
@@ -499,6 +503,19 @@ export function buildOrders(item: BoardItem): BoardOrder[] {
       o.tissNotFound =
         !o.tissDocumentId &&
         o.entries.some((e) => e.line.lastRequest && ids.has(e.line.lastRequest.authorizationId ?? "") && e.line.lastRequest.planCheck?.situation === "nao_encontrada");
+    }
+  }
+
+  // Registrado sozinho pelo robô: a guia (ou a negativa) mostra quando e oferece "Desfazer".
+  for (const o of orders.values()) {
+    for (const e of o.entries) {
+      const j = e.line.lastRequest;
+      const reg = j?.autoRegistered;
+      if (!j || !reg) continue;
+      if ((e.line.current && reg.ids.includes(e.line.current.id)) || e.line.step.kind === "plano_negou") {
+        o.autoRegistered = { jobId: j.id, at: reg.at };
+        break;
+      }
     }
   }
 

@@ -220,3 +220,27 @@ test("normalizeRequest: outros anexos sem repetir o principal nem o mesmo arquiv
   const sem = normalizeRequest(base);
   if (sem.ok) assert.deepEqual(sem.value.extraFileIds, []);
 });
+
+test("planRegistration: autorizada parcial registra cada terapia como veio; sem item fica para a recepção", async () => {
+  const { planRegistration } = await import("../lib/portal-robot-pure.ts");
+  const check = {
+    checkedAt: "2026-12-08T12:00:00Z", situation: "parcial" as const, portalText: "AUTORIZADA PARCIALMENTE", operatorGuide: "23646080", password: "236460803",
+    validUntil: "2026-12-20", authorizedOn: "2026-12-07",
+    items: [
+      { code: "80040055", description: "TO", requested: 2, authorized: 2, canceled: false },
+      { code: "80040065", description: "TO IS", requested: 4, authorized: 0, canceled: false },
+    ],
+  };
+  const pend = [
+    { id: "a", code: "80040055", validFrom: "2026-12-01", validTo: "2026-12-31" },
+    { id: "b", code: "80040065", validFrom: "2026-12-01", validTo: "2026-12-31" },
+    { id: "c", code: "99999999", validFrom: "2026-12-01", validTo: "2026-12-31" },
+  ];
+  assert.deepEqual(planRegistration(pend, check), [
+    { id: "a", outcome: "autorizada", guideNumber: "23646080", sessions: 2, validFrom: "2026-12-01", validTo: "2026-12-20" },
+    { id: "b", outcome: "negada" },
+  ]);
+  assert.deepEqual(planRegistration(pend.slice(0, 1), { ...check, situation: "negada" }), [{ id: "a", outcome: "negada" }]);
+  assert.deepEqual(planRegistration(pend, { ...check, situation: "pendente" }), []);
+  assert.deepEqual(planRegistration(pend.slice(0, 1), { ...check, operatorGuide: null, password: null }), []);
+});

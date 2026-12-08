@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { authenticateAgent, markDraftGuideSentByRobot, type PortalRobotJobRow } from "@/lib/portal-robot";
-import { normalizePlanCheck } from "@/lib/portal-robot-pure";
+import { isFinalSituation, normalizePlanCheck } from "@/lib/portal-robot-pure";
+import { autoRegisterPlanAnswer } from "@/lib/portal-robot-register";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,18 @@ export async function POST(req: Request) {
   }
   // Contato novo (Fila de entrada): a guia confirmada no portal marca a etapa 2, como no envio normal.
   if (confirmed) await markDraftGuideSentByRobot(admin, job as PortalRobotJobRow);
+
+  // Resposta final: o robô registra sozinho (uma vez por pedido; "Desfazer" na tela volta atrás).
+  if (isFinalSituation(planCheck.situation) && !kept.auto_registered) {
+    const registered = await autoRegisterPlanAnswer(admin, job, planCheck);
+    if (registered) {
+      await admin
+        .from("portal_robot_jobs")
+        .update({ result: { ...kept, plan_check: planCheck, auto_registered: registered } })
+        .eq("id", job.id);
+      revalidatePath("/recepcao");
+    }
+  }
 
   revalidatePath("/recepcao/autorizacoes");
   return NextResponse.json({ situation: planCheck.situation });

@@ -93,6 +93,8 @@ Os seletores da pesquisa vêm da gravação da equipe (`playwright codegen`, 12/
 
 **Teste manual (agente 1.4.1+), sem o CRM:** `python agente.py --consultar <nº guia prestador> [--desde dd/mm/aaaa]` faz a mesma leitura, mostra o resultado e salva a guia TISS em `guias_tiss/`.
 
+**Registro automático (12/2026):** com a resposta final lida, a rota `plan-check` grava sozinha cada guia pendente daquele pedido (`autoRegisterPlanAnswer` / `planRegistration`). Autorizada fica ativa, com o nº da guia da operadora (ou a senha), as sessões lidas e a validade (a menor entre o mês pedido e a do portal). Negada, ou item com 0 sessões, fica negada. Terapia que não aparece na guia, ou autorizada sem número, fica em "Plano respondeu" para registro manual. É feito uma vez por pedido (`result.auto_registered`, com o estado anterior de cada guia). "Desfazer" (`undoAutoRegistration`) devolve as guias a pendente, exceto as que já tiveram sessão usada.
+
 **Aba "Plano respondeu":** reúne os pacientes com resposta lida no portal (`plano_respondeu`) e ainda não registrada, a mais antiga primeiro. Um paciente pode estar nela e em "Aguardando o plano" ao mesmo tempo (`tabsOf`).
 
 **Conferir agora (agente 1.4.0+):** em Aguardando o plano há "Conferir todos no portal", e cada pedido enviado tem "Conferir no portal agora". O botão marca `result.plan_check_requested_at` nas guias (`requestPlanCheckNow`). Sem pedido na fila, a rota `claim` devolve `check_now: true` e o agente confere em até 1 minuto, com essas guias primeiro e sem esperar o intervalo. A leitura, ou `{ skipped: true }` quando não dá para ler, limpa a marca. A tela se atualiza sozinha por 4 minutos.

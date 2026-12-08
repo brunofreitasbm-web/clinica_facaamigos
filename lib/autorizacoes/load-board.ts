@@ -92,7 +92,12 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
     authorization_id: string | null;
     status: PortalRobotStatus;
     mode: "simular" | "autorizar";
-    result: { guide_number?: string | null; portal_status?: string | null; plan_check?: PlanCheck | null } | null;
+    result: {
+      guide_number?: string | null;
+      portal_status?: string | null;
+      plan_check?: PlanCheck | null;
+      auto_registered?: { at: string; entries: { id: string }[]; undone_at?: string } | null;
+    } | null;
     requested_at: string;
     finished_at: string | null;
     procedures: { code?: string }[] | null;
@@ -161,6 +166,10 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
       portalGuideNumber: j.result?.guide_number ?? null,
       portalStatus: j.result?.portal_status ?? null,
       planCheck: j.result?.plan_check ?? null,
+      autoRegistered:
+        j.result?.auto_registered && !j.result.auto_registered.undone_at
+          ? { at: j.result.auto_registered.at, ids: j.result.auto_registered.entries.map((e) => e.id) }
+          : null,
       requestedAt: j.requested_at,
       finishedAt: j.finished_at,
       procedureCodes: (Array.isArray(j.procedures) ? j.procedures : []).map((p) => String(p?.code ?? "").replace(/\D/g, "")).filter(Boolean),

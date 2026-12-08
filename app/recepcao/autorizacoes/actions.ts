@@ -384,3 +384,46 @@ export async function requestOldGuideTiss(authorizationId: string): Promise<{ su
   if (error) return { success: false, error: "Não foi possível pedir a busca da guia. Tente de novo." };
   return { success: true, count: 1 };
 }
+
+// ---------------------------------------------------------------- desfazer o registro automático
+
+/**
+ * "Desfazer" do registro automático: cada guia volta a pendente como estava, e a resposta
+ * lida fica para a recepção conferir e registrar à mão. Guia que já teve sessão usada
+ * não volta (avisa).
+ */
+export async function undoAutoRegistration(jobId: string): Promise<{ success: true; kept: number } | Fail> {
+  const staff = await requireStaff(["recepcao", "supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  const { data: job } = await supabase.from("portal_robot_jobs").select("id, result").eq("id", jobId).maybeSingle();
+  type Reg = { at: string; undone_at?: string; entries: { id: string; outcome: string; previous: Record<string, unknown> }[] };
+  const result = (job?.result as (Record<string, unknown> & { auto_registered?: Reg }) | null) ?? null;
+  const reg = result?.auto_registered;
+  if (!job || !reg || reg.undone_at) return { success: false, error: "Não há registro automático para desfazer. Atualize a página." };
+
+  let kept = 0;
+  for (const e of reg.entries) {
+    const { data: auth } = await supabase.from("authorizations").select("status, sessions_used").eq("id", e.id).maybeSingle();
+    const expected = e.outcome === "negada" ? "negada" : "ativa";
+    if (!auth || auth.status !== expected || (auth.sessions_used ?? 0) > 0) {
+      kept++;
+      continue;
+    }
+    const { error } = await supabase
+      .from("authorizations")
+      .update({ ...e.previous, status: "pendente", approved_at: null })
+      .eq("id", e.id)
+      .eq("status", expected);
+    if (error) kept++;
+  }
+  const { error } = await supabase
+    .from("portal_robot_jobs")
+    .update({ result: { ...result, auto_registered: { ...reg, undone_at: new Date().toISOString() } } })
+    .eq("id", job.id);
+  if (error) return { success: false, error: "Desfeito em parte. Atualize a página e confira." };
+
+  revalidatePath("/recepcao/autorizacoes");
+  return { success: true, kept };
+}
