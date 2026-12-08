@@ -188,3 +188,16 @@ test("normalizePlanCheck: limpa o que o robô leu nos Detalhes da guia", async (
   assert.equal(planItemFor(check, "99999999"), null);
   assert.equal(normalizePlanCheck({ found: false }, new Date()).situation, "nao_encontrada");
 });
+
+test("withNewerRequests: terapia pedida depois do rascunho entra; a tirada antes continua fora", async () => {
+  const { withNewerRequests } = await import("../lib/portal-robot-pure.ts");
+  const saved = [{ code: "25110009", description: "", quantity: "1" }];
+  const requested = [
+    { code: "25110009", description: "", quantity: 8 },
+    { code: "92011001", description: "", quantity: 8 },
+    { code: "90014065", description: "", quantity: 4 },
+  ];
+  const since = { "25110009": "2026-12-07T20:00:00Z", "92011001": "2026-12-08T02:05:00Z", "90014065": "2026-12-07T21:00:00Z" };
+  const out = withNewerRequests(saved, requested, since, "2026-12-08T02:00:12Z");
+  assert.deepEqual(out.map((p) => [p.code, String(p.quantity)]), [["25110009", "1"], ["92011001", "8"]]);
+});
