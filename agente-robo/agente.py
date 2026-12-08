@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.3.1"
+VERSAO = "1.4.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -94,8 +94,14 @@ def _requisicao(caminho, corpo=None, content_type="application/json", timeout=60
         raise RuntimeError(f"sem resposta do CRM em {caminho}: {e}")
 
 
+# A recepção pediu "Conferir agora" (vem na resposta do claim quando não há pedido).
+CONFERIR_AGORA = {"sim": False}
+
+
 def reservar():
-    return _requisicao("claim").get("job")
+    resp = _requisicao("claim")
+    CONFERIR_AGORA["sim"] = bool(resp.get("check_now"))
+    return resp.get("job")
 
 
 def andamento(job_id, step=None, label=None, status=None, resumo=None):
@@ -149,6 +155,14 @@ def enviar_guia_tiss(job_id, arquivo):
     return _requisicao(f"plan-check-file?job_id={job_id}", corpo, content_type="application/pdf", timeout=120)
 
 
+def _pular(job_id):
+    """Sem leitura desta vez: só avisa o CRM para não repetir o "Conferir agora" sem parar."""
+    try:
+        _requisicao("plan-check", json.dumps({"job_id": job_id, "skipped": True}).encode("utf-8"))
+    except RuntimeError:
+        pass
+
+
 def conferir_respostas(page, portal):
     """Parado sem pedido: lê no portal a resposta das guias enviadas (só leitura)."""
     try:
@@ -171,11 +185,13 @@ def conferir_respostas(page, portal):
             dados = consultar_guia(portal, page, numero, desde, datetime.now().strftime("%d/%m/%Y"), pasta_tiss=pasta)
         except Exception as e:
             log(f"   conferência da guia {numero} ({nome}) falhou: {msg_curta(e)}", "aviso")
+            _pular(g["job_id"])
             continue
         # Não achou e não deu para ampliar o período: guia antiga pode só estar fora do padrão do portal.
         if not dados.get("found") and not dados.get("date_filter") and pedido:
             if datetime.now() - datetime.strptime(pedido, "%Y-%m-%d") > timedelta(days=9):
                 log(f"   conferência: guia {numero} · {nome} · fora do período da pesquisa; confira no portal", "aviso")
+                _pular(g["job_id"])
                 continue
         tiss = dados.pop("tiss_file", None)
         situacao = dados.get("situation") or ("não encontrada" if not dados.get("found") else "?")
@@ -363,7 +379,11 @@ def main():
                     time.sleep(max(INTERVALO, 30))
                     continue
                 if not job:
-                    if CONSULTA_MINUTOS > 0 and time.time() - ultima_conferencia >= CONSULTA_MINUTOS * 60:
+                    agora = time.time() - ultima_conferencia
+                    pedido_recepcao = CONFERIR_AGORA["sim"] and agora >= 60
+                    if pedido_recepcao:
+                        log("A recepção pediu para conferir agora.")
+                    if pedido_recepcao or (CONSULTA_MINUTOS > 0 and agora >= CONSULTA_MINUTOS * 60):
                         ultima_conferencia = time.time()
                         try:
                             conferir_respostas(navegador(), portal)

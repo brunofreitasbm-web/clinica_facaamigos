@@ -20,7 +20,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
   const job = (Array.isArray(data) ? data[0] : data) as PortalRobotJobRow | undefined;
-  if (!job) return NextResponse.json({ job: null });
+  if (!job) {
+    // Sem pedido: a recepção pediu "Conferir agora"? O agente (1.4.0+) confere em seguida.
+    const { data: asked } = await admin
+      .from("portal_robot_jobs")
+      .select("id")
+      .eq("clinic_id", agent.clinic_id)
+      .in("status", ["enviado", "verificar"])
+      .not("result->>plan_check_requested_at", "is", null)
+      .limit(1);
+    return NextResponse.json({ job: null, check_now: (asked ?? []).length > 0 });
+  }
 
   const laudoUrl = job.payload?.laudo?.storage_path ? await signedLaudoUrl(admin, job.payload.laudo.storage_path) : null;
   // Outros anexos do mesmo pedido (agente 1.2.0+ anexa todos; os antigos só o laudo).

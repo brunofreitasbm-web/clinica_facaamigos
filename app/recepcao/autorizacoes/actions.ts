@@ -291,3 +291,30 @@ export async function deleteMistakenDocument(documentId: string): Promise<{ succ
   revalidatePath(`/recepcao/pacientes/${doc.patient_id}`);
   return { success: true };
 }
+
+// ---------------------------------------------------------------- conferir agora no portal
+
+/**
+ * "Conferir agora": marca as guias enviadas (de um paciente ou todas) para o robô
+ * consultar no portal na próxima volta, sem esperar a rodada de 30 min. O agente
+ * 1.4.0+ vê o pedido em menos de 1 minuto (rota claim → check_now).
+ */
+export async function requestPlanCheckNow(patientId: string | null): Promise<{ success: true; count: number } | Fail> {
+  const staff = await requireStaff(["recepcao", "supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  let query = supabase.from("portal_robot_jobs").select("id, result").in("status", ["enviado", "verificar"]).not("result->>guide_number", "is", null);
+  if (patientId) query = query.eq("patient_id", patientId);
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+  const { data, error } = await query.gte("requested_at", since).limit(100);
+  if (error) return { success: false, error: "Não foi possível pedir a conferência. Tente de novo." };
+
+  const now = new Date().toISOString();
+  const jobs = (data ?? []) as { id: string; result: Record<string, unknown> | null }[];
+  const results = await Promise.all(
+    jobs.map((j) => supabase.from("portal_robot_jobs").update({ result: { ...(j.result ?? {}), plan_check_requested_at: now } }).eq("id", j.id)),
+  );
+  if (results.some((r) => r.error)) return { success: false, error: "Não foi possível pedir a conferência de todas as guias. Tente de novo." };
+  return { success: true, count: jobs.length };
+}

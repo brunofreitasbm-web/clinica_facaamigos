@@ -91,6 +91,8 @@ Os seletores da pesquisa vêm da gravação da equipe (`playwright codegen`, 12/
 
 **Guia TISS (agente 1.3.0+):** com a guia autorizada (total ou parcial), o agente clica no botão de baixar/imprimir a guia TISS nos Detalhes e manda o PDF para `POST /api/portal-robot/plan-check-file?job_id=…`. Ela vira documento "Autorização" do paciente, uma vez por pedido (`plan_check.tissDocumentId`), e a nota de "Conferir e registrar" avisa que a guia está salva.
 
+**Conferir agora (agente 1.4.0+):** em Aguardando o plano há "Conferir todos no portal", e cada pedido enviado tem "Conferir no portal agora". O botão marca `result.plan_check_requested_at` nas guias (`requestPlanCheckNow`). Sem pedido na fila, a rota `claim` devolve `check_now: true` e o agente confere em até 1 minuto, com essas guias primeiro e sem esperar o intervalo. A leitura, ou `{ skipped: true }` quando não dá para ler, limpa a marca. A tela se atualiza sozinha por 4 minutos.
+
 Situação ainda em análise: a linha continua em "Aguardando o plano" e o robô consulta de novo depois. Guia não encontrada na pesquisa: a linha mostra "o robô não achou no portal".
 
 ## Regras de segurança do fluxo

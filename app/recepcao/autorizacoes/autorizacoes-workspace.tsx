@@ -27,6 +27,7 @@ import { RenewalResponseDialog, type RenewalResponsePrefill } from "@/app/recepc
 import { isFinalSituation, planItemFor } from "@/lib/portal-robot-pure";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
+import { CheckNowButton } from "./check-now-button";
 import { cancelTherapyRequest } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 
@@ -153,7 +154,10 @@ export function AutorizacoesWorkspace({
 
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="Pacientes" className="min-w-0 flex-[1_1_340px] overflow-hidden rounded-2xl border border-paper-line-strong bg-white">
-          <div className="border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">{hint}</div>
+          <div className="flex flex-col gap-2 border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">
+            {hint}
+            {tab === "aguardando" && counts.aguardando > 0 && <CheckNowButton patientId={null} label="Conferir todos no portal" />}
+          </div>
           {list.length === 0 ? (
             <p className="m-0 px-[18px] py-7 text-base text-ink-soft">
               {query.trim() ? "Nenhum paciente com essa busca nesta aba." : "Nada esperando o plano agora."}
@@ -260,7 +264,7 @@ function PatientDetail({
       ) : (
         <ol className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
           {orders.map((order) => (
-            <OrderCard key={order.key} order={order} patientName={item.name} therapyNames={therapyNames} today={today} onPin={onPin} />
+            <OrderCard key={order.key} order={order} patientId={item.patientId} patientName={item.name} therapyNames={therapyNames} today={today} onPin={onPin} />
           ))}
         </ol>
       )}
@@ -307,7 +311,9 @@ function orderTitle(order: BoardOrder): { title: string; detail: string | null }
       return { title: `${n} · Com o robô`, detail: order.job ? `Pedido em ${when(order.job.requestedAt)}` : null };
     case "enviado": {
       const guide = order.guideNumber ? ` · guia do prestador ${order.guideNumber}` : "";
-      return { title: `${n} · Enviado ao plano`, detail: order.job ? `Em ${when(order.job.finishedAt ?? order.job.requestedAt)}${guide}` : null };
+      const check = order.job?.planCheck;
+      const seen = check ? ` · conferido no portal em ${when(check.checkedAt)}${check.portalText ? `: ${check.portalText}` : ""}` : "";
+      return { title: `${n} · Enviado ao plano`, detail: order.job ? `Em ${when(order.job.finishedAt ?? order.job.requestedAt)}${guide}${seen}` : null };
     }
     default:
       return { title: `${n} · Plano negou`, detail: null };
@@ -316,12 +322,14 @@ function orderTitle(order: BoardOrder): { title: string; detail: string | null }
 
 function OrderCard({
   order,
+  patientId,
   patientName,
   therapyNames,
   today,
   onPin,
 }: {
   order: BoardOrder;
+  patientId: string;
   patientName: string;
   therapyNames: Record<string, string>;
   today: string;
@@ -345,6 +353,11 @@ function OrderCard({
           />
         ))}
       </ul>
+      {order.kind === "enviado" && (
+        <div className="mt-2">
+          <CheckNowButton patientId={patientId} label="Conferir no portal agora" />
+        </div>
+      )}
       {order.robotTargetId && (order.kind === "preparo" || order.kind === "robo") && (
         <div className="mt-2 max-w-xl">
           <PortalRobotPanel key={order.robotTargetId} target={{ kind: "authorization", id: order.robotTargetId }} canRequest={order.kind === "preparo"} />
