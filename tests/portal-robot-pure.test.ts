@@ -212,3 +212,11 @@ test("monthRange e pendingWasSent", async () => {
   assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-08T03:00:00Z" }]), true);
   assert.equal(pendingWasSent(row, [{ authorizationId: "x", procedureCodes: ["92011001"], requestedAt: "2026-12-01T00:00:00Z" }]), false);
 });
+
+test("normalizeRequest: outros anexos sem repetir o principal nem o mesmo arquivo, até o limite", () => {
+  const r = normalizeRequest({ ...base, laudoFileId: "a", extraFileIds: ["b", "a", "b", "", "c", "d", "e", "f"] });
+  assert.equal(r.ok, true);
+  if (r.ok) assert.deepEqual(r.value.extraFileIds, ["b", "c", "d", "e"]);
+  const sem = normalizeRequest(base);
+  if (sem.ok) assert.deepEqual(sem.value.extraFileIds, []);
+});

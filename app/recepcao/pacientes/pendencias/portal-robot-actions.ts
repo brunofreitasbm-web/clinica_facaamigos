@@ -715,6 +715,7 @@ export async function savePortalRobotDraft(target: PortalRobotTarget, input: Por
       quantity: text(p.quantity, 4),
     })),
     laudoFileId: text(input.laudoFileId, 64),
+    extraFileIds: (input.extraFileIds ?? []).slice(0, 10).map((id) => text(id, 64) ?? "").filter(Boolean),
     savedAt,
   };
   const { error } = await db.from("patients").update({ portal_robot_form_draft: draft }).eq("id", ctx.patientId);
@@ -737,8 +738,11 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
   if (!ctx) return { success: false, error: NOT_FOUND[target.kind] };
   if (ctx.blocked) return { success: false, error: ctx.blocked };
 
-  const file = (await listLaudoFiles(db, target, ctx)).find((f) => f.id === req.laudoFileId);
+  const files = await listLaudoFiles(db, target, ctx);
+  const file = files.find((f) => f.id === req.laudoFileId);
   if (!file) return { success: false, error: `O arquivo do laudo não pertence a este ${TARGET_LABEL[target.kind]}.` };
+  const extras = req.extraFileIds.map((id) => files.find((f) => f.id === id));
+  if (extras.some((f) => !f)) return { success: false, error: `Um dos anexos não pertence a este ${TARGET_LABEL[target.kind]}. Escolha de novo.` };
 
   const payload: PortalRobotPayload = {
     patient_name: ctx.patientName,
@@ -749,6 +753,9 @@ export async function requestPortalRobot(target: PortalRobotTarget, input: Porta
     professional: req.professional,
     procedures: req.procedures,
     laudo: { file_id: file.id, storage_path: file.storagePath, name: file.name, mime_type: file.mimeType },
+    ...(extras.length > 0
+      ? { extra_attachments: extras.map((f) => ({ file_id: f!.id, storage_path: f!.storagePath, name: f!.name, mime_type: f!.mimeType })) }
+      : {}),
   };
 
   // Autorizações: as terapias do formulário são o pedido (viram guias pendentes do paciente).

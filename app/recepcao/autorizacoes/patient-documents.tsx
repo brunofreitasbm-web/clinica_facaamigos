@@ -147,17 +147,19 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold text-ink">Arquivos (PDF ou foto; pode escolher vários)</span>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*"
-              className="hidden"
-              onChange={(e) => choose(e.target.files)}
-            />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={isPending} className="btn btn-secondary w-fit">
+            {/* Rótulo com o campo dentro: o clique abre o seletor do sistema sem depender de JavaScript. */}
+            <label className={`btn btn-secondary w-fit cursor-pointer ${isPending ? "pointer-events-none opacity-50" : ""}`}>
               Escolher arquivos
-            </button>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*"
+                className="sr-only"
+                disabled={isPending}
+                onChange={(e) => choose(e.target.files)}
+              />
+            </label>
             {picked.length > 0 && (
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {picked.map((f) => (

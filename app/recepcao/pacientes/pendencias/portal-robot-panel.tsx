@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { fmtDateTime } from "@/lib/format";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { HelpHint } from "@/components/ui/help-hint";
-import { formatReferenceMonth, OPEN_STATUSES, STATUS_LABEL, type PortalRobotMode, type PortalRobotTarget } from "@/lib/portal-robot-pure";
+import { formatReferenceMonth, MAX_ATTACHMENTS, OPEN_STATUSES, STATUS_LABEL, type PortalRobotMode, type PortalRobotTarget } from "@/lib/portal-robot-pure";
 import {
   cancelPortalRobot,
   confirmPortalRobot,
@@ -299,6 +299,8 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
   const [prof, setProf] = useState({ name: "", council: "CRM", register: "", uf: "PA", cbo: "" });
   const [procs, setProcs] = useState<ProcRow[]>([{ code: "", description: "", quantity: "1" }]);
   const [fileId, setFileId] = useState("");
+  // Outros arquivos que vão junto no mesmo pedido (pedido médico, relatório…).
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
@@ -319,6 +321,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
       setCid(prev?.cid ?? d.cid);
       setMonth(d.referenceMonth);
       setFileId(prev?.laudo.file_id && d.files.some((f) => f.id === prev.laudo.file_id) ? prev.laudo.file_id : (d.suggestedFileId ?? ""));
+      setExtraIds((prev?.extra_attachments ?? []).map((a) => a.file_id).filter((id) => d.files.some((f) => f.id === id)));
       if (prev) {
         if (prev.procedures.length > 0) setProcs(prev.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
         const saved = d.professionals.find((p) => p.council === prev.professional.council && p.register === prev.professional.register);
@@ -352,6 +355,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
         setProfId(savedProf?.id ?? "novo");
         setProcs(s.procedures.length === 0 ? [{ code: "", description: "", quantity: "1" }] : s.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })));
         if (d.files.some((f) => f.id === s.laudoFileId)) setFileId(s.laudoFileId);
+        setExtraIds((s.extraFileIds ?? []).filter((id) => d.files.some((f) => f.id === id)));
         setSavedAt(s.savedAt);
       }
     });
@@ -380,6 +384,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
         professional: prof,
         procedures: procs,
         laudoFileId: fileId,
+        extraFileIds: extraIds.filter(Boolean),
       });
       if (!res.success) {
         setError(res.error);
@@ -402,6 +407,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
         professional: prof,
         procedures: procs,
         laudoFileId: fileId,
+        extraFileIds: extraIds.filter(Boolean),
       });
       if (!res.success) {
         setError(res.error);
@@ -412,21 +418,32 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
   };
 
   // Laudo do computador, quando o arquivo certo não chegou pelo WhatsApp.
-  const uploadLaudo = async (picked: File | undefined) => {
-    if (!picked) return;
+  // Vários de uma vez: o primeiro vira o principal se ainda não há um; os outros vão como anexos extras.
+  const uploadLaudo = async (list: FileList | null) => {
+    const chosen = Array.from(list ?? []);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (chosen.length === 0) return;
     setError(null);
     setUploading(true);
-    const fd = new FormData();
-    fd.append("file", picked);
-    const res = await uploadPortalRobotLaudo(target, fd);
-    setUploading(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    if (!res.success) {
-      setError(res.error);
-      return;
+    let main = fileId;
+    const added: string[] = [];
+    const failed: string[] = [];
+    for (const picked of chosen) {
+      const fd = new FormData();
+      fd.append("file", picked);
+      const res = await uploadPortalRobotLaudo(target, fd);
+      if (!res.success) {
+        failed.push(`${picked.name}: ${res.error}`);
+        continue;
+      }
+      setDefaults((d) => (d ? { ...d, files: [...d.files, res.file] } : d));
+      if (!main) main = res.file.id;
+      else added.push(res.file.id);
     }
-    setDefaults((d) => (d ? { ...d, files: [...d.files, res.file] } : d));
-    setFileId(res.file.id);
+    setUploading(false);
+    setFileId(main);
+    setExtraIds((ids) => [...ids.filter(Boolean), ...added].slice(0, MAX_ATTACHMENTS - 1));
+    if (failed.length > 0) setError(`Não foi enviado: ${failed.join(" · ")}`);
   };
 
   const editingProf = profId === "novo";
@@ -587,19 +604,63 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                     </option>
                   ))}
                 </select>
-                <Btn onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                {/* Rótulo com o campo dentro: abre o seletor do sistema sem depender de script. */}
+                <label
+                  className={`cursor-pointer rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-paper-subtle ${
+                    uploading ? "pointer-events-none opacity-50" : ""
+                  }`}
+                >
                   {uploading ? "Enviando…" : "Enviar do computador"}
-                </Btn>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                  className="hidden"
-                  onChange={(e) => uploadLaudo(e.target.files?.[0])}
-                />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    className="sr-only"
+                    disabled={uploading}
+                    onChange={(e) => uploadLaudo(e.target.files)}
+                  />
+                </label>
               </div>
+              {extraIds.map((id, i) => (
+                <div key={i} className="mt-1 flex items-center gap-2">
+                  <select
+                    aria-label={`Outro anexo ${i + 1}`}
+                    value={id}
+                    onChange={(e) => setExtraIds((ids) => ids.map((x, j) => (j === i ? e.target.value : x)))}
+                    className="input min-w-0 flex-1"
+                  >
+                    <option value="">Escolha o arquivo</option>
+                    {defaults.files
+                      .filter((f) => f.id !== fileId && (f.id === id || !extraIds.includes(f.id)))
+                      .map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                          {f.detectedType ? ` (${f.detectedType.replace("_", " ")})` : ""}
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setExtraIds((ids) => ids.filter((_, j) => j !== i))}
+                    aria-label="Tirar este anexo"
+                    className="px-1 text-lg text-ink-soft hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {extraIds.length < MAX_ATTACHMENTS - 1 && defaults.files.length > 1 + extraIds.length && (
+                <button
+                  type="button"
+                  onClick={() => setExtraIds((ids) => [...ids, ""])}
+                  className="mt-1 w-fit text-[13px] font-semibold text-ink underline-offset-2 hover:underline"
+                >
+                  + Outro anexo
+                </button>
+              )}
               <span className="text-[12px]">
-                PDF, JPG ou PNG. O arquivo enviado fica salvo{" "}
+                PDF, JPG ou PNG; pode enviar vários. O arquivo enviado fica salvo{" "}
                 {target.kind === "draft" ? "nos arquivos deste contato" : "nos documentos do paciente, como laudo"}.
               </span>
             </div>

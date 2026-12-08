@@ -407,10 +407,27 @@ class ConectaPortal:
             page.get_by_role("textbox", name=re.compile(r"Observação")).fill(observacao)
         self._proximo(page, 4)
 
-    def _passo5(self, page, arquivo):
+    def _passo5(self, page, arquivos):
+        """Anexa cada arquivo (o laudo primeiro, depois os outros do pedido) e avança para o resumo."""
+        from playwright.sync_api import expect
+        if not isinstance(arquivos, (list, tuple)):
+            arquivos = [arquivos]
+        for n, arquivo in enumerate(arquivos, 1):
+            if len(arquivos) > 1:
+                self.log(f"   anexo {n} de {len(arquivos)}: {arquivo.name}")
+            self._anexar(page, arquivo)
+
+        self._proximo(page)
+        try:
+            expect(page.get_by_role("button", name=re.compile(r"Autorizar"))).to_be_visible(timeout=self.timeout)
+        except AssertionError:
+            alerta = self._alerta(page)
+            raise RuntimeError("o portal não abriu o resumo depois do anexo" + (f": {alerta}" if alerta else ""))
+
+    def _anexar(self, page, arquivo):
         from playwright.sync_api import expect
         if not arquivo.exists():
-            raise RuntimeError("arquivo do laudo não encontrado")
+            raise RuntimeError(f"arquivo do anexo não encontrado: {arquivo.name}")
 
         # 1) abre a janela de anexo pelo "+ Incluir" da linha "Documento" (não o menu "Documentos" da lateral)
         abriu = False
@@ -475,15 +492,8 @@ class ConectaPortal:
             expect(incluir.first).to_be_hidden(timeout=self.timeout)
         except AssertionError:
             alerta = self._alerta(page)
-            raise RuntimeError("o portal não aceitou o anexo" + (f": {alerta}" if alerta else ""))
+            raise RuntimeError(f"o portal não aceitou o anexo {arquivo.name}" + (f": {alerta}" if alerta else ""))
         page.wait_for_timeout(800)
-
-        self._proximo(page)
-        try:
-            expect(page.get_by_role("button", name=re.compile(r"Autorizar"))).to_be_visible(timeout=self.timeout)
-        except AssertionError:
-            alerta = self._alerta(page)
-            raise RuntimeError("o portal não abriu o resumo depois do anexo" + (f": {alerta}" if alerta else ""))
 
     def _autorizar(self, page):
         page.get_by_role("button", name=re.compile(r"Autorizar")).click()
