@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActionResult } from "@/lib/action-result";
 import { EMAIL_RE } from "@/lib/email-format-pure";
+import { setPatientParticular } from "@/app/actions/patient-particular";
 
 function revalidatePatient(patientId: string) {
   revalidatePath(`/recepcao/pacientes/${patientId}/gestao`);
@@ -56,6 +57,12 @@ export async function addPatientInsurance(patientId: string, formData: FormData)
 
   if (!insurerId) return { success: false, error: "Selecione um plano de saúde." };
 
+  if (insurerId === "particular") {
+    const result = await setPatientParticular(patientId, true);
+    revalidatePatient(patientId);
+    return result;
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("patient_insurance").insert({
     patient_id: patientId,
@@ -66,8 +73,23 @@ export async function addPatientInsurance(patientId: string, formData: FormData)
   });
 
   if (error) return { success: false, error: "Não foi possível adicionar o plano de saúde." };
+  // Passou a ter convênio: deixa de ser particular.
+  await supabase.from("patient_insurance").delete().eq("patient_id", patientId).eq("is_private", true);
 
   revalidatePatient(patientId);
+  return { success: true };
+}
+
+export async function updatePrivateSpecialties(patientId: string, values: string[]): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+  if (!values.length) return { success: false, error: "Marque o que o paciente fechou." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("patients").update({ private_specialties: values }).eq("id", patientId).select("id");
+  if (error || !data?.length) return { success: false, error: "Não foi possível salvar. Peça à recepção." };
+
+  revalidatePatient(patientId);
+  revalidatePath("/supervisao/particulares");
   return { success: true };
 }
 

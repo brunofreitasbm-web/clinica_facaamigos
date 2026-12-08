@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { getInteligenciaMetrics } from "./data";
 import { getDashboardMetrics } from "./operacional/data";
+import { ParticularesQuadro } from "./_components/particulares-quadro";
 import { InteligenciaClient } from "./_components/inteligencia-client";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export default async function InteligenciaPage({ searchParams }: InteligenciaPag
         currentPeriodKey={periodKey}
         initialTab={initialTab}
       />
+      <ParticularesQuadro supabase={supabase} clinicId={DEV_CLINIC_ID} />
     </main>
   );
 }

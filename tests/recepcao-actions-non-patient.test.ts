@@ -1,5 +1,5 @@
 // Caracterização de app/recepcao/non-patient-actions.ts (botão "Não é paciente") e
-// createInteressadoAction/listInsurersForIntake de app/recepcao/actions.ts.
+// createInteressadoAction/listIntakeOptions de app/recepcao/actions.ts.
 import { test, mock, before, beforeEach, afterEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { env, resetEnv, installCommonMocks, filterOf } from "./helpers/recepcao-actions-fake.ts";
@@ -318,6 +318,8 @@ const input = (over: Record<string, unknown> = {}) => ({
   birthDate: "2020-05-10",
   guardianName: " Ana Silva ",
   guardianPhone: " 11999990000 ",
+  planChoice: "particular",
+  privateSpecialties: ["fonoaudiologia"],
   ...over,
 });
 
@@ -331,7 +333,9 @@ test("cadastro: validações em ordem (nome, telefone, nascimento, e-mail, plano
     [{ guardianPhone: " " }, "Telefone do responsável é obrigatório."],
     [{ birthDate: "" }, "Data de nascimento é obrigatória."],
     [{ guardianEmail: "sem-arroba" }, "E-mail do responsável inválido."],
-    [{ planChoice: "abc" }, "Escolha o plano: convênio, Particular ou A definir."],
+    [{ planChoice: "abc" }, "Escolha o plano: Particular ou o convênio."],
+    [{ planChoice: "a_definir" }, "Escolha o plano: Particular ou o convênio."],
+    [{ privateSpecialties: [] }, "Marque o que o paciente fechou."],
   ];
   for (const [over, msg] of cases) {
     const r = await R.createInteressadoAction(input(over));
@@ -343,8 +347,9 @@ test("cadastro: validações em ordem (nome, telefone, nascimento, e-mail, plano
   assert.equal((await R.createInteressadoAction(input({ guardianEmail: "   " }))).success, true);
 });
 
-test("cadastro feliz sem plano: nasce paciente em 'avaliacao', responsável financeiro/emergência, 'a definir' não grava plano", async () => {
+test("cadastro feliz particular: nasce paciente em 'avaliacao', responsável financeiro/emergência e especialidades gravadas", async () => {
   okInserts();
+  env.server.on("patients", "update", { data: null });
   const r = await R.createInteressadoAction(input({ guardianEmail: " Ana@Mail.COM ", chiefComplaint: " atraso na fala ", guardianRelationship: "Mãe" }));
   assert.deepEqual(r, { success: true, patientId: "p-new" });
   assert.deepEqual(env.server.calls("patients", "insert")[0].payload, {
@@ -365,8 +370,8 @@ test("cadastro feliz sem plano: nasce paciente em 'avaliacao', responsável fina
     is_financial: true,
   });
   assert.deepEqual(merge.calls, ["p-new"]);
-  assert.equal(particular.calls.length, 0);
-  assert.equal(env.server.calls("patient_insurance").length, 0);
+  assert.deepEqual(particular.calls, [["p-new", true]]);
+  assert.deepEqual(env.server.calls("patients", "update")[0].payload, { private_specialties: ["fonoaudiologia"] });
   assert.deepEqual(env.revalidated, ["/recepcao|layout"]);
 });
 
@@ -456,12 +461,12 @@ test("cadastro: exceção inesperada (ex.: mescla) vira success:false com a mens
   assert.deepEqual(await R.createInteressadoAction(input()), { success: false, error: "Erro inesperado ao criar interessado." });
 });
 
-test("listInsurersForIntake: ordena por nome da clínica e nunca devolve null", async () => {
-  env.server.on("insurers", "select", { data: [{ id: "i1", name: "Bradesco" }] });
-  assert.deepEqual(await R.listInsurersForIntake(), [{ id: "i1", name: "Bradesco" }]);
+test("listIntakeOptions: convênios sem a linha 'Particular' e nunca devolve null", async () => {
+  env.server.on("insurers", "select", { data: [{ id: "i1", name: "Bradesco" }, { id: "i2", name: "Particular" }] });
+  assert.deepEqual((await R.listIntakeOptions()).insurers, [{ id: "i1", name: "Bradesco" }]);
   const c = env.server.calls("insurers", "select")[0];
   assert.deepEqual(filterOf(c, "eq"), ["clinic_id", CLINIC]);
   assert.deepEqual(filterOf(c, "order"), ["name"]);
   resetEnv();
-  assert.deepEqual(await R.listInsurersForIntake(), []);
+  assert.deepEqual(await R.listIntakeOptions(), { insurers: [], specialties: [] });
 });

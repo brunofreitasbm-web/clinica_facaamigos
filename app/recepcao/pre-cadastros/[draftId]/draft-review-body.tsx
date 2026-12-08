@@ -1,3 +1,4 @@
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { HelpHint } from "@/components/ui/help-hint";
@@ -39,7 +40,8 @@ export async function loadDraftReview(draftId: string) {
     .eq("draft_id", draftId)
     .order("created_at", { ascending: true });
 
-  const { data: insurers } = await supabase.from("insurers").select("id, name").order("name");
+  const { data: allInsurers } = await supabase.from("insurers").select("id, name").order("name");
+  const insurers = (allInsurers ?? []).filter((i) => !isParticularInsurerName(i.name));
 
   let currentPatient: { full_name: string; birth_date: string } | null = null;
   if (draft.patient_id) {

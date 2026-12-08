@@ -40,3 +40,8 @@ export function resolvePlanPill(rows: InsuranceRowForPlan[] | null | undefined):
   }
   return { kind: "unknown", name: null, color: null };
 }
+
+/** Existe uma linha "Particular" em `insurers` (tabela de preços): nunca é opção de convênio. */
+export function isParticularInsurerName(name: string | null | undefined): boolean {
+  return (name ?? "").trim().toLowerCase() === "particular";
+}

@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createInteressadoAction, listInsurersForIntake } from "./actions";
-import { PLAN_CHOICE_PARTICULAR, PLAN_CHOICE_UNDEFINED } from "@/lib/plan-choice-pure";
+import { createInteressadoAction, listIntakeOptions } from "./actions";
+import { PLAN_CHOICE_PARTICULAR } from "@/lib/plan-choice-pure";
+import { SpecialtyChips, type SpecialtyOption } from "@/components/specialty-chips";
 import { extractLeadInfoFromChat, registerLeadAsInteressado } from "./atendimento/actions";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
@@ -46,16 +47,20 @@ export function InteressadoRapidoDialog({
   const [guardianRelationship, setGuardianRelationship] = useState("Mãe");
   const [origin, setOrigin] = useState("WhatsApp");
   const [chiefComplaint, setChiefComplaint] = useState("");
-  const [planChoice, setPlanChoice] = useState(PLAN_CHOICE_UNDEFINED);
+  const [planChoice, setPlanChoice] = useState("");
+  const [specialtyOptions, setSpecialtyOptions] = useState<SpecialtyOption[]>([]);
+  const [privateSpecialties, setPrivateSpecialties] = useState<string[]>([]);
   const [insurers, setInsurers] = useState<{ id: string; name: string }[]>([]);
 
   // Convênios só quando o modal abre: os 5 pontos que o usam não precisam buscar nada.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    listInsurersForIntake()
-      .then((list) => {
-        if (!cancelled) setInsurers(list);
+    listIntakeOptions()
+      .then((options) => {
+        if (cancelled) return;
+        setInsurers(options.insurers);
+        setSpecialtyOptions(options.specialties);
       })
       .catch(() => {
         if (!cancelled) setInsurers([]);
@@ -96,6 +101,10 @@ export function InteressadoRapidoDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (planChoice === PLAN_CHOICE_PARTICULAR && privateSpecialties.length === 0) {
+      setError("Marque o que o paciente fechou.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -109,6 +118,7 @@ export function InteressadoRapidoDialog({
       origin,
       chiefComplaint: chiefComplaint || undefined,
       planChoice,
+      privateSpecialties: planChoice === PLAN_CHOICE_PARTICULAR ? privateSpecialties : undefined,
     };
 
     const res = conversationId
@@ -136,7 +146,8 @@ export function InteressadoRapidoDialog({
     setGuardianPhone("");
     setGuardianEmail("");
     setChiefComplaint("");
-    setPlanChoice(PLAN_CHOICE_UNDEFINED);
+    setPlanChoice("");
+    setPrivateSpecialties([]);
     setOpen(false);
 
     // Aviso que não impede o cadastro (ex.: plano não gravado): a recepção vê o que fazer.
@@ -169,7 +180,7 @@ export function InteressadoRapidoDialog({
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div
-            className="w-full max-w-lg rounded-xl p-6 shadow-2xl transition-all"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl p-6 shadow-2xl transition-all"
             style={{ background: "var(--color-surface, #ffffff)", color: "var(--color-ink, #0f172a)" }}
           >
             <div className="mb-4 flex items-center justify-between border-b pb-3">
@@ -280,7 +291,9 @@ export function InteressadoRapidoDialog({
                   onChange={(e) => setPlanChoice(e.target.value)}
                   className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 >
-                  <option value={PLAN_CHOICE_UNDEFINED}>A definir</option>
+                  <option value="" disabled>
+                    Escolha Particular ou o convênio
+                  </option>
                   <option value={PLAN_CHOICE_PARTICULAR}>Particular</option>
                   {insurers.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -289,6 +302,10 @@ export function InteressadoRapidoDialog({
                   ))}
                 </select>
               </div>
+
+              {planChoice === PLAN_CHOICE_PARTICULAR && (
+                <SpecialtyChips options={specialtyOptions} selected={privateSpecialties} onChange={setPrivateSpecialties} />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

@@ -5838,6 +5838,7 @@ export type Database = {
       }
       patients: {
         Row: {
+          private_specialties: string[]
           address_bairro: string | null
           address_cep: string | null
           address_cidade: string | null
@@ -5873,6 +5874,7 @@ export type Database = {
           whatsapp_group_added_at: string | null
         }
         Insert: {
+          private_specialties?: string[]
           address_bairro?: string | null
           address_cep?: string | null
           address_cidade?: string | null
@@ -5908,6 +5910,7 @@ export type Database = {
           whatsapp_group_added_at?: string | null
         }
         Update: {
+          private_specialties?: string[]
           address_bairro?: string | null
           address_cep?: string | null
           address_cidade?: string | null
@@ -9138,6 +9141,28 @@ export type Database = {
       }
     }
     Views: {
+      metabase_private_revenue_kpis: {
+        Row: {
+          clinic_id: string | null
+          patients: number | null
+          patients_prev_month: number | null
+          expected_month: number | null
+          billed_month: number | null
+          billed_prev_month: number | null
+        }
+        Relationships: []
+      }
+      metabase_private_specialty_kpis: {
+        Row: {
+          clinic_id: string | null
+          specialty_value: string | null
+          specialty_label: string | null
+          patients: number | null
+          sessions_month: number | null
+          sessions_prev_month: number | null
+        }
+        Relationships: []
+      }
       playground_sla_v: {
         Row: {
           clinic_id: string | null
