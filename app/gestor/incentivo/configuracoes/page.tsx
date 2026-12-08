@@ -29,6 +29,7 @@ function Campo({ id, label, hint, ...input }: { id: string; label: string; hint?
 }
 
 const dataBR = (d: string) => d.split("-").reverse().join("/");
+const STATUS_INATIVOS = new Set(["alta", "evadido", "arquivado", "inativo", "desligado"]);
 
 export default async function ConfiguracoesIncentivoPage({ searchParams }: { searchParams: Promise<{ erro?: string; busca?: string; filtro?: string }> }) {
   const staff = await requireStaff(["gestor"]);
@@ -38,17 +39,23 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
   const campanha = await campanhaAtiva(supabase);
   const cfg = await carregarConfiguracao(supabase, campanha?.id ?? null);
 
-  const [perfisR, contratosR] = await Promise.all([
+  const [perfisR, contratosR, particularesR] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("active", true).in("role", [...PAPEIS_DO_INCENTIVO]).order("full_name"),
     supabase.from("patient_contracts").select("patient_id, status, sessions_per_month, billing_mode").eq("plan_type", "particular"),
+    supabase.from("patient_insurance").select("patient_id").eq("is_private", true),
   ]);
-  if (perfisR.error || contratosR.error) {
-    console.error("[incentivo/configuracoes] falha ao carregar:", { perfis: perfisR.error, contratos: contratosR.error });
+  if (perfisR.error || contratosR.error || particularesR.error) {
+    console.error("[incentivo/configuracoes] falha ao carregar:", {
+      perfis: perfisR.error,
+      contratos: contratosR.error,
+      particulares: particularesR.error,
+    });
     throw new Error("Não foi possível carregar as configurações. Tente novamente.");
   }
   const pessoas = (perfisR.data as { id: string; full_name: string }[]).map((p) => ({ id: p.id, nome: p.full_name }));
+  const abertas = new Map(cfg.marcacoes.filter((m) => m.ends_on === null).map((m) => [m.patient_id, m]));
 
-  // Paciente particular = quem tem contrato particular (convênio não passa por aqui).
+  // Paciente particular = quem tem contrato particular OU está marcado como particular em patient_insurance (ou já marcado no programa).
   const porPaciente = new Map<string, { plano: string; ativo: boolean }>();
   for (const c of contratosR.data as { patient_id: string; status: string; sessions_per_month: number | null; billing_mode: string | null }[]) {
     const atual = porPaciente.get(c.patient_id);
@@ -59,10 +66,23 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
         : "Pacote particular";
     if (!atual || (c.status === "ativo" && !atual.ativo)) porPaciente.set(c.patient_id, { plano, ativo: c.status === "ativo" });
   }
+  for (const p of (particularesR.data ?? []) as { patient_id: string }[]) {
+    if (!porPaciente.has(p.patient_id)) porPaciente.set(p.patient_id, { plano: "Particular", ativo: true });
+  }
+  for (const patientId of abertas.keys()) {
+    if (!porPaciente.has(patientId)) porPaciente.set(patientId, { plano: "Particular", ativo: true });
+  }
+
   const ids = [...porPaciente.keys()];
-  const pacR = ids.length ? await supabase.from("patients").select("id, full_name").in("id", ids).order("full_name") : { data: [], error: null };
-  const pacientes = (pacR.data ?? []) as { id: string; full_name: string }[];
-  const abertas = new Map(cfg.marcacoes.filter((m) => m.ends_on === null).map((m) => [m.patient_id, m]));
+  const lotes: string[][] = [];
+  for (let i = 0; i < ids.length; i += 150) lotes.push(ids.slice(i, i + 150));
+  const pacRespostas = await Promise.all(
+    lotes.map((parte) => supabase.from("patients").select("id, full_name, status").in("id", parte)),
+  );
+  const pacientes = pacRespostas
+    .flatMap((r) => (r.error ? [] : ((r.data ?? []) as { id: string; full_name: string; status: string | null }[])))
+    .filter((p) => abertas.has(p.id) || !STATUS_INATIVOS.has(p.status ?? ""))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name, "pt-BR"));
 
   const termo = busca.trim().toLowerCase();
   const lista = pacientes.filter((p) =>
@@ -168,9 +188,9 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
               <label className="flex flex-col gap-1 text-sm font-semibold">
                 Mostrar
                 <select name="filtro" defaultValue={filtro} className="input" style={{ minHeight: 44 }}>
-                  <option value="todos">Todos</option>
-                  <option value="incluidos">No programa</option>
-                  <option value="fora">Fora do programa</option>
+                  <option value="todos">Todos ({pacientes.length})</option>
+                  <option value="incluidos">No programa ({pacientes.filter((p) => abertas.has(p.id)).length})</option>
+                  <option value="fora">Fora do programa ({pacientes.filter((p) => !abertas.has(p.id)).length})</option>
                 </select>
               </label>
               <button type="submit" className="min-h-[44px] rounded-lg border px-5 text-sm font-semibold" style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>Filtrar</button>
