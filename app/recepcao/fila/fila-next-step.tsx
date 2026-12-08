@@ -25,7 +25,7 @@ import {
   type UndoableResult,
 } from "../rascunhos/intake-actions";
 import { openDocumentConversation, requestMissingDocument } from "../pacientes/pendencias/document-request-actions";
-import { AuthorizedGuideDialog, type GuideValues } from "../pacientes/pendencias/draft-pipeline";
+import { AuthorizedGuideDialog, guideActionArgs, type GuideValues } from "../pacientes/pendencias/draft-pipeline";
 import { PortalRobotPanel } from "../pacientes/pendencias/portal-robot-panel";
 import type { FilaDetail } from "@/lib/fila/fila-detail-pure";
 import type { UndoEntry } from "./undo-toast";
@@ -215,11 +215,7 @@ export function FilaNextStep({
   const saveAuthorized = (values: GuideValues) => {
     setError(null);
     perform(async () => {
-      const saved = await registerAuthorizedGuide(item.draftId, {
-        guideNumber: values.guideNumber,
-        validTo: values.validTo,
-        procedures: values.procedures.map((p) => ({ code: p.code, description: p.description, quantity: Number(p.quantity) })),
-      });
+      const saved = await registerAuthorizedGuide(item.draftId, ...guideActionArgs(values));
       if (!saved.success) {
         // Erro de validação da guia: reabre o formulário com os valores digitados para corrigir.
         setGuideError(saved.error);

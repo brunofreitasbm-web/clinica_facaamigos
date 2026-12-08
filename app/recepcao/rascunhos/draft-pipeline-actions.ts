@@ -9,6 +9,7 @@ import { lastPhoneDigits8 } from "@/lib/phone";
 import { parseAuthorizedGuideText, type GuideProcedure, type ParsedAuthorizedGuide } from "@/lib/authorized-guide-parser";
 import { lockOn } from "@/lib/locks-server";
 import { startEvaluationOffer } from "@/lib/evaluation-offer";
+import { saveGuideDocument } from "@/lib/guide-document";
 import { pickPatientForOrphanDraft } from "@/lib/draft-orphan-patient-pure";
 
 /**
@@ -38,6 +39,9 @@ type AuthorizedGuideInput = {
   /** Validade da senha = validade da guia (campo 6 da guia SP/SADT). */
   validTo: string;
   procedures: GuideProcedure[];
+  /** Data da autorização (campo 4); sem ela vale hoje. */
+  validFrom?: string | null;
+  password?: string | null;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -202,29 +206,31 @@ async function resolveDraftPatientId(
 }
 
 /** Marca a etapa 3 como concluída registrando a guia que o plano autorizou. */
-export async function registerAuthorizedGuide(draftId: string, input: AuthorizedGuideInput): Promise<ActionResult> {
+export async function registerAuthorizedGuide(
+  draftId: string,
+  input: AuthorizedGuideInput,
+  /** PDF lido no formulário (campo "file"), guardado no prontuário junto da guia. */
+  upload?: FormData,
+): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+  const pdf = upload?.get("file");
 
-  const validFrom = new Date().toLocaleDateString("en-CA", { timeZone: CLINIC_TIMEZONE });
-  const guideNumber = input.guideNumber?.trim() || `AUT-${Date.now().toString().slice(-6)}`;
-  let procedures = (input.procedures ?? [])
-    .map((p) => ({ code: p.code.trim(), description: p.description.trim(), quantity: Math.trunc(Number(p.quantity)) }))
+  // Nada é inventado: o que a guia não trouxe fica vazio e sinalizado.
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: CLINIC_TIMEZONE });
+  const validFrom = input.validFrom && ISO_DATE.test(input.validFrom) ? input.validFrom : today;
+  const validTo = input.validTo && ISO_DATE.test(input.validTo) ? input.validTo : null;
+  const guideNumber = input.guideNumber?.trim() || null;
+  const password = input.password?.trim() || null;
+  const procedures = (input.procedures ?? [])
+    .map((p) => ({ code: p.code.trim(), description: p.description.trim(), quantity: Math.trunc(Number(p.quantity)) || 0 }))
     .filter((p) => p.code || p.description);
-  if (procedures.length === 0) {
-    procedures = [{ code: "AVAL", description: "1ª Avaliação Global", quantity: 1 }];
-  } else {
-    procedures = procedures.map((p) => ({
-      ...p,
-      code: p.code || "AVAL",
-      quantity: Number.isFinite(p.quantity) && p.quantity > 0 ? p.quantity : 1,
-    }));
-  }
-  const validTo =
-    input.validTo && ISO_DATE.test(input.validTo) && input.validTo >= validFrom
-      ? input.validTo
-      : new Date(Date.now() + 60 * 86_400_000).toLocaleDateString("en-CA", { timeZone: CLINIC_TIMEZONE });
-  const totalSessions = procedures.reduce((sum, p) => sum + p.quantity, 0);
+  const missing = [
+    (procedures.length === 0 || procedures.some((p) => !p.code)) && "código do procedimento",
+    (procedures.length === 0 || procedures.some((p) => p.quantity <= 0)) && "quantidade de sessões",
+    !validTo && "validade",
+  ].filter(Boolean);
+  const totalSessions = procedures.reduce((sum, p) => sum + Math.max(p.quantity, 0), 0);
 
   const { data: draft } = await supabase
     .from("registration_drafts")
@@ -241,22 +247,23 @@ export async function registerAuthorizedGuide(draftId: string, input: Authorized
   // soma) para quem lê a guia como um item só; `procedures` é o detalhe por terapia.
   const guide = {
     guide_number: guideNumber,
-    procedure_code: procedures[0].code,
-    sessions_authorized: totalSessions,
+    procedure_code: procedures[0]?.code || null,
+    sessions_authorized: totalSessions || null,
     valid_from: validFrom,
-    valid_to: input.validTo,
-    authorization_password: null,
-    password_valid_until: input.validTo,
+    valid_to: validTo,
+    authorization_password: password,
+    password_valid_until: validTo,
     procedures,
   };
 
-  // Se o cadastro já foi conferido e o paciente tem um único plano, a guia já
-  // vai para o prontuário — uma linha de `authorizations` por procedimento, para
-  // cada terapia ter o seu saldo de sessões. Sem paciente (ou com mais de um
-  // plano) ela fica guardada no contato e a conferência do cadastro a grava.
+  // Guia completa de paciente com um único plano já vai para o prontuário — uma
+  // linha de `authorizations` por procedimento, para cada terapia ter o seu saldo.
+  // Incompleta, sem paciente ou com mais de um plano: fica guardada no contato.
   let authorizationId: string | null = null;
   let note: string | undefined;
-  if (draft.patient_id) {
+  if (missing.length > 0) {
+    note = `Guia pendente de cadastro: falta ${missing.join(", ")}. Anexe o PDF da guia no prontuário.`;
+  } else if (draft.patient_id) {
     const { data: plans } = await supabase
       .from("patient_insurance")
       .select("id")
@@ -264,6 +271,7 @@ export async function registerAuthorizedGuide(draftId: string, input: Authorized
       .eq("is_private", false);
 
     if (plans && plans.length === 1) {
+      const documentId = pdf ? await saveGuideDocument(supabase, draft.patient_id, pdf, user.id) : null;
       const { data: created, error } = await supabase
         .from("authorizations")
         .insert(
@@ -273,8 +281,10 @@ export async function registerAuthorizedGuide(draftId: string, input: Authorized
             procedure_code: p.code,
             sessions_authorized: p.quantity,
             valid_from: validFrom,
-            valid_to: input.validTo,
-            password_valid_until: input.validTo,
+            valid_to: validTo!,
+            authorization_password: password,
+            password_valid_until: validTo,
+            document_id: documentId,
             status: "ativa",
             approved_at: new Date().toISOString(),
           })),
@@ -282,6 +292,7 @@ export async function registerAuthorizedGuide(draftId: string, input: Authorized
         .select("id");
       if (error || !created || created.length === 0) return { success: false, error: "Não foi possível gravar a guia no prontuário." };
       authorizationId = created[0].id;
+      if (!guideNumber) note = "Guia gravada sem número. Anexe o PDF ou complete no prontuário.";
     } else {
       note = "Guia guardada no contato — vincule o plano no prontuário para ela valer como guia ativa.";
     }
