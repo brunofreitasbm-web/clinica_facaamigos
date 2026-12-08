@@ -430,6 +430,8 @@ export type BoardOrder = {
   entries: OrderEntry[];
   /** Guia pendente que o painel do robô deste pedido usa (preparo e robô trabalhando). */
   robotTargetId: string | null;
+  /** PDF da guia TISS que o robô baixou no portal (documento do paciente), quando há. */
+  tissDocumentId: string | null;
 };
 
 const SENT: ReadonlySet<string> = new Set(["enviado", "verificar"]);
@@ -438,8 +440,8 @@ const WITH_ROBOT: ReadonlySet<string> = new Set(["na_fila", "em_andamento", "agu
 /** Pedidos do paciente, do mais novo para o mais antigo; o "em preparo" sempre em cima. */
 export function buildOrders(item: BoardItem): BoardOrder[] {
   const orders = new Map<string, BoardOrder>();
-  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries">, entry: Omit<OrderEntry, "text" | "tone">) => {
-    const order = orders.get(key) ?? { key, number: 0, entries: [], ...base };
+  const add = (key: string, base: Omit<BoardOrder, "key" | "number" | "entries" | "tissDocumentId">, entry: Omit<OrderEntry, "text" | "tone">) => {
+    const order: BoardOrder = orders.get(key) ?? { key, number: 0, entries: [], ...base, tissDocumentId: null };
     if (base.date < order.date) order.date = base.date;
     order.entries.push({ ...entry, text: "", tone: "info" });
     orders.set(key, order);
@@ -480,6 +482,18 @@ export function buildOrders(item: BoardItem): BoardOrder[] {
       .sort((a, b) => b.lastJob!.requestedAt.localeCompare(a.lastJob!.requestedAt))[0];
     prep.job = tried?.lastJob ?? null;
     prep.robotTargetId = tried?.lastJob?.authorizationId && ids.has(tried.lastJob.authorizationId) ? tried.lastJob.authorizationId : pendings[0].pending!.id;
+  }
+
+  // Guia TISS baixada pelo robô: no pedido enviado e, depois de registrada, na guia com o mesmo número.
+  const jobs = item.lines.flatMap((l) => [l.lastJob, l.lastRequest]).filter((j): j is BoardRobotJob => Boolean(j?.planCheck?.tissDocumentId));
+  for (const o of orders.values()) {
+    if (o.job?.planCheck?.tissDocumentId) {
+      o.tissDocumentId = o.job.planCheck.tissDocumentId;
+    } else if (o.kind === "guia" && o.guideNumber) {
+      const n = o.guideNumber.replace(/\D/g, "");
+      const match = jobs.find((j) => [j.planCheck?.operatorGuide, j.planCheck?.password, j.portalGuideNumber].some((v) => (v ?? "").replace(/\D/g, "") === n));
+      o.tissDocumentId = match?.planCheck?.tissDocumentId ?? null;
+    }
   }
 
   const list = [...orders.values()].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
