@@ -345,6 +345,7 @@ export default async function PlaygroundPage({
             query={q ?? ""}
             totalCount={allAssessments.length}
             hrefPrefix="/supervisao/playground"
+            canEmit
           />
         </section>
 
