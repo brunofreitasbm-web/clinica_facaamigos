@@ -30,6 +30,9 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<string>("laudo");
   const [validUntil, setValidUntil] = useState("");
+  // Arquivos escolhidos (pode ser mais de um): ficam no estado, não no campo nativo.
+  const [picked, setPicked] = useState<File[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   // Exclusão em dois passos na própria linha (sem caixa do navegador).
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -68,21 +71,45 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
     setDocs((list) => (list ?? []).filter((d) => d.id !== id));
   };
 
+  const choose = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    // Copia antes de limpar o campo: a FileList esvazia junto com ele.
+    const chosen = Array.from(files);
+    // Soma aos já escolhidos (dá para escolher em vezes), sem repetir o mesmo arquivo.
+    setPicked((prev) => [...prev, ...chosen.filter((f) => !prev.some((p) => p.name === f.name && p.size === f.size))]);
+    setError(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const close = () => {
+    setUploading(false);
+    setPicked([]);
+    setValidUntil("");
+    setProgress(null);
+  };
+
   const send = () => {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return setError("Escolha o arquivo.");
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("category", category);
-    if (validUntil) fd.append("valid_until", validUntil);
+    if (picked.length === 0) return setError("Escolha ao menos um arquivo em “Escolher arquivos”.");
     setError(null);
     startTransition(async () => {
-      const res = await uploadDocument(patientId, fd);
-      if (!res.success) return setError(res.error);
-      setUploading(false);
-      setValidUntil("");
-      if (fileRef.current) fileRef.current.value = "";
+      const failed: string[] = [];
+      for (const [i, file] of picked.entries()) {
+        setProgress(picked.length > 1 ? `Enviando ${i + 1} de ${picked.length}…` : "Enviando…");
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("category", category);
+        if (validUntil) fd.append("valid_until", validUntil);
+        const res = await uploadDocument(patientId, fd);
+        if (!res.success) failed.push(`${file.name}: ${res.error}`);
+      }
+      setProgress(null);
       await load();
+      if (failed.length > 0) {
+        // Os que falharam continuam escolhidos para tentar de novo.
+        setPicked((prev) => prev.filter((f) => failed.some((msg) => msg.startsWith(`${f.name}:`))));
+        return setError(`Não foi enviado: ${failed.join(" · ")}`);
+      }
+      close();
     });
   };
 
@@ -118,15 +145,43 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
               <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="input" />
             </label>
           </div>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-            Arquivo (PDF ou foto)
-            <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*" className="text-sm" />
-          </label>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={send} disabled={isPending} className="btn btn-primary">
-              {isPending ? "Enviando…" : "Enviar"}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold text-ink">Arquivos (PDF ou foto; pode escolher vários)</span>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*"
+              className="hidden"
+              onChange={(e) => choose(e.target.files)}
+            />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={isPending} className="btn btn-secondary w-fit">
+              Escolher arquivos
             </button>
-            <button type="button" onClick={() => setUploading(false)} disabled={isPending} className="btn btn-secondary">
+            {picked.length > 0 && (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {picked.map((f) => (
+                  <li key={`${f.name}-${f.size}`} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5 text-sm text-ink">
+                    <span className="min-w-0 truncate">{f.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPicked((prev) => prev.filter((p) => p !== f))}
+                      disabled={isPending}
+                      aria-label={`Tirar ${f.name}`}
+                      className="min-h-9 px-2 text-sm font-bold text-ink-soft hover:text-ink"
+                    >
+                      Tirar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={send} disabled={isPending || picked.length === 0} className="btn btn-primary">
+              {isPending ? (progress ?? "Enviando…") : picked.length > 1 ? `Enviar ${picked.length} arquivos` : "Enviar"}
+            </button>
+            <button type="button" onClick={close} disabled={isPending} className="btn btn-secondary">
               Cancelar
             </button>
           </div>
