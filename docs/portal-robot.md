@@ -73,31 +73,17 @@ Contato novo (1ª guia) continua na **Fila de entrada**.
 - **Salvar sem enviar**: o formulário do robô pode ser guardado como está (`patients.portal_robot_form_draft`, um rascunho por paciente) e volta igual ao abrir de novo; é apagado quando o pedido entra na fila. Migration `20261208130000_patients_robot_form_draft.sql`; sem ela o botão não aparece.
 - Exige a migration `20261208120000_patients_robot_professional.sql`. Sem ela, o painel esconde o bloco do médico e o formulário volta a usar o médico do último pedido.
 
-## Conferência automática da resposta do plano (próximo passo)
+## Conferência automática da resposta do plano
 
-A tela já separa o que o robô vai conferir: `planCheckCandidates()` devolve as
-guias que o robô **enviou** (`portal_robot_jobs.status = 'enviado'`) e cuja
-renovação continua **pendente**, com o nº da guia do prestador que o portal
-devolveu (`result.guide_number`), da mais antiga para a mais nova. A aba
-"Aguardando o plano" mostra quantas são e desde quando.
+Agente 1.1.0+. Quando não há pedido na fila, a cada `CONSULTA_MINUTOS` (padrão 30) o agente:
 
-Desenho para ligar a conferência, sem mudar o que já existe:
+1. `POST /api/portal-robot/plan-checks` (token Bearer): recebe até 10 pedidos `enviado` da clínica, com nº da guia do prestador, sem resposta final e não conferidos nas últimas 2 h (até 60 dias depois do envio).
+2. No portal, **só leitura** (`consultar_guia` em `conecta_portal.py`), pelo caminho que a equipe gravou: Pesquisa de Guias, filtro "Nº Guia Prestador" e o período desde o pedido, Pesquisar, marca a guia e abre "Detalhes". Lê a situação, a senha, a validade, a data da autorização, o nº da guia da operadora e, em cada item, "Qtd. Solic." / "Qtd. Aut." / "Cancelado".
+3. `POST /api/portal-robot/plan-check`: o CRM guarda a leitura em `portal_robot_jobs.result.plan_check` (`normalizePlanCheck`). As guias do CRM **não** mudam.
 
-1. Rota do agente `POST /api/portal-robot/check` (mesmo token Bearer): devolve
-   até N itens de `planCheckCandidates()` da clínica do agente.
-2. No agente, um módulo `consultar(guia_prestador)` no `ConectaPortal`: busca a
-   guia no portal, lê o status ("Em análise", "Autorizada", "Negada") e, se
-   autorizada, baixa o PDF.
-3. `POST /api/portal-robot/check/result`: autorizada → anexa o PDF, preenche
-   número/sessões/vigência com `parseAuthorizedGuidePdf` e deixa a linha em
-   "Plano autorizou: confira" (a recepção confirma — a gravação final continua
-   sendo `registerAuthorizationRenewalResponse`); negada → a linha vai para
-   "Precisa de você". Nada vira "ativa" sem a recepção confirmar.
-4. Agendamento: o agente roda a conferência de hora em hora no horário da
-   clínica, entre um pedido de envio e outro.
+Na área Autorizações, cada terapia daquele pedido passa a "Plano autorizou N de M sessões: conferir", "Plano não autorizou esta terapia: conferir" ou "Plano negou a guia: conferir". O botão "Conferir e registrar" abre a "Resposta do plano" já preenchida: autorizado/negado, nº da guia da operadora, sessões autorizadas da terapia e validade, se for menor. A recepção confere e salva. A gravação continua sendo `registerAuthorizationRenewalResponse`. Autorização parcial é tratada por terapia: item com 0 autorizado vem como negado.
 
-Falta para começar: prints do portal Conecta da busca da guia, da lista com o
-status e do botão de baixar a guia autorizada.
+Situação ainda em análise: a linha continua em "Aguardando o plano" e o robô consulta de novo depois. Guia não encontrada na pesquisa: a linha mostra "o robô não achou no portal".
 
 ## Regras de segurança do fluxo
 

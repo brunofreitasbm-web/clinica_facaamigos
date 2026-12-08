@@ -239,3 +239,88 @@ export function mergeProcedures(
   }
   return out;
 }
+
+// ---------------------------------------------------------------- conferência da resposta do plano
+//
+// O agente consulta no portal (Pesquisar Guias → Detalhes) as guias que enviou e
+// devolve a situação e os itens com a quantidade autorizada. Nada é gravado nas
+// guias do CRM sozinho: a recepção confere e confirma (docs/portal-robot.md).
+
+export type PlanSituation = "pendente" | "autorizada" | "parcial" | "negada" | "cancelada" | "nao_encontrada";
+
+export type PlanCheckItem = { code: string; description: string; requested: number; authorized: number; canceled: boolean };
+
+export type PlanCheck = {
+  checkedAt: string;
+  situation: PlanSituation;
+  /** Texto do portal, como apareceu ("Autorizada parcialmente"). */
+  portalText: string | null;
+  operatorGuide: string | null;
+  password: string | null;
+  /** Validade da senha/autorização no portal (AAAA-MM-DD). */
+  validUntil: string | null;
+  authorizedOn: string | null;
+  items: PlanCheckItem[];
+};
+
+/** A resposta do plano já saiu (não há mais o que esperar no portal). */
+export function isFinalSituation(s: PlanSituation): boolean {
+  return s === "autorizada" || s === "parcial" || s === "negada" || s === "cancelada";
+}
+
+/** Situação do portal em texto livre → situação do CRM. */
+export function classifyPlanSituation(text: string | null | undefined): PlanSituation {
+  const t = String(text ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+  if (!t.trim()) return "pendente";
+  if (/negad|indeferid|recusad|nao autorizad/.test(t)) return "negada";
+  if (/cancelad/.test(t)) return "cancelada";
+  if (/autorizad/.test(t)) return /parcial/.test(t) ? "parcial" : "autorizada";
+  return "pendente"; // em análise, em auditoria, aguardando…
+}
+
+/** "03/03/2027" ou "2027-03-03" → "2027-03-03"; o resto → null. */
+export function portalDate(value: unknown): string | null {
+  const s = String(value ?? "").trim();
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : null;
+}
+
+/** Limpa o que o agente mandou (nunca confiar no formato). `found` falso = guia não apareceu na pesquisa. */
+export function normalizePlanCheck(input: Record<string, unknown>, now: Date): PlanCheck {
+  const text = (v: unknown, max = 120) => {
+    const s = String(v ?? "").trim();
+    return s ? s.slice(0, max) : null;
+  };
+  const num = (v: unknown) => {
+    const n = Number(String(v ?? "").replace(/[^\d]/g, ""));
+    return Number.isFinite(n) ? Math.min(n, 999) : 0;
+  };
+  const rawItems = Array.isArray(input.items) ? (input.items as Record<string, unknown>[]) : [];
+  const items: PlanCheckItem[] = rawItems.slice(0, 30).flatMap((i) => {
+    const code = String(i?.code ?? "").replace(/\D/g, "").slice(0, 12);
+    if (!code) return [];
+    return [{ code, description: text(i.description, 160) ?? "", requested: num(i.requested), authorized: num(i.authorized), canceled: /^s/i.test(String(i.canceled ?? "")) || i.canceled === true }];
+  });
+  const portalText = text(input.situation, 80);
+  return {
+    checkedAt: now.toISOString(),
+    situation: input.found === false ? "nao_encontrada" : classifyPlanSituation(portalText),
+    portalText,
+    operatorGuide: text(input.operator_guide, 40),
+    password: text(input.password, 40),
+    validUntil: portalDate(input.valid_until),
+    authorizedOn: portalDate(input.authorized_on),
+    items,
+  };
+}
+
+/** O que o plano deu para uma terapia do CRM (código só com números); null se ela não está na guia. */
+export function planItemFor(check: PlanCheck, procedureCode: string): PlanCheckItem | null {
+  const code = procedureCode.replace(/\D/g, "");
+  return check.items.find((i) => i.code === code) ?? null;
+}

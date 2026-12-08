@@ -221,3 +221,34 @@ test("Aguardando o plano: entra quem tem ao menos uma terapia com o plano, mesmo
   );
   assert.deepEqual(sortBoard([agatha, antigo], "aguardando").map((i) => i.name), ["Zeca", "Agatha"]);
 });
+
+test("robô leu a resposta no portal: a terapia pede conferência, com o que o plano deu para ela", () => {
+  const to = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-03T10:00:00Z" });
+  const aba = guide({ id: "aba", procedureCode: "80040061", status: "pendente", guideNumber: null, createdAt: "2026-12-03T10:00:00Z" });
+  const planCheck = {
+    checkedAt: "2026-12-08T12:00:00Z",
+    situation: "parcial" as const,
+    portalText: "Autorizada parcialmente",
+    operatorGuide: "23646080",
+    password: "236460803",
+    validUntil: "2027-03-03",
+    authorizedOn: "2026-12-07",
+    items: [
+      { code: "80040055", description: "TO", requested: 2, authorized: 2, canceled: false },
+      { code: "80040061", description: "ABA", requested: 2, authorized: 0, canceled: false },
+    ],
+  };
+  const enviado = job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["80040055", "80040061"], planCheck });
+  const i = item([to, aba], [enviado]);
+  assert.deepEqual(
+    i.lines.map((l) => [l.step.kind, l.step.text]),
+    [
+      ["plano_respondeu", "Plano autorizou 2 de 2 sessões: conferir"],
+      ["plano_respondeu", "Plano não autorizou esta terapia: conferir"],
+    ],
+  );
+  assert.equal(i.group, "agir");
+
+  const semResposta = job({ id: "k", authorizationId: "to", status: "enviado", procedureCodes: ["80040055"], planCheck: { ...planCheck, situation: "pendente" as const } });
+  assert.equal(item([to], [semResposta]).lines[0].step.kind, "aguardando_plano");
+});

@@ -21,7 +21,8 @@ import {
   type LineStep,
 } from "@/lib/autorizacoes/board-pure";
 import { PortalRobotPanel } from "@/app/recepcao/pacientes/pendencias/portal-robot-panel";
-import { RenewalResponseDialog } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
+import { RenewalResponseDialog, type RenewalResponsePrefill } from "@/app/recepcao/pacientes/pendencias/autorizacao-wizard";
+import { isFinalSituation, planItemFor } from "@/lib/portal-robot-pure";
 import { RenewDialog } from "./renew-dialog";
 import { AddTherapyDialog } from "./add-therapy-dialog";
 import { PatientDocuments } from "./patient-documents";
@@ -346,6 +347,30 @@ function lastRequestText(line: BoardLine): string {
   return `Último pedido: ${date} às ${time} · ${requestOutcome(job)}`;
 }
 
+/** Resposta lida no portal pelo robô → formulário "Resposta do plano" já preenchido. */
+function planPrefill(line: BoardLine): RenewalResponsePrefill | undefined {
+  const check = line.lastJob?.planCheck;
+  if (!check || !isFinalSituation(check.situation) || !line.pending) return undefined;
+  const item = planItemFor(check, line.procedureCode);
+  const denied = check.situation === "negada" || check.situation === "cancelada" || !item || item.authorized <= 0 || item.canceled;
+  const validTo = check.validUntil && check.validUntil < line.pending.validTo ? check.validUntil : null;
+  const [date, time] = WHEN.format(new Date(check.checkedAt)).split(", ");
+  const facts = [
+    check.portalText,
+    item ? `${item.authorized} de ${item.requested} sessões desta terapia` : "esta terapia não aparece na guia",
+    check.password ? `senha ${check.password}` : null,
+    check.operatorGuide ? `guia da operadora ${check.operatorGuide}` : null,
+    check.validUntil ? `validade ${check.validUntil.split("-").reverse().join("/")}` : null,
+  ].filter(Boolean);
+  return {
+    outcome: denied ? "negada" : "autorizada",
+    guideNumber: check.operatorGuide ?? check.password ?? "",
+    sessions: item && item.authorized > 0 ? item.authorized : null,
+    validTo,
+    note: `Lido no portal em ${date} às ${time}: ${facts.join(" · ")}.`,
+  };
+}
+
 function TherapyLine({
   patientName,
   line,
@@ -454,16 +479,16 @@ function TherapyLine({
         </div>
       )}
 
-      {!justRenewedId && step.kind === "aguardando_plano" && line.pending && !done && (
+      {!justRenewedId && (step.kind === "aguardando_plano" || step.kind === "plano_respondeu") && line.pending && !done && (
         <button
           type="button"
           onClick={() => {
             onPin();
             setAnswering(true);
           }}
-          className="btn btn-secondary w-fit"
+          className={`btn ${step.kind === "plano_respondeu" ? "btn-primary" : "btn-secondary"} w-fit`}
         >
-          Registrar resposta do plano
+          {step.kind === "plano_respondeu" ? "Conferir e registrar" : "Registrar resposta do plano"}
         </button>
       )}
 
@@ -495,6 +520,7 @@ function TherapyLine({
               validTo: line.pending.validTo,
             },
           }}
+          prefill={planPrefill(line)}
           onClose={() => setAnswering(false)}
           onDone={(message) => {
             setAnswering(false);
