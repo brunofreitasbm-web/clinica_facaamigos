@@ -284,3 +284,13 @@ test("painel por pedido: guias com o mesmo número viram um pedido só", async (
   assert.equal(orders.length, 1);
   assert.equal(orders[0].entries.length, 2);
 });
+
+test("robô clicou em Autorizar sem ler a resposta: fica em Aguardando o plano até ele conferir no portal", () => {
+  const to = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const verificar = job({ id: "v", authorizationId: "to", status: "verificar", portalGuideNumber: "52646936", procedureCodes: ["80040055"] });
+  const i = item([to], [verificar]);
+  assert.equal(i.lines[0].step.kind, "robo_verificar");
+  assert.equal(tabOf(i), "aguardando");
+  const naoAchou = job({ ...verificar, planCheck: { checkedAt: "2026-12-08T10:00:00Z", situation: "nao_encontrada" as const, portalText: null, operatorGuide: null, password: null, validUntil: null, authorizedOn: null, items: [] } });
+  assert.equal(item([to], [naoAchou]).lines[0].step.group, "agir");
+});

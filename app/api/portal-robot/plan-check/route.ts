@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { authenticateAgent } from "@/lib/portal-robot";
+import { authenticateAgent, markDraftGuideSentByRobot, type PortalRobotJobRow } from "@/lib/portal-robot";
 import { normalizePlanCheck } from "@/lib/portal-robot-pure";
 
 export const dynamic = "force-dynamic";
@@ -26,21 +26,28 @@ export async function POST(req: Request) {
 
   const { data: job } = await admin
     .from("portal_robot_jobs")
-    .select("id, status, result")
+    .select("*")
     .eq("id", jobId)
     .eq("clinic_id", agent.clinic_id)
     .maybeSingle();
-  if (!job || job.status !== "enviado") return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!job || (job.status !== "enviado" && job.status !== "verificar")) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const planCheck = normalizePlanCheck(body, new Date());
+  // "verificar" e a guia apareceu na pesquisa do portal: foi enviada de fato.
+  const confirmed = job.status === "verificar" && planCheck.situation !== "nao_encontrada";
   const { error } = await admin
     .from("portal_robot_jobs")
-    .update({ result: { ...((job.result as Record<string, unknown> | null) ?? {}), plan_check: planCheck } })
+    .update({
+      result: { ...((job.result as Record<string, unknown> | null) ?? {}), plan_check: planCheck },
+      ...(confirmed ? { status: "enviado", error: null } : {}),
+    })
     .eq("id", job.id);
   if (error) {
     console.error("[portal-robot/plan-check]", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
+  // Contato novo (Fila de entrada): a guia confirmada no portal marca a etapa 2, como no envio normal.
+  if (confirmed) await markDraftGuideSentByRobot(admin, job as PortalRobotJobRow);
 
   revalidatePath("/recepcao/autorizacoes");
   return NextResponse.json({ situation: planCheck.situation });
