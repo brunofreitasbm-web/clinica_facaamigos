@@ -196,7 +196,7 @@ export const PARTICULAR_COMO_FUNCIONA =
   "1️⃣ *Avaliação inicial*: uma conversa com a família para entender a história e as necessidades da criança.\n" +
   "2️⃣ *Plano Terapêutico Singular (PTS)*: a equipe monta os objetivos e a frequência das sessões.\n" +
   "3️⃣ *Sessões de 40 minutos*, com a participação da família como parte do tratamento. 💙\n\n" +
-  "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 190. 🌱\n\n" +
+  "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 312,50. 🌱\n\n" +
   BACK_TO_PARTICULAR_FOOTER;
 
 export const PARTICULAR_AGENDAR_COLETA =
@@ -242,20 +242,20 @@ export function buildTherapiesMessage(): string {
 export type ParticularPlan = { name: string; sessions: number; price: number };
 
 export const PARTICULAR_PLANS: ParticularPlan[] = [
-  { name: "Encontro (sessão avulsa)", sessions: 1, price: 190 },
-  { name: "Primeiro Passo", sessions: 4, price: 870 },
-  { name: "Laço", sessions: 8, price: 1690 },
-  { name: "Vínculo", sessions: 12, price: 2410 },
-  { name: "Turma", sessions: 16, price: 3120 },
-  { name: "Abraço", sessions: 20, price: 3770 },
-  { name: "Voo Livre", sessions: 24, price: 4400 },
+  { name: "Encontro (sessão avulsa)", sessions: 1, price: 312.5 },
+  { name: "Primeiro Passo", sessions: 4, price: 1190 },
+  { name: "Laço", sessions: 8, price: 2300 },
+  { name: "Vínculo", sessions: 12, price: 3300 },
+  { name: "Turma", sessions: 16, price: 4250 },
+  { name: "Abraço", sessions: 20, price: 5130 },
+  { name: "Voo Livre", sessions: 24, price: 6000 },
 ];
 
 const NEURO_EVALUATION_PRICE = 2500;
 
 const brl = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-/** Menor valor por sessão entre os planos (ex.: Voo Livre = R$ 183,33). */
+/** Menor valor por sessão entre os planos (ex.: Voo Livre = R$ 250). */
 export function lowestPricePerSession(plans: ParticularPlan[]): number {
   return Math.min(...plans.map((p) => p.price / p.sessions));
 }

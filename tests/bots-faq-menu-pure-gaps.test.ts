@@ -17,31 +17,31 @@ import {
 } from "../lib/welcome-menu-pure.ts";
 import { GUARDIAN_PLACEHOLDER_NAME, isPlaceholderGuardianName, pickLeadCandidate, type LeadCandidate } from "../lib/whatsapp-lead-pure.ts";
 
-test("PINADO: preços particulares fixos no código (reserva do bot): avulsa R$ 190 até Voo Livre R$ 4.400, neuro R$ 2.500", () => {
+test("PINADO: preços particulares fixos no código (reserva do bot): avulsa R$ 312,50 até Voo Livre R$ 6.000, neuro R$ 2.500", () => {
   assert.deepEqual(
     PARTICULAR_PLANS.map((p) => [p.name, p.sessions, p.price]),
     [
-      ["Encontro (sessão avulsa)", 1, 190],
-      ["Primeiro Passo", 4, 870],
-      ["Laço", 8, 1690],
-      ["Vínculo", 12, 2410],
-      ["Turma", 16, 3120],
-      ["Abraço", 20, 3770],
-      ["Voo Livre", 24, 4400],
+      ["Encontro (sessão avulsa)", 1, 312.5],
+      ["Primeiro Passo", 4, 1190],
+      ["Laço", 8, 2300],
+      ["Vínculo", 12, 3300],
+      ["Turma", 16, 4250],
+      ["Abraço", 20, 5130],
+      ["Voo Livre", 24, 6000],
     ],
   );
   const text = buildParticularPricesText();
-  assert.match(text, /💙 \*Encontro \(sessão avulsa\)\*: R\$ 190\n/);
-  assert.match(text, /💙 \*Primeiro Passo\* · 4 sessões\/mês: R\$ 870\n/);
-  assert.match(text, /💙 \*Voo Livre\* · 24 sessões\/mês: R\$ 4\.400\n/);
-  assert.match(text, /a partir de R\$ 183,33 por sessão no plano mais completo/);
+  assert.match(text, /💙 \*Encontro \(sessão avulsa\)\*: R\$ 312,50\n/);
+  assert.match(text, /💙 \*Primeiro Passo\* · 4 sessões\/mês: R\$ 1\.190\n/);
+  assert.match(text, /💙 \*Voo Livre\* · 24 sessões\/mês: R\$ 6\.000\n/);
+  assert.match(text, /a partir de R\$ 250 por sessão no plano mais completo/);
   assert.match(text, /A avaliação neuropsicológica tem valor fechado de R\$ 2\.500\./);
   assert.match(text, /Parcelamos em até 3x no cartão/);
   assert.match(text, /3 sessões seguidas\) conta como 3 sessões/);
 });
 
-test("PINADO: o texto de 'Como funciona' também fixa a sessão avulsa em R$ 190", () => {
-  assert.match(PARTICULAR_COMO_FUNCIONA, /sessão avulsa de R\$ 190/);
+test("PINADO: o texto de 'Como funciona' também fixa a sessão avulsa em R$ 312,50", () => {
+  assert.match(PARTICULAR_COMO_FUNCIONA, /sessão avulsa de R\$ 312,50/);
 });
 
 test("texto de valores usa os planos recebidos (catálogo do banco) e formata centavos", () => {
@@ -61,7 +61,7 @@ test("texto de valores usa os planos recebidos (catálogo do banco) e formata ce
 test("legenda da arte de valores resume a regra e o parcelamento", () => {
   const caption = buildParticularPricesCaption();
   assert.match(caption, /conta como 1 sessão do plano/);
-  assert.match(caption, /a partir de R\$ 183,33/);
+  assert.match(caption, /a partir de R\$ 250/);
   assert.match(caption, /Parcelamos em até 3x no cartão/);
   assert.match(caption, /Responda \*1\* para agendar a avaliação ou \*2\* para voltar/);
 });

@@ -439,9 +439,9 @@ test("Valores: usa o catálogo do banco quando existe; sem catálogo, os planos 
     state.sendResult = () => ({ success: false, error: "imagem" });
     setConversation({ step: "idle", lastIntent: pure.PARTICULAR_MENU_INTENT });
     const fallback = await step("2");
-    // PINADO: sem catálogo no banco, o texto de reserva usa os preços particulares fixos no código (R$ 190, 870, 1.690...).
+    // PINADO: sem catálogo no banco, o texto de reserva usa os preços particulares fixos no código (R$ 312,50, 1.190, 2.300...).
     assert.equal(fallback.replyMessage, pure.buildParticularPricesText(pure.PARTICULAR_PLANS));
-    assert.match(fallback.replyMessage, /R\$ 870/);
+    assert.match(fallback.replyMessage, /R\$ 1\.190/);
     assert.match(fallback.replyMessage, /R\$ 2\.500/);
   });
 });
