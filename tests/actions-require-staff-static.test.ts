@@ -187,3 +187,18 @@ test("familia: toda ação exige requireGuardian (não requireStaff) e confere o
   const absence = body("reportAbsence");
   assert.ok(absence.indexOf('.from("appointments")') > 0 && absence.indexOf('.from("appointments")') < absence.indexOf("createAdminClient()"));
 });
+
+test("supervisao/1ª avaliação: fila e confirmações exigem requireStaff(['supervisor']) antes de ler dados", () => {
+  const actions = exportedActions(readFileSync("app/supervisao/evaluation-calendar-actions.ts", "utf8"), 700);
+  for (const name of ["getEvaluationPoolAction", "getPendingConfirmationsAction"]) {
+    const head = actions.find((a) => a.name === name)!.head;
+    assert.ok(head.includes('requireStaff(["supervisor"])'), name + " sem portão");
+    const before = head.split("requireStaff")[0];
+    assert.ok(!before.includes("createClient()") && !before.includes("createAdminClient()"), name + ": lê antes do portão");
+  }
+});
+
+test("supervisao/playground: a lista sem RLS só é lida depois de canViewPlaygroundAssessments", () => {
+  const src = readFileSync("app/supervisao/playground/page.tsx", "utf8");
+  assert.ok(src.includes("(await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : []"));
+});

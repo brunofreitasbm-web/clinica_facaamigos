@@ -9,6 +9,8 @@ import { computeVisitStatus, type PlaygroundVisitStatus } from "@/lib/playground
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
 import { getPlaygroundAssessmentIndex } from "@/lib/playground/assessment-index";
+import { canViewPlaygroundAssessments } from "@/lib/playground/assessment-access";
+import { getSessionProfile } from "@/lib/session-profile";
 import { filterAssessmentIndex } from "@/lib/playground/assessment-index-pure";
 import { PlaygroundAssessmentIndexList } from "@/components/playground/assessment-index-list";
 import type { GuardianContact } from "@/lib/evaluation-recipient-pure";
@@ -105,7 +107,10 @@ export default async function PlaygroundPage({
         .order("full_name", { ascending: true })
         .limit(1000),
       supabase.from("playground_sla_v").select("month, on_time").eq("clinic_id", DEV_CLINIC_ID),
-      getPlaygroundAssessmentIndex(createAdminClient()),
+      // Leitura sem RLS: só depois de conferir quem está vendo.
+      getSessionProfile().then(async ({ user }) =>
+        user && (await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : [],
+      ),
     ]);
   const assessmentRows = filterAssessmentIndex(allAssessments, q);
 
