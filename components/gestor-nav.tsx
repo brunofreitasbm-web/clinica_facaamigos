@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { key: "equipe", label: "Pessoas & Desempenho", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
   { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
   { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes" },
+  { key: "autorizacoes", label: "Autorizações", href: "/gestor/autorizacoes" },
   { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros", match: ["/gestor/cadastros", "/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
   { key: "relatorios", label: "Relatórios", href: "/gestor/relatorios" },
   { key: "configuracoes", label: "Configurações", href: "/gestor/configuracoes" },
