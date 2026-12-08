@@ -11,6 +11,7 @@ export function CheckPaciente({ pacienteId, nome, marcado }: { pacienteId: strin
       <input type="hidden" name="marcar" value={String(!marcado)} />
       <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-3">
         <input
+          key={String(marcado)}
           type="checkbox"
           defaultChecked={marcado}
           aria-label={`${nome} está no programa de incentivo`}
@@ -41,6 +42,7 @@ function SeletorAuto({ action, escondidos, atual, opcoes, rotulo }: {
       <label className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-ink-faint">{rotulo}</span>
         <select
+          key={atual}
           name="profile_id"
           defaultValue={atual}
           onChange={(e) => e.currentTarget.form?.requestSubmit()}
