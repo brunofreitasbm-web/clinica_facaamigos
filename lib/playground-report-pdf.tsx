@@ -274,11 +274,12 @@ function Other({ block, p }: { block: ProtocolBlock; p: PlaygroundReportProps })
   const now = percent(results);
   const before = previous && percent(previous.results);
   const old = new Map(previous?.results.map((r) => [r.key, r]));
-  const evaluated = results.filter((r) => r.average !== null).length;
+  const scored = results.filter((r) => r.average !== null);
+  const missing = results.filter((r) => r.average === null);
   const tiles: [string, string, string][] = [
-    ["Itens pontuados", `${now.value}% do máximo`, before ? `${signed(now.value - before.value)} p.p. vs. avaliação anterior` : "linha de base"],
+    ["Do máximo possível", `${now.value}%`, before ? `${signed(now.value - before.value)} p.p. vs. avaliação anterior` : "linha de base"],
     ["Pontos", `${fmt(now.points)} de ${now.max}`, before ? `antes: ${fmt(before.points)} de ${before.max}` : "linha de base"],
-    ["Domínios avaliados", `${evaluated} de ${results.length}`, previous ? `antes: ${previous.results.filter((r) => r.average !== null).length}` : "linha de base"],
+    ["Domínios avaliados", `${scored.length} de ${results.length}`, previous ? `antes: ${previous.results.filter((r) => r.average !== null).length}` : "linha de base"],
     ["Sessões realizadas", String(p.sessionsCount), "base desta pontuação"],
   ];
   return (
@@ -295,42 +296,39 @@ function Other({ block, p }: { block: ProtocolBlock; p: PlaygroundReportProps })
           </View>
         ))}
       </View>
-      {results.map((r) => {
+      {scored.map((r) => {
         const last = old.get(r.key);
         return (
           <Fragment key={r.key}>
             <View wrap={false}>
               <Text style={styles.sub}>
-                {r.label} — {r.average === null ? "não avaliado neste momento" : `${fmt(r.points)} de ${r.max} pontos (${share(r)}%)`}.
+                {r.label} — {fmt(r.points)} de {r.max} pontos ({share(r)}%).
               </Text>
               <P>{r.definition}</P>
             </View>
-            {r.average === null ? (
-              <>
-                <P>{T.NOT_EVALUATED}</P>
-                <P lead="Recomendação para este domínio:">{T.NOT_EVALUATED_RECOMMENDATION}</P>
-              </>
-            ) : (
-              <>
-                <P lead="Repertório:">
-                  {r.classification}, considerando apenas os itens pontuados. {T.DETAIL_CAVEAT}
-                </P>
-                {last && last.average !== null && (
-                  <P lead="Evolução:">
-                    de {share(last)}% para {share(r)}% do máximo; repertório antes {last.classification}.
-                  </P>
-                )}
-                {p.details[r.key] && <P lead="Detalhamento:">{p.details[r.key]}</P>}
-                {p.recommendations?.[r.key] && <P lead="Recomendação para este domínio:">{p.recommendations[r.key]}</P>}
-              </>
+            <P lead="Repertório:">
+              {r.classification}, considerando apenas os itens pontuados. {T.DETAIL_CAVEAT}
+            </P>
+            {last && last.average !== null && (
+              <P lead="Evolução:">
+                de {share(last)}% para {share(r)}% do máximo; repertório antes {last.classification}.
+              </P>
             )}
+            {p.details[r.key] && <P lead="Detalhamento:">{p.details[r.key]}</P>}
+            {p.recommendations?.[r.key] && <P lead="Recomendação para este domínio:">{p.recommendations[r.key]}</P>}
           </Fragment>
         );
       })}
+      {missing.length > 0 && (
+        <P lead="Domínios não avaliados neste momento:">
+          {missing.map((r) => r.label).join("; ")}. Nenhuma afirmação é feita sobre o desempenho da criança nesses domínios.{" "}
+          {T.NOT_EVALUATED_RECOMMENDATION.replace("este domínio", "esses domínios")}
+        </P>
+      )}
       <Text style={styles.sub} minPresenceAhead={70}>
         Perfil por domínio (% do máximo nos itens pontuados){previous ? " — avaliação anterior e atual" : ""}
       </Text>
-      {results.map((r) => {
+      {scored.map((r) => {
         const last = old.get(r.key);
         return (
           <View key={r.key} style={styles.chartRow} wrap={false}>
