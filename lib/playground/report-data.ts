@@ -7,7 +7,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { getPlaygroundDetail, type PlaygroundDetailSeries } from "./detail";
 import { compareMilestones, domainResults, type Milestone } from "./report-pure";
-import { formatCrp, replacePlaygroundMention, reportSufficiency, toMilestone } from "./report-draft-pure";
+import { describeSessions, formatCrp, replacePlaygroundMention, reportSufficiency, toMilestone } from "./report-draft-pure";
 
 const fmtDate = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", year: "numeric" });
 const fmtMonth = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, month: "long", year: "numeric" });
@@ -15,11 +15,6 @@ const date = (iso: string) => fmtDate.format(new Date(iso));
 
 const milestonesOf = (s: PlaygroundDetailSeries): Milestone[] =>
   s.domains.flatMap((d) => d.items.flatMap((i) => toMilestone(d.domain, i.code, i.score) ?? []));
-
-function duration(minutes: number) {
-  if (minutes % 60 !== 0) return `${minutes} minutos`;
-  return minutes === 60 ? "1 hora" : `${minutes / 60} horas`;
-}
 
 const NOT_FOUND = "Avaliação não encontrada. Atualize a página.";
 
@@ -35,7 +30,7 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     return { ok: false as const, error: "O relatório em PDF está disponível só para avaliações VB-MAPP." };
   }
 
-  const [detail, { data: patient }, { data: guardians }, clinic, { data: signer }, { data: anamnesis }, { data: sameProtocol }, { data: durations }] =
+  const [detail, { data: patient }, { data: guardians }, clinic, { data: signer }, { data: anamnesis }, { data: sameProtocol }] =
     await Promise.all([
       getPlaygroundDetail(supabase, series.patient_id),
       supabase.from("patients").select("full_name, birth_date").eq("id", series.patient_id).maybeSingle(),
@@ -50,7 +45,6 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
         .limit(1)
         .maybeSingle(),
       supabase.from("playground_series").select("id").eq("patient_id", series.patient_id).eq("protocol_id", series.protocol_id),
-      supabase.from("playground_visits").select("visit_no, duration_min").eq("series_id", seriesId),
     ]);
 
   // `detail` vem da mais nova para a mais antiga: a anterior é a próxima com dados.
@@ -76,12 +70,14 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     change: compareMilestones(milestonesOf(previousSeries), milestones),
   };
 
-  const minutes = (durations ?? []).filter((d) => visits.some((v) => v.visitNo === d.visit_no)).map((d) => d.duration_min);
-  const count = (value: number) => minutes.filter((m) => m === value).length;
-  const usual = [...minutes].sort((a, b) => count(b) - count(a))[0] ?? 60;
   const place =
     current.locationName.replace(/(faça ?amigos|play ?ground|inclusivo)/gi, "").replace(/^[\s—·-]+|[\s—·-]+$/g, "") ||
     current.locationName;
+
+  const sessions = describeSessions(
+    visits.map((v) => v.scheduledStart),
+    place,
+  );
 
   const people = new Map<string, string>();
   for (const e of [...current.domains.flatMap((d) => d.items), ...current.evolutions]) {
@@ -104,7 +100,7 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     sessionsCount: visits.length,
     period: `${date(visits[0].scheduledStart)} a ${date(visits[visits.length - 1].scheduledStart)}`,
     place,
-    encounters: `${visits.length} encontro${visits.length === 1 ? "" : "s"} de ${duration(usual)}`,
+    sessions,
     team: [...people.values()].join("; "),
     observations: current.evolutions.map((e) => ({
       text: replacePlaygroundMention(e.text),

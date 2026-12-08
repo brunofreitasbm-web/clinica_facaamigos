@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  describeSessions,
   formatCrp,
   parseReportAi,
   redactNames,
@@ -39,4 +40,10 @@ test("resposta da IA", () => {
   assert.equal(ai?.details.Mando, "Pede.");
   assert.equal(ai?.details.Tato, "");
   assert.equal(ai?.family.done, "");
+});
+
+test("item 4: sessões de 2 horas com os dias, no fuso da clínica", () => {
+  const s = describeSessions(["2026-11-03T13:00:00Z", "2026-11-11T01:00:00Z"], "Parque Shopping");
+  assert.equal(s.count, "2 sessões de 2 horas");
+  assert.match(s.sentence, /ambiente naturalístico.*nos dias 03\/11\/2026 \(terça-feira\) e 10\/11\/2026 \(terça-feira\)\./);
 });
