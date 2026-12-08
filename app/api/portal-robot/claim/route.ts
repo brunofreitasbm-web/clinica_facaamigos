@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateAgent, signedLaudoUrl, type PortalRobotJobRow } from "@/lib/portal-robot";
+import { agentLatestVersion } from "@/lib/portal-robot-agent-files";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,8 @@ export async function POST(req: Request) {
       .in("status", ["enviado", "verificar"])
       .not("result->>plan_check_requested_at", "is", null)
       .limit(1);
-    return NextResponse.json({ job: null, check_now: (asked ?? []).length > 0 });
+    // Versão publicada do agente: o 1.5.0+ se atualiza sozinho quando está parado.
+    return NextResponse.json({ job: null, check_now: (asked ?? []).length > 0, latest_version: await agentLatestVersion() });
   }
 
   const laudoUrl = job.payload?.laudo?.storage_path ? await signedLaudoUrl(admin, job.payload.laudo.storage_path) : null;
