@@ -548,3 +548,25 @@ export function buildOrders(item: BoardItem): BoardOrder[] {
   }
   return list.sort((a, b) => Number(b.kind === "preparo") - Number(a.kind === "preparo") || b.date.localeCompare(a.date));
 }
+
+// ---------------------------------------------------------------- renovações preparadas pelo sistema
+
+export type RenewalCandidate = { previousId: string; procedureCode: string; sessions: number };
+
+/** Guia vencida há mais que isso não entra no "Preparar renovações" (paciente pode ter parado). */
+const PREPARE_EXPIRED_DAYS = 30;
+
+/**
+ * Terapias do paciente que pedem renovação e ainda não têm pedido: guia acabando
+ * ("Renovar: …") ou vencida há pouco. A renovação repete as sessões da guia atual.
+ */
+export function renewalCandidates(item: BoardItem, today: string): RenewalCandidate[] {
+  const limit = dayNumber(today) - PREPARE_EXPIRED_DAYS;
+  return item.lines.flatMap((l) => {
+    if (l.pending || !l.current) return [];
+    const ending = l.step.kind === "renovar";
+    const recentlyExpired = l.step.kind === "sem_guia" && dayNumber(l.current.validTo) >= limit;
+    if (!ending && !recentlyExpired) return [];
+    return [{ previousId: l.current.id, procedureCode: l.procedureCode, sessions: l.current.sessionsAuthorized }];
+  });
+}

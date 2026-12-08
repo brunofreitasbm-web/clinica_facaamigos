@@ -11,6 +11,7 @@ import {
   filterBoard,
   buildOrders,
   planCheckCandidates,
+  renewalCandidates,
   rowStep,
   shortDate,
   sortBoard,
@@ -29,6 +30,8 @@ import { isFinalSituation, planItemFor } from "@/lib/portal-robot-pure";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
 import { CheckNowButton } from "./check-now-button";
+import { PrepareRenewalsButton } from "./prepare-renewals-button";
+import { RobotHealthBanner } from "./robot-health-banner";
 import { getDocumentUrl } from "@/app/recepcao/pacientes/[id]/documents-actions";
 import { cancelTherapyRequest, undoAutoRegistration } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -70,6 +73,8 @@ export function AutorizacoesWorkspace({
   const group = BOARD_TABS.find((g) => g.key === tab) ?? BOARD_TABS[0];
   // Guias que o robô mandou e esperam resposta (o que ele vai conferir sozinho no portal): a mais antiga à vista.
   const waiting = useMemo(() => planCheckCandidates(items), [items]);
+  // Pacientes com guia acabando e sem pedido: dá para preparar todas as renovações de uma vez.
+  const toRenew = useMemo(() => items.filter((i) => renewalCandidates(i, today).length > 0).length, [items, today]);
   const hint =
     tab === "aguardando" && waiting.length > 0
       ? `${waiting.length} ${waiting.length === 1 ? "guia enviada" : "guias enviadas"} ao plano sem resposta · a mais antiga em ${shortDate(waiting[0].sentAt.slice(0, 10))}`
@@ -95,6 +100,7 @@ export function AutorizacoesWorkspace({
 
   return (
     <div className="flex flex-col gap-5">
+      <RobotHealthBanner />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div role="tablist" aria-label="Áreas de autorização" className="flex flex-wrap gap-2">
           {BOARD_TABS.map((g) => {
@@ -159,6 +165,9 @@ export function AutorizacoesWorkspace({
           <div className="flex flex-col gap-2 border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">
             {hint}
             {tab === "aguardando" && counts.aguardando > 0 && <CheckNowButton patientId={null} label="Conferir todos no portal" />}
+            {tab === "pacientes" && toRenew > 0 && (
+              <PrepareRenewalsButton patientIds={null} label={`Preparar renovações (${toRenew} ${toRenew === 1 ? "paciente" : "pacientes"})`} />
+            )}
           </div>
           {list.length === 0 ? (
             <p className="m-0 px-[18px] py-7 text-base text-ink-soft">
@@ -231,6 +240,7 @@ function PatientDetail({
   const orders = useMemo(() => buildOrders(item), [item]);
   // Um pedido em preparo já é o pedido novo: o botão dele envia; o de cima só aparece sem ele.
   const hasPrep = orders.some((o) => o.kind === "preparo");
+  const renewals = useMemo(() => renewalCandidates(item, today), [item, today]);
 
   return (
     <section aria-label={`Pedidos de ${item.name}`} className="min-w-0 flex-[999_1_560px] rounded-2xl border border-paper-line-strong bg-white p-5 sm:p-6">
@@ -249,16 +259,25 @@ function PatientDetail({
       <PatientDoctor patientId={item.patientId} />
 
       {!hasPrep && (
-        <button
-          type="button"
-          onClick={() => {
-            onPin();
-            setNewOrder(true);
-          }}
-          className="btn btn-primary mt-4 w-fit"
-        >
-          Novo pedido pelo robô
-        </button>
+        <div className="mt-4 flex flex-wrap items-start gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              onPin();
+              setNewOrder(true);
+            }}
+            className="btn btn-primary w-fit"
+          >
+            Novo pedido pelo robô
+          </button>
+          {renewals.length > 0 && (
+            <PrepareRenewalsButton
+              patientIds={[item.patientId]}
+              onDone={onPin}
+              label={`Preparar renovação (${renewals.length} ${renewals.length === 1 ? "terapia" : "terapias"})`}
+            />
+          )}
+        </div>
       )}
 
       {orders.length === 0 ? (
@@ -483,7 +502,7 @@ function planPrefill(line: BoardLine): RenewalResponsePrefill | undefined {
   ].filter(Boolean);
   return {
     outcome: denied ? "negada" : "autorizada",
-    guideNumber: check.operatorGuide ?? check.password ?? "",
+    guideNumber: check.operatorGuide ?? "",
     sessions: item && item.authorized > 0 ? item.authorized : null,
     validTo,
     note: `Lido no portal em ${when(check.checkedAt)}: ${facts.join(" · ")}.`,

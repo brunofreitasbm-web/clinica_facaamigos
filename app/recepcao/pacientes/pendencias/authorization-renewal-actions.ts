@@ -135,7 +135,7 @@ export async function registerAuthorizationRenewalResponse(
     .select("id, status, previous_authorization_id")
     .eq("id", pendingAuthorizationId)
     .maybeSingle();
-  // Sem guia anterior = terapia nova pedida em Autorizações (requestNewTherapy); a resposta é registrada igual.
+  // Sem guia anterior = terapia nova pedida em Autorizações (formulário do robô em Autorizações); a resposta é registrada igual.
   if (!pending) return { success: false, error: "Pedido não encontrado." };
   if (pending.status !== "pendente") return { success: false, error: "Esse pedido já foi respondido." };
 

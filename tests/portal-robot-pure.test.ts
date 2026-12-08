@@ -242,5 +242,17 @@ test("planRegistration: autorizada parcial registra cada terapia como veio; sem 
   ]);
   assert.deepEqual(planRegistration(pend.slice(0, 1), { ...check, situation: "negada" }), [{ id: "a", outcome: "negada" }]);
   assert.deepEqual(planRegistration(pend, { ...check, situation: "pendente" }), []);
-  assert.deepEqual(planRegistration(pend.slice(0, 1), { ...check, operatorGuide: null, password: null }), []);
+  assert.deepEqual(planRegistration(pend.slice(0, 1), { ...check, operatorGuide: null }), []); // a senha não substitui o nº da guia
+});
+
+test("robotHealthAlert: desligado, erros seguidos ou tudo certo", async () => {
+  const { robotHealthAlert } = await import("../lib/portal-robot-pure.ts");
+  const now = new Date("2026-12-08T15:00:00Z");
+  assert.equal(robotHealthAlert({ lastSeenAt: "2026-12-08T14:59:30Z", now, recentStatuses: ["enviado", "erro"], lastError: null }), null);
+  const off = robotHealthAlert({ lastSeenAt: "2026-12-08T14:00:00Z", now, recentStatuses: [], lastError: null });
+  assert.equal(off?.kind, "offline");
+  assert.match(off!.text, /desde 08\/12.*11:00/);
+  const err = robotHealthAlert({ lastSeenAt: "2026-12-08T14:59:30Z", now, recentStatuses: ["erro", "erro", "enviado"], lastError: "portal fora do ar" });
+  assert.equal(err?.kind, "errors");
+  assert.match(err!.text, /últimos 2 pedidos.*portal fora do ar/);
 });

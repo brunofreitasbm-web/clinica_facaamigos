@@ -358,3 +358,18 @@ test("registro automático: a guia gravada pelo robô mostra quando e de qual pe
   assert.deepEqual(o.autoRegistered, { jobId: "j", at: "2026-12-08T13:00:00Z" });
   assert.equal(buildOrders(item([ativa], [{ ...j, autoRegistered: null }]))[0].autoRegistered, null);
 });
+
+test("renewalCandidates: guia acabando ou vencida há pouco, sem pedido ainda", async () => {
+  const { renewalCandidates } = await import("../lib/autorizacoes/board-pure.ts");
+  const acabando = guide({ id: "a", procedureCode: "90014065", sessionsAuthorized: 4, sessionsUsed: 3, validTo: "2027-01-25" });
+  const emDia = guide({ id: "b", procedureCode: "80040055", sessionsAuthorized: 10, sessionsUsed: 0, validTo: "2027-03-01" });
+  const vencidaRecente = guide({ id: "c", procedureCode: "80011186", status: "vencida", validTo: "2026-11-30" });
+  const vencidaAntiga = guide({ id: "d", procedureCode: "80040063", status: "vencida", validTo: "2026-09-30" });
+  const i = item([acabando, emDia, vencidaRecente, vencidaAntiga]);
+  assert.deepEqual(
+    renewalCandidates(i, "2026-12-08").map((c) => [c.previousId, c.sessions]),
+    [["c", 8], ["a", 4]],
+  );
+  const comPedido = item([acabando, guide({ id: "p", procedureCode: "90014065", status: "pendente", previousId: "a", createdAt: "2026-12-07T10:00:00Z" })]);
+  assert.deepEqual(renewalCandidates(comPedido, "2026-12-08"), []);
+});

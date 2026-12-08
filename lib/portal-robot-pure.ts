@@ -396,7 +396,8 @@ export type PlannedRegistration =
 export function planRegistration(pendings: readonly PendingForRegistration[], check: PlanCheck): PlannedRegistration[] {
   if (!isFinalSituation(check.situation)) return [];
   if (check.situation === "negada" || check.situation === "cancelada") return pendings.map((p) => ({ id: p.id, outcome: "negada" as const }));
-  const guideNumber = (check.operatorGuide ?? check.password ?? "").trim();
+  // Nº da guia atribuído pela operadora (continua o mesmo depois de autorizada). A senha é outro número: não serve.
+  const guideNumber = (check.operatorGuide ?? "").trim();
   const out: PlannedRegistration[] = [];
   for (const p of pendings) {
     const item = planItemFor(check, p.code);
@@ -410,4 +411,37 @@ export function planRegistration(pendings: readonly PendingForRegistration[], ch
     out.push({ id: p.id, outcome: "autorizada", guideNumber, sessions: item.authorized, validFrom: p.validFrom, validTo });
   }
   return out;
+}
+
+// ---------------------------------------------------------------- saúde do robô (aviso na tela)
+
+export type RobotHealthInput = { lastSeenAt: string | null; now: Date; recentStatuses: string[]; lastError: string | null };
+
+/** Quantos erros seguidos nos últimos pedidos acendem o aviso. */
+export const ROBOT_ERROR_STREAK = 2;
+
+/**
+ * Aviso em destaque na área Autorizações: robô desligado (sem sinal há mais de 2 min) ou
+ * errando em sequência nos últimos pedidos. null = tudo certo. A mensagem diz o que fazer.
+ */
+export function robotHealthAlert(input: RobotHealthInput): { kind: "offline" | "errors"; text: string } | null {
+  if (!isAgentOnline(input.lastSeenAt, input.now)) {
+    const since = input.lastSeenAt
+      ? ` desde ${new Date(input.lastSeenAt).toLocaleString("pt-BR", { timeZone: "America/Belem", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+      : "";
+    return {
+      kind: "offline",
+      text: `O robô está desligado${since}. Pedidos e conferências esperam na fila: ligue o computador do robô e abra o iniciar.sh.`,
+    };
+  }
+  let streak = 0;
+  for (const s of input.recentStatuses) {
+    if (s !== "erro") break;
+    streak++;
+  }
+  if (streak >= ROBOT_ERROR_STREAK) {
+    const why = input.lastError ? ` Último erro: ${input.lastError.slice(0, 140)}` : "";
+    return { kind: "errors", text: `O robô errou nos últimos ${streak} pedidos.${why} Veja a tela preta do robô e o print do pedido.` };
+  }
+  return null;
 }
