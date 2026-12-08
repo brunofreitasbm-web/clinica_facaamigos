@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShieldCheck } from "lucide-react";
@@ -25,6 +25,7 @@ import { RenewDialog } from "./renew-dialog";
 import { AddTherapyDialog } from "./add-therapy-dialog";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
+import { cancelTherapyRequest } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 
 const TONE_CLASS: Record<LineStep["tone"], string> = {
@@ -362,7 +363,22 @@ function TherapyLine({
   const [answering, setAnswering] = useState(false);
   const [justRenewedId, setJustRenewedId] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [isRemoving, startRemove] = useTransition();
   const { step } = line;
+  const pendingToRemove = !justRenewedId && step.kind === "enviar_robo" ? line.pending : null;
+  const remove = () => {
+    if (!pendingToRemove) return;
+    setRemoveError(null);
+    startRemove(async () => {
+      const res = await cancelTherapyRequest(pendingToRemove.id);
+      if (!res.success) return setRemoveError(res.error);
+      setRemoving(false);
+      setDone("Tirada do pedido");
+      router.refresh();
+    });
+  };
   // Renova a partir da guia vigente ou da última vencida/esgotada da terapia.
   const renewFrom = line.current;
 
@@ -390,6 +406,48 @@ function TherapyLine({
         >
           {step.kind === "plano_negou" ? "Pedir de novo" : "Renovar"}
         </button>
+      )}
+
+      {pendingToRemove && !done && (
+        <div className="flex flex-wrap items-center gap-3">
+          {!removing ? (
+            <button
+              type="button"
+              onClick={() => {
+                onPin();
+                setRemoving(true);
+              }}
+              className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline"
+            >
+              Não pedir mais
+            </button>
+          ) : (
+            <>
+              <span className="text-sm font-semibold text-ink">
+                {pendingToRemove.previousId || line.current ? "Desistir desta renovação?" : "Tirar esta terapia do pedido?"}
+              </span>
+              <button type="button" onClick={remove} disabled={isRemoving} className="btn btn-secondary">
+                {isRemoving ? "Tirando…" : "Sim, não pedir"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoving(false);
+                  setRemoveError(null);
+                }}
+                disabled={isRemoving}
+                className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline"
+              >
+                Voltar
+              </button>
+            </>
+          )}
+          {removeError && (
+            <p role="alert" className="m-0 w-full text-sm font-semibold text-status-negative-text">
+              {removeError}
+            </p>
+          )}
+        </div>
       )}
 
       {!justRenewedId && step.kind === "aguardando_plano" && line.pending && !done && (
