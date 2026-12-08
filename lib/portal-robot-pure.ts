@@ -324,3 +324,18 @@ export function planItemFor(check: PlanCheck, procedureCode: string): PlanCheckI
   const code = procedureCode.replace(/\D/g, "");
   return check.items.find((i) => i.code === code) ?? null;
 }
+
+/**
+ * Rascunho salvo ("Salvar sem enviar") + terapias pedidas depois dele. As pedidas antes e
+ * tiradas do rascunho continuam fora (a recepção tirou de propósito).
+ */
+export function withNewerRequests<T extends { code: string; description: string; quantity: number | string }>(
+  saved: readonly T[],
+  requested: readonly PortalRobotProcedure[],
+  requestedSince: Readonly<Record<string, string>>,
+  savedAt: string,
+): (T | PortalRobotProcedure)[] {
+  const have = new Set(saved.map((p) => String(p.code).replace(/\D/g, "")));
+  const newer = requested.filter((r) => !have.has(r.code) && (requestedSince[r.code] ?? "") > savedAt);
+  return [...saved, ...newer];
+}

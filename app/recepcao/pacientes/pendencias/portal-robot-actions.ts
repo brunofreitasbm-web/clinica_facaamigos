@@ -15,6 +15,7 @@ import {
   laudoMimeFromPath,
   mergeProcedures,
   normalizeRequest,
+  withNewerRequests,
   OPEN_STATUSES,
   robotPortalForInsurer,
   suggestedReferenceMonth,
@@ -133,6 +134,7 @@ type TargetContext = {
   fallbackProcedures: PortalRobotPayload["procedures"];
   /** Terapias pedidas e ainda sem resposta (renovação ou terapia nova): entram no formulário mesmo com pedido anterior. */
   requestedProcedures: PortalRobotPayload["procedures"];
+  requestedSince: Record<string, string>;
 };
 
 const TARGET_LABEL = { draft: "contato", authorization: "guia" } as const;
@@ -185,6 +187,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
           : null,
       fallbackProcedures: [],
       requestedProcedures: [],
+      requestedSince: {},
     };
   }
 
@@ -222,7 +225,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
     if (sent && sent.length > 0) blocked = "Este pedido já foi enviado ao plano pelo robô.";
   }
 
-  const { all: fallbackProcedures, requested: requestedProcedures } = await patientProcedures(db, patient.id, {
+  const { all: fallbackProcedures, requested: requestedProcedures, requestedSince } = await patientProcedures(db, patient.id, {
     code: digits(auth.procedure_code),
     quantity: Number(auth.sessions_authorized) || 1,
   });
@@ -235,6 +238,7 @@ async function loadTarget(db: SupabaseClient, target: PortalRobotTarget): Promis
     blocked,
     fallbackProcedures,
     requestedProcedures,
+    requestedSince,
   };
 }
 
@@ -247,9 +251,11 @@ async function patientProcedures(
   db: SupabaseClient,
   patientId: string,
   current: { code: string; quantity: number },
-): Promise<{ all: PortalRobotPayload["procedures"]; requested: PortalRobotPayload["procedures"] }> {
+): Promise<{ all: PortalRobotPayload["procedures"]; requested: PortalRobotPayload["procedures"]; requestedSince: Record<string, string> }> {
   const byCode = new Map<string, PortalRobotPayload["procedures"][number]>();
   const requested = new Map<string, PortalRobotPayload["procedures"][number]>();
+  // Quando cada terapia foi pedida: a pedida depois de um rascunho salvo entra nele.
+  const requestedSince: Record<string, string> = {};
   if (current.code) {
     const row = { code: current.code, description: "", quantity: current.quantity };
     byCode.set(current.code, row);
@@ -258,7 +264,7 @@ async function patientProcedures(
 
   const { data: plans } = await db.from("patient_insurance").select("id").eq("patient_id", patientId).eq("is_private", false);
   const planIds = (plans ?? []).map((p: { id: string }) => p.id);
-  if (planIds.length === 0) return { all: [...byCode.values()], requested: [...requested.values()] };
+  if (planIds.length === 0) return { all: [...byCode.values()], requested: [...requested.values()], requestedSince: {} };
 
   const { data: auths } = await db
     .from("authorizations")
@@ -267,7 +273,7 @@ async function patientProcedures(
     .in("status", ["pendente", "ativa"])
     .order("created_at", { ascending: false });
   // Renovação pedida ("pendente") tem as sessões novas; vale mais que a guia ativa do mesmo código.
-  const rows = ((auths ?? []) as { procedure_code: string; sessions_authorized: number; status: string }[]).sort(
+  const rows = ((auths ?? []) as { procedure_code: string; sessions_authorized: number; status: string; created_at: string }[]).sort(
     (a, b) => Number(b.status === "pendente") - Number(a.status === "pendente"),
   );
   for (const a of rows) {
@@ -275,9 +281,10 @@ async function patientProcedures(
     if (!code) continue;
     const row = { code, description: "", quantity: Number(a.sessions_authorized) || 1 };
     if (a.status === "pendente" && !requested.has(code)) requested.set(code, row);
+    if (a.status === "pendente") requestedSince[code] ??= a.created_at;
     if (!byCode.has(code)) byCode.set(code, row);
   }
-  return { all: [...byCode.values()], requested: [...requested.values()] };
+  return { all: [...byCode.values()], requested: [...requested.values()], requestedSince };
 }
 
 /** Arquivos que podem ir como laudo: os do contato (WhatsApp) ou os documentos do paciente. */
@@ -429,7 +436,19 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
       previous: merged ? { ...merged, procedures: fillProcedureDescriptions(merged.procedures, names) } : null,
       fallbackProcedures: fillProcedureDescriptions(ctx.fallbackProcedures, names),
       patientProfessionalId,
-      saved: draft.saved,
+      // Rascunho salvo + terapias pedidas depois dele (ex.: Nutrição adicionada depois de salvar).
+      saved: draft.saved
+        ? {
+            ...draft.saved,
+            procedures: fillProcedureDescriptions(
+              withNewerRequests(draft.saved.procedures, ctx.requestedProcedures, ctx.requestedSince, draft.saved.savedAt).map((p) => ({
+                ...p,
+                quantity: String(p.quantity),
+              })),
+              names,
+            ),
+          }
+        : null,
       canSave: draft.available,
     },
   };
