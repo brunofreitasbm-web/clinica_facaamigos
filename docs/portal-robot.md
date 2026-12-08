@@ -51,12 +51,11 @@ pacientes dos planos que o robô atende (`ROBOT_PORTALS` em
 `lib/portal-robot-pure.ts`; hoje IASEP → portal Conecta), com uma linha por
 terapia e a situação dela (`lib/autorizacoes/board-pure.ts`):
 
-| Aba | Quando |
+| Aba | Quem aparece |
 |---|---|
-| Precisa de você | Robô parou no resumo, deu erro ou "conferir no portal"; renovação pedida e ainda não mandada; plano negou. |
-| Renovar | Guia vence em até 15 dias, restam até 4 sessões, ou já venceu/esgotou. |
-| Aguardando o plano | Robô na fila/enviando, ou guia enviada ao plano sem resposta. |
-| Em dia | Guia vigente com prazo e sessões. |
+| Pacientes | Todos os pacientes do plano, de A a Z, com a situação de cada terapia (inclusive quem está em dia). |
+| Solicitação | Precisa de pedido ao plano: renovar (vence em até 15 dias, até 4 sessões, vencida/esgotada), terapia nova pedida, plano negou, ou envio do robô parado (confirmar, erro, conferir no portal). Os mais urgentes no topo. |
+| Aguardando o plano | Robô na fila/enviando, ou guia enviada sem resposta. |
 
 **Renovar pelo robô** confere sessões e vigência (sugeridas pela guia anterior),
 grava a guia nova como "pendente" (`requestAuthorizationRenewal`, que aceita
