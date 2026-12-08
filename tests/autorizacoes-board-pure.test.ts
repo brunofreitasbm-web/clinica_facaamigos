@@ -6,6 +6,7 @@ import {
   countByTab,
   filterBoard,
   planCheckCandidates,
+  requestOutcome,
   sortBoard,
   tabOf,
   type BoardGuide,
@@ -38,6 +39,7 @@ function job(p: Partial<BoardRobotJob> & Pick<BoardRobotJob, "id" | "status">): 
     portalStatus: null,
     requestedAt: "2026-12-05T12:00:00Z",
     finishedAt: null,
+    procedureCodes: [],
     ...p,
   };
 }
@@ -164,4 +166,36 @@ test("terapia nova pedida (sem guia anterior) aparece para mandar ao plano", () 
   assert.equal(i.step.text, "Terapia nova pedida: enviar ao plano");
   assert.equal(i.step.pendingId, "nova");
   assert.equal(i.lines[0].current, null);
+});
+
+test("um pedido do robô leva todas as terapias: a outra pendente também sai de 'enviar ao plano'", () => {
+  const to = guide({ id: "to", procedureCode: "25110009", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z" });
+  const fono = guide({ id: "fono", procedureCode: "80011187", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z" });
+  const enviado = job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["25110009", "80011187"] });
+  const i = item([to, fono], [enviado]);
+  assert.deepEqual(i.lines.map((l) => l.step.kind), ["aguardando_plano", "aguardando_plano"]);
+  assert.equal(i.robotTargetId, null); // nada a mandar: sem botão do robô
+  assert.equal(i.lines[1].lastRequest?.id, "j");
+});
+
+test("um robô só por paciente: aponta para o pedido em andamento ou para a última simulação", () => {
+  const to = guide({ id: "to", procedureCode: "25110009", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z" });
+  const fono = guide({ id: "fono", procedureCode: "80011187", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z" });
+  assert.equal(item([to, fono]).robotTargetId, "to");
+  const simulado = job({ id: "s", authorizationId: "fono", status: "simulado", procedureCodes: ["25110009", "80011187"] });
+  assert.equal(item([to, fono], [simulado]).robotTargetId, "fono");
+  const erro = job({ id: "e", authorizationId: "fono", status: "erro", procedureCodes: ["80011187"] });
+  assert.equal(item([to, fono], [erro]).robotTargetId, "fono");
+});
+
+test("histórico: último pedido da terapia, mesmo depois de autorizada, sem os cancelados", () => {
+  const ativa = guide({ id: "a", procedureCode: "80011185", validTo: "2027-02-28" });
+  const jobs = [
+    job({ id: "velho", authorizationId: null, status: "enviado", portalGuideNumber: "51130994", procedureCodes: ["80011185"], requestedAt: "2026-11-28T10:00:00Z" }),
+    job({ id: "cancelado", authorizationId: null, status: "cancelado", procedureCodes: ["80011185"], requestedAt: "2026-12-01T10:00:00Z" }),
+  ];
+  const line = item([ativa], jobs).lines[0];
+  assert.equal(line.lastRequest?.id, "velho");
+  assert.equal(requestOutcome(line.lastRequest!), "enviado ao plano · guia 51130994");
+  assert.equal(requestOutcome(job({ id: "x", status: "simulado" })), "simulação (nada enviado)");
 });

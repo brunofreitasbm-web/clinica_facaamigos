@@ -35,6 +35,8 @@ export type BoardRobotJob = {
   portalStatus: string | null;
   requestedAt: string;
   finishedAt: string | null;
+  /** Códigos das terapias que foram no pedido (uma guia SP/SADT leva todas juntas). */
+  procedureCodes: string[];
 };
 
 export type BoardPatientInput = {
@@ -96,6 +98,8 @@ export type BoardLine = {
   current: BoardGuide | null;
   pending: BoardGuide | null;
   lastJob: BoardRobotJob | null;
+  /** Último pedido ao robô que levou esta terapia (histórico da linha), cancelados fora. */
+  lastRequest: BoardRobotJob | null;
   step: LineStep;
 };
 
@@ -107,6 +111,11 @@ export type BoardItem = {
   /** A linha mais urgente decide onde o paciente aparece. */
   group: BoardGroup;
   step: LineStep;
+  /**
+   * Guia pendente a que o único "Enviar pelo robô" do paciente se refere. O pedido leva
+   * todas as terapias juntas, então o painel tem um robô só, não um por terapia.
+   */
+  robotTargetId: string | null;
 };
 
 /** Guia enviada ao plano pelo robô, ainda sem resposta — o que o robô vai conferir no portal. */
@@ -179,24 +188,72 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
 /** Situação de um paciente: uma linha por terapia (código), a mais urgente decide o grupo. */
 export function buildBoardItem(input: BoardPatientInput, today: string): BoardItem {
   const codes = [...new Set(input.guides.map((g) => g.procedureCode))].sort();
+  const jobsNewest = [...input.jobs].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
   const lines: BoardLine[] = codes.map((code) => {
     const guides = input.guides.filter((g) => g.procedureCode === code).sort(byNewest);
     const pending = guides.find((g) => g.status === "pendente") ?? null;
     const current =
       guides.find((g) => g.status === "ativa") ?? guides.find((g) => g.status === "vencida" || g.status === "esgotada") ?? null;
     const lastNegada = guides.find((g) => g.status === "negada") ?? null;
-    const jobs = pending ? input.jobs.filter((j) => j.authorizationId === pending.id) : [];
-    const lastJob = jobs.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))[0] ?? null;
-    return { procedureCode: code, current, pending, lastJob, step: lineStep(current, pending, lastNegada, lastJob, today) };
+    const guideIds = new Set(guides.map((g) => g.id));
+    const digits = code.replace(/\D/g, "");
+    const carries = (j: BoardRobotJob) => j.procedureCodes.includes(digits) || (j.authorizationId !== null && guideIds.has(j.authorizationId));
+    // Pedido do pendente: o feito para ele ou um pedido posterior que levou esta terapia junto.
+    const lastJob = pending
+      ? (jobsNewest.find((j) => j.authorizationId === pending.id || (j.procedureCodes.includes(digits) && j.requestedAt >= pending.createdAt)) ?? null)
+      : null;
+    const lastRequest = jobsNewest.find((j) => j.status !== "cancelado" && carries(j)) ?? null;
+    return { procedureCode: code, current, pending, lastJob, lastRequest, step: lineStep(current, pending, lastNegada, lastJob, today) };
   });
 
+  const base = { patientId: input.patientId, name: input.name, cardNumber: input.cardNumber, lines };
   if (lines.length === 0) {
     const step: LineStep = { kind: "sem_guia", group: "renovar", tone: "danger", text: "Sem guia registrada", pendingId: null, renewFromId: null };
-    return { patientId: input.patientId, name: input.name, cardNumber: input.cardNumber, lines, group: step.group, step };
+    return { ...base, group: step.group, step, robotTargetId: null };
   }
 
   const worst = [...lines].sort((a, b) => GROUP_RANK[a.step.group] - GROUP_RANK[b.step.group])[0];
-  return { patientId: input.patientId, name: input.name, cardNumber: input.cardNumber, lines, group: worst.step.group, step: worst.step };
+  return { ...base, group: worst.step.group, step: worst.step, robotTargetId: robotTarget(lines) };
+}
+
+const ROBOT_BUSY: ReadonlySet<LineStepKind> = new Set(["robo_confirmar", "robo_erro", "robo_verificar", "robo_trabalhando"]);
+
+/**
+ * Qual pendente o "Enviar pelo robô" do paciente usa: o do pedido que o robô está tocando (para
+ * confirmar/ver erro); senão o que falta mandar ao plano, de preferência o da última simulação.
+ */
+function robotTarget(lines: BoardLine[]): string | null {
+  const pendingIds = new Set(lines.flatMap((l) => (l.pending ? [l.pending.id] : [])));
+  const jobTarget = (l: BoardLine) =>
+    l.lastJob?.authorizationId && pendingIds.has(l.lastJob.authorizationId) ? l.lastJob.authorizationId : (l.pending?.id ?? null);
+  const busy = lines.find((l) => ROBOT_BUSY.has(l.step.kind));
+  if (busy) return jobTarget(busy);
+  const toSend = lines.filter((l) => l.step.kind === "enviar_robo");
+  if (toSend.length === 0) return null;
+  const simulated = toSend.filter((l) => l.lastJob).sort((a, b) => b.lastJob!.requestedAt.localeCompare(a.lastJob!.requestedAt))[0];
+  return simulated ? jobTarget(simulated) : toSend[0].pending!.id;
+}
+
+/** Como o último pedido ao robô terminou, em palavras da recepção (histórico da terapia). */
+export function requestOutcome(job: BoardRobotJob): string {
+  switch (job.status) {
+    case "simulado":
+      return "simulação (nada enviado)";
+    case "enviado":
+      return job.portalGuideNumber ? `enviado ao plano · guia ${job.portalGuideNumber}` : "enviado ao plano";
+    case "erro":
+      return "o robô não conseguiu enviar";
+    case "verificar":
+      return "conferir no portal se foi enviado";
+    case "aguardando_confirmacao":
+      return "esperando sua confirmação";
+    case "na_fila":
+      return "na fila do robô";
+    case "cancelado":
+      return "cancelado";
+    default:
+      return "robô enviando";
+  }
 }
 
 export function countByTab(items: BoardItem[], query = ""): Record<BoardTab, number> {
