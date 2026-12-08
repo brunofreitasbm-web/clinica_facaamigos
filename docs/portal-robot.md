@@ -53,8 +53,7 @@ terapia e a situação dela (`lib/autorizacoes/board-pure.ts`):
 
 | Aba | Quem aparece |
 |---|---|
-| Pacientes | Todos os pacientes do plano, de A a Z, com a situação de cada terapia (inclusive quem está em dia). |
-| Solicitação | Precisa de pedido ao plano: renovar (vence em até 15 dias, até 4 sessões, vencida/esgotada), terapia nova pedida, plano negou, ou envio do robô parado (confirmar, erro, conferir no portal). Os mais urgentes no topo. |
+| Pacientes | Todos os pacientes do plano, de A a Z, com a situação de cada terapia. Abrindo o paciente: renovar pelo robô, adicionar terapia, documentos. |
 | Aguardando o plano | Robô na fila/enviando, ou guia enviada sem resposta. |
 
 **Renovar pelo robô** confere sessões e vigência (sugeridas pela guia anterior),

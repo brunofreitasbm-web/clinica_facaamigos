@@ -48,25 +48,21 @@ export type BoardPatientInput = {
 export type BoardGroup = "agir" | "renovar" | "aguardando" | "em_dia";
 
 /**
- * Abas da área (nesta ordem, pedido da recepção em 12/2026):
- *  - Pacientes: todos os pacientes do plano, de A a Z, com a situação de cada um;
- *  - Solicitação: quem precisa de pedido ao plano (renovar, terapia nova, terminar o envio do robô);
+ * Abas da área (pedido da recepção em 12/2026):
+ *  - Pacientes: todos os pacientes do plano, de A a Z — é abrindo o paciente que se pede
+ *    renovação ou terapia nova;
  *  - Aguardando o plano: robô trabalhando ou guia enviada sem resposta.
- * Quem está em dia aparece só em Pacientes.
  */
-export type BoardTab = "pacientes" | "solicitacao" | "aguardando";
+export type BoardTab = "pacientes" | "aguardando";
 
 export const BOARD_TABS: readonly { key: BoardTab; label: string; hint: string }[] = [
   { key: "pacientes", label: "Pacientes", hint: "Todos os pacientes do plano, de A a Z." },
-  { key: "solicitacao", label: "Solicitação", hint: "Renovar, pedir terapia nova ou terminar o envio do robô." },
   { key: "aguardando", label: "Aguardando o plano", hint: "Enviadas ao plano ou com o robô trabalhando." },
 ];
 
-/** Aba de trabalho do paciente; null = em dia (só em Pacientes). */
-export function tabOf(item: BoardItem): Exclude<BoardTab, "pacientes"> | null {
-  if (item.group === "agir" || item.group === "renovar") return "solicitacao";
-  if (item.group === "aguardando") return "aguardando";
-  return null;
+/** "aguardando" quando o robô ou o plano estão com o pedido; senão o paciente fica só em Pacientes. */
+export function tabOf(item: BoardItem): "aguardando" | null {
+  return item.group === "aguardando" ? "aguardando" : null;
 }
 
 const GROUP_RANK: Record<BoardGroup, number> = { agir: 0, renovar: 1, aguardando: 2, em_dia: 3 };
@@ -204,7 +200,7 @@ export function buildBoardItem(input: BoardPatientInput, today: string): BoardIt
 }
 
 export function countByTab(items: BoardItem[], query = ""): Record<BoardTab, number> {
-  const counts: Record<BoardTab, number> = { pacientes: 0, solicitacao: 0, aguardando: 0 };
+  const counts: Record<BoardTab, number> = { pacientes: 0, aguardando: 0 };
   for (const i of filterBoard(items, query)) {
     counts.pacientes++;
     const tab = tabOf(i);
@@ -228,8 +224,8 @@ export function filterBoard(items: BoardItem[], query: string, tab: BoardTab = "
   );
 }
 
-/** Pacientes: A a Z. Nas abas de trabalho: o mais urgente primeiro, depois A a Z. */
-export function sortBoard(items: BoardItem[], tab: BoardTab = "solicitacao"): BoardItem[] {
+/** Pacientes: A a Z. Aguardando o plano: o mais urgente primeiro, depois A a Z. */
+export function sortBoard(items: BoardItem[], tab: BoardTab = "pacientes"): BoardItem[] {
   const byName = (a: BoardItem, b: BoardItem) => a.name.localeCompare(b.name, "pt-BR");
   if (tab === "pacientes") return [...items].sort(byName);
   const toneRank = { danger: 0, warning: 1, info: 2, ok: 3 } as const;

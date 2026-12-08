@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   BOARD_TABS,
@@ -59,11 +59,10 @@ export function AutorizacoesWorkspace({
   today: string;
   initialPatientId: string | null;
 }) {
-  // Abre onde está o trabalho: Solicitação se tiver alguém; senão Pacientes (ou na aba do paciente pedido no link).
+  // Abre em Pacientes (ou na aba do paciente pedido no link): é abrindo o paciente que se faz a solicitação.
   const [tab, setTab] = useState<BoardTab>(() => {
     const asked = items.find((i) => i.patientId === initialPatientId);
-    if (asked) return tabOf(asked) ?? "pacientes";
-    return items.some((i) => tabOf(i) === "solicitacao") ? "solicitacao" : "pacientes";
+    return (asked && tabOf(asked)) || "pacientes";
   });
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialPatientId);
@@ -139,14 +138,21 @@ export function AutorizacoesWorkspace({
           <label htmlFor="autorizacoes-busca" className="sr-only">
             Buscar paciente ou carteirinha
           </label>
-          <input
-            id="autorizacoes-busca"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar paciente ou carteirinha"
-            className="input w-[300px] max-w-full"
-          />
+          <div className="relative w-[320px] max-w-full">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft"
+            />
+            <input
+              id="autorizacoes-busca"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar paciente ou carteirinha"
+              className="input w-full"
+              style={{ paddingLeft: "2.75rem" }}
+            />
+          </div>
         </div>
       </div>
 
@@ -155,7 +161,7 @@ export function AutorizacoesWorkspace({
           <div className="border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">{hint}</div>
           {list.length === 0 ? (
             <p className="m-0 px-[18px] py-7 text-base text-ink-soft">
-              {query.trim() ? "Nenhum paciente com essa busca nesta aba." : tab === "solicitacao" ? "Nenhuma solicitação para fazer agora." : "Nada esperando o plano agora."}
+              {query.trim() ? "Nenhum paciente com essa busca nesta aba." : "Nada esperando o plano agora."}
             </p>
           ) : (
             <ul className="m-0 list-none p-0">

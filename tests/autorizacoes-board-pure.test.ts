@@ -122,23 +122,22 @@ test("paciente com várias terapias aparece no grupo da mais urgente", () => {
   assert.equal(i.step.renewFromId, "psico");
 });
 
-test("abas: Pacientes tem todos (A a Z); Solicitação e Aguardando só quem precisa; em dia só em Pacientes", () => {
+test("abas: Pacientes tem todos (A a Z); Aguardando o plano só quem está com o robô ou o plano", () => {
   const atual = guide({ id: "x", validTo: "2026-12-10" });
   const items = [
     item([guide({ id: "1", validTo: "2027-03-01" })], [], "João Pedro"),
     item([guide({ id: "2", validTo: "2026-12-10" })], [], "Bianca"),
     item([guide({ id: "3", status: "vencida", validTo: "2026-11-01" })], [], "Alice"),
     item([atual, guide({ id: "p", status: "pendente", previousId: "x" })], [job({ id: "j", authorizationId: "p", status: "enviado" })], "Caio"),
-    item([atual, guide({ id: "q", status: "pendente", previousId: "x" })], [job({ id: "k", authorizationId: "q", status: "erro" })], "Duda"),
+    item([atual, guide({ id: "q", status: "pendente", previousId: "x" })], [job({ id: "k", authorizationId: "q", status: "em_andamento" })], "Duda"),
   ];
-  assert.deepEqual(items.map(tabOf), [null, "solicitacao", "solicitacao", "aguardando", "solicitacao"]);
-  assert.deepEqual(countByTab(items), { pacientes: 5, solicitacao: 3, aguardando: 1 });
+  assert.deepEqual(items.map(tabOf), [null, null, null, "aguardando", "aguardando"]);
+  assert.deepEqual(countByTab(items), { pacientes: 5, aguardando: 2 });
   assert.deepEqual(sortBoard(filterBoard(items, "", "pacientes"), "pacientes").map((i) => i.name), ["Alice", "Bianca", "Caio", "Duda", "João Pedro"]);
-  // Solicitação: erro do robô e guia vencida (vermelho) antes de "vence em" (amarelo).
-  assert.deepEqual(sortBoard(filterBoard(items, "", "solicitacao")).map((i) => i.name), ["Alice", "Duda", "Bianca"]);
+  assert.deepEqual(filterBoard(items, "", "aguardando").map((i) => i.name), ["Caio", "Duda"]);
   assert.deepEqual(filterBoard(items, "joao").map((i) => i.name), ["João Pedro"]);
   assert.equal(filterBoard(items, "3930").length, 5);
-  assert.deepEqual(countByTab(items, "bia"), { pacientes: 1, solicitacao: 1, aguardando: 0 });
+  assert.deepEqual(countByTab(items, "bia"), { pacientes: 1, aguardando: 0 });
 });
 
 test("conferência automática: só guias enviadas pelo robô, as mais antigas primeiro", () => {
