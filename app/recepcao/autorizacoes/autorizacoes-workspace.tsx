@@ -413,7 +413,7 @@ function OrderEntryRow({
   const [isRemoving, startRemove] = useTransition();
   const { line, role } = entry;
   const pendingToRemove = role === "pedido" && order.kind === "preparo" ? line.pending : null;
-  const canAnswer = role === "pedido" && order.kind === "enviado" && line.pending && (line.step.kind === "aguardando_plano" || line.step.kind === "plano_respondeu");
+  const canAnswer = role === "pedido" && order.kind === "enviado" && line.pending && (line.step.kind === "aguardando_plano" || line.step.kind === "plano_respondeu" || line.step.kind === "robo_verificar");
   const remove = () => {
     if (!pendingToRemove) return;
     setRemoveError(null);
