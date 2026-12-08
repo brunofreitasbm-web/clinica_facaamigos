@@ -35,6 +35,7 @@ class ConectaPortal:
         self.usuario = usuario
         self.senha = senha
         self.url_nova_guia = url_portal.rstrip("/") + "/Guias/SpSadt/NovaGuiaEletiva"
+        self.url_pesquisa = url_portal.rstrip("/") + "/Guias/PesquisaGuia/PesquisaGuias"
 
     def _esperar_passo(self, page, n):
         from playwright.sync_api import expect
@@ -489,3 +490,134 @@ class ConectaPortal:
         st = page.get_by_text(re.compile(r"em an[áa]lise|autorizad|negad|pendente|cancelad", re.I)).first
         st.wait_for(timeout=self.timeout)
         return st.inner_text().strip()
+
+
+# ---------------------------------------------------------------- conferência da resposta do plano
+# Caminho gravado pela equipe (12/2026): Autorização > Pesquisar Guias > Pesquisa de Guias,
+# filtra pelo Nº Guia Prestador, Pesquisar, marca a guia e abre "Detalhes".
+
+_JS_TABELAS = """
+() => Array.from(document.querySelectorAll('table')).filter(t => t.offsetParent !== null).map(t => {
+  const headers = Array.from(t.querySelectorAll('thead th, tr:first-child th')).map(h => h.innerText.trim());
+  const rows = Array.from(t.querySelectorAll('tbody tr')).map(r => Array.from(r.querySelectorAll('td')).map(c => c.innerText.trim()));
+  return { headers, rows };
+})
+"""
+
+
+def _coluna(headers, padrao):
+    for i, h in enumerate(headers):
+        if re.search(padrao, h, re.I):
+            return i
+    return -1
+
+
+def _so_digitos(txt):
+    return re.sub(r"\D", "", txt or "")
+
+
+def _busca(texto, padrao):
+    m = re.search(padrao, texto, re.I)
+    return m.group(1).strip() if m else None
+
+
+def consultar_guia(portal, page, guia_prestador, desde=None, ate=None):
+    """
+    Lê no portal a resposta do plano para uma guia enviada. Só lê: não clica em
+    nada que altere a guia. Devolve o dict que o CRM espera em /plan-check.
+    """
+    portal._login(page)
+    page.goto(portal.url_pesquisa, wait_until="domcontentloaded")
+    page.wait_for_load_state("networkidle", timeout=portal.timeout)
+
+    _, grupo = portal._grupo(page, re.compile(r"N[ºo°]\s*Guia\s*Prestador", re.I))
+    grupo.locator("input:visible").first.fill(str(guia_prestador))
+
+    # O portal abre com um período curto; amplia para pegar a guia pedida há mais tempo.
+    if desde and ate:
+        try:
+            _, gdata = portal._grupo(page, re.compile(r"Data da Solicita", re.I))
+            datas = gdata.locator("input:visible")
+            if datas.count() < 2:
+                datas = gdata.locator("xpath=..").locator("input:visible")
+            for i, valor in ((0, desde), (1, ate)):
+                campo = datas.nth(i)
+                campo.fill(valor)
+                campo.press("Tab")
+        except Exception as e:
+            portal.log(f"   não consegui ajustar o período da pesquisa ({e}); sigo com o padrão.", "aviso")
+
+    page.locator("button:visible, a.btn:visible, input[type=submit]:visible").filter(has_text=re.compile(r"^\W*Pesquisar\s*$")).first.click()
+    page.wait_for_load_state("networkidle", timeout=portal.timeout)
+    # "Não existem registros" já aparece antes da pesquisa: espera o resultado e, sem ele, confere a lista vazia.
+    try:
+        page.get_by_text(re.compile(r"resultados? encontrados?", re.I)).first.wait_for(timeout=15000)
+    except Exception:
+        page.wait_for_timeout(1000)
+
+    alvo = _so_digitos(guia_prestador)
+    linha_idx, linha, headers = -1, None, []
+    for tabela in page.evaluate(_JS_TABELAS):
+        col = _coluna(tabela["headers"], r"Guia\s*Prestador")
+        if col < 0 or _coluna(tabela["headers"], r"Situa") < 0:
+            continue
+        for i, cels in enumerate(tabela["rows"]):
+            if col < len(cels) and _so_digitos(cels[col]) == alvo:
+                linha_idx, linha, headers = i, cels, tabela["headers"]
+                break
+        if linha:
+            break
+    if not linha:
+        return {"found": False}
+
+    def cel(padrao):
+        i = _coluna(headers, padrao)
+        return linha[i] if 0 <= i < len(linha) else None
+
+    resposta = {
+        "found": True,
+        "situation": cel(r"Situa"),
+        "operator_guide": _so_digitos(cel(r"Guia\s*Operadora")) or None,
+        "items": [],
+    }
+
+    # Detalhes: marca a guia na lista e abre (senha, validade e itens autorizados).
+    try:
+        corpo = page.locator("table:visible:has(th:has-text('Situação')) tbody tr").nth(linha_idx)
+        corpo.locator("input[type=checkbox]").first.check()
+        page.locator("a:visible, button:visible").filter(has_text=re.compile(r"^\W*Detalhes\s*$")).first.click()
+        page.wait_for_url(re.compile(r"Detalhes", re.I), timeout=portal.timeout)
+        page.wait_for_load_state("networkidle", timeout=portal.timeout)
+        texto = page.locator("body").inner_text()
+        resposta["situation"] = _busca(texto, r"SITUA[ÇC][ÃA]O:\s*([^\n]+)") or resposta["situation"]
+        resposta["password"] = _busca(texto, r"Senha:\s*([0-9A-Za-z]+)")
+        resposta["valid_until"] = _busca(texto, r"Validade:\s*(\d{2}/\d{2}/\d{4})")
+        resposta["authorized_on"] = _busca(texto, r"Data da Autoriza[çc][ãa]o:\s*(\d{2}/\d{2}/\d{4})")
+        resposta["operator_guide"] = _busca(texto, r"N[ºo°]\s*Guia Operadora:\s*(\d+)") or resposta["operator_guide"]
+        for tabela in page.evaluate(_JS_TABELAS):
+            c_proc = _coluna(tabela["headers"], r"Procedimento")
+            c_sol = _coluna(tabela["headers"], r"Qtd\.?\s*Solic")
+            c_aut = _coluna(tabela["headers"], r"Qtd\.?\s*Aut")
+            c_can = _coluna(tabela["headers"], r"Cancelad")
+            if min(c_proc, c_sol, c_aut) < 0:
+                continue
+            for cels in tabela["rows"]:
+                if len(cels) <= max(c_proc, c_sol, c_aut):
+                    continue
+                proc = cels[c_proc]
+                m = re.match(r"\s*(\d[\d.\-]*)\s*-?\s*(.*)", proc)
+                if not m:
+                    continue
+                resposta["items"].append({
+                    "code": _so_digitos(m.group(1)),
+                    "description": m.group(2).strip(),
+                    "requested": cels[c_sol],
+                    "authorized": cels[c_aut],
+                    "canceled": cels[c_can] if 0 <= c_can < len(cels) else "",
+                })
+            break
+    except Exception as e:
+        # A lista já deu a situação; sem os Detalhes a recepção confere a quantidade na tela.
+        portal.log(f"   não consegui abrir os Detalhes da guia ({e}); envio só a situação da lista.", "aviso")
+    return resposta
+

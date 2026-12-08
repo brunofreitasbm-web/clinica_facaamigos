@@ -372,22 +372,38 @@ function RequestRenewalDialog({ item, onClose, onDone }: { item: AuthorizationIt
   );
 }
 
+export type RenewalResponsePrefill = {
+  outcome: "autorizada" | "negada";
+  guideNumber: string;
+  sessions: number | null;
+  validTo: string | null;
+  /** De onde veio (ex.: "Lido no portal em 08/12 09:30: Autorizada parcialmente · senha …"). */
+  note: string;
+};
+
 export function RenewalResponseDialog({
   item,
   onClose,
   onDone,
+  prefill,
 }: {
   item: Pick<AuthorizationItem, "patientName" | "insurerName" | "specialty"> & {
     renewal: NonNullable<AuthorizationItem["renewal"]>;
   };
   onClose: () => void;
   onDone: (message: string) => void;
+  /** Resposta que o robô leu no portal: o formulário vem preenchido para a recepção conferir. */
+  prefill?: RenewalResponsePrefill;
 }) {
   const router = useRouter();
   const renewal = item.renewal;
-  const [outcome, setOutcome] = useState<"autorizada" | "negada">("autorizada");
-  const [guideNumber, setGuideNumber] = useState("");
-  const [form, setForm] = useState({ sessions: String(renewal.sessionsRequested), validFrom: renewal.validFrom, validTo: renewal.validTo });
+  const [outcome, setOutcome] = useState<"autorizada" | "negada">(prefill?.outcome ?? "autorizada");
+  const [guideNumber, setGuideNumber] = useState(prefill?.guideNumber ?? "");
+  const [form, setForm] = useState({
+    sessions: String(prefill?.sessions ?? renewal.sessionsRequested),
+    validFrom: renewal.validFrom,
+    validTo: prefill?.validTo ?? renewal.validTo,
+  });
   const [error, setError] = useState<string | null>(null);
   // Aviso pronto quando o navegador bloqueou a aba do WhatsApp: o diálogo fica aberto com o link.
   const [blocked, setBlocked] = useState<{ url: string; message: string } | null>(null);
@@ -432,6 +448,12 @@ export function RenewalResponseDialog({
             {renewal.sessionsRequested} sessões
           </p>
         </div>
+
+        {prefill && (
+          <p className="m-0 rounded-md border border-paper-line-strong px-4 py-3 text-sm text-ink">
+            {prefill.note} <span className="font-semibold">Confira antes de salvar.</span>
+          </p>
+        )}
 
         <fieldset className="m-0 flex flex-wrap gap-3 border-0 p-0">
           <legend className="mb-2 text-sm font-semibold text-ink">O plano…</legend>

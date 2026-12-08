@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { isAgentOnline, robotPortalForInsurer, type PortalRobotStatus } from "@/lib/portal-robot-pure";
+import { isAgentOnline, robotPortalForInsurer, type PlanCheck, type PortalRobotStatus } from "@/lib/portal-robot-pure";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { buildBoardItem, type BoardGuide, type BoardItem, type BoardRobotJob } from "./board-pure";
 
@@ -92,7 +92,7 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
     authorization_id: string | null;
     status: PortalRobotStatus;
     mode: "simular" | "autorizar";
-    result: { guide_number?: string | null; portal_status?: string | null } | null;
+    result: { guide_number?: string | null; portal_status?: string | null; plan_check?: PlanCheck | null } | null;
     requested_at: string;
     finished_at: string | null;
     procedures: { code?: string }[] | null;
@@ -160,6 +160,7 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
       mode: j.mode,
       portalGuideNumber: j.result?.guide_number ?? null,
       portalStatus: j.result?.portal_status ?? null,
+      planCheck: j.result?.plan_check ?? null,
       requestedAt: j.requested_at,
       finishedAt: j.finished_at,
       procedureCodes: (Array.isArray(j.procedures) ? j.procedures : []).map((p) => String(p?.code ?? "").replace(/\D/g, "")).filter(Boolean),

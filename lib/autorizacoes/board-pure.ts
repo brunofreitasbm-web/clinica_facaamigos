@@ -6,7 +6,7 @@
 // Sem imports com alias `@/` (testável com `node --test`).
 
 import { LOW_BALANCE_THRESHOLD } from "../expiring-guides-pure.ts";
-import type { PortalRobotStatus } from "../portal-robot-pure.ts";
+import { isFinalSituation, planItemFor, type PlanCheck, type PortalRobotStatus } from "../portal-robot-pure.ts";
 
 /** A guia vence em até tantos dias → hora de renovar (o pedido sai no fim do mês anterior). */
 export const RENEW_WINDOW_DAYS = 15;
@@ -37,6 +37,8 @@ export type BoardRobotJob = {
   finishedAt: string | null;
   /** Códigos das terapias que foram no pedido (uma guia SP/SADT leva todas juntas). */
   procedureCodes: string[];
+  /** O que o robô leu no portal sobre a resposta do plano (Pesquisar Guias → Detalhes). */
+  planCheck?: PlanCheck | null;
 };
 
 export type BoardPatientInput = {
@@ -108,6 +110,7 @@ export type LineStepKind =
   | "sem_guia" // guia vencida/esgotada, sem renovação
   | "renovar" // guia vigente vencendo ou acabando
   | "robo_trabalhando" // pedido na fila ou em andamento
+  | "plano_respondeu" // robô leu a resposta no portal: conferir e registrar
   | "aguardando_plano" // enviada ao plano pelo robô
   | "em_dia";
 
@@ -184,8 +187,13 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
       return { ...base, kind: "robo_trabalhando", group: "aguardando", tone: "info", text: s === "na_fila" ? "Na fila do robô" : "Robô enviando ao plano" };
     }
     if (s === "enviado" && job) {
+      const check = job.planCheck;
+      if (check && isFinalSituation(check.situation)) {
+        return { ...base, kind: "plano_respondeu", group: "agir", ...answerText(check, pending.procedureCode) };
+      }
       const guide = job.portalGuideNumber ? ` · guia ${job.portalGuideNumber}` : "";
-      return { ...base, kind: "aguardando_plano", group: "aguardando", tone: "info", text: `Enviada ao plano em ${shortDate((job.finishedAt ?? job.requestedAt).slice(0, 10))}${guide}` };
+      const seen = check?.situation === "nao_encontrada" ? " · o robô não achou no portal" : "";
+      return { ...base, kind: "aguardando_plano", group: "aguardando", tone: "info", text: `Enviada ao plano em ${shortDate((job.finishedAt ?? job.requestedAt).slice(0, 10))}${guide}${seen}` };
     }
     // Sem pedido, só simulado ou cancelado: falta mandar ao plano.
     const what = pending.previousId || current ? "Renovação pedida" : "Terapia nova pedida";
@@ -212,6 +220,17 @@ function lineStep(current: BoardGuide | null, pending: BoardGuide | null, lastNe
     return { ...base, kind: "renovar", group: "renovar", tone: "warning", text: `Renovar: vence em ${shortDate(current.validTo)}` };
   }
   return { ...base, kind: "em_dia", group: "em_dia", tone: "ok", text: `Em dia até ${shortDate(current.validTo)} · ${left} de ${current.sessionsAuthorized} sessões` };
+}
+
+/** O que o plano respondeu para esta terapia, lido pelo robô no portal. */
+function answerText(check: PlanCheck, procedureCode: string): Pick<LineStep, "text" | "tone"> {
+  if (check.situation === "negada" || check.situation === "cancelada") {
+    return { tone: "danger", text: `Plano ${check.situation === "negada" ? "negou" : "cancelou"} a guia: conferir` };
+  }
+  const item = planItemFor(check, procedureCode);
+  if (!item) return { tone: "warning", text: "Plano respondeu: conferir" };
+  if (item.authorized <= 0 || item.canceled) return { tone: "danger", text: "Plano não autorizou esta terapia: conferir" };
+  return { tone: "warning", text: `Plano autorizou ${item.authorized} de ${item.requested} sessões: conferir` };
 }
 
 /** Situação de um paciente: uma linha por terapia (código), a mais urgente decide o grupo. */
