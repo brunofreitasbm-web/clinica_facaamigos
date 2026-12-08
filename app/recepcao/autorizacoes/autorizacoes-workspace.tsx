@@ -3,16 +3,17 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  BOARD_GROUPS,
-  countByGroup,
+  BOARD_TABS,
+  countByTab,
   filterBoard,
   planCheckCandidates,
   shortDate,
   sortBoard,
-  type BoardGroup,
+  tabOf,
+  type BoardTab,
   type BoardItem,
   type BoardLine,
   type LineStep,
@@ -58,13 +59,17 @@ export function AutorizacoesWorkspace({
   today: string;
   initialPatientId: string | null;
 }) {
-  const [tab, setTab] = useState<BoardGroup>(() => items.find((i) => i.patientId === initialPatientId)?.group ?? firstBusyGroup(items));
+  // Abre em Pacientes (ou na aba do paciente pedido no link): é abrindo o paciente que se faz a solicitação.
+  const [tab, setTab] = useState<BoardTab>(() => {
+    const asked = items.find((i) => i.patientId === initialPatientId);
+    return (asked && tabOf(asked)) || "pacientes";
+  });
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialPatientId);
 
-  const counts = useMemo(() => countByGroup(items, query), [items, query]);
-  const list = useMemo(() => sortBoard(filterBoard(items, query, tab)), [items, query, tab]);
-  const group = BOARD_GROUPS.find((g) => g.key === tab) ?? BOARD_GROUPS[0];
+  const counts = useMemo(() => countByTab(items, query), [items, query]);
+  const list = useMemo(() => sortBoard(filterBoard(items, query, tab), tab), [items, query, tab]);
+  const group = BOARD_TABS.find((g) => g.key === tab) ?? BOARD_TABS[0];
   // Guias que o robô mandou e esperam resposta (o que ele vai conferir sozinho no portal): a mais antiga à vista.
   const waiting = useMemo(() => planCheckCandidates(items), [items]);
   const hint =
@@ -72,7 +77,12 @@ export function AutorizacoesWorkspace({
       ? `${waiting.length} ${waiting.length === 1 ? "guia enviada" : "guias enviadas"} ao plano sem resposta · a mais antiga em ${shortDate(waiting[0].sentAt.slice(0, 10))}`
       : group.hint;
   const selected = items.find((i) => i.patientId === selectedId) ?? list[0] ?? null;
-  const movedTo = selected && selected.group !== tab ? BOARD_GROUPS.find((g) => g.key === selected.group) : null;
+  // Numa aba de trabalho, o paciente aberto pode sair dela depois de uma ação (ex.: enviado → Aguardando o plano).
+  const selectedTab = selected ? tabOf(selected) : null;
+  const movedTo =
+    selected && tab !== "pacientes" && selectedTab !== tab
+      ? (BOARD_TABS.find((g) => g.key === (selectedTab ?? "pacientes")) ?? null)
+      : null;
 
   if (items.length === 0) {
     return (
@@ -88,8 +98,8 @@ export function AutorizacoesWorkspace({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div role="tablist" aria-label="Situação das guias" className="flex flex-wrap gap-2">
-          {BOARD_GROUPS.map((g) => {
+        <div role="tablist" aria-label="Áreas de autorização" className="flex flex-wrap gap-2">
+          {BOARD_TABS.map((g) => {
             const on = g.key === tab;
             return (
               <button
@@ -128,14 +138,21 @@ export function AutorizacoesWorkspace({
           <label htmlFor="autorizacoes-busca" className="sr-only">
             Buscar paciente ou carteirinha
           </label>
-          <input
-            id="autorizacoes-busca"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar paciente ou carteirinha"
-            className="input w-[300px] max-w-full"
-          />
+          <div className="relative w-[320px] max-w-full">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft"
+            />
+            <input
+              id="autorizacoes-busca"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar paciente ou carteirinha"
+              className="input w-full"
+              style={{ paddingLeft: "2.75rem" }}
+            />
+          </div>
         </div>
       </div>
 
@@ -144,7 +161,7 @@ export function AutorizacoesWorkspace({
           <div className="border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">{hint}</div>
           {list.length === 0 ? (
             <p className="m-0 px-[18px] py-7 text-base text-ink-soft">
-              {query.trim() ? "Nenhum paciente com essa busca neste grupo." : "Ninguém neste grupo agora."}
+              {query.trim() ? "Nenhum paciente com essa busca nesta aba." : "Nada esperando o plano agora."}
             </p>
           ) : (
             <ul className="m-0 list-none p-0">
@@ -190,11 +207,6 @@ export function AutorizacoesWorkspace({
       </div>
     </div>
   );
-}
-
-function firstBusyGroup(items: BoardItem[]): BoardGroup {
-  for (const g of BOARD_GROUPS) if (items.some((i) => i.group === g.key)) return g.key;
-  return "agir";
 }
 
 function therapyLabel(code: string, names: Record<string, string>): string {

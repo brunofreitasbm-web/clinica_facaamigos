@@ -21,6 +21,9 @@ export function isPhoneFreeForOffer(
   if (!session) return true;
   if (["idle", "completed"].includes(session.current_step ?? "idle")) return true;
   if (session.flow === offerFlow) return true;
+  // Documentos enviados, esperando a autorização do plano: é justamente o que a oferta responde,
+  // mesmo que o nome da criança no cadastro difira do digitado no bot (caso Samuel, 07/12).
+  if (session.current_step === "pending_supervisor") return true;
   if (childName) {
     const sessionChild = (session.collected_data as { child_name?: unknown } | null | undefined)?.child_name;
     if (typeof sessionChild === "string" && sameChildName(sessionChild, childName)) return true;
