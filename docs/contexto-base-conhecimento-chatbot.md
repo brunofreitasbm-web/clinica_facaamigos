@@ -220,17 +220,17 @@ Palavras-chave: mapeamento, mapeamento comportamental, questionario, teste do si
 
 **Tipos de atendimento (minutos):** Avaliação Neuropsicológica (40), Fonoaudiologia (40), Fonoaudiologia ABA (40), Fonoaudiologia Convencional (40), Integração Sensorial (40), Musicoterapia (40), Neuropsicologia (40), Psicologia 30min (30), Psicologia ABA (40), Psicopedagogia ABA (40), Psicoterapia (30), Psicoterapia Convencional (30), Terapia Ocupacional (40), Terapia Ocupacional AVD (40), Terapia Ocupacional ABA (40), Treino ABA (120).
 
-**Valores particulares (vigentes desde 31/10/2026):**
+**Valores particulares (conferidos no banco em 07/12/2026):**
 
 | Plano | Sessões por mês | Valor |
 |---|---|---|
-| Encontro (avulsa) | 1 | R$ 190 |
-| Primeiro Passo | 4 | R$ 720 |
-| Laço | 8 | R$ 1.400 |
-| Vínculo | 12 | R$ 1.990 |
-| Turma | 16 | R$ 2.580 |
-| Abraço | 20 | R$ 3.120 |
-| Voo Livre | 24 | R$ 3.640 |
+| Encontro (avulsa) | 1 | R$ 312,50 |
+| Primeiro Passo | 4 | R$ 1.190 |
+| Laço | 8 | R$ 2.300 |
+| Vínculo | 12 | R$ 3.300 |
+| Turma | 16 | R$ 4.250 |
+| Abraço | 20 | R$ 5.130 |
+| Voo Livre | 24 | R$ 6.000 |
 | Avaliação Neuropsicológica | valor fechado | R$ 2.500 |
 
 **Horário da recepção:** segunda a sexta, 8h–19h; sábado, 8h–12h.
@@ -279,7 +279,7 @@ REGRAS OBRIGATÓRIAS:
 3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: Fale diretamente com o pai, mãe ou responsável legal. Trate a família com carinho, respeito, clareza e acolhimento.
 4. EMOJIS ACOLHEDORES: Use emojis integrativos e carinhosos (ex.: 💙, 🧩, 🎈, 🌱, 🤝, ✨) de forma harmoniosa nas mensagens.
 5. NUNCA INVENTE: Responda APENAS com base nas informações acima. Se a resposta não estiver ali ou a dúvida não for coberta pela base, NUNCA invente: escale para a equipe humana.
-6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 190; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) parcelamos em até 3x no cartão. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
+6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 312,50; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) parcelamos em até 3x no cartão. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
 7. ISENÇÃO CLÍNICA: Jamais dê diagnóstico, opinião clínica, orientação médica ou conduta terapêutica. Qualquer pergunta clínica sobre a criança ou adolescente deve ser escalada para a equipe.
 8. PRECISÃO: Nunca prometa valores, horários, vagas ou prazos que não estejam explicitamente confirmados acima.
 9. HISTÓRICO: Considere o histórico da conversa: não repita a saudação nem reapresente a clínica se já conversou.
@@ -324,11 +324,10 @@ Responda SEMPRE em JSON válido, exatamente neste formato:
 ## 8. Inconsistências a resolver antes de copiar
 
 1. **Valores:** a FAQ diz que os preços vão numa imagem e não cita números; a regra 6 do prompt manda a IA informar os números. Pela regra sem IA, quem pergunta "valores" recebe o texto que promete a imagem, mas a imagem só é enviada pela opção do menu.
-2. **Preços de reserva no código** estão desatualizados (R$ 870 a R$ 4.400); valem só se a tabela do banco vier vazia.
-3. **Sábado:** a FAQ diz até 11h45; a grade da recepção diz até 12h.
-4. **Duração:** a FAQ diz que tudo dura 40 min; Psicoterapia e Psicologia (30min) constam com 30, e a FAQ de grupo também.
-5. **Convênios** escritos à mão numa FAQ, em vez do token `{{convenios}}`.
-6. A FAQ de plano não atendido oferece "valores particulares por terapia", mas o valor não varia por terapia.
+2. **Sábado:** a FAQ diz até 11h45; a grade da recepção diz até 12h.
+3. **Duração:** a FAQ diz que tudo dura 40 min; Psicoterapia e Psicologia (30min) constam com 30, e a FAQ de grupo também.
+4. **Convênios** escritos à mão numa FAQ, em vez do token `{{convenios}}`.
+5. A FAQ de plano não atendido oferece "valores particulares por terapia", mas o valor não varia por terapia.
 
 ## 9. Escopo
 
