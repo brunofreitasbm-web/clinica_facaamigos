@@ -62,9 +62,38 @@ export const BOARD_TABS: readonly { key: BoardTab; label: string; hint: string }
   { key: "aguardando", label: "Aguardando o plano", hint: "Enviadas ao plano ou com o robô trabalhando." },
 ];
 
-/** "aguardando" quando o robô ou o plano estão com o pedido; senão o paciente fica só em Pacientes. */
+/** Terapia cujo pedido está com o robô (trabalhando) ou com o plano (enviada, sem resposta). */
+const WAITING_KINDS: ReadonlySet<string> = new Set(["robo_trabalhando", "aguardando_plano"]);
+
+function waitingLines(item: BoardItem): BoardLine[] {
+  return item.lines.filter((l) => WAITING_KINDS.has(l.step.kind));
+}
+
+/**
+ * "aguardando" quando alguma terapia está com o robô ou com o plano, mesmo que outra
+ * terapia do paciente peça ação — a aba é a lista completa do que está fora da clínica.
+ */
 export function tabOf(item: BoardItem): "aguardando" | null {
-  return item.group === "aguardando" ? "aguardando" : null;
+  return waitingLines(item).length > 0 ? "aguardando" : null;
+}
+
+/** Desde quando o pedido mais antigo do paciente está com o robô/plano (ISO), ou null. */
+export function waitingSince(item: BoardItem): string | null {
+  const times = waitingLines(item).flatMap((l) => (l.lastJob ? [l.lastJob.finishedAt ?? l.lastJob.requestedAt] : []));
+  return times.length > 0 ? times.sort()[0] : null;
+}
+
+/**
+ * O que a linha da lista mostra. Em "Aguardando o plano", a terapia que espera (a mais antiga);
+ * `also` traz o que o paciente ainda pede de ação, quando há.
+ */
+export function rowStep(item: BoardItem, tab: BoardTab): { step: LineStep; also: LineStep | null } {
+  if (tab !== "aguardando") return { step: item.step, also: null };
+  const waiting = waitingLines(item).sort((a, b) =>
+    (a.lastJob?.finishedAt ?? a.lastJob?.requestedAt ?? "").localeCompare(b.lastJob?.finishedAt ?? b.lastJob?.requestedAt ?? ""),
+  );
+  const step = waiting[0]?.step ?? item.step;
+  return { step, also: item.group === "agir" || item.group === "renovar" ? item.step : null };
 }
 
 const GROUP_RANK: Record<BoardGroup, number> = { agir: 0, renovar: 1, aguardando: 2, em_dia: 3 };
@@ -281,12 +310,11 @@ export function filterBoard(items: BoardItem[], query: string, tab: BoardTab = "
   );
 }
 
-/** Pacientes: A a Z. Aguardando o plano: o mais urgente primeiro, depois A a Z. */
+/** Pacientes: A a Z. Aguardando o plano: quem espera há mais tempo primeiro, depois A a Z. */
 export function sortBoard(items: BoardItem[], tab: BoardTab = "pacientes"): BoardItem[] {
   const byName = (a: BoardItem, b: BoardItem) => a.name.localeCompare(b.name, "pt-BR");
   if (tab === "pacientes") return [...items].sort(byName);
-  const toneRank = { danger: 0, warning: 1, info: 2, ok: 3 } as const;
-  return [...items].sort((a, b) => toneRank[a.step.tone] - toneRank[b.step.tone] || byName(a, b));
+  return [...items].sort((a, b) => (waitingSince(a) ?? "9").localeCompare(waitingSince(b) ?? "9") || byName(a, b));
 }
 
 /**

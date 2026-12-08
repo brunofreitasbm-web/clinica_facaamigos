@@ -7,6 +7,7 @@ import {
   filterBoard,
   planCheckCandidates,
   requestOutcome,
+  rowStep,
   sortBoard,
   tabOf,
   type BoardGuide,
@@ -198,4 +199,25 @@ test("histórico: último pedido da terapia, mesmo depois de autorizada, sem os 
   assert.equal(line.lastRequest?.id, "velho");
   assert.equal(requestOutcome(line.lastRequest!), "enviado ao plano · guia 51130994");
   assert.equal(requestOutcome(job({ id: "x", status: "simulado" })), "simulação (nada enviado)");
+});
+
+test("Aguardando o plano: entra quem tem ao menos uma terapia com o plano, mesmo com outra pedindo ação", () => {
+  const psicoAtual = guide({ id: "pa", procedureCode: "90014065", validTo: "2027-01-25" });
+  const psico = guide({ id: "ps", procedureCode: "90014065", status: "pendente", previousId: "pa", createdAt: "2026-12-04T10:00:00Z" });
+  const to = guide({ id: "to", procedureCode: "25110009", status: "pendente", guideNumber: null, createdAt: "2026-12-04T10:00:00Z" });
+  const enviado = job({ id: "j", authorizationId: "ps", status: "enviado", procedureCodes: ["90014065"], finishedAt: "2026-12-06T15:00:00Z" });
+  const agatha = item([psicoAtual, psico, to], [enviado], "Agatha");
+  assert.equal(agatha.group, "agir"); // a TO ainda precisa ser mandada
+  assert.equal(tabOf(agatha), "aguardando");
+  const row = rowStep(agatha, "aguardando");
+  assert.equal(row.step.kind, "aguardando_plano");
+  assert.equal(row.also?.text, "Terapia nova pedida: enviar ao plano");
+  assert.equal(rowStep(agatha, "pacientes").step.kind, "enviar_robo");
+
+  const antigo = item(
+    [guide({ id: "x" }), guide({ id: "y", status: "pendente", previousId: "x" })],
+    [job({ id: "k", authorizationId: "y", status: "enviado", finishedAt: "2026-12-01T10:00:00Z" })],
+    "Zeca",
+  );
+  assert.deepEqual(sortBoard([agatha, antigo], "aguardando").map((i) => i.name), ["Zeca", "Agatha"]);
 });

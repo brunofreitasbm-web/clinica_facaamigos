@@ -11,6 +11,7 @@ import {
   filterBoard,
   planCheckCandidates,
   requestOutcome,
+  rowStep,
   shortDate,
   sortBoard,
   tabOf,
@@ -163,6 +164,7 @@ export function AutorizacoesWorkspace({
               {list.map((item) => {
                 const on = selected?.patientId === item.patientId;
                 const others = item.lines.length - 1;
+                const row = rowStep(item, tab);
                 return (
                   <li key={item.patientId}>
                     <button
@@ -174,8 +176,10 @@ export function AutorizacoesWorkspace({
                       }`}
                     >
                       <span className="block truncate text-[17px] font-extrabold text-ink">{item.name}</span>
-                      <span className={`mt-1 block text-[15px] font-semibold ${TONE_CLASS[item.step.tone]}`}>{item.step.text}</span>
-                      {others > 0 && (
+                      <span className={`mt-1 block text-[15px] font-semibold ${TONE_CLASS[row.step.tone]}`}>{row.step.text}</span>
+                      {row.also ? (
+                        <span className={`mt-0.5 block text-sm font-semibold ${TONE_CLASS[row.also.tone]}`}>Também: {row.also.text}</span>
+                      ) : others > 0 && (
                         <span className="mt-0.5 block text-sm text-ink-soft">
                           + {others} {others === 1 ? "outra terapia" : "outras terapias"}
                         </span>
