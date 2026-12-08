@@ -40,16 +40,24 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
 
   const [perfisR, contratosR] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("active", true).in("role", [...PAPEIS_DO_INCENTIVO]).order("full_name"),
-    supabase.from("patient_contracts").select("patient_id, status, plan_name").eq("plan_type", "particular"),
+    supabase.from("patient_contracts").select("patient_id, status, sessions_per_month, billing_mode").eq("plan_type", "particular"),
   ]);
-  if (perfisR.error || contratosR.error) throw new Error("Não foi possível carregar as configurações. Tente novamente.");
+  if (perfisR.error || contratosR.error) {
+    console.error("[incentivo/configuracoes] falha ao carregar:", { perfis: perfisR.error, contratos: contratosR.error });
+    throw new Error("Não foi possível carregar as configurações. Tente novamente.");
+  }
   const pessoas = (perfisR.data as { id: string; full_name: string }[]).map((p) => ({ id: p.id, nome: p.full_name }));
 
   // Paciente particular = quem tem contrato particular (convênio não passa por aqui).
   const porPaciente = new Map<string, { plano: string; ativo: boolean }>();
-  for (const c of contratosR.data as { patient_id: string; status: string; plan_name: string | null }[]) {
+  for (const c of contratosR.data as { patient_id: string; status: string; sessions_per_month: number | null; billing_mode: string | null }[]) {
     const atual = porPaciente.get(c.patient_id);
-    if (!atual || (c.status === "ativo" && !atual.ativo)) porPaciente.set(c.patient_id, { plano: c.plan_name ?? "Pacote particular", ativo: c.status === "ativo" });
+    const plano = c.sessions_per_month
+      ? `${c.sessions_per_month} ${c.sessions_per_month === 1 ? "sessão/mês" : "sessões/mês"}`
+      : c.billing_mode === "avulsa"
+        ? "Sessão avulsa"
+        : "Pacote particular";
+    if (!atual || (c.status === "ativo" && !atual.ativo)) porPaciente.set(c.patient_id, { plano, ativo: c.status === "ativo" });
   }
   const ids = [...porPaciente.keys()];
   const pacR = ids.length ? await supabase.from("patients").select("id, full_name").in("id", ids).order("full_name") : { data: [], error: null };
