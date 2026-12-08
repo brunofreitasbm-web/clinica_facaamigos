@@ -4,6 +4,7 @@ import { hourInTimeZone } from "@/lib/timezone";
 import type { PatientCheckinIndex } from "@/lib/bi-checkin";
 import type { Rows } from "./data-fetch";
 import type {
+  BotAttendanceStat,
   HourlyFlowItem,
   LiveRoomItem,
   NewPatientsWeeklyItem,
@@ -155,6 +156,34 @@ export function estimateHoursSaved(draftsAutomated: number, faqResolved: number,
   return Math.round(
     (draftsAutomated * MIN_PER_DRAFT_AUTOMATED + faqResolved * MIN_PER_FAQ_RESOLVED + intakeScheduled * MIN_PER_INTAKE_SCHEDULED) / 60,
   );
+}
+
+type AttendanceRow = { handled_by: string | null; humano_resposta_min_uteis: number | null };
+
+function summarizeAttendances(rows: AttendanceRow[]) {
+  const botOnly = rows.filter((r) => r.handled_by === "bot").length;
+  const waits = rows
+    .flatMap((r) => (r.humano_resposta_min_uteis == null ? [] : [Number(r.humano_resposta_min_uteis)]))
+    .sort((a, b) => a - b);
+  const mid = (waits.length - 1) / 2;
+  return {
+    total: rows.length,
+    botOnly,
+    botPct: rows.length > 0 ? Math.round((botOnly / rows.length) * 100) : null,
+    // Mediana: um atendimento que esperou a noite toda não distorce o número.
+    humanMedianMin: waits.length > 0 ? Math.round((waits[Math.floor(mid)] + waits[Math.ceil(mid)]) / 2) : null,
+    humanSamples: waits.length,
+  };
+}
+
+export function buildBotAttendanceStat(current: AttendanceRow[], previous: AttendanceRow[]): BotAttendanceStat {
+  const prev = summarizeAttendances(previous);
+  return {
+    ...summarizeAttendances(current),
+    prevBotPct: prev.botPct,
+    prevHumanMedianMin: prev.humanMedianMin,
+    metaMin: 15,
+  };
 }
 
 export function buildHourlyFlow(attendedAppointments: { checkin_at: string | null }[]) {

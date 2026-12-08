@@ -15,6 +15,12 @@ function formatPlural(value: number, singular: string, plural: string) {
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
+function formatDelta(current: number | null, previous: number | null, unit: string) {
+  if (current == null || previous == null) return "sem base no período anterior";
+  const diff = current - previous;
+  return `${diff > 0 ? "▲" : diff < 0 ? "▼" : "="} ${Math.abs(diff)}${unit} vs. período anterior`;
+}
+
 type InteligenciaTab = "visao_geral" | "operacional" | "funil" | "equipe" | "salas" | "aniversariantes";
 
 interface InteligenciaClientProps {
@@ -671,7 +677,7 @@ export function InteligenciaClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>Pacientes Ativos</span>
@@ -711,18 +717,70 @@ export function InteligenciaClient({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
-                <span>📊 Tempo economizado com automações</span>
+          </div>
+
+          <section aria-labelledby="atendimento-automatico">
+            <h3 id="atendimento-automatico" className="mb-3 text-sm font-bold text-slate-900">
+              Atendimento automático
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">Resolvidos só pelo robô</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {metrics.botAttendance.botPct != null ? `${metrics.botAttendance.botPct}%` : "—"}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {metrics.botAttendance.total > 0
+                      ? `${metrics.botAttendance.botOnly} de ${formatPlural(metrics.botAttendance.total, "atendimento", "atendimentos")}`
+                      : "sem atendimentos no período"}
+                  </p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.botAttendance.botPct, metrics.botAttendance.prevBotPct, " p.p.")}
+                  </p>
+                </div>
               </div>
-              <div className="mt-3 text-center">
-                <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
-                  {formatPlural(metrics.horasEconomizadas, "hora", "horas")}
-                </span>
-                <p className="text-xs text-slate-500 mt-1">Otimização administrativa no período</p>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">1ª resposta da equipe</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {metrics.botAttendance.humanMedianMin != null ? `${metrics.botAttendance.humanMedianMin} min` : "—"}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {metrics.botAttendance.humanMedianMin != null ? (
+                      <>
+                        tempo útil típico · meta até {metrics.botAttendance.metaMin} min{" "}
+                        {metrics.botAttendance.humanMedianMin <= metrics.botAttendance.metaMin ? (
+                          <span className="font-bold text-emerald-700">✓ no alvo</span>
+                        ) : (
+                          <span className="font-bold text-amber-700">⚠ acima</span>
+                        )}
+                      </>
+                    ) : (
+                      "sem respostas da equipe no período"
+                    )}
+                  </p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.botAttendance.humanMedianMin, metrics.botAttendance.prevHumanMedianMin, " min")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">Tempo economizado com automações</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {formatPlural(metrics.horasEconomizadas, "hora", "horas")}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">estimativa de trabalho manual evitado</p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.horasEconomizadas, metrics.horasEconomizadasPrev, " h")}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       )}
 

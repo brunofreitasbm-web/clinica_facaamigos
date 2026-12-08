@@ -116,6 +116,18 @@ export type LeadsStat = {
   newInPrevPeriod: number;
 };
 
+export type BotAttendanceStat = {
+  total: number;
+  botOnly: number;
+  botPct: number | null;
+  prevBotPct: number | null;
+  /** Minutos úteis entre a passagem para a equipe e a 1ª resposta. */
+  humanMedianMin: number | null;
+  prevHumanMedianMin: number | null;
+  humanSamples: number;
+  metaMin: number;
+};
+
 export type InteligenciaMetrics = {
   // Atendimentos KPIs (apenas sessões com check-in na recepção)
   totalAppointments: number;
@@ -139,6 +151,8 @@ export type InteligenciaMetrics = {
   pacientesAtivos: number;
   equipeCount: number;
   horasEconomizadas: number;
+  horasEconomizadasPrev: number;
+  botAttendance: BotAttendanceStat;
   
   hourlyFlow: HourlyFlowItem[];
   peakHourLabel: string;

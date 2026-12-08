@@ -37,6 +37,46 @@ export async function fetchInteligenciaRaw(
   const capacityQueryStart = new Date(Math.min(weekStart.getTime(), monthStart.getTime()));
   const capacityQueryEnd = new Date(Math.max(weekEnd.getTime(), monthEnd.getTime()));
 
+  // Volume tratado pelos bots numa janela (Horas Economizadas): pré-cadastros
+  // validados, conversas de FAQ sem escalar e leads de convênio agendados.
+  // kind="patient" são conversas de FAQ; as de convênio (kind="lead") já entram
+  // por insurance_intake_leads, sem contar duas vezes.
+  const automationCounts = (from: string, to: string) =>
+    [
+      supabase
+        .from("registration_drafts")
+        .select("id", { count: "exact", head: true })
+        .eq("clinic_id", clinicId)
+        .not("processed_at", "is", null)
+        .not("validated_at", "is", null)
+        .gte("validated_at", from)
+        .lt("validated_at", to),
+      supabase
+        .from("twilio_conversations")
+        .select("id", { count: "exact", head: true })
+        .eq("clinic_id", clinicId)
+        .eq("kind", "patient")
+        .is("escalated_at", null)
+        .gte("last_message_at", from)
+        .lt("last_message_at", to),
+      supabase
+        .from("insurance_intake_leads")
+        .select("id", { count: "exact", head: true })
+        .eq("clinic_id", clinicId)
+        .not("scheduled_at", "is", null)
+        .gte("scheduled_at", from)
+        .lt("scheduled_at", to),
+    ] as const;
+
+  // shortcut: até 1000 atendimentos por janela (teto do PostgREST, hoje ~200/mês); paginar se houver filtro anual.
+  const attendances = (from: string, to: string) =>
+    supabase
+      .from("metabase_attendance_detail")
+      .select("handled_by, humano_resposta_min_uteis")
+      .eq("clinic_id", clinicId)
+      .gte("opened_at", from)
+      .lt("opened_at", to);
+
   const [
     { data: currentAppointments },
     { data: prevAppointments },
@@ -56,6 +96,11 @@ export async function fetchInteligenciaRaw(
     { count: draftsAutomatedCount },
     { count: faqResolvedCount },
     { count: intakeScheduledCount },
+    { count: prevDraftsAutomatedCount },
+    { count: prevFaqResolvedCount },
+    { count: prevIntakeScheduledCount },
+    { data: attendanceRows },
+    { data: prevAttendanceRows },
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -173,36 +218,10 @@ export async function fetchInteligenciaRaw(
       .select("id, full_name, status, created_at, entry_source, first_contact_at, evaluated_at, first_session_at")
       .eq("clinic_id", clinicId),
 
-    // Pré-cadastros extraídos pela IA e validados sem retrabalho manual (Horas Economizadas)
-    supabase
-      .from("registration_drafts")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinicId)
-      .not("processed_at", "is", null)
-      .not("validated_at", "is", null)
-      .gte("validated_at", startISO)
-      .lt("validated_at", endISO),
-
-    // Conversas de FAQ resolvidas pelo bot sem escalar para humano (Horas Economizadas)
-    // kind="patient" são conversas gerais (FAQ); kind="lead" são de convênio, já contadas
-    // via insurance_intake_leads abaixo — sem isso o mesmo atendimento entraria duas vezes.
-    supabase
-      .from("twilio_conversations")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinicId)
-      .eq("kind", "patient")
-      .is("escalated_at", null)
-      .gte("last_message_at", startISO)
-      .lt("last_message_at", endISO),
-
-    // Leads de convênio com laudo/guia coletados e agendamento feito pelo bot (Horas Economizadas)
-    supabase
-      .from("insurance_intake_leads")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinicId)
-      .not("scheduled_at", "is", null)
-      .gte("scheduled_at", startISO)
-      .lt("scheduled_at", endISO),
+    ...automationCounts(startISO, endISO),
+    ...automationCounts(prevStartISO, prevEndISO),
+    attendances(startISO, endISO),
+    attendances(prevStartISO, prevEndISO),
   ]);
 
   return {
@@ -224,6 +243,11 @@ export async function fetchInteligenciaRaw(
     draftsAutomatedCount,
     faqResolvedCount,
     intakeScheduledCount,
+    prevDraftsAutomatedCount,
+    prevFaqResolvedCount,
+    prevIntakeScheduledCount,
+    attendanceRows,
+    prevAttendanceRows,
   };
 }
 
