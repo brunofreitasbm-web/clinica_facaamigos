@@ -15,7 +15,7 @@ import { fmt, totals, type Change, type DomainResult, type Level } from "@/lib/p
 
 Font.register({
   family: "Nunito",
-  fonts: [{ src: F.NUNITO_400 }, { src: F.NUNITO_400_ITALIC, fontStyle: "italic" }, { src: F.NUNITO_700, fontWeight: 700 }],
+  fonts: [{ src: F.NUNITO_400 }, { src: F.NUNITO_700, fontWeight: 700 }],
 });
 Font.register({ family: "Fredoka", src: F.FREDOKA_600, fontWeight: 600 });
 
@@ -32,7 +32,7 @@ const ANTERIOR = "#8fb9c2";
 const styles = StyleSheet.create({
   page: { paddingTop: 40, paddingHorizontal: 56, paddingBottom: 100, fontSize: 10, fontFamily: "Nunito", color: "#1a1a1a" },
   logo: { width: 120, alignSelf: "center" },
-  motto: { fontSize: 9, fontStyle: "italic", color: PETROLEO, textAlign: "center", marginTop: 6, marginBottom: 16 },
+  motto: { fontSize: 9, color: PETROLEO, textAlign: "center", marginTop: 6, marginBottom: 16 },
   title: { fontSize: 15, ...TITLE, color: PETROLEO, textAlign: "center", lineHeight: 1.3, marginBottom: 6 },
   section: { fontSize: 12.5, ...TITLE, color: PETROLEO, marginTop: 14, marginBottom: 6 },
   sub: { fontSize: 11, ...TITLE, color: PETROLEO, marginTop: 8, marginBottom: 4 },
