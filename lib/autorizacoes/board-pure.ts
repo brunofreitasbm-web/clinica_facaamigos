@@ -47,12 +47,27 @@ export type BoardPatientInput = {
 
 export type BoardGroup = "agir" | "renovar" | "aguardando" | "em_dia";
 
-export const BOARD_GROUPS: readonly { key: BoardGroup; label: string; hint: string }[] = [
-  { key: "agir", label: "Precisa de você", hint: "Confirmar envio do robô, ver o que deu errado ou mandar ao plano." },
-  { key: "renovar", label: "Renovar", hint: "Guias vencendo, acabando ou já vencidas." },
+/**
+ * Abas da área (nesta ordem, pedido da recepção em 12/2026):
+ *  - Pacientes: todos os pacientes do plano, de A a Z, com a situação de cada um;
+ *  - Solicitação: quem precisa de pedido ao plano (renovar, terapia nova, terminar o envio do robô);
+ *  - Aguardando o plano: robô trabalhando ou guia enviada sem resposta.
+ * Quem está em dia aparece só em Pacientes.
+ */
+export type BoardTab = "pacientes" | "solicitacao" | "aguardando";
+
+export const BOARD_TABS: readonly { key: BoardTab; label: string; hint: string }[] = [
+  { key: "pacientes", label: "Pacientes", hint: "Todos os pacientes do plano, de A a Z." },
+  { key: "solicitacao", label: "Solicitação", hint: "Renovar, pedir terapia nova ou terminar o envio do robô." },
   { key: "aguardando", label: "Aguardando o plano", hint: "Enviadas ao plano ou com o robô trabalhando." },
-  { key: "em_dia", label: "Em dia", hint: "Guia vigente com sessões e prazo." },
 ];
+
+/** Aba de trabalho do paciente; null = em dia (só em Pacientes). */
+export function tabOf(item: BoardItem): Exclude<BoardTab, "pacientes"> | null {
+  if (item.group === "agir" || item.group === "renovar") return "solicitacao";
+  if (item.group === "aguardando") return "aguardando";
+  return null;
+}
 
 const GROUP_RANK: Record<BoardGroup, number> = { agir: 0, renovar: 1, aguardando: 2, em_dia: 3 };
 
@@ -188,31 +203,37 @@ export function buildBoardItem(input: BoardPatientInput, today: string): BoardIt
   return { patientId: input.patientId, name: input.name, cardNumber: input.cardNumber, lines, group: worst.step.group, step: worst.step };
 }
 
-export function countByGroup(items: BoardItem[], query = ""): Record<BoardGroup, number> {
-  const counts: Record<BoardGroup, number> = { agir: 0, renovar: 0, aguardando: 0, em_dia: 0 };
-  for (const i of filterBoard(items, query)) counts[i.group]++;
+export function countByTab(items: BoardItem[], query = ""): Record<BoardTab, number> {
+  const counts: Record<BoardTab, number> = { pacientes: 0, solicitacao: 0, aguardando: 0 };
+  for (const i of filterBoard(items, query)) {
+    counts.pacientes++;
+    const tab = tabOf(i);
+    if (tab) counts[tab]++;
+  }
   return counts;
 }
 
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-/** Busca por nome (sem acento) ou carteirinha (só dígitos). */
-export function filterBoard(items: BoardItem[], query: string, group?: BoardGroup): BoardItem[] {
+/** Busca por nome (sem acento) ou carteirinha (só dígitos), dentro da aba. */
+export function filterBoard(items: BoardItem[], query: string, tab: BoardTab = "pacientes"): BoardItem[] {
   const q = normalize(query.trim());
   const digits = q.replace(/\D/g, "");
   return items.filter(
     (i) =>
-      (!group || i.group === group) &&
+      (tab === "pacientes" || tabOf(i) === tab) &&
       (!q || normalize(i.name).includes(q) || (digits.length >= 3 && (i.cardNumber ?? "").replace(/\D/g, "").includes(digits))),
   );
 }
 
-/** Dentro do grupo: perigo primeiro, depois ordem alfabética. */
-export function sortBoard(items: BoardItem[]): BoardItem[] {
+/** Pacientes: A a Z. Nas abas de trabalho: o mais urgente primeiro, depois A a Z. */
+export function sortBoard(items: BoardItem[], tab: BoardTab = "solicitacao"): BoardItem[] {
+  const byName = (a: BoardItem, b: BoardItem) => a.name.localeCompare(b.name, "pt-BR");
+  if (tab === "pacientes") return [...items].sort(byName);
   const toneRank = { danger: 0, warning: 1, info: 2, ok: 3 } as const;
-  return [...items].sort((a, b) => toneRank[a.step.tone] - toneRank[b.step.tone] || a.name.localeCompare(b.name, "pt-BR"));
+  return [...items].sort((a, b) => toneRank[a.step.tone] - toneRank[b.step.tone] || byName(a, b));
 }
 
 /**
