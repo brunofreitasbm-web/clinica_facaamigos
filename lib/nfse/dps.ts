@@ -8,8 +8,6 @@ import { sanitizarTextoFiscal } from "./texto";
 
 /** Travado em homologação: emitir nota com valor fiscal exige mudar o código, não só uma variável. */
 export const AMBIENTE = "HOMOLOGACAO";
-const BELEM_IBGE = "1501402";
-const SERIE = "1";
 const C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
 
 export interface DadosDps {
@@ -17,6 +15,9 @@ export interface DadosDps {
   competencia: Date;
   numero: number;
   cnpjPrestador: string;
+  /** Código IBGE do município da clínica, 7 dígitos. */
+  municipio: string;
+  serie: string;
   tomador: { cpf: string; nome: string };
   /** Código de tributação nacional, 6 dígitos (quem informa é o contador). */
   codigoServico: string;
@@ -32,7 +33,7 @@ const digitos = (s: string) => s.replace(/\D/g, "");
 
 export function montarDps(d: DadosDps): { xml: string; id: string } {
   const cnpj = digitos(d.cnpjPrestador).padStart(14, "0");
-  const id = `DPS${BELEM_IBGE}2${cnpj}${SERIE.padStart(5, "0")}${String(d.numero).padStart(15, "0")}`;
+  const id = `DPS${d.municipio}2${cnpj}${d.serie.padStart(5, "0")}${String(d.numero).padStart(15, "0")}`;
   const xml = create({ version: "1.0", encoding: "UTF-8" }, {
     DPS: {
       "@xmlns": "http://www.sped.fazenda.gov.br/nfse",
@@ -42,15 +43,15 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
         tpAmb: "2",
         dhEmi: formatarDataHoraFiscal(d.emitidaEm),
         verAplic: "facaamigos-clinica-1.0",
-        serie: SERIE,
+        serie: d.serie,
         nDPS: String(d.numero),
         dCompet: formatarDataFiscal(d.competencia),
         tpEmit: "1",
-        cLocEmi: BELEM_IBGE,
+        cLocEmi: d.municipio,
         prest: { CNPJ: cnpj, regTrib: { opSimpNac: d.opcaoSimples, ...(d.opcaoSimples === "3" ? { regApTribSN: "1" } : {}), regEspTrib: "0" } },
         toma: { CPF: digitos(d.tomador.cpf), xNome: sanitizarTextoFiscal(d.tomador.nome, 300) },
         serv: {
-          locPrest: { cLocPrestacao: BELEM_IBGE },
+          locPrest: { cLocPrestacao: d.municipio },
           cServ: { cTribNac: d.codigoServico, xDescServ: sanitizarTextoFiscal(d.descricao, 255) },
         },
         valores: {

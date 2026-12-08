@@ -4,6 +4,7 @@ import forge from "node-forge";
 import { SignedXml } from "xml-crypto";
 import { expect } from "./helpers/expect.ts";
 import { abrirCertificado, assinarDps, montarDps, type DadosDps } from "../lib/nfse/dps.ts";
+import { cifrar, dadosDoCertificado, decifrar } from "../lib/nfse/config.ts";
 import { lerResposta } from "../lib/nfse/transporte.ts";
 
 const dados: DadosDps = {
@@ -12,6 +13,8 @@ const dados: DadosDps = {
   numero: 7,
   cnpjPrestador: "22.161.197/0001-83",
   tomador: { cpf: "123.456.789-09", nome: "Responsável Teste" },
+  municipio: "1501402",
+  serie: "1",
   codigoServico: "040801",
   opcaoSimples: "3",
   descricao: "Atendimento terapêutico",
@@ -55,6 +58,22 @@ describe("DPS da clínica", () => {
     conferencia.loadSignature(assinado.match(/<Signature[\s\S]*<\/Signature>/)![0]);
     expect(conferencia.checkSignature(assinado)).toBe(true);
     expect(assinado.includes(`<Reference URI="#${id}">`)).toBe(true);
+  });
+});
+
+describe("certificado guardado", () => {
+  it("volta igual com a mesma chave e não abre com outra", () => {
+    const guardado = cifrar({ pfx: "abc", senha: "segredo" }, "chave-a");
+    expect(guardado.includes("segredo")).toBe(false);
+    expect(decifrar(guardado, "chave-a").senha).toBe("segredo");
+    let abriu = true;
+    try { decifrar(guardado, "chave-b"); } catch { abriu = false; }
+    expect(abriu).toBe(false);
+  });
+  it("lê titular e validade", () => {
+    const dados = dadosDoCertificado(abrirCertificado(certificadoDeTeste("x"), "x").cert);
+    expect(dados.titular).toBe("teste");
+    expect(dados.validade.getUTCFullYear() >= 2029).toBe(true);
   });
 });
 

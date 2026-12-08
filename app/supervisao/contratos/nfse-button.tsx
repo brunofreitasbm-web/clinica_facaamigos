@@ -7,13 +7,13 @@ import { emitirNotaDaFatura } from "./nfse-actions";
 
 export function EmitirNotaButton({ faturaId, erroAnterior }: { faturaId: string; erroAnterior?: string | null }) {
   const [enviando, startTransition] = useTransition();
-  const [erro, setErro] = useState<{ texto: string; pacienteId?: string } | null>(erroAnterior ? { texto: erroAnterior } : null);
+  const [erro, setErro] = useState<{ texto: string; pacienteId?: string; configurar?: boolean } | null>(erroAnterior ? { texto: erroAnterior } : null);
 
   function emitir() {
     setErro(null);
     startTransition(async () => {
       const r = await emitirNotaDaFatura(faturaId);
-      if (!r.success) setErro({ texto: r.error, pacienteId: r.pacienteId });
+      if (!r.success) setErro({ texto: r.error, pacienteId: r.pacienteId, configurar: r.configurar });
     });
   }
 
@@ -26,6 +26,7 @@ export function EmitirNotaButton({ faturaId, erroAnterior }: { faturaId: string;
         <span role="alert" className="max-w-md text-xs" style={{ color: "var(--status-falta)" }}>
           {erro.texto}{" "}
           {erro.pacienteId && <Link href={`/recepcao/pacientes/${erro.pacienteId}`} className="font-semibold underline">Abrir ficha</Link>}
+          {erro.configurar && <Link href="/gestor/configuracoes/nota-fiscal" className="font-semibold underline">Configurar</Link>}
         </span>
       )}
     </div>

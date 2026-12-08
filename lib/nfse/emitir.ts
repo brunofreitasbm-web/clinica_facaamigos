@@ -1,6 +1,7 @@
 // Só servidor: junta os dados da fatura, envia a DPS e guarda o resultado em nfse_docs.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { decifrar } from "./config";
 import { descricaoDoServico } from "./descricao";
 import { abrirCertificado, AMBIENTE, assinarDps, montarDps } from "./dps";
 import { transmitir, type Resposta } from "./transporte";
@@ -9,15 +10,17 @@ import { transmitir, type Resposta } from "./transporte";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supabase = SupabaseClient<any, "public", any>;
 
-export type ResultadoEmissao = { success: true } | { success: false; error: string; pacienteId?: string };
+export type ResultadoEmissao = { success: true } | { success: false; error: string; pacienteId?: string; configurar?: boolean };
 
 const falha = (error: string, pacienteId?: string): ResultadoEmissao => ({ success: false, error, pacienteId });
 
 export async function emitirNota(supabase: Supabase, faturaId: string): Promise<ResultadoEmissao> {
-  const { NFSE_CERT_PFX_BASE64: pfx, NFSE_CERT_SENHA: senha, NFSE_CODIGO_SERVICO: codigo, NFSE_OPCAO_SIMPLES: simples } = process.env;
-  if (!pfx || !senha) return falha("Falta o certificado A1 da clínica. Cadastre NFSE_CERT_PFX_BASE64 e NFSE_CERT_SENHA na Vercel.");
-  if (!/^\d{6}$/.test(codigo ?? "")) return falha("Falta o código de serviço. Peça os 6 dígitos ao contador e cadastre NFSE_CODIGO_SERVICO na Vercel.");
-  if (simples !== "1" && simples !== "3") return falha("Falta o regime. Cadastre NFSE_OPCAO_SIMPLES na Vercel: 3 se for do Simples, 1 se não for.");
+  const { data: config } = await supabase
+    .from("nfse_config")
+    .select("codigo_servico, opcao_simples, municipio_ibge, serie, certificado_cifrado")
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+  if (!config) return { success: false, error: "Falta configurar a nota fiscal (gestor: Configurações, Nota Fiscal).", configurar: true };
 
   const { data: fatura } = await supabase
     .from("contract_invoices")
@@ -54,6 +57,7 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
 
   let resposta: Resposta;
   try {
+    const { pfx, senha } = decifrar(config.certificado_cifrado, process.env.SUPABASE_SERVICE_ROLE_KEY!);
     const credencial = abrirCertificado(pfx, senha);
     const [ano, mes] = (fatura.due_date as string).split("-");
     const { xml, id } = montarDps({
@@ -62,8 +66,10 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
       numero: Number(nota.numero_dps),
       cnpjPrestador: clinicaR.data.cnpj,
       tomador: { cpf: responsavel.cpf, nome: responsavel.full_name },
-      codigoServico: codigo!,
-      opcaoSimples: simples,
+      municipio: config.municipio_ibge,
+      serie: config.serie,
+      codigoServico: config.codigo_servico,
+      opcaoSimples: config.opcao_simples,
       descricao: descricaoDoServico({ competencia: `${mes}/${ano}`, paciente: contrato.patients.full_name }),
       valor: Number(fatura.amount),
     });

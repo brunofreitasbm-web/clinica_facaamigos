@@ -10,5 +10,7 @@ export async function emitirNotaDaFatura(faturaId: string): Promise<ResultadoEmi
   if (!staff.ok) return { success: false, error: staff.error };
   const resultado = await emitirNota(createAdminClient(), faturaId);
   revalidatePath("/supervisao/contratos");
+  // A tela de configuração é só do gestor.
+  if (!resultado.success && staff.role !== "gestor") return { ...resultado, configurar: false };
   return resultado;
 }
