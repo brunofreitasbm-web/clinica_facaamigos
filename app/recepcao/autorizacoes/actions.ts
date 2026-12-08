@@ -318,3 +318,69 @@ export async function requestPlanCheckNow(patientId: string | null): Promise<{ s
   if (results.some((r) => r.error)) return { success: false, error: "Não foi possível pedir a conferência de todas as guias. Tente de novo." };
   return { success: true, count: jobs.length };
 }
+
+// ---------------------------------------------------------------- guia TISS de guia antiga
+
+/**
+ * Guia registrada sem o robô (ex.: à mão): pede ao robô para achar a guia no portal pelo
+ * nº da guia do prestador e baixar a guia TISS. Cria um registro de consulta
+ * (payload.lookup_only, já "enviado", sem terapias) que só serve para a conferência;
+ * ele não vira pedido, não entra no formulário e não marca terapia como enviada.
+ */
+export async function requestOldGuideTiss(authorizationId: string): Promise<{ success: true; count: number } | Fail> {
+  const staff = await requireStaff(["recepcao", "supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+
+  const { data: auth } = await supabase
+    .from("authorizations")
+    .select("id, guide_number, valid_from, requested_at, created_at, patient_insurance(patient_id, card_number, patients(full_name, clinic_id))")
+    .eq("id", authorizationId)
+    .maybeSingle();
+  type Row = {
+    id: string;
+    guide_number: string | null;
+    valid_from: string;
+    requested_at: string | null;
+    created_at: string;
+    patient_insurance: { patient_id: string; card_number: string | null; patients: { full_name: string | null; clinic_id: string } | null } | null;
+  };
+  const row = auth as unknown as Row | null;
+  const guide = (row?.guide_number ?? "").replace(/\D/g, "");
+  const plan = row?.patient_insurance;
+  if (!row || !plan?.patients) return { success: false, error: "Guia não encontrada. Atualize a página." };
+  if (!guide) return { success: false, error: "Esta guia não tem número registrado para buscar no portal." };
+
+  const now = new Date().toISOString();
+  const { data: existing } = await supabase
+    .from("portal_robot_jobs")
+    .select("id, result")
+    .eq("authorization_id", row.id)
+    .not("payload->lookup_only", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (existing) {
+    const { error } = await supabase
+      .from("portal_robot_jobs")
+      .update({ result: { ...((existing.result as Record<string, unknown> | null) ?? {}), plan_check_requested_at: now } })
+      .eq("id", existing.id);
+    if (error) return { success: false, error: "Não foi possível pedir a busca. Tente de novo." };
+    return { success: true, count: 1 };
+  }
+
+  const { error } = await supabase.from("portal_robot_jobs").insert({
+    clinic_id: plan.patients.clinic_id,
+    authorization_id: row.id,
+    patient_id: plan.patient_id,
+    mode: "autorizar",
+    status: "enviado",
+    payload: { lookup_only: true, patient_name: plan.patients.full_name, card_number: (plan.card_number ?? "").replace(/\D/g, ""), procedures: [] },
+    result: { guide_number: guide, plan_check_requested_at: now },
+    // Período da pesquisa no portal sai desta data (a guia é antiga).
+    requested_at: row.requested_at ?? `${row.valid_from}T12:00:00Z`,
+    finished_at: now,
+    requested_by: staff.userId,
+  });
+  if (error) return { success: false, error: "Não foi possível pedir a busca da guia. Tente de novo." };
+  return { success: true, count: 1 };
+}
