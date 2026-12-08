@@ -116,8 +116,8 @@ export function EvaluationClient({
     return (
       <div className="card flex flex-col items-start gap-3">
         <p className="m-0 text-base font-semibold">Avaliação concluída.</p>
-        <Link href={`/terapeuta/paciente/${patientId}/playground`} className="btn btn-primary min-h-[48px]">
-          Ver a ficha
+        <Link href="/terapeuta" className="btn btn-primary min-h-[48px]">
+          Voltar ao Início
         </Link>
       </div>
     );

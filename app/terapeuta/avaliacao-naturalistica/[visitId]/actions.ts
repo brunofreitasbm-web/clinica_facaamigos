@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { requireStaff } from "@/lib/require-staff";
-import { canViewPlaygroundAssessments } from "@/lib/playground/assessment-access";
 import { concludeSeries, recordEntries, recordVisitAction } from "@/lib/playground/service";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -19,16 +18,13 @@ export type EntryDraft = {
 };
 
 /**
- * O serviço usa o cliente admin, então o portão é aqui: avaliador, visita da clínica,
- * e o autor lido do perfil (nunca do navegador).
+ * O serviço usa o cliente admin, então o portão é aqui: equipe clínica logada (não exige
+ * a marca de avaliador), visita da clínica e autor lido do perfil (nunca do navegador).
  */
 async function gate(visitId: string) {
   const auth = await requireStaff(["terapeuta", "supervisor"]);
   if (!auth.ok) return { ok: false as const, error: auth.error };
   const supabase = await createClient();
-  if (!(await canViewPlaygroundAssessments(supabase, auth.userId))) {
-    return { ok: false as const, error: "Só avaliador aplica esta avaliação. Peça ao gestor para marcar você como avaliador." };
-  }
   const admin = createAdminClient();
   const [{ data: profile }, { data: visit }] = await Promise.all([
     supabase.from("profiles").select("full_name, discipline, role, esdm_certified").eq("id", auth.userId).single(),

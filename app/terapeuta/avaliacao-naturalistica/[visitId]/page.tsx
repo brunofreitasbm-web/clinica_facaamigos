@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
-import { canViewPlaygroundAssessments } from "@/lib/playground/assessment-access";
+import { requireStaff } from "@/lib/require-staff";
 import { openStatuses } from "@/lib/playground/service";
 import { fetchAll } from "@/lib/playground/fetch-all";
 import { buildSnapshotScores } from "@/lib/playground/snapshot";
@@ -29,9 +29,9 @@ export default async function AvaliacaoNaturalisticaPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  if (!(await canViewPlaygroundAssessments(supabase, user.id))) redirect("/terapeuta");
+  if (!(await requireStaff(["terapeuta", "supervisor"])).ok) redirect("/");
 
-  // Leitura sem RLS só daqui para baixo (o avaliador atende crianças sem vínculo com ele).
+  // Leitura sem RLS só daqui para baixo (quem avalia atende crianças sem vínculo com ele).
   const admin = createAdminClient();
   const { data: visit } = await admin
     .from("playground_visits")

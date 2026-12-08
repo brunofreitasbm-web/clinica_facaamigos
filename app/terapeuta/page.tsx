@@ -8,7 +8,6 @@ import { lockOn } from "@/lib/locks-server";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { TodaySessionsList } from "./today-sessions-list";
 import { TodayEvaluationsSection } from "./avaliacao-naturalistica/today-section";
-import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 
 function capitalize(s: string): string {
@@ -39,7 +38,7 @@ export default async function TerapeutaPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, role, is_evaluator, active")
+    .select("id, full_name, role, active")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -234,7 +233,7 @@ export default async function TerapeutaPage({
           </a>
         )}
 
-        {profile.active !== false && canViewPlaygroundAssessmentsByProfile(profile) && <TodayEvaluationsSection />}
+        {profile.active !== false && <TodayEvaluationsSection />}
 
         <section>
           <div className="flex items-center justify-between mb-3">

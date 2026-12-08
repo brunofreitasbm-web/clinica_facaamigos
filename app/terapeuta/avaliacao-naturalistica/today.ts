@@ -5,8 +5,8 @@ import { computeVisitStatus, statusUrgency } from "@/lib/playground/status";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Avaliações de hoje, em todos os locais. Lê sem RLS: chamar só depois de
- * conferir que o perfil é avaliador.
+ * Avaliações de hoje, em todos os locais. Lê sem RLS: chamar só em tela da
+ * equipe clínica (terapeuta, supervisão, gestão) com perfil ativo.
  */
 export async function getTodayEvaluations() {
   const admin = createAdminClient();

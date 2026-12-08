@@ -6,7 +6,7 @@ import { getTodayEvaluations } from "./today";
 
 const fmtTime = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, hour: "2-digit", minute: "2-digit" });
 
-/** Fila do dia na home do avaliador: um toque abre a ficha. Sem visita, não aparece. */
+/** Fila do dia na home do terapeuta: um toque abre a ficha. Sem visita, não aparece. */
 export async function TodayEvaluationsSection() {
   const rows = await getTodayEvaluations();
   if (rows.length === 0) return null;
