@@ -38,6 +38,11 @@ test("sessão de OUTRA criança no mesmo telefone continua bloqueando", () => {
   assert.equal(isPhoneFreeForOffer(other, "eval_offer", now), false);
 });
 
+test("esperando a autorização do plano não bloqueia a oferta, mesmo com nome diferente (Samuel, 07/12)", () => {
+  const waiting = { current_step: "pending_supervisor", flow: null, updated_at: ago(3600_000), collected_data: { child_name: "Samuel Carlos" } };
+  assert.equal(isPhoneFreeForOffer(waiting, "eval_offer", now, "Natalia Noronha"), true);
+});
+
 test("sem updated_at válido: ocupado (não arrisca atropelar conversa)", () => {
   assert.equal(isPhoneFreeForOffer({ current_step: "awaiting_laudo", flow: null, updated_at: null }, "eval_offer", now), false);
 });
