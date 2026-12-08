@@ -73,7 +73,7 @@ export async function getPendingConfirmationsAction(): Promise<
   { success: true; pending: PendingConfirmationItem[] } | { success: false; error: string }
 > {
   try {
-    const staff = await requireStaff();
+    const staff = await requireStaff(["supervisor"]);
     if (!staff.ok) return { success: false, error: staff.error };
     const admin = createAdminClient();
     const { data: appointments, error } = await admin
@@ -135,6 +135,9 @@ export async function getEvaluationPoolAction(): Promise<
   { success: true; pool: EvaluationPoolItem[]; offers: EvaluationOfferItem[]; pendingConfirmations: PendingConfirmationItem[] } | { success: false; error: string }
 > {
   try {
+    // getEvaluationPool lê com o client admin (nomes e telefones): só supervisão e gestor.
+    const staff = await requireStaff(["supervisor"]);
+    if (!staff.ok) return { success: false, error: staff.error };
     const supabase = await createClient();
     const [pool, offers, pendingRes] = await Promise.all([
       getEvaluationPool(supabase, DEV_CLINIC_ID),
