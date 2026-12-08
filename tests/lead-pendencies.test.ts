@@ -9,6 +9,7 @@ import {
   computeLeadPendencies,
   desiredTherapiesFromBot,
   hasUsefulChatData,
+  holdingPills,
   isBotDatumPresent,
   mergeBotCollectedIntoExtraction,
   mergeChatIntoExtraction,
@@ -304,17 +305,30 @@ test("pickBotCollected mantém as terapias pedidas e desiredTherapiesFromBot as 
   assert.equal(isBotDatumPresent({ therapies: ["fonoaudiologia"] }), false);
 });
 
-test("processo de autorização: laudo médico sana a pendência de pedido médico (e vice-versa)", () => {
-  // Com laudo: pedido médico vira aviso e não gera cobrança
+test("autorização exige carteirinha, laudo e pedido médico; um não substitui o outro", () => {
   const comLaudo = computeLeadPendencies({ ...base, fileTypes: ["laudo"] });
-  assert.equal(stateOf(comLaudo, "laudo"), "ok");
-  assert.equal(stateOf(comLaudo, "pedido_medico"), "aviso");
-  assert.equal(missingChaseKeys(comLaudo).includes("pedido_medico"), false);
+  assert.equal(stateOf(comLaudo, "pedido_medico"), "faltando");
+  assert.deepEqual(holdingPills(comLaudo, "pendente").map((p) => p.key), ["carteirinha", "pedido_medico"]);
+});
 
-  // Com pedido médico: laudo vira aviso e não gera cobrança
-  const comPedido = computeLeadPendencies({ ...base, fileTypes: ["pedido_medico"] });
-  assert.equal(stateOf(comPedido, "pedido_medico"), "ok");
-  assert.equal(stateOf(comPedido, "laudo"), "aviso");
-  assert.equal(missingChaseKeys(comPedido).includes("laudo_medico"), false);
+test("RG e dados não seguram a autorização, mas continuam pendentes no cadastro", () => {
+  const input = { ...base, fileTypes: ["carteirinha", "carteirinha", "laudo", "pedido_medico"], extracted: { patient: { cid: "F84.0" } } };
+  const result = computeLeadPendencies(input);
+  assert.deepEqual(holdingPills(result, "pendente"), []);
+  assert.equal(stateOf(result, "doc_responsavel"), "faltando");
+  assert.equal(holdingPills(result, "autorizada").length, result.missingCount);
+});
+
+test("um arquivo de carteirinha ou pedido sem CID lido: só avisa para conferir", () => {
+  const result = computeLeadPendencies({ ...base, fileTypes: ["carteirinha", "pedido_medico"] });
+  assert.equal(stateOf(result, "carteirinha"), "aviso");
+  assert.equal(stateOf(result, "pedido_medico"), "aviso");
+});
+
+test("leitura em andamento ou particular: nada é filtrado", () => {
+  for (const input of [{ ...base, draftStatus: "pending", filesCount: 1 }, { ...base, bot: { is_private: true } }]) {
+    const result = computeLeadPendencies(input);
+    assert.equal(holdingPills(result, "pendente").length, result.missingCount);
+  }
 });
 

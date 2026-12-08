@@ -39,7 +39,8 @@ export function pillForQueueCategory(category: string): PatientPill | null {
 
 const CADASTRO_PILLS = {
   rg: { key: "rg", label: "RG/CNH", tone: "missing", detail: "Falta o RG ou CNH do responsável" },
-  laudo: { key: "laudo", label: "Laudo", tone: "missing", detail: "Falta o laudo médico (ou pedido médico)" },
+  laudo: { key: "laudo", label: "Laudo", tone: "missing", detail: "Falta o laudo médico" },
+  pedido_medico: { key: "pedido_medico", label: "Pedido médico", tone: "missing", detail: "Falta o pedido médico com CID" },
   carteirinha: { key: "carteirinha", label: "Carteirinha", tone: "missing", detail: "Falta a carteirinha do plano" },
   email: { key: "email", label: "E-mail", tone: "missing", detail: "Falta o e-mail do responsável" },
 } as const satisfies Record<string, PatientPill>;
@@ -66,8 +67,9 @@ export function registrationPills(input: RegistrationInput): PatientPill[] {
 
   const hasPlan = input.insurancePrivateFlags.some((isPrivate) => !isPrivate);
   if (hasPlan) {
-    // Laudo OU pedido médico resolve a pendência médica (mesma regra de lib/lead-pendencies.ts).
-    if (!has("laudo", "pedido_medico")) pills.push(CADASTRO_PILLS.laudo);
+    // Mesma regra de lib/lead-pendencies.ts: o plano exige os três.
+    if (!has("laudo")) pills.push(CADASTRO_PILLS.laudo);
+    if (!has("pedido_medico")) pills.push(CADASTRO_PILLS.pedido_medico);
     if (!has("carteirinha")) pills.push(CADASTRO_PILLS.carteirinha);
   }
 
@@ -79,6 +81,7 @@ export function registrationPills(input: RegistrationInput): PatientPill[] {
 const LEAD_KEY_TO_PILL: Record<string, keyof typeof CADASTRO_PILLS> = {
   doc_responsavel: "rg",
   laudo: "laudo",
+  pedido_medico: "pedido_medico",
   carteirinha: "carteirinha",
   email: "email",
 };

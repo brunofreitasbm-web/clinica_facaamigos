@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { holdingPills } from "@/lib/lead-pendencies";
 import { AlertCircle, CheckSquare } from "lucide-react";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PendingQueueItem } from "@/lib/reception-queue";
@@ -173,9 +174,10 @@ function getPendencyGuidance(category: string, detail: string): PendencyGuidance
 }
 
 function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): PendencyGuidance {
-  const missing = draft.pendencies.missingCount;
+  const holding = holdingPills(draft.pendencies, draft.pipeline.authorization);
+  const missing = holding.length;
   if (missing > 0) {
-    const missingLabels = draft.pendencies.pills.filter((p) => p.state === "faltando").map((p) => p.label);
+    const missingLabels = holding.map((p) => p.label);
     return {
       problemTitle: `Falta ${missing === 1 ? "1 documento/dado" : `${missing} documentos/dados`}`,
       problemDescription: `Rascunho de pré-cadastro incompleto via WhatsApp. Pendente: ${missingLabels.join(", ") || "documentos obrigatórios"}.`,
@@ -218,7 +220,7 @@ function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): Penden
 export function draftStage(item: PendingQueueItem): QueueStage | null {
   if (!item.draft) return null;
   const pipeline = item.draft.pipeline;
-  if (item.draft.pendencies.missingCount > 0) return "docs";
+  if (holdingPills(item.draft.pendencies, pipeline.authorization).length > 0) return "docs";
   if (pipeline?.schedulingEnabledAt) return "liberado";
   if (pipeline?.authorization === "autorizada" || pipeline?.authorization === "dispensada") return "agendar";
   return "autorizacao";

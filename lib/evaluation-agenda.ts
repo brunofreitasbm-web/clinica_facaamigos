@@ -166,7 +166,7 @@ const INTAKE_STATUS_LABEL: Record<string, string> = {
  * Fila de anamnese/avaliação vindas do bot de WhatsApp genérico ainda sem
  * agendamento (anamnesis_scheduling_requests.status <> 'agendado'). RLS dessa
  * tabela só libera service_role (policy anamnesis_requests_admin), por isso
- * usa createAdminClient() — mesmo padrão de getPendingAnamnesisRequestsAction.
+ * usa createAdminClient().
  */
 type EvaluationDone = { ids: Set<string>; names: Set<string> };
 

@@ -2,7 +2,7 @@
 // (lib/fila/fila-model-pure.ts) consome. Sem I/O: só mapeia campos que a fila já carrega.
 
 import type { PendingQueueItem, PendingRegistrationDraft } from "@/lib/reception-queue";
-import { missingChaseKeys } from "@/lib/lead-pendencies";
+import { holdingPills, missingChaseKeys } from "@/lib/lead-pendencies";
 import { findMissingDocumentTemplate } from "@/lib/document-request-templates";
 import { buildFilaItem, buildPatientFilaItem, type FilaItem, type FilaSource } from "./fila-model-pure";
 
@@ -20,7 +20,9 @@ type FilaQueueInfo = {
 
 /** Rascunho + dados da fila (ou neutros, no Chat) no que o modelo da Fila consome. */
 export function draftToFilaSource(draft: PendingRegistrationDraft, queue: FilaQueueInfo): FilaSource {
-  const missingDocs = missingChaseKeys(draft.pendencies).flatMap((key) => {
+  const holding = holdingPills(draft.pendencies, draft.pipeline.authorization).length;
+  // Nada segurando: não há o que esperar da família. Segurando: o RG vai junto no mesmo pedido.
+  const missingDocs = (holding ? missingChaseKeys(draft.pendencies) : []).flatMap((key) => {
     const template = findMissingDocumentTemplate(key);
     return template ? [{ key: template.key, label: template.label }] : [];
   });
@@ -43,7 +45,7 @@ export function draftToFilaSource(draft: PendingRegistrationDraft, queue: FilaQu
         ? { reason: draft.pipeline.returned.reason, byName: draft.pipeline.returned.byName }
         : null,
     },
-    missingCount: draft.pendencies.missingCount,
+    missingCount: holding,
     missingDocs,
     documentRequests: draft.documentRequests.map((r) => ({ key: r.key, sentAt: r.sentAt })),
     assignedToId: queue.assignedToId,
