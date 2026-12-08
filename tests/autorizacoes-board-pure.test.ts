@@ -320,3 +320,18 @@ test("aba Plano respondeu: quem tem resposta lida no portal para conferir", asyn
   assert.deepEqual(countByTab([respondido, esperando]), { pacientes: 2, aguardando: 1, respondeu: 1 });
   assert.deepEqual(filterBoard([respondido, esperando], "", "respondeu").map((i) => i.name), ["Leonardo"]);
 });
+
+test("guia TISS baixada pelo robô aparece no pedido enviado e, depois de registrada, na guia", async () => {
+  const { buildOrders } = await import("../lib/autorizacoes/board-pure.ts");
+  const planCheck = {
+    checkedAt: "2026-12-08T12:29:00Z", situation: "autorizada" as const, portalText: "AUTORIZADA", operatorGuide: "23977574", password: "239775741", validUntil: null, authorizedOn: null,
+    items: [{ code: "80040055", description: "TO", requested: 1, authorized: 1, canceled: false }], tissDocumentId: "doc-tiss",
+  };
+  const pend = guide({ id: "to", procedureCode: "80040055", status: "pendente", guideNumber: null, createdAt: "2026-12-07T20:00:00Z" });
+  const enviado = job({ id: "j", authorizationId: "to", status: "enviado", procedureCodes: ["80040055"], planCheck });
+  assert.equal(buildOrders(item([pend], [enviado]))[0].tissDocumentId, "doc-tiss");
+  const registrada = guide({ id: "to2", procedureCode: "80040055", guideNumber: "23977574", validFrom: "2026-12-01", validTo: "2026-12-31" });
+  const orders = buildOrders(item([registrada], [enviado]));
+  assert.equal(orders[0].kind, "guia");
+  assert.equal(orders[0].tissDocumentId, "doc-tiss");
+});

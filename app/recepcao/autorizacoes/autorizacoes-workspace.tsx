@@ -29,6 +29,7 @@ import { isFinalSituation, planItemFor } from "@/lib/portal-robot-pure";
 import { PatientDocuments } from "./patient-documents";
 import { PatientDoctor } from "./patient-doctor";
 import { CheckNowButton } from "./check-now-button";
+import { getDocumentUrl } from "@/app/recepcao/pacientes/[id]/documents-actions";
 import { cancelTherapyRequest } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 
@@ -339,7 +340,10 @@ function OrderCard({
   const { title, detail } = orderTitle(order);
   return (
     <li className="rounded-xl border border-paper-line-strong px-4 py-3">
-      <p className="m-0 text-base font-extrabold text-ink">{title}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="m-0 text-base font-extrabold text-ink">{title}</p>
+        {order.tissDocumentId && <OpenGuideButton documentId={order.tissDocumentId} />}
+      </div>
       {detail && <p className="m-0 mt-0.5 text-sm text-ink-soft">{detail}</p>}
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
         {order.entries.map((entry) => (
@@ -365,6 +369,32 @@ function OrderCard({
         </div>
       )}
     </li>
+  );
+}
+
+/** Abre o PDF da guia TISS que o robô salvou no portal. */
+function OpenGuideButton({ documentId }: { documentId: string }) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = async () => {
+    setOpening(true);
+    setError(null);
+    const res = await getDocumentUrl(documentId);
+    setOpening(false);
+    if (res.success) window.open(res.url, "_blank", "noopener");
+    else setError(res.error);
+  };
+  return (
+    <span className="flex items-center gap-2">
+      <button type="button" onClick={open} disabled={opening} className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline">
+        {opening ? "Abrindo…" : "Guia TISS (PDF)"}
+      </button>
+      {error && (
+        <span role="alert" className="text-sm font-semibold text-status-negative-text">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }
 
