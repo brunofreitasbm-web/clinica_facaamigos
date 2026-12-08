@@ -77,6 +77,12 @@ Contato novo (1ª guia) continua na **Fila de entrada**.
 
 O formulário do robô aceita o laudo e mais até 4 arquivos ("+ Outro anexo"; "Enviar do computador" aceita vários). Eles vão em `payload.extra_attachments`, e a rota `claim` entrega `extra_urls`. O agente 1.2.0+ anexa todos no passo 5, um depois do outro. Agentes antigos anexam só o laudo.
 
+## Robô que se atualiza e liga sozinho (agente 1.5.0+)
+
+- **Atualização:** sem pedido na fila, o `claim` devolve `latest_version`, que é o `VERSAO` do `agente-robo/agente.py` publicado. Se for mais nova, o agente pede `POST /api/portal-robot/agent-update`, recebe os arquivos de código (`AGENT_FILES`, em `lib/portal-robot-agent-files.ts`), grava por troca atômica na própria pasta e sai com código 3. O `.env`, a `sessao_navegador` e a `.venv` nunca passam por aí. Os arquivos vão no deploy por `outputFileTracingIncludes` (`next.config.ts`). Ou seja: o que entra na `main` dentro de `agente-robo/` chega sozinho ao computador da clínica.
+- **Laço:** o `iniciar.sh` (e o `iniciar.bat`) liga de novo depois da atualização (código 3, com `pip install -r requirements.txt`) e depois de queda por erro (espera 30 s). Ctrl+C desliga de vez.
+- **Início automático:** `./instalar_inicio_automatico.sh` cria `~/.config/autostart/agente-robo.desktop`, que abre um terminal com o `iniciar.sh` quando a pessoa entra no computador (COSMIC, GNOME ou o terminal padrão). Para desfazer, apague esse arquivo.
+
 ## Conferência automática da resposta do plano
 
 Agente 1.1.0+. Quando não há pedido na fila, a cada `CONSULTA_MINUTOS` (padrão 30) o agente:

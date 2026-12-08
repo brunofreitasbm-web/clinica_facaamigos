@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.4.3"
+VERSAO = "1.5.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -96,12 +96,59 @@ def _requisicao(caminho, corpo=None, content_type="application/json", timeout=60
 
 # A recepção pediu "Conferir agora" (vem na resposta do claim quando não há pedido).
 CONFERIR_AGORA = {"sim": False}
+# Versão publicada no CRM (vem no claim quando não há pedido): mais nova = se atualiza.
+VERSAO_PUBLICADA = {"v": None}
+# Código de saída que o iniciar.sh/iniciar.bat entende como "atualizei, me ligue de novo".
+SAIDA_ATUALIZADO = 3
 
 
 def reservar():
     resp = _requisicao("claim")
     CONFERIR_AGORA["sim"] = bool(resp.get("check_now"))
+    VERSAO_PUBLICADA["v"] = resp.get("latest_version") or VERSAO_PUBLICADA["v"]
     return resp.get("job")
+
+
+def _versao(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return (0,)
+
+
+def atualizar_se_preciso():
+    """
+    Parado sem pedido e com versão nova no CRM: baixa os arquivos do agente, grava na
+    pasta (o .env e a sessão do navegador não mudam) e devolve True para reiniciar.
+    """
+    nova = VERSAO_PUBLICADA["v"]
+    if not nova or _versao(nova) <= _versao(VERSAO):
+        return False
+    log(f"Versão nova do robô no CRM ({nova}). Atualizando...")
+    try:
+        resp = _requisicao("agent-update", timeout=120)
+    except RuntimeError as e:
+        log(f"Não consegui baixar a atualização: {e}. Tento de novo mais tarde.", "aviso")
+        VERSAO_PUBLICADA["v"] = None
+        return False
+    arquivos = resp.get("files") or {}
+    if "agente.py" not in arquivos:
+        VERSAO_PUBLICADA["v"] = None
+        return False
+    # Grava tudo em arquivos temporários e só então troca, para não ficar meio atualizado.
+    temporarios = []
+    for nome, conteudo in arquivos.items():
+        if "/" in nome or "\\" in nome or nome.startswith(".") or nome == ".env":
+            continue
+        tmp = PASTA / f".{nome}.novo"
+        tmp.write_text(conteudo, encoding="utf-8", newline="\r\n" if nome.endswith(".bat") else "\n")
+        temporarios.append((tmp, PASTA / nome))
+    for tmp, destino in temporarios:
+        os.replace(tmp, destino)
+        if destino.suffix == ".sh":
+            destino.chmod(0o755)
+    log(f"Robô atualizado para {resp.get('version')}. Reiniciando...")
+    return True
 
 
 def andamento(job_id, step=None, label=None, status=None, resumo=None):
@@ -389,6 +436,13 @@ def main():
                     time.sleep(max(INTERVALO, 30))
                     continue
                 if not job:
+                    if atualizar_se_preciso():
+                        if ctx is not None:
+                            try:
+                                ctx.close()
+                            except Exception:
+                                pass
+                        return SAIDA_ATUALIZADO
                     agora = time.time() - ultima_conferencia
                     pedido_recepcao = CONFERIR_AGORA["sim"] and agora >= 60
                     if pedido_recepcao:

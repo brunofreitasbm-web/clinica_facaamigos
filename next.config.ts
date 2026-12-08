@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "26mb",
     },
   },
+  // Arquivos do robô local vão no deploy para ele se atualizar sozinho (lib/portal-robot-agent-files.ts).
+  outputFileTracingIncludes: {
+    "/api/portal-robot/agent-update": ["./agente-robo/*.py", "./agente-robo/*.sh", "./agente-robo/*.bat", "./agente-robo/requirements.txt", "./agente-robo/env.exemplo"],
+    "/api/portal-robot/claim": ["./agente-robo/agente.py"],
+  },
   // Financeiro saiu de /gestor e virou módulo próprio: links salvos continuam abrindo.
   async redirects() {
     return [{ source: "/gestor/financeiro/:path*", destination: "/financeiro/:path*", permanent: true }];
