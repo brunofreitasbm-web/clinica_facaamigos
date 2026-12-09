@@ -532,7 +532,13 @@ export function InteligenciaClient({
                 {metrics.patientsByInsurer.map((ins) => (
                   <div key={ins.insurerId} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-slate-800">{ins.insurerName}</span>
+                      {ins.insurerId === "particular" ? (
+                        <Link href="/supervisao/particulares" className="font-semibold text-indigo-700 underline">
+                          {ins.insurerName} · ver detalhes
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-slate-800">{ins.insurerName}</span>
+                      )}
                       <span className="font-bold text-slate-700">{ins.patientCount} pacientes ({ins.percentage}%)</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
