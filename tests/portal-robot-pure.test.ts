@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   canAgentFinish,
   canCancel,
+  statusAtSummary,
   fillProcedureDescriptions,
   formatReferenceMonth,
   isAgentOnline,
@@ -255,4 +256,9 @@ test("robotHealthAlert: desligado, erros seguidos ou tudo certo", async () => {
   const err = robotHealthAlert({ lastSeenAt: "2026-12-08T14:59:30Z", now, recentStatuses: ["erro", "erro", "enviado"], lastError: "portal fora do ar" });
   assert.equal(err?.kind, "errors");
   assert.match(err!.text, /últimos 2 pedidos.*portal fora do ar/);
+});
+
+test("ao chegar no resumo, 'Enviar ao plano' já sai confirmado e 'Só simular' espera", () => {
+  assert.equal(statusAtSummary("autorizar"), "confirmado");
+  assert.equal(statusAtSummary("simular"), "aguardando_confirmacao");
 });
