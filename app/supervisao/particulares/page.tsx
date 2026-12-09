@@ -44,7 +44,7 @@ export default async function ParticularesPage() {
       .limit(200),
     supabase.from("specialties").select("value, label").eq("clinic_id", DEV_CLINIC_ID),
     supabase.from("metabase_private_revenue_kpis").select("*").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
-    loadParticularPlanCatalog(admin),
+    loadParticularPlanCatalog(admin, true),
   ]);
 
   const patients = patientRows ?? [];
@@ -53,7 +53,7 @@ export default async function ParticularesPage() {
     getPatientJourneys(supabase, patients),
     admin
       .from("patient_contracts")
-      .select("patient_id, monthly_fee, sessions_per_month")
+      .select("id, patient_id, monthly_fee, sessions_per_month")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("plan_type", "particular")
       .eq("status", "ativo")
@@ -110,6 +110,9 @@ export default async function ParticularesPage() {
                     <Link href="/supervisao/contratos" className="text-xs">
                       {plan ? `Pacote ${plan.name}` : "Ver contrato"}
                     </Link>
+                    <a href={`/api/arquivos/contrato/${contract.id}`} target="_blank" rel="noreferrer" className="btn btn-primary mt-2 min-h-11 text-xs">
+                      Emitir contrato
+                    </a>
                   </div>
                 ) : (
                   <ChoosePackage patientId={p.id} plans={plans} />

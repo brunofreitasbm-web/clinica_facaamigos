@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createContract } from "../contratos/actions";
-import type { CatalogPlan } from "@/lib/particular-plans-pure";
+import { planLabel, type CatalogPlan } from "@/lib/particular-plans-pure";
 
 export function ChoosePackage({ patientId, plans }: { patientId: string; plans: CatalogPlan[] }) {
   const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function ChoosePackage({ patientId, plans }: { patientId: string; plans: 
           </option>
           {plans.map((p) => (
             <option key={p.code} value={p.code}>
-              {p.name} · {p.sessions} sessões · {p.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              {planLabel(p)}
             </option>
           ))}
         </select>

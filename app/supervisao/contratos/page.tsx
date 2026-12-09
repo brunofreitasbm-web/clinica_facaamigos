@@ -47,7 +47,7 @@ export default async function SupervisaoContratosPage() {
       .select("id, full_name")
       .eq("clinic_id", DEV_CLINIC_ID)
       .order("full_name", { ascending: true }),
-    loadParticularPlanCatalog(admin),
+    loadParticularPlanCatalog(admin, true),
   ]);
 
   const contracts = contractRows ?? [];
@@ -256,6 +256,11 @@ export default async function SupervisaoContratosPage() {
                       </td>
                       <td>
                         <div className="flex flex-col gap-1">
+                          {c.plan_type === "particular" && (
+                            <a href={`/api/arquivos/contrato/${c.id}`} target="_blank" rel="noreferrer" className="btn btn-secondary text-xs">
+                              Emitir contrato
+                            </a>
+                          )}
                           {invoices.length === 0 && c.status === "ativo" && <GenerateInvoiceButton contractId={c.id} />}
                           {invoices.map((inv) => (
                             <div key={inv.id} className="flex items-center gap-2">

@@ -36,7 +36,7 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
 
   let packageFields: { billing_mode: "avulsa" | "pacote"; sessions_per_month: number; unit_price: number } | null = null;
   if (planType === "particular") {
-    const plan = (await loadParticularPlanCatalog(admin)).find((p) => p.code === packageCode);
+    const plan = (await loadParticularPlanCatalog(admin, true)).find((p) => p.code === packageCode);
     if (!plan) return { success: false, error: "Selecione o pacote do contrato." };
     monthlyFee = plan.price;
     packageFields = {

@@ -64,3 +64,11 @@ test("cobrança: Encontro é por sessão (avulsa); os demais, mensalidade do pac
   assert.equal(billingModeForPlan({ code: "PART-PLANO-LACO" }), "pacote");
   assert.equal(billingModeForPlan({ code: "PART-PLANO-VOO-LIVRE" }), "pacote");
 });
+
+test("Avaliação Neuropsicológica só entra no catálogo de contratos, como valor fechado avulso", () => {
+  const rows = [row("PART-PLANO-LACO", "Plano Laço", 1400, 8), { ...row("PART-AVAL-NEURO", "Avaliação Neuropsicológica", 2500, 0), session_frequency_note: "Valor fechado" }];
+  assert.equal(parsePlanRows(rows, "2026-11-05").length, 1);
+  const neuro = parsePlanRows(rows, "2026-11-05", true).find((p) => p.code === "PART-AVAL-NEURO");
+  assert.deepEqual([neuro?.price, neuro?.sessions, neuro?.oneOff], [2500, 1, true]);
+  assert.equal(billingModeForPlan({ code: "PART-AVAL-NEURO" }), "avulsa");
+});
