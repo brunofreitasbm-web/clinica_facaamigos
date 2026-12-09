@@ -53,3 +53,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - **Banco:** consultas independentes em paralelo (sem cascata), sem N+1, só as colunas necessárias, listas paginadas e índice para o filtro das consultas frequentes.
    - **Front-end:** Server Components por padrão; JavaScript no cliente só onde há interação; componente pesado carregado sob demanda.
    - **PR que altera tela ou consulta:** dizer o efeito na latência (o que foi medido, ou que não foi medido).
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
