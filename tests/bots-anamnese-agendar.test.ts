@@ -553,8 +553,8 @@ test("particular: depois das terapias a solicitação é fechada direto (sem doc
   const { r, last } = await run("awaiting_therapies", "2", {
     data: { is_private: true, guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-05", lead_patient_id: "pat-1" },
   });
-  assert.equal(last.current_step, "pending_supervisor");
-  assert.match(r.replyMessage, /pedido de avaliação \*particular\*/);
+  assert.equal(last.current_step, "awaiting_another_child");
+  assert.match(r.replyMessage, /Tudo certo com \*Ana Souza\*.*outro filho\(a\)/s);
   const ins = fake.of("anamnesis_scheduling_requests", "insert")[0].payload;
   assert.equal(ins.is_private, true);
   assert.deepEqual(ins.desired_specialties, ["fonoaudiologia"]);
@@ -566,8 +566,8 @@ test("particular sem catálogo de terapias: a pergunta é pulada e a solicitaç�
   fake.when("specialties", "select", { data: [], error: null });
   fake.when("anamnesis_scheduling_requests", "insert", { data: { id: "req-1" }, error: null });
   const { r, last } = await run("awaiting_plan", "particular", { data: { child_name: "Ana Souza", lead_patient_id: "pat-1" } });
-  assert.equal(last.current_step, "pending_supervisor");
-  assert.match(r.replyMessage, /particular/);
+  assert.equal(last.current_step, "awaiting_another_child");
+  assert.match(r.replyMessage, /outro filho\(a\)/);
 });
 
 test("convênio sem catálogo de terapias: pula direto para os documentos com o prefixo do plano", async () => {
@@ -607,7 +607,7 @@ test("documentos: primeiro arquivo é guardado como 'outro', pessoa lead criada,
     guardianCpf: undefined,
     guardianEmail: undefined,
   });
-  assert.deepEqual(draftFiles, [{ phone: PHONE, documentIds: ["d1"] }]);
+  assert.deepEqual(draftFiles, [{ phone: PHONE, documentIds: ["d1"], patientId: "pat-1" }]);
   assert.deepEqual(afterLabels, ["enriquecer lead (anamnese)"]);
   assert.deepEqual(enriched, ["pat-1"]);
 });
@@ -724,9 +724,9 @@ test("documentos: PRONTO distribui arquivos pelos campos (laudo, guia, carteirin
   });
   assert.equal(
     r.replyMessage,
-    "Documentos recebidos! ✅\n\nTudo certo! 🎉 Recebemos os documentos. A supervisão vai conferir e solicitar a autorização ao plano.\n\nO prazo depende da liberação do plano de saúde. Assim que a autorização sair, avisamos por aqui para marcarmos a avaliação. 💙",
+    "Documentos recebidos! ✅\n\nTudo certo com *Ana Souza*! 🎉\n\nTem *outro filho(a)* para cadastrar também? Responda *SIM* ou *NÃO*.",
   );
-  assert.equal(last.current_step, "pending_supervisor");
+  assert.equal(last.current_step, "awaiting_another_child");
   assert.equal(last.collected_data.request_id, "req-1");
   assert.equal(last.collected_data.has_laudo, true);
   assert.equal("rg_pending" in last.collected_data, false);
@@ -822,7 +822,7 @@ test("finalizar (particular): cria o lead se faltar, lê o CPF do responsável e
   assert.equal(last.collected_data.request_id, "req-1");
   assert.equal(
     r.replyMessage,
-    "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙",
+    "Tudo certo com *Ana Souza*! 🎉\n\nTem *outro filho(a)* para cadastrar também? Responda *SIM* ou *NÃO*.",
   );
 });
 
@@ -878,7 +878,7 @@ test("cartão: guarda só letras e números e fecha a solicitação", async () =
   fake.when("anamnesis_scheduling_requests", "insert", { data: { id: "req-1" }, error: null });
   const { last } = await run("awaiting_card_number", "0 123 456789 00-1", { data: docData({ lead_patient_id: "pat-1" }) });
   assert.equal(last.collected_data.card_number, "0123456789001");
-  assert.equal(last.current_step, "pending_supervisor");
+  assert.equal(last.current_step, "awaiting_another_child");
 });
 
 // ================================================================ etapas individuais (sessões antigas)
@@ -1012,7 +1012,7 @@ test("RG: sem foto, aproveita documento do lead que chegou por fora (ainda não 
     data: docData({ lead_patient_id: "pat-1", carteirinha_frente_url: "storage://clinic-documents/p/carteirinha.jpg", rg_requested_at: NOW_ISO }),
   });
   assert.equal(last.collected_data.documento_identidade_url, "storage://clinic-documents/p/rg.jpg");
-  assert.match(r.replyMessage, /^Já recebemos o seu documento\. ✅\n\nTudo certo!/);
+  assert.match(r.replyMessage, /^Já recebemos o seu documento\. ✅\n\nTudo certo com/);
   const q = fake.of("documents", "select")[0];
   assert.equal(fake.filterVal(q, "uploaded_at", "gte"), NOW_ISO);
   assert.equal(fake.filterVal(q, "source"), "whatsapp");
@@ -1150,7 +1150,7 @@ test("fluxo completo particular: AGENDAR até pending_supervisor, com o que cada
     "awaiting_child_birth_date",
     "awaiting_plan",
     "awaiting_therapies",
-    "pending_supervisor",
+    "awaiting_another_child",
   ]);
   const d = st.row!.collected_data;
   assert.equal(d.child_birth_date, "2018-03-15");
@@ -1181,7 +1181,41 @@ test("fluxo completo convênio: planos, documentos, PRONTO, número do cartão e
   await say("pronto");
   assert.equal(st.row!.current_step, "awaiting_card_number");
   const r = await say("123456789");
+  assert.equal(st.row!.current_step, "awaiting_another_child");
+  assert.match(r.replyMessage, /outro filho\(a\)/);
+  const fim = await say("não");
   assert.equal(st.row!.current_step, "pending_supervisor");
-  assert.match(r.replyMessage, /A supervisão vai conferir/);
+  assert.match(fim.replyMessage, /A supervisão vai conferir/);
   assert.equal(fake.of("anamnesis_scheduling_requests", "insert").length, 1);
+});
+
+
+// ================================================================ irmãos (awaiting_another_child)
+
+test("outro filho: NÃO encerra (pending_supervisor) e a mensagem final sai", async () => {
+  const { r, last } = await run("awaiting_another_child", "não", { data: { is_private: true, request_id: "req-1", child_name: "Ana" } });
+  assert.equal(last.current_step, "pending_supervisor");
+  assert.match(r.replyMessage, /pedido de avaliação \*particular\*/);
+});
+
+test("outro filho: SIM volta ao nome da criança, herda responsável e plano e zera o resto", async () => {
+  const { r, last } = await run("awaiting_another_child", "sim", {
+    data: { guardian_name: "Maria Silva", is_private: false, insurer_id: "i1", insurer_name: "Unimed", child_name: "Ana", lead_patient_id: "pat-1", request_id: "req-1", laudo_pdf_url: "x" },
+  });
+  assert.equal(last.current_step, "awaiting_child_name");
+  assert.match(r.replyMessage, /nome completo da criança/);
+  assert.deepEqual(last.collected_data, {
+    guardian_name: "Maria Silva",
+    is_private: false,
+    insurer_id: "i1",
+    insurer_name: "Unimed",
+    sibling_index: 1,
+    sibling_request_ids: ["req-1"],
+  });
+});
+
+test("outro filho: resposta que não é sim/não repete a pergunta sem mudar de etapa", async () => {
+  const { r, sessionUpdates } = await run("awaiting_another_child", "talvez", { data: { request_id: "req-1" } });
+  assert.match(r.replyMessage, /Responda \*SIM\* ou \*NÃO\*/);
+  assert.equal(sessionUpdates.length, 0);
 });

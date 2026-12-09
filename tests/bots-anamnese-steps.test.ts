@@ -27,6 +27,7 @@ const CANONICAL_STEPS = [
   "awaiting_carteirinha_verso",
   "awaiting_documento_identidade",
   "awaiting_card_number",
+  "awaiting_another_child",
   "pending_supervisor",
   "awaiting_slot_selection",
 ] as const;
