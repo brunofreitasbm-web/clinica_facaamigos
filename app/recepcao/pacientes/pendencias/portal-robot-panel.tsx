@@ -298,6 +298,8 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
   const [profId, setProfId] = useState<string>("novo");
   const [prof, setProf] = useState({ name: "", council: "CRM", register: "", uf: "PA", cbo: "" });
   const [procs, setProcs] = useState<ProcRow[]>([{ code: "", description: "", quantity: "1" }]);
+  // Linhas em que a operadora escolheu "Outro código" e digita o código (fora da tabela do plano).
+  const [typedRows, setTypedRows] = useState<boolean[]>([]);
   const [fileId, setFileId] = useState("");
   // Outros arquivos que vão junto no mesmo pedido (pedido médico, relatório…).
   const [extraIds, setExtraIds] = useState<string[]>([]);
@@ -540,29 +542,67 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
               <legend className="px-1 text-[13px] font-semibold text-ink">Terapias (código do convênio)</legend>
               {procs.map((p, i) => (
                 <div key={i} className="grid grid-cols-[1fr_2fr_70px_auto] items-end gap-2">
-                  {i === 0 && defaults && (
-                    <datalist id="robo-terapias">
-                      {Object.entries(defaults.therapyNames).map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {name}
-                        </option>
-                      ))}
-                    </datalist>
-                  )}
                   <label className="flex flex-col gap-0.5 text-[13px] text-ink-soft">
                     Código
-                    <input
-                      value={p.code}
-                      list="robo-terapias"
-                      onChange={(e) => {
-                        // Escolheu da lista da tabela do plano: a descrição vem junto.
-                        const code = e.target.value.replace(/\D/g, "") || e.target.value;
-                        const name = defaults?.therapyNames[code];
-                        setProc(i, name && !p.description.trim() ? { code, description: name } : { code: e.target.value });
-                      }}
-                      inputMode="numeric"
-                      className="input"
-                    />
+                    {/* Lista de escolher (igual em qualquer navegador); "Outro código" abre o campo de digitar. */}
+                    {(() => {
+                      const names = defaults?.therapyNames ?? {};
+                      const typed = typedRows[i] || Object.keys(names).length === 0 || (p.code !== "" && !(p.code in names));
+                      if (typed) {
+                        return (
+                          <>
+                            <input
+                              value={p.code}
+                              onChange={(e) => setProc(i, { code: e.target.value })}
+                              placeholder="Digite o código"
+                              inputMode="numeric"
+                              className="input"
+                            />
+                            {Object.keys(names).length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setTypedRows((t) => t.map((v, j) => (j === i ? false : v)));
+                                  setProc(i, { code: "" });
+                                }}
+                                className="w-fit border-0 bg-transparent p-0 text-[12px] font-semibold text-ink underline-offset-2 hover:underline"
+                              >
+                                Escolher da lista
+                              </button>
+                            )}
+                          </>
+                        );
+                      }
+                      return (
+                        <select
+                          value={p.code}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            if (code === "__outro") {
+                              setTypedRows((t) => {
+                                const next = [...t];
+                                next[i] = true;
+                                return next;
+                              });
+                              setProc(i, { code: "" });
+                              return;
+                            }
+                            // Escolheu da tabela do plano: a descrição vem junto (sem apagar uma descrição escrita à mão).
+                            const keepDescription = p.description.trim() !== "" && p.description !== names[p.code];
+                            setProc(i, keepDescription ? { code } : { code, description: names[code] ?? "" });
+                          }}
+                          className="input"
+                        >
+                          <option value="">Escolha a terapia</option>
+                          {Object.entries(names).map(([code, name]) => (
+                            <option key={code} value={code}>
+                              {code} · {name}
+                            </option>
+                          ))}
+                          <option value="__outro">Outro código (digitar)</option>
+                        </select>
+                      );
+                    })()}
                   </label>
                   <label className="flex flex-col gap-0.5 text-[13px] text-ink-soft">
                     Descrição
@@ -574,7 +614,11 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                   </label>
                   <button
                     type="button"
-                    onClick={() => setProcs((rows) => (rows.length > 1 ? rows.filter((_, j) => j !== i) : rows))}
+                    onClick={() => {
+                      if (procs.length <= 1) return;
+                      setProcs((rows) => rows.filter((_, j) => j !== i));
+                      setTypedRows((t) => t.filter((_, j) => j !== i));
+                    }}
                     className="mb-1 border-0 bg-transparent text-lg text-ink-soft"
                     aria-label="Remover terapia"
                   >
