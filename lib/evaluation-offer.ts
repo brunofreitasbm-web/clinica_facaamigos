@@ -139,6 +139,17 @@ async function getOfferNames(admin: Loose, patientId: string): Promise<{ guardia
   };
 }
 
+/** Com irmãos na oferta, explica que os horários são em sequência e a ordem das crianças. */
+async function groupIntro(admin: Loose, groupIds: string[], intro: string): Promise<string> {
+  if (groupIds.length < 2) return intro;
+  const { data } = await admin.from("evaluation_offers").select("id, patient_id").in("id", groupIds);
+  const byId = new Map(((data ?? []) as { id: string; patient_id: string }[]).map((o) => [o.id, o.patient_id]));
+  const names = await Promise.all(
+    groupIds.map(async (id) => firstName((await getOfferNames(admin, byId.get(id) ?? "")).childName, "criança")),
+  );
+  return `${intro}\n\nOs horários são *em sequência*, na ordem: ${joinNames(names)}. Cada opção mostra o horário de cada criança.`;
+}
+
 /**
  * Menu de horários. Com exatamente 3 horários e o Content SID de lista
  * configurado, vai como list-picker (variáveis: 1 = texto, 2..4 = títulos dos
@@ -153,7 +164,7 @@ async function sendSlotList(offer: OfferRow, slots: EvaluationOfferSlot[], intro
     `\n*${slots.length + 1}* - Nenhum serve, ver outros horários` +
     `\n\nResponda apenas com o *número*.\n\n${BRAND_LINE}`;
 
-  if (listSid && slots.length === 3) {
+  if (listSid && slots.length === 3 && !slots[0].companions) {
     return sendAndLog({
       patientId: offer.patient_id,
       phoneE164: offer.phone_e164,
@@ -163,6 +174,41 @@ async function sendSlotList(offer: OfferRow, slots: EvaluationOfferSlot[], intro
     });
   }
   return sendAndLog({ patientId: offer.patient_id, phoneE164: offer.phone_e164, text: numbered });
+}
+
+/**
+ * Irmãos do mesmo telefone entram na oferta da primeira criança (sem mensagem própria, `sent_at` nulo) e os
+ * horários saem em sequência para todos. No máximo 3 crianças por oferta (a criança 1 mais 2).
+ */
+const MAX_GROUP_MEMBERS = 2;
+
+async function findGroupMembers(admin: Loose, phone: string, exceptOfferId: string): Promise<{ id: string; patient_id: string }[]> {
+  const { data } = await admin
+    .from("evaluation_offers")
+    .select("id, patient_id")
+    .eq("phone_e164", phone)
+    .neq("id", exceptOfferId)
+    .is("sent_at", null)
+    .in("status", OFFER_AWAITING_FAMILY_STATUSES)
+    .order("created_at", { ascending: true })
+    .limit(MAX_GROUP_MEMBERS);
+  return (data ?? []) as { id: string; patient_id: string }[];
+}
+
+/** A família desistiu ou a oferta expirou: os irmãos que dependiam dela não ficam órfãos. */
+async function closeGroupMembers(admin: Loose, phone: string, status: "cancelado" | "expirado", exceptOfferId: string) {
+  await admin
+    .from("evaluation_offers")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("phone_e164", phone)
+    .neq("id", exceptOfferId)
+    .is("sent_at", null)
+    .in("status", OFFER_AWAITING_FAMILY_STATUSES);
+}
+
+/** "Ana", "Ana e Pedro", "Ana, Pedro e Lia" — primeiros nomes, na ordem do grupo. */
+function joinNames(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -217,6 +263,32 @@ export async function startEvaluationOffer(params: {
   if (!phone) {
     const offerId = await recordFailure("falhou", "Responsável sem telefone cadastrado.");
     return { status: "no_phone", offerId, error: "Responsável sem telefone cadastrado." };
+  }
+
+  // Irmão: já existe convite aguardando o interesse do responsável neste telefone. Não manda outra mensagem:
+  // entra na mesma oferta e os horários saem em sequência quando o responsável aceitar.
+  const { data: leadOffer } = await admin
+    .from("evaluation_offers")
+    .select("id, expires_at")
+    .eq("phone_e164", phone)
+    .eq("status", "aguardando_interesse")
+    .not("sent_at", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (leadOffer) {
+    const { data: member } = await admin
+      .from("evaluation_offers")
+      .insert({
+        clinic_id: clinicId,
+        patient_id: params.patientId,
+        draft_id: params.draftId ?? null,
+        phone_e164: phone,
+        status: "aguardando_interesse",
+        expires_at: (leadOffer as { expires_at: string | null }).expires_at,
+      })
+      .select("id")
+      .maybeSingle();
+    if (member) return { status: "sent", offerId: member.id };
   }
 
   const { data: session } = await admin.from("chatbot_sessions").select("current_step, flow, updated_at, collected_data").eq("phone_number", phone).maybeSingle();
@@ -368,6 +440,7 @@ export async function processEvaluationOfferStep(params: {
 
   const cancel = async (): Promise<EvaluationOfferBotResult> => {
     await touch({ status: "cancelado" });
+    await closeGroupMembers(admin, phone, "cancelado", row.id);
     await setSessionIdle(phone);
     return { handled: true, replyMessage: "Tudo bem! 💙 Quando quiser agendar a 1ª avaliação, é só nos chamar por aqui." };
   };
@@ -384,27 +457,38 @@ export async function processEvaluationOfferStep(params: {
       return registerInvalid("Para agendar a 1ª avaliação, responda *1*. Se preferir deixar para depois, responda *2*.");
     }
 
-    const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0 });
+    const members = await findGroupMembers(admin, phone, row.id);
+    const groupIds = [row.id, ...members.map((m) => m.id)];
+    const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, groupSize: groupIds.length });
     if (slots.length === 0) {
-      await touch({ status: "sem_horario", last_error: "Nenhum horário livre no momento da resposta." });
+      const lastError = groupIds.length > 1 ? "Nenhum horário seguido livre para os irmãos." : "Nenhum horário livre no momento da resposta.";
+      await admin.from("evaluation_offers").update({ status: "sem_horario", last_error: lastError, updated_at: new Date().toISOString() }).in("id", groupIds);
       await setSessionIdle(phone);
       return { handled: true, replyMessage: "No momento não temos horários livres para a 1ª avaliação. 💙 Nossa equipe vai entrar em contato assim que abrir uma vaga." };
     }
 
     await touch({ status: "aguardando_escolha", offered_slots: slots, page: 0, invalid_attempts: 0, offer_anchor_date: anchorOf(slots) });
-    await admin.from("chatbot_sessions").update({ current_step: STEP_CHOICE, updated_at: new Date().toISOString() }).eq("phone_number", phone);
-    await sendSlotList(row, slots, "Ótimo! 💙 Escolha o melhor horário para a 1ª avaliação:");
+    if (members.length > 0) {
+      await admin.from("evaluation_offers").update({ status: "aguardando_escolha", updated_at: new Date().toISOString() }).in("id", members.map((m) => m.id));
+    }
+    await admin
+      .from("chatbot_sessions")
+      .update({ current_step: STEP_CHOICE, collected_data: { ...(session.collected_data as object), group_offer_ids: groupIds }, updated_at: new Date().toISOString() })
+      .eq("phone_number", phone);
+    await sendSlotList(row, slots, await groupIntro(admin, groupIds, "Ótimo! 💙 Escolha o melhor horário para a 1ª avaliação:"));
     return { handled: true, replyMessage: "" };
   }
 
   // --- Passo 2: escolha do horário --------------------------------------------
   if (session.current_step === STEP_CHOICE) {
     const slots = row.offered_slots ?? [];
+    const groupIds = (session.collected_data as { group_offer_ids?: string[] } | null)?.group_offer_ids ?? [row.id];
+    const groupSize = slots[0]?.companions ? slots[0].companions.length + 1 : 1;
     const reply = parseSlotReply({ body: params.body, buttonPayload: params.buttonPayload, listId: params.listId }, slots);
 
     if (reply.kind === "stop") return cancel();
     if (reply.kind === "resend") {
-      await sendSlotList(row, slots, "Estes são os horários disponíveis para a 1ª avaliação:");
+      await sendSlotList(row, slots, await groupIntro(admin, groupIds, "Estes são os horários disponíveis para a 1ª avaliação:"));
       return { handled: true, replyMessage: "" };
     }
     if (reply.kind === "human") {
@@ -415,14 +499,18 @@ export async function processEvaluationOfferStep(params: {
     if (reply.kind === "none") {
       const nextPage = row.page + 1;
       const next = canResuggest(row.page)
-        ? await computeEvaluationOfferSlots(admin, row.clinic_id, { page: nextPage, anchorDate: row.offer_anchor_date })
+        ? await computeEvaluationOfferSlots(admin, row.clinic_id, { page: nextPage, anchorDate: row.offer_anchor_date, groupSize })
         : [];
       if (next.length === 0) {
         await escalateToHuman(phone, "sem_mais_horarios");
         return { handled: true, replyMessage: "Essas eram as opções mais próximas que consigo mostrar por aqui. 💙 Vou chamar um atendente para encontrar a melhor data com vocês." };
       }
       await touch({ offered_slots: next, page: nextPage, invalid_attempts: 0 });
-      await sendSlotList({ ...row, page: nextPage }, next, canResuggest(nextPage) ? "Claro! Aqui estão outras opções:" : "Claro! Estas são as últimas opções que consigo mostrar por aqui:");
+      await sendSlotList(
+        { ...row, page: nextPage },
+        next,
+        await groupIntro(admin, groupIds, canResuggest(nextPage) ? "Claro! Aqui estão outras opções:" : "Claro! Estas são as últimas opções que consigo mostrar por aqui:"),
+      );
       return { handled: true, replyMessage: "" };
     }
 
@@ -430,35 +518,48 @@ export async function processEvaluationOfferStep(params: {
       const chosen = slots.find((s) => s.index === reply.index);
       if (!chosen) return registerInvalid("Responda apenas com o *número* do horário desejado.");
 
-      const { data: booking } = await admin.rpc("book_evaluation_offer_slot_atomic", {
-        p_offer_id: row.id,
-        p_therapist_id: chosen.therapist_id,
-        p_room_id: chosen.room_id,
-        p_starts_at: chosen.starts_at,
-        p_ends_at: chosen.ends_at,
-      });
-      const result = booking as { success: boolean; conflict?: boolean; error?: string } | null;
+      // Um horário por criança, na ordem do grupo; se algum falhar, desfaz os já reservados (nada de irmão pela metade).
+      const parts = [{ offerId: groupIds[0], ...chosen }, ...(chosen.companions ?? []).map((c, i) => ({ offerId: groupIds[i + 1], ...c }))];
+      const booked: string[] = [];
+      let failed: { conflict?: boolean } | null = null;
+      for (const part of parts) {
+        const { data: booking } = await admin.rpc("book_evaluation_offer_slot_atomic", {
+          p_offer_id: part.offerId,
+          p_therapist_id: part.therapist_id,
+          p_room_id: part.room_id,
+          p_starts_at: part.starts_at,
+          p_ends_at: part.ends_at,
+        });
+        const result = booking as { success: boolean; conflict?: boolean; error?: string } | null;
+        if (!result?.success) {
+          failed = { conflict: result?.conflict };
+          break;
+        }
+        booked.push(part.offerId);
+      }
 
-      if (result?.success) {
+      if (!failed) {
         await setSessionIdle(phone);
+        const when = parts.length > 1 ? `📅 ${chosen.label}\n_(em sequência, na ordem em que foram cadastrados)_` : `📅 ${chosen.label}`;
         return {
           handled: true,
           replyMessage:
-            `⏳ *Horário reservado!*\n\n📅 ${chosen.label}\n\n` +
+            `⏳ *Horário reservado!*\n\n${when}\n\n` +
             `Nossa supervisão vai confirmar em instantes e você receberá a confirmação final por aqui. 💙`,
         };
       }
+      for (const id of booked) await admin.rpc("reject_evaluation_offer", { p_offer_id: id });
 
-      if (result?.conflict) {
+      if (failed.conflict) {
         // Horário tomado por outra família (ou fora da janela): recalcula a lista em vez de repetir a velha.
-        const fresh = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, anchorDate: row.offer_anchor_date });
+        const fresh = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, anchorDate: row.offer_anchor_date, groupSize });
         if (fresh.length === 0) {
           await escalateToHuman(phone, "sem_mais_horarios");
           return { handled: true, replyMessage: "Esse horário acabou de ser reservado e não temos outros livres agora. 💙 Vou chamar um atendente para te ajudar." };
         }
         // Mantém `page`: conflito de reserva não devolve rodadas ao responsável.
         await touch({ offered_slots: fresh, invalid_attempts: 0 });
-        await sendSlotList(row, fresh, "⚠️ Esse horário acabou de ser reservado por outra família. Estas são as opções livres agora:");
+        await sendSlotList(row, fresh, await groupIntro(admin, groupIds, "⚠️ Esse horário acabou de ser reservado por outra família. Estas são as opções livres agora:"));
         return { handled: true, replyMessage: "" };
       }
 
@@ -502,6 +603,7 @@ export async function cancelEvaluationOffer(offerId: string): Promise<{ success:
   const row = (cancelled as { phone_e164: string }[] | null)?.[0];
   if (!row) return { success: false, error: "Esta oferta não está mais aguardando o responsável." };
 
+  await closeGroupMembers(admin, row.phone_e164, "cancelado", offerId);
   await resetChatbotSession(admin, row.phone_e164, "full", EVAL_OFFER_FLOW);
   return { success: true };
 }
@@ -573,6 +675,7 @@ export async function tickEvaluationOffers(nowMs: number = Date.now()): Promise<
 
     if (age >= EXPIRE_AFTER_MS) {
       await admin.from("evaluation_offers").update({ status: "expirado", updated_at: new Date(nowMs).toISOString() }).eq("id", row.id);
+      await closeGroupMembers(admin, row.phone_e164, "expirado", row.id);
       const { data: session } = await admin.from("chatbot_sessions").select("flow, collected_data").eq("phone_number", row.phone_e164).maybeSingle();
       if (session?.flow === EVAL_OFFER_FLOW && (session.collected_data as { offer_id?: string } | null)?.offer_id === row.id) {
         await setSessionIdle(row.phone_e164);

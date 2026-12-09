@@ -14,6 +14,7 @@ import {
   filterByWindow,
   firstOfferDay,
   generateEvaluationCandidates,
+  pickOfferBlockPage,
   pickOfferPage,
   type BusyRange,
   type OfferTherapist,
@@ -32,6 +33,8 @@ export type EvaluationOfferSlot = {
   ends_at: string;
   therapist_id: string;
   room_id: string;
+  /** Irmãos atendidos logo depois, na ordem (criança 2, 3). Ausente = oferta individual. */
+  companions?: { starts_at: string; ends_at: string; therapist_id: string; room_id: string }[];
 };
 
 export function formatOfferSlotLabel(date: string, startMin: number): string {
@@ -46,7 +49,7 @@ export async function computeEvaluationOfferSlots(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any>,
   clinicId: string,
-  opts: { page?: number; nowMs?: number; anchorDate?: string | null } = {},
+  opts: { page?: number; nowMs?: number; anchorDate?: string | null; groupSize?: number } = {},
 ): Promise<EvaluationOfferSlot[]> {
   const page = opts.page ?? 0;
   const nowMs = opts.nowMs ?? Date.now();
@@ -123,7 +126,24 @@ export async function computeEvaluationOfferSlots(
     toUtcMs: (date, minutes) => zonedDateTimeToUtc(date, minutesToHHMM(minutes), CLINIC_TIMEZONE).getTime(),
   });
 
-  return pickOfferPage(filterByWindow(candidates, opts.anchorDate), buildOccupancy(busy), page).map((c, i) => ({
+  const windowed = filterByWindow(candidates, opts.anchorDate);
+  const groupSize = opts.groupSize ?? 1;
+  if (groupSize > 1) {
+    return pickOfferBlockPage(windowed, buildOccupancy(busy), page, groupSize).map((block, i) => ({
+      index: i + 1,
+      label: `${formatOfferSlotLabel(block[0].date, block[0].startMin)} e ${block
+        .slice(1)
+        .map((c) => minutesToHHMM(c.startMin))
+        .join(" e ")}`,
+      starts_at: block[0].startsAtIso,
+      ends_at: block[0].endsAtIso,
+      therapist_id: block[0].therapistId,
+      room_id: block[0].roomId,
+      companions: block.slice(1).map((c) => ({ starts_at: c.startsAtIso, ends_at: c.endsAtIso, therapist_id: c.therapistId, room_id: c.roomId })),
+    }));
+  }
+
+  return pickOfferPage(windowed, buildOccupancy(busy), page).map((c, i) => ({
     index: i + 1,
     label: formatOfferSlotLabel(c.date, c.startMin),
     starts_at: c.startsAtIso,
