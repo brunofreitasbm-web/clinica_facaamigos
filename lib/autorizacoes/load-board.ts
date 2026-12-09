@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { robotAdmin } from "@/lib/portal-robot";
 import { isAgentOnline, robotPortalForInsurer, type PlanCheck, type PortalRobotStatus } from "@/lib/portal-robot-pure";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { buildBoardItem, type BoardGuide, type BoardItem, type BoardRobotJob } from "./board-pure";
@@ -124,7 +125,9 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
         .in("patient_id", part)
         .order("requested_at", { ascending: false }),
     ),
-    db.from("insurer_price_tables").select("procedure_code, procedure_name").in("insurer_id", insurerIds),
+    // Tabela de preços só é legível (RLS) por gestor/faturamento; aqui só código e nome, dos convênios
+    // que o usuário já enxerga (insurerIds vem dos planos visíveis), pela chave de serviço.
+    robotAdmin().from("insurer_price_tables").select("procedure_code, procedure_name").in("insurer_id", insurerIds),
   ]);
 
   const therapyNames: Record<string, string> = {};

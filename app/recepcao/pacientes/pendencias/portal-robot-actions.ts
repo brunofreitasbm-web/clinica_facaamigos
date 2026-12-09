@@ -534,9 +534,17 @@ async function savedForm(db: SupabaseClient, patientId: string | null): Promise<
   return { saved: draft && Array.isArray(draft.procedures) ? draft : null, available: true };
 }
 
-/** Nome de cada terapia na tabela de preços do plano do robô (código → nome). */
-async function robotTherapyNames(db: SupabaseClient): Promise<Record<string, string>> {
-  const { data } = await db.from("insurer_price_tables").select("procedure_code, procedure_name, insurers(name)");
+/**
+ * Nome de cada terapia na tabela de preços do plano do robô (código → nome).
+ * A tabela de preços só é legível (RLS) por gestor e faturamento; a recepção precisa só de código e
+ * nome para escolher a terapia. Por isso lê pelo servidor com a chave de serviço, presa à clínica e
+ * sem valores.
+ */
+async function robotTherapyNames(clinicId: string): Promise<Record<string, string>> {
+  const { data } = await robotAdmin()
+    .from("insurer_price_tables")
+    .select("procedure_code, procedure_name, insurers!inner(name, clinic_id)")
+    .eq("insurers.clinic_id", clinicId);
   const names: Record<string, string> = {};
   for (const row of (data ?? []) as { procedure_code: string; procedure_name: string | null; insurers: { name: string } | { name: string }[] | null }[]) {
     const insurer = Array.isArray(row.insurers) ? row.insurers[0]?.name : row.insurers?.name;
@@ -557,7 +565,7 @@ export async function getPortalRobotFormDefaults(target: PortalRobotTarget): Pro
     db.from("portal_robot_professionals").select("id, name, council, register, uf, cbo").eq("active", true).order("name"),
     lastPayload(db, target, ctx.patientId),
     patientProfessional(db, ctx.patientId),
-    robotTherapyNames(db),
+    robotTherapyNames(ctx.clinicId),
     savedForm(db, ctx.patientId),
   ]);
   // Terapia enviada ao plano e ainda sem resposta não entra de novo num pedido.
