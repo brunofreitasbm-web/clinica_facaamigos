@@ -49,6 +49,8 @@ export type BoardPatientInput = {
   cardNumber: string | null;
   guides: BoardGuide[];
   jobs: BoardRobotJob[];
+  /** Paciente ainda em cadastro (lead/avaliação): sem guia, o próximo passo é o primeiro pedido. */
+  isNew?: boolean;
 };
 
 export type BoardGroup = "agir" | "renovar" | "aguardando" | "em_dia";
@@ -300,7 +302,9 @@ export function buildBoardItem(input: BoardPatientInput, today: string): BoardIt
 
   const base = { patientId: input.patientId, name: input.name, cardNumber: input.cardNumber, lines };
   if (lines.length === 0) {
-    const step: LineStep = { kind: "sem_guia", group: "renovar", tone: "danger", text: "Sem guia registrada", pendingId: null, renewFromId: null };
+    const step: LineStep = input.isNew
+      ? { kind: "sem_guia", group: "agir", tone: "warning", text: "Cadastro novo: fazer o primeiro pedido", pendingId: null, renewFromId: null }
+      : { kind: "sem_guia", group: "renovar", tone: "danger", text: "Sem guia registrada", pendingId: null, renewFromId: null };
     return { ...base, group: step.group, step, robotTargetId: null };
   }
 
