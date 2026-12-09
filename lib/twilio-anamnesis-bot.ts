@@ -173,7 +173,7 @@ async function saveStepMedia(
     data.lead_patient_id = patientId;
     // Anexa os documentos ao rascunho da fila de Pendências (a recepção vê os
     // arquivos e a pílula acende sem abrir a conversa).
-    await registerBotDraftFiles({ phone, documentIds: result.documentIds });
+    await registerBotDraftFiles({ phone, documentIds: result.documentIds, patientId });
     if (result.saved > 0 || result.adopted > 0) {
       // IA completa o cadastro do lead em segundo plano (só campos em branco).
       runAfterResponse("enriquecer lead (anamnese)", () => enrichLeadFromDocuments(patientId));
@@ -365,19 +365,30 @@ async function finalizeAnamnesisRequest(
 
   data.request_id = reqData.id;
 
-  await persistStep(supabase, phone, "pending_supervisor", data);
-
-  if (data.is_private === true) {
-    return {
-      handled: true,
-      replyMessage:
-        "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. " +
-        "Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙",
-    };
-  }
-
-  return { handled: true, replyMessage: CONVENIO_DOCS_RECEIVED_MESSAGE };
+  // A solicitação desta criança já está na fila do supervisor; antes de encerrar, pergunta se há irmão
+  // (mesmo responsável, mesmo WhatsApp) para cadastrar com os próprios documentos.
+  await persistStep(supabase, phone, "awaiting_another_child", data);
+  return { handled: true, replyMessage: `Tudo certo com *${data.child_name}*! 🎉\n\n${ANOTHER_CHILD_QUESTION}` };
 }
+
+const ANOTHER_CHILD_QUESTION = "Tem *outro filho(a)* para cadastrar também? Responda *SIM* ou *NÃO*.";
+
+/** Mensagem de encerramento, depois da última criança. */
+function closingMessage(data: Record<string, unknown>): string {
+  if (Number(data.sibling_index) > 0) {
+    return (
+      "Tudo certo! 🎉 Recebemos o cadastro de *todas as crianças*. " +
+      "Assim que a supervisão validar, enviamos os horários por aqui. O prazo depende da autorização do plano de saúde, quando houver. 💙"
+    );
+  }
+  return data.is_private === true
+    ? "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. " +
+        "Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙"
+    : CONVENIO_DOCS_RECEIVED_MESSAGE;
+}
+
+/** Dados que o irmão herda: responsável e plano. O resto (criança, terapias, documentos) recomeça do zero. */
+const SIBLING_KEPT_KEYS = ["started_at", "guardian_name", "guardian_cpf", "guardian_email", "is_private", "insurer_id", "insurer_name"] as const;
 
 /** Etapas desta máquina (já canônicas — ver `canonicalAnamnesisStep`). */
 const OWN_STEPS = new Set([
@@ -393,12 +404,13 @@ const OWN_STEPS = new Set([
   "awaiting_carteirinha_verso",
   "awaiting_documento_identidade",
   "awaiting_card_number",
+  "awaiting_another_child",
   "pending_supervisor",
   "awaiting_slot_selection",
 ]);
 
 /** Etapas em que o lead ainda está respondendo (PARAR zera; depois delas a requisição já existe). */
-const AFTER_SUBMISSION_STEPS = new Set(["pending_supervisor", "awaiting_slot_selection"]);
+const AFTER_SUBMISSION_STEPS = new Set(["awaiting_another_child", "pending_supervisor", "awaiting_slot_selection"]);
 
 const HUMAN_HANDOFF_REPLY = "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial.";
 
@@ -1060,6 +1072,23 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     data.card_number = cardNumber;
     return finalizeAnamnesisRequest(supabase, phone, data);
+  }
+
+  // 9b. "Tem outro filho(a)?": SIM recomeça na criança (responsável e plano herdados); NÃO encerra.
+  if (currentStep === "awaiting_another_child") {
+    const answer = hasMedia ? null : parseYesNo(rawBody);
+    if (answer === null) return { handled: true, replyMessage: `Não entendi. 💙 ${ANOTHER_CHILD_QUESTION}` };
+    if (answer === "no") {
+      await persistStep(supabase, phone, "pending_supervisor", data);
+      return { handled: true, replyMessage: closingMessage(data) };
+    }
+    const next: Record<string, unknown> = {
+      sibling_index: (Number(data.sibling_index) || 0) + 1,
+      sibling_request_ids: [...(Array.isArray(data.sibling_request_ids) ? data.sibling_request_ids : []), data.request_id].filter(Boolean),
+    };
+    for (const key of SIBLING_KEPT_KEYS) if (data[key] !== undefined) next[key] = data[key];
+    await persistStep(supabase, phone, "awaiting_child_name", next);
+    return { handled: true, replyMessage: `Vamos lá! 💙\n\n${CHILD_NAME_QUESTION}` };
   }
 
   // 10. Aguardando aprovação do supervisor. Antes TODA mensagem recebia o

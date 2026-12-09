@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { PLAYGROUND_DEFAULT_DURATION, PLAYGROUND_VISIT_DURATIONS } from "@/lib/playground/constants";
 import Link from "next/link";
-import { Check, MessageCircle, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, MessageCircle, Plus, X } from "lucide-react";
 import {
   markConfirmationSent,
   cancelVisit,
   createSeries,
   extendSeries,
   releaseSeries,
+  relocateSeries,
   rescheduleVisit,
 } from "./actions";
 import { useAction } from "./use-action";
@@ -251,10 +252,13 @@ export function QueueRowAction({
   );
 }
 
-/** Ações da criança dentro do quadro: Liberar (se aguarda o OK), adicionar visita e o X que tira o agendamento. */
+/** Ações da criança dentro do quadro: Liberar (se aguarda o OK), remanejar local, adicionar visita e o X que tira o agendamento. */
 export function VisitRowActions({
   visitId,
   seriesId,
+  locationId,
+  locations,
+  canRelocate,
   needsRelease,
   canExtend,
   confirmationHref,
@@ -263,6 +267,9 @@ export function VisitRowActions({
 }: {
   visitId: string;
   seriesId: string;
+  locationId: string;
+  locations: LocationOption[];
+  canRelocate: boolean;
   needsRelease: boolean;
   canExtend: boolean;
   confirmationHref: string | null;
@@ -271,6 +278,9 @@ export function VisitRowActions({
 }) {
   const { pending, error, run } = useAction();
   const [extending, setExtending] = useState(false);
+  const [relocating, setRelocating] = useState(false);
+  const otherLocations = locations.filter((l) => l.id !== locationId);
+  const [targetLocationId, setTargetLocationId] = useState(otherLocations[0]?.id ?? "");
   function openConfirmation() {
     if (!confirmationHref) return;
     window.open(confirmationHref, "_blank", "noopener");
@@ -278,10 +288,26 @@ export function VisitRowActions({
   }
   return (
     <>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 flex-wrap items-center gap-1">
         {needsRelease && (
           <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => releaseSeries(seriesId))}>
             Liberar
+          </button>
+        )}
+        {canRelocate && otherLocations.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-secondary flex items-center gap-1"
+            style={{ padding: "2px 8px" }}
+            disabled={pending}
+            onClick={() => {
+              setExtending(false);
+              setTargetLocationId(otherLocations[0]?.id ?? "");
+              setRelocating((v) => !v);
+            }}
+            title="Remanejar para outro local de avaliação"
+          >
+            <ArrowLeftRight size={14} /> Remanejar
           </button>
         )}
         {canExtend && (
@@ -289,7 +315,10 @@ export function VisitRowActions({
             type="button"
             className="btn btn-secondary flex items-center gap-1"
             style={{ padding: "2px 8px" }}
-            onClick={() => setExtending((v) => !v)}
+            onClick={() => {
+              setRelocating(false);
+              setExtending((v) => !v);
+            }}
           >
             <Plus size={14} /> Visita
           </button>
@@ -334,6 +363,34 @@ export function VisitRowActions({
           <X size={14} />
         </button>
       </span>
+      {relocating && otherLocations.length > 0 && (
+        <div className="flex w-full flex-wrap items-center gap-2 pt-1">
+          <select
+            className="input text-xs"
+            aria-label="Novo local de avaliação"
+            value={targetLocationId}
+            onChange={(e) => setTargetLocationId(e.target.value)}
+            disabled={pending}
+          >
+            {otherLocations.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-primary text-xs"
+            disabled={pending || !targetLocationId}
+            onClick={() => run(() => relocateSeries(seriesId, targetLocationId), () => setRelocating(false))}
+          >
+            {pending ? "Movendo…" : "Mover local"}
+          </button>
+          <button type="button" className="btn btn-secondary text-xs" disabled={pending} onClick={() => setRelocating(false)}>
+            Cancelar
+          </button>
+        </div>
+      )}
       {extending && (
         <div className="w-full">
           <DateTimeInline

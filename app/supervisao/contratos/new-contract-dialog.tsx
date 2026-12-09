@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { createContract } from "./actions";
-import type { CatalogPlan } from "@/lib/particular-plans-pure";
+import { planLabel, type CatalogPlan } from "@/lib/particular-plans-pure";
 
 type PatientOption = { id: string; full_name: string };
 
@@ -86,8 +86,7 @@ export function NewContractDialog({ patients, plans }: { patients: PatientOption
                     </option>
                     {plans.map((p) => (
                       <option key={p.code} value={p.code}>
-                        {p.name} · {p.sessions} {p.sessions === 1 ? "sessão" : "sessões"}/mês ·{" "}
-                        {p.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        {planLabel(p)}
                       </option>
                     ))}
                   </select>

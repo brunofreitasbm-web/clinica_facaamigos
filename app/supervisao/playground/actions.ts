@@ -244,6 +244,59 @@ export async function markConfirmationSent(visitId: string): Promise<ActionResul
   return { success: true };
 }
 
+/** Remaneja uma avaliação em andamento ou rascunho para outro local ativo. */
+export async function relocateSeries(seriesId: string, locationId: string): Promise<ActionResult> {
+  const auth = await requireStaff();
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!seriesId || !locationId) return { success: false, error: "Escolha o novo local de avaliação." };
+
+  const { supabase } = auth;
+  const [{ data: series }, { data: targetLocation }] = await Promise.all([
+    supabase
+      .from("playground_series")
+      .select("id, location_id, status")
+      .eq("id", seriesId)
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .maybeSingle(),
+    supabase
+      .from("playground_locations")
+      .select("id")
+      .eq("id", locationId)
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .eq("active", true)
+      .maybeSingle(),
+  ]);
+
+  if (!series || !["rascunho", "liberada"].includes(series.status)) {
+    return { success: false, error: "Só é possível remanejar avaliações em andamento ou aguardando OK." };
+  }
+  if (!targetLocation) {
+    return { success: false, error: "Local de destino inválido ou desativado." };
+  }
+  if (series.location_id === targetLocation.id) {
+    return { success: true };
+  }
+
+  const { error } = await supabase
+    .from("playground_series")
+    .update({ location_id: targetLocation.id })
+    .eq("id", series.id)
+    .eq("clinic_id", DEV_CLINIC_ID);
+  if (error) return { success: false, error: "Não foi possível remanejar o local. Tente de novo." };
+
+  // Visitas ainda sem chegada voltam a pedir confirmação no novo local.
+  await supabase
+    .from("playground_visits")
+    .update({ confirmation_sent_at: null })
+    .eq("series_id", series.id)
+    .is("arrived_at", null)
+    .is("cancelled_at", null);
+
+  revalidatePath(PATH);
+  revalidatePath("/terapeuta");
+  return { success: true };
+}
+
 /** Tira uma visita da agenda (o X do quadro). Se era a última da avaliação, a avaliação é cancelada junto. */
 export async function cancelVisit(visitId: string): Promise<ActionResult> {
   const auth = await requireStaff();

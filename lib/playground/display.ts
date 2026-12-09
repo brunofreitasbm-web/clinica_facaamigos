@@ -61,3 +61,22 @@ export function ageLabel(birthDate: string, today: string): string {
   if (years === 1) return rest > 0 ? `1 ano e ${rest} ${rest === 1 ? "mês" : "meses"}` : "1 ano";
   return `${rest} ${rest === 1 ? "mês" : "meses"}`;
 }
+
+/** Escolhe o nome do responsável principal (financeiro primeiro, senão o primeiro com nome). */
+export function pickPrimaryGuardianName(
+  guardians: { full_name: string | null; is_financial?: boolean | null }[] | null | undefined,
+): string | null {
+  if (!guardians || guardians.length === 0) return null;
+  const named = guardians.filter((g) => (g.full_name ?? "").trim().length > 0);
+  if (named.length === 0) return null;
+  const chosen = named.find((g) => g.is_financial) ?? named[0];
+  return chosen?.full_name?.trim() || null;
+}
+
+/** Formata `YYYY-MM-DD` (ou prefixo ISO) como `DD/MM/YYYY`. */
+export function formatBirthDateBr(birthDate: string | null | undefined): string | null {
+  if (!birthDate) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate.trim());
+  if (!match) return null;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}

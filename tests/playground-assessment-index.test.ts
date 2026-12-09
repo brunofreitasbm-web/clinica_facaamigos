@@ -35,20 +35,21 @@ const entry = (o: Partial<IndexEntryInput> & { seriesId: string; visitId: string
   ...o,
 });
 
-test("progresso: conta só visitas não canceladas que já têm preenchimento", () => {
+test("progresso: conta visitas com check-in no PDV ou preenchimento e ignora canceladas", () => {
   const rows = buildPlaygroundAssessmentIndex({
     series: [series({ id: "s1" })],
     visits: [
       visit({ id: "v1", seriesId: "s1", visitNo: 1 }),
       visit({ id: "v2", seriesId: "s1", visitNo: 2, scheduledStart: "2026-11-12T17:00:00.000Z" }),
-      visit({ id: "v3", seriesId: "s1", visitNo: 3, cancelledAt: "2026-11-13T10:00:00.000Z" }),
+      visit({ id: "v3", seriesId: "s1", visitNo: 3, cancelledAt: "2026-11-13T10:00:00.000Z", arrivedAt: "2026-11-13T10:05:00.000Z" }),
+      visit({ id: "v4", seriesId: "s1", visitNo: 4, scheduledStart: "2026-11-14T17:00:00.000Z", arrivedAt: "2026-11-14T17:05:00.000Z" }),
     ],
     entries: [entry({ seriesId: "s1", visitId: "v1" }), entry({ seriesId: "s1", visitId: "v1" })],
   });
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].visitsDone, 1);
+  assert.equal(rows[0].visitsDone, 2);
   assert.equal(rows[0].totalVisits, 5);
-  assert.equal(rows[0].lastVisitAt, "2026-11-12T17:00:00.000Z");
+  assert.equal(rows[0].lastVisitAt, "2026-11-14T17:00:00.000Z");
 });
 
 test("avaliadores: nomes únicos em ordem alfabética", () => {
@@ -98,16 +99,18 @@ test("séries em rascunho ou canceladas não entram", () => {
   assert.deepEqual(rows.map((r) => r.seriesId), ["c"]);
 });
 
-test("busca por nome ignora acento e caixa; vazio devolve tudo", () => {
+test("busca por nome da criança ou do responsável ignora acento e caixa; vazio devolve tudo", () => {
   const rows = buildPlaygroundAssessmentIndex({
     series: [
-      series({ id: "1", patientName: "João Pedro" }),
-      series({ id: "2", patientName: "Maria Clara" }),
+      series({ id: "1", patientName: "João Pedro", guardianName: "Márcia Oliveira", birthDate: "2020-05-14" }),
+      series({ id: "2", patientName: "Maria Clara", guardianName: "Carlos Souza", birthDate: "2019-11-02" }),
     ],
     visits: [],
     entries: [],
   });
   assert.deepEqual(filterAssessmentIndex(rows, "JOAO").map((r) => r.seriesId), ["1"]);
+  assert.deepEqual(filterAssessmentIndex(rows, "marcia").map((r) => r.seriesId), ["1"]);
+  assert.equal(rows.find((r) => r.seriesId === "1")?.birthDate, "2020-05-14");
   assert.equal(filterAssessmentIndex(rows, "  ").length, 2);
   assert.equal(filterAssessmentIndex(rows, "zzz").length, 0);
 });

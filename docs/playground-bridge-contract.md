@@ -61,11 +61,11 @@ Resposta 200:
 }
 ```
 - `status` ∈ `futura | aguardando_chegada | no_playground | confirmar_saida | avaliar_agora | atrasada | registrada_no_prazo | registrada_com_atraso | nao_feita | faltou | cancelada`.
-- Só vêm visitas de **hoje** (fuso `America/Sao_Paulo`), de séries `liberada`, do local cujo `pos_unit_id = posUnitId`.
+- Só vêm visitas de **hoje** (fuso `America/Sao_Paulo`), de séries `liberada`, de qualquer unidade ativa da clínica do `posUnitId` (independente da unidade agendada).
 - `protocolConfigured = false` quando o VB-MAPP ainda não está cadastrado: `visits` vem vazio e o tablet mostra "Avaliação ainda não configurada".
 - `catalogs` só contém os níveis usados pelas visitas de hoje.
 - `pendingConclusions`: séries liberadas cuja última visita agendada já passou sem conclusão ("Conclusão pendente"). O PDV mostra no selo e numa faixa de alerta, sem ação de concluir (só o terapeuta conclui, numa visita do dia).
-- Todas as ações de escrita (`visit`, `entries`, `conclude`) levam `posUnitId`; a clínica recusa (`not_found`) visita de outra unidade.
+- Todas as ações de escrita (`visit`, `entries`, `conclude`) levam `posUnitId`; a clínica aceita qualquer unidade ativa da mesma clínica e recusa (`not_found`) unidades de fora.
 - O PDV **nunca** recebe nome completo, CID, laudo ou convênio.
 
 ## POST /api/playground/visit

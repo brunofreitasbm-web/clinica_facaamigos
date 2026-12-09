@@ -34,22 +34,34 @@ type OpenDraft = { id: string; created: boolean };
 export async function findOrCreateOpenWhatsappDraft(
   admin: ReturnType<typeof createAdminClient>,
   phone: string,
-  init: { patientId?: string | null; guardianId?: string | null; status: "pending" | "extracted" },
+  init: {
+    patientId?: string | null;
+    guardianId?: string | null;
+    status: "pending" | "extracted";
+    /** Irmão ainda sem paciente: só serve um rascunho sem criança (nunca o da criança 1). */
+    unlinkedOnly?: boolean;
+  },
 ): Promise<OpenDraft | null> {
   const db = loose(admin);
-  const find = async () => {
-    const { data } = await db
+  const findWhere = async (patientFilter: "any" | "null" | string) => {
+    let q = db
       .from("registration_drafts")
       .select("id")
       .eq("source", "whatsapp")
       .eq("source_phone", phone)
-      .in("status", OPEN_DRAFT_STATUSES)
-      // O mais ANTIGO é o contato principal. Um irmão separado em "Ajustar cadastro" também fica aberto no mesmo
-      // telefone e é mais novo: as respostas do bot não devem ir parar nele.
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+      .in("status", OPEN_DRAFT_STATUSES);
+    if (patientFilter === "null") q = q.is("patient_id", null);
+    else if (patientFilter !== "any") q = q.eq("patient_id", patientFilter);
+    // O mais ANTIGO é o contato principal. Um irmão separado em "Ajustar cadastro" também fica aberto no mesmo
+    // telefone e é mais novo: as respostas do bot não devem ir parar nele.
+    const { data } = await q.order("created_at", { ascending: true }).limit(1).maybeSingle();
     return (data as { id: string } | null)?.id ?? null;
+  };
+  // Com a criança conhecida: o rascunho dela, senão o que ainda não tem criança (adota). Nunca o de outro irmão.
+  const find = async () => {
+    if (init.patientId) return (await findWhere(init.patientId)) ?? (await findWhere("null"));
+    if (init.unlinkedOnly) return findWhere("null");
+    return findWhere("any");
   };
 
   const existing = await find();
@@ -101,7 +113,11 @@ export async function syncBotDraft(params: {
     // Telefone marcado "não é paciente" não volta para Autorizações (a marcação cai se o robô colheu dado da criança).
     if (await shouldSkipDraftForNonPatient(params.phone, botDataShowsTherapyIntent(params.data))) return;
 
-    const draft = await findOrCreateOpenWhatsappDraft(admin, params.phone, { patientId: leadPatientId, status: "extracted" });
+    const draft = await findOrCreateOpenWhatsappDraft(admin, params.phone, {
+      patientId: leadPatientId,
+      status: "extracted",
+      unlinkedOnly: !leadPatientId && Number(params.data.sibling_index) > 0,
+    });
     if (!draft) return;
 
     const { data: row } = await db
@@ -140,7 +156,12 @@ export async function syncBotDraft(params: {
  * como `detected_type`, então o cartão da fila mostra os anexos e a pílula
  * acende sem esperar leitura por IA. Reentrega do mesmo documento não duplica.
  */
-export async function registerBotDraftFiles(params: { phone: string; documentIds: string[] }): Promise<void> {
+export async function registerBotDraftFiles(params: {
+  phone: string;
+  documentIds: string[];
+  /** Criança dona dos documentos: sem ela os arquivos iriam para o rascunho mais antigo (outro irmão). */
+  patientId?: string | null;
+}): Promise<void> {
   try {
     const ids = [...new Set(params.documentIds)];
     if (ids.length === 0) return;
@@ -151,7 +172,7 @@ export async function registerBotDraftFiles(params: { phone: string; documentIds
     // Documento enviado no fluxo de agendamento é intenção real: desfaz um "não é paciente" anterior.
     await shouldSkipDraftForNonPatient(params.phone, true);
 
-    const draft = await findOrCreateOpenWhatsappDraft(admin, params.phone, { status: "extracted" });
+    const draft = await findOrCreateOpenWhatsappDraft(admin, params.phone, { patientId: params.patientId, status: "extracted" });
     if (!draft) return;
 
     const { data: docs } = await db

@@ -5,6 +5,7 @@ import { addCalendarDays, shortDate } from "@/lib/calendar-grid";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { PageContainer } from "@/components/page-container";
 import { computeVisitStatus, VISIT_STATUS_LABEL } from "@/lib/playground/status";
+import { pickPrimaryGuardianName } from "@/lib/playground/display";
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
 import { getPlaygroundAssessmentIndex } from "@/lib/playground/assessment-index";
@@ -107,7 +108,7 @@ export default async function PlaygroundPage({
   const { data: dayRows } = await supabase
     .from("playground_visits")
     .select(
-      "id, series_id, visit_no, scheduled_start, duration_min, arrived_at, left_at, cancelled_at, confirmation_sent_at, playground_series!inner(location_id, status, total_visits, patient_id, patients(full_name))",
+      "id, series_id, visit_no, scheduled_start, duration_min, arrived_at, left_at, cancelled_at, confirmation_sent_at, playground_series!inner(location_id, status, total_visits, patient_id, patients(full_name, birth_date))",
     )
     .is("cancelled_at", null)
     .gte("scheduled_start", dayFrom)
@@ -163,8 +164,11 @@ export default async function PlaygroundPage({
         locationId: sr.location_id,
         time: fmtTime.format(new Date(r.scheduled_start)),
         patientName: p?.full_name ?? "Criança",
+        guardianName: pickPrimaryGuardianName(guardiansByPatient.get(sr.patient_id)),
+        birthDate: p?.birth_date ?? null,
         visitNo: r.visit_no,
         statusLabel: sr.status === "rascunho" ? "Aguardando OK" : VISIT_STATUS_LABEL[status],
+        canRelocate: sr.status === "rascunho" || sr.status === "liberada",
         needsRelease: sr.status === "rascunho",
         canExtend: sr.status === "liberada",
         confirmationHref: buildVisitConfirmationLink({
