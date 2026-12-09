@@ -8,8 +8,8 @@ import {
   Cake,
   Copy,
 } from "lucide-react";
-import { toggleStaffActive, resetStaffPassword, resetSignaturePin, deleteStaff } from "./actions";
-import { ROLES, ROLE_LABEL } from "@/lib/roles";
+import { toggleStaffActive, resetStaffPassword, resetSignaturePin, deleteStaff, changeStaffRole } from "./actions";
+import { ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { StaffDialog } from "./staff-dialog";
 import { useToast } from "@/components/toast-provider";
 import { formatBirthday, isBirthdayThisMonth, isBirthdayToday } from "./birthdays";
@@ -244,9 +244,27 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                   </div>
                 </td>
                 <td>
-                  <span className="tag text-[11px] font-medium bg-emerald-100 text-emerald-800">
-                    {ROLE_LABEL[s.role]}
-                  </span>
+                  <select
+                    className="input cursor-pointer py-1 text-xs"
+                    style={{ minWidth: 130 }}
+                    value={s.role}
+                    disabled={isPending}
+                    aria-label={`Papel de ${s.fullName}`}
+                    onChange={(e) => {
+                      const role = e.target.value as Role;
+                      startTransition(async () => {
+                        const result = await changeStaffRole(s.id, role);
+                        toast(
+                          result.success ? `${s.fullName} agora é ${ROLE_LABEL[role]}.` : result.error,
+                          result.success ? "success" : "error",
+                        );
+                      });
+                    }}
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+                    ))}
+                  </select>
                 </td>
                 <td>{s.councilType || "—"}</td>
                 <td>
