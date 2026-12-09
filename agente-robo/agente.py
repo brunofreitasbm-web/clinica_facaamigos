@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.5.2"
+VERSAO = "1.5.3"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 

@@ -618,6 +618,39 @@ def _ajustar_periodo(page, desde, ate):
     return False
 
 
+def _atualizar_situacao(portal, page, texto_antes):
+    """Clica em "Atualizar Situação" nos Detalhes e devolve o texto da página depois. Só consulta a operadora."""
+    botao = page.get_by_role("button", name=re.compile(r"Atualizar Situa", re.I))
+    if not botao.count():
+        botao = page.get_by_role("link", name=re.compile(r"Atualizar Situa", re.I))
+    if not botao.count():
+        return texto_antes
+    try:
+        sem_dialogo = lambda d: d.accept()  # noqa: E731 — "Deseja atualizar?" do navegador, se houver
+        page.once("dialog", sem_dialogo)
+        botao.first.click()
+        portal.log("   cliquei em 'Atualizar Situação' no portal.")
+        try:
+            page.wait_for_load_state("networkidle", timeout=30000)
+        except Exception:
+            pass
+        # Espera a situação mudar na tela (até ~20 s) ou a página recarregar.
+        antes = _situacao_no_texto(texto_antes)
+        for _ in range(20):
+            page.wait_for_timeout(1000)
+            try:
+                texto = page.locator("body").inner_text(timeout=5000)
+            except Exception:
+                continue
+            if re.search(r"SITUA[ÇC][ÃA]O:", texto) and _situacao_no_texto(texto) != antes:
+                return texto
+        _esperar_detalhes(page, portal.timeout)
+        return page.locator("body").inner_text()
+    except Exception as e:
+        portal.log(f"   não consegui atualizar a situação ({msg_curta(e)}); sigo com a que está na tela.", "aviso")
+        return texto_antes
+
+
 def _baixar_guia_tiss(portal, page, pasta, numero):
     """
     "Gerar Guia TISS" nos Detalhes. O portal abre a guia para imprimir: o robô desliga a
@@ -791,6 +824,10 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
         except Exception:
             pass
         texto = page.locator("body").inner_text()
+        # O portal pode mostrar "EM ANÁLISE" até alguém clicar em "Atualizar Situação" (ele busca a
+        # resposta na operadora; não altera a guia). Sem resposta final na tela, o robô clica e lê de novo.
+        if not re.search(r"autorizad|negad|indeferid|cancelad", _situacao_no_texto(texto) or "", re.I):
+            texto = _atualizar_situacao(portal, page, texto)
         resposta["situation"] = _situacao_no_texto(texto) or resposta["situation"]
         resposta["password"] = _busca(texto, r"Senha:\s*([0-9A-Za-z]+)")
         resposta["valid_until"] = _busca(texto, r"Validade:\s*(\d{2}/\d{2}/\d{4})")
