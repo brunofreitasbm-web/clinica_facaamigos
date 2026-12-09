@@ -68,13 +68,19 @@ async function loadVisitContext(
   if (!visit) return fail(404, "not_found", "Visita não encontrada.");
   const { data: series } = await admin.from("playground_series").select("*").eq("id", visit.series_id).maybeSingle();
   if (!series) return fail(404, "not_found", "Visita não encontrada.");
-  const { data: location } = await admin
-    .from("playground_locations")
-    .select("pos_unit_id")
-    .eq("id", series.location_id)
-    .maybeSingle();
-  if (!location || (posUnitId && location.pos_unit_id !== posUnitId)) {
-    return fail(404, "not_found", "Visita não encontrada.");
+  // Qualquer unidade ativa do PDV pertencente à mesma clínica pode registrar
+  // check-in, check-out, entradas e conclusão — independente da unidade agendada.
+  if (posUnitId) {
+    const { data: callerLocation } = await admin
+      .from("playground_locations")
+      .select("id")
+      .eq("clinic_id", series.clinic_id)
+      .eq("pos_unit_id", posUnitId)
+      .eq("active", true)
+      .maybeSingle();
+    if (!callerLocation) {
+      return fail(404, "not_found", "Visita não encontrada.");
+    }
   }
   return ok({ visit, series });
 }
@@ -122,10 +128,12 @@ export async function getTodayPayload(admin: Admin, body: Record<string, unknown
   if (!activeProtocol) return ok(empty);
   const scale = activeProtocol.scale;
 
+  // Visitas liberadas da clínica inteira (independente da unidade agendada),
+  // para que qualquer PDV consiga dar o check-in e contabilizar a sessão.
   const { data: seriesList } = await admin
     .from("playground_series")
     .select("*")
-    .eq("location_id", location.id)
+    .eq("clinic_id", location.clinic_id)
     .in("status", await openStatuses(admin));
   const series = seriesList ?? [];
   if (series.length === 0) return ok({ ...empty, protocolConfigured: true, scale });

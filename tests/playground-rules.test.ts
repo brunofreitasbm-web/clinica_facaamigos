@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { computeVisitStatus, isConclusionPending, type PlaygroundVisitInput } from "../lib/playground/status.ts";
 import { isSavedAtPlausible, isSavedOnVisitDay } from "../lib/playground/window.ts";
 import { signBridgeBody, verifyBridgeSignature } from "../lib/playground/bridge-auth.ts";
-import { ageLabel, buildDisplayNames } from "../lib/playground/display.ts";
+import { ageLabel, buildDisplayNames, formatBirthDateBr, pickPrimaryGuardianName } from "../lib/playground/display.ts";
 import { buildSnapshotScores } from "../lib/playground/snapshot.ts";
 
 const TZ = "America/Sao_Paulo";
@@ -265,6 +265,22 @@ test("envelope cifrado: só a chave privada da clínica abre; adulterado ou outr
 test("conclusão separa as notas por protocolo e ignora item desconhecido", () => {
   const groups = groupScoresByProtocol({ a: 1, b: 0, c: 2 }, new Map([["a", "vb"], ["b", "mp"]]));
   assert.deepEqual([...groups], [["vb", { a: 1 }], ["mp", { b: 0 }]]);
+});
+
+test("responsável principal e data de nascimento em pt-BR", () => {
+  assert.equal(
+    pickPrimaryGuardianName([
+      { full_name: "Ana Costa", is_financial: false },
+      { full_name: "Bruno Lima", is_financial: true },
+    ]),
+    "Bruno Lima",
+  );
+  assert.equal(pickPrimaryGuardianName([{ full_name: "  ", is_financial: true }, { full_name: "Carla", is_financial: false }]), "Carla");
+  assert.equal(pickPrimaryGuardianName([]), null);
+  assert.equal(formatBirthDateBr("2020-05-14"), "14/05/2020");
+  assert.equal(formatBirthDateBr("2020-05-14T00:00:00Z"), "14/05/2020");
+  assert.equal(formatBirthDateBr(null), null);
+  assert.equal(formatBirthDateBr("invalido"), null);
 });
 
 test("leitura paginada junta todas as páginas e falha alto em erro", async () => {

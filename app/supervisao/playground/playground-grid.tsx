@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { PLAYGROUND_BLOCKS, blockForTime, toneForLocation, capacityMessage, type PlaygroundBlock } from "@/lib/playground/grid";
+import { formatBirthDateBr } from "@/lib/playground/display";
 import { NewSeriesDialog, VisitRowActions, type SeriesPreset } from "./playground-client";
 
 export type GridUnit = { locationId: string; name: string };
@@ -14,15 +15,28 @@ export type GridVisit = {
   locationId: string;
   time: string;
   patientName: string;
+  guardianName: string | null;
+  birthDate: string | null;
   visitNo: number;
   statusLabel: string;
+  canRelocate: boolean;
   needsRelease: boolean;
   canExtend: boolean;
   confirmationHref: string | null;
   confirmationSentAt: string | null;
 };
 
-function VisitLine({ v, showTime }: { v: GridVisit; showTime?: boolean }) {
+function VisitLine({
+  v,
+  locations,
+  showTime,
+}: {
+  v: GridVisit;
+  locations: { id: string; name: string }[];
+  showTime?: boolean;
+}) {
+  const birthBr = formatBirthDateBr(v.birthDate);
+  const meta = [v.guardianName ? `Resp.: ${v.guardianName}` : null, birthBr ? `Nasc.: ${birthBr}` : null].filter(Boolean);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2">
       <span className="min-w-0">
@@ -38,10 +52,14 @@ function VisitLine({ v, showTime }: { v: GridVisit; showTime?: boolean }) {
           {" "}
           · {v.visitNo}ª visita · {v.statusLabel}
         </span>
+        {meta.length > 0 && <span className="block text-xs text-ink-faint">{meta.join(" · ")}</span>}
       </span>
       <VisitRowActions
         visitId={v.visitId}
         seriesId={v.seriesId}
+        locationId={v.locationId}
+        locations={locations}
+        canRelocate={v.canRelocate}
         patientId={v.patientId}
         needsRelease={v.needsRelease}
         canExtend={v.canExtend}
@@ -118,7 +136,7 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
                     {inBlock.length > 0 && (
                       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm">
                         {inBlock.map((v) => (
-                          <VisitLine key={v.visitId} v={v} />
+                          <VisitLine key={v.visitId} v={v} locations={locations} />
                         ))}
                       </ul>
                     )}
@@ -142,7 +160,7 @@ export function PlaygroundGrid({ day, dayLabel, prevDay, nextDay, isToday, units
                   <span className="text-xs font-bold text-ink-faint">Fora dos turnos</span>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm">
                     {outside.map((v) => (
-                      <VisitLine key={v.visitId} v={v} showTime />
+                      <VisitLine key={v.visitId} v={v} locations={locations} showTime />
                     ))}
                   </ul>
                 </div>
