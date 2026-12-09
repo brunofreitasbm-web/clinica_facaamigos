@@ -4,7 +4,8 @@ import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { getSuggestedGoals, getTeamSuggestions } from "@/lib/plan-suggestions";
-import { PlanForm } from "./plan-form";
+import { PlanForm, type LockedFamilyAvailability } from "./plan-form";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { todayInTimeZone } from "@/lib/timezone";
@@ -111,6 +112,30 @@ export default async function NovoPlanoPage({
     teamSuggestions = team;
   }
 
+  // Disponibilidade colhida na devolutiva: só o que continua travado entra no formulário.
+  const familyAvailability: Record<string, LockedFamilyAvailability> = {};
+  if (user) {
+    const admin = createAdminClient();
+    const { data: rows } = await admin
+      .from("family_availability")
+      .select("patient_id, days, shifts, collected_at, collected_by")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .is("unlocked_at", null);
+    const collectors = [...new Set((rows ?? []).map((r) => r.collected_by))];
+    const { data: people } = collectors.length
+      ? await admin.from("profiles").select("id, full_name").in("id", collectors)
+      : { data: [] as { id: string; full_name: string }[] };
+    const names = new Map((people ?? []).map((p) => [p.id, p.full_name]));
+    for (const r of rows ?? []) {
+      familyAvailability[r.patient_id] = {
+        days: r.days as LockedFamilyAvailability["days"],
+        shifts: r.shifts as LockedFamilyAvailability["shifts"],
+        collectedAt: r.collected_at,
+        collectedByName: names.get(r.collected_by) ?? "terapeuta avaliador",
+      };
+    }
+  }
+
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
@@ -132,6 +157,7 @@ export default async function NovoPlanoPage({
           clinic={clinic}
           redirectTo={isTherapistMode ? "/terapeuta" : "/supervisao"}
           canGenerateCalendar={!isTherapistMode}
+          familyAvailability={familyAvailability}
         />
       </PageContainer>
     </main>
