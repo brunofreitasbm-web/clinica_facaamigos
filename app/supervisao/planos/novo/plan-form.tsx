@@ -13,6 +13,9 @@ import { extractAutocompleteSuggestions, type PtsTemplate } from "@/lib/pts-temp
 import { fetchPtsTemplatesAction, saveGoalAsTemplateAction } from "@/app/supervisao/pts-template-actions";
 import type { ClinicIdentity } from "@/lib/clinic-identity";
 import { generate40MinSlotsForShift } from "@/lib/pts-slots";
+import { AvailabilityPicker } from "@/components/availability-picker";
+import { describeAvailability, type FamilyDay, type FamilyShift } from "@/lib/devolutiva-availability-pure";
+import { unlockFamilyAvailability } from "@/app/terapeuta/devolutiva/actions";
 import { GoalForm } from "@/components/SmartGoals/GoalForm";
 import { closureReason, timeToMinutes, type ClinicClosure } from "@/lib/clinic-calendar-pure";
 
@@ -23,6 +26,14 @@ type Room = { id: string; name: string };
 type AvailabilityBlock = { profile_id: string; day_of_week: number; start_time: string; end_time: string };
 
 type ProgramTargetType = "tentativa" | "duracao" | "frequencia" | "tarefa";
+
+/** Disponibilidade da família colhida na devolutiva (travada no PTS até a supervisão destravar). */
+export type LockedFamilyAvailability = {
+  days: FamilyDay[];
+  shifts: FamilyShift[];
+  collectedAt: string;
+  collectedByName: string;
+};
 
 export type DayOfWeek = "SEG" | "TER" | "QUA" | "QUI" | "SEX" | "SAB";
 
@@ -118,6 +129,7 @@ export function PlanForm({
   clinic,
   redirectTo = "/supervisao",
   canGenerateCalendar = true,
+  familyAvailability = {},
 }: {
   patients: Patient[];
   therapists?: Therapist[];
@@ -133,6 +145,8 @@ export function PlanForm({
   redirectTo?: string;
   /** Falso para terapeuta: só supervisor/gestor/recepção podem gravar `appointments`. */
   canGenerateCalendar?: boolean;
+  /** Por paciente. Só entra aqui o que está travado (sem destrave da supervisão). */
+  familyAvailability?: Record<string, LockedFamilyAvailability>;
 }) {
   const formId = useId();
   const router = useRouter();
@@ -236,6 +250,36 @@ export function PlanForm({
     },
   ]);
 
+  // Disponibilidade da família colhida na devolutiva: trava dias e turnos da grade.
+  const [unlockedIds, setUnlockedIds] = useState<string[]>([]);
+  const lockedAvailability = patientId && !unlockedIds.includes(patientId) ? familyAvailability[patientId] ?? null : null;
+  const [unlockReason, setUnlockReason] = useState("");
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [unlocking, startUnlock] = useTransition();
+  useEffect(() => {
+    if (!lockedAvailability) return;
+    setGridRows((prev) =>
+      prev.map((r) => {
+        const days = r.daysOfWeek.filter((d) => lockedAvailability.days.includes(d));
+        return {
+          ...r,
+          daysOfWeek: days.length > 0 ? days : lockedAvailability.days,
+          shift: lockedAvailability.shifts.includes(r.shift) ? r.shift : lockedAvailability.shifts[0],
+          preferredSlot: undefined,
+        };
+      }),
+    );
+  }, [lockedAvailability]);
+  function handleUnlock() {
+    setUnlockError(null);
+    startUnlock(async () => {
+      const res = await unlockFamilyAvailability(patientId, unlockReason).catch(() => ({ success: false as const, error: "Sem resposta do servidor. Verifique a internet e tente de novo." }));
+      if (!res.success) return setUnlockError(res.error);
+      setUnlockedIds((ids) => [...ids, patientId]);
+      setUnlockReason("");
+    });
+  }
+
   const [generatedSessions, setGeneratedSessions] = useState<CalendarSessionEvent[]>([]);
   const [showPrintModal, setShowPrintModal] = useState(false);
 
@@ -266,8 +310,8 @@ export function PlanForm({
         id: crypto.randomUUID(),
         discipline: "fonoaudiologia",
         sessionsPerWeek: 1,
-        daysOfWeek: ["TER"],
-        shift: "TARDE",
+        daysOfWeek: lockedAvailability ? [lockedAvailability.days[0]] : ["TER"],
+        shift: lockedAvailability ? lockedAvailability.shifts[0] : "TARDE",
         therapistId: "",
       },
     ]);
@@ -852,6 +896,36 @@ export function PlanForm({
           </button>
         </div>
 
+        {lockedAvailability && (
+          <div className="rounded-md border border-emerald-300 bg-emerald-50 p-4 space-y-3" role="status">
+            <p className="m-0 text-sm font-semibold text-emerald-900">
+              🔒 Disponibilidade da família, colhida na devolutiva em{" "}
+              {new Date(lockedAvailability.collectedAt).toLocaleDateString("pt-BR")} por {lockedAvailability.collectedByName}
+            </p>
+            <p className="m-0 text-sm text-emerald-900">{describeAvailability(lockedAvailability)}</p>
+            <AvailabilityPicker days={lockedAvailability.days} shifts={lockedAvailability.shifts} disabled />
+            {canGenerateCalendar && (
+              <details>
+                <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold text-emerald-900">
+                  A família mudou de rotina? Destravar
+                </summary>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    className="input min-h-[44px] flex-1 text-sm"
+                    placeholder="Motivo (ex.: família mudou de bairro)"
+                    value={unlockReason}
+                    onChange={(e) => setUnlockReason(e.target.value)}
+                  />
+                  <button type="button" className="btn btn-secondary min-h-[44px]" onClick={handleUnlock} disabled={unlocking} aria-busy={unlocking}>
+                    {unlocking ? "Destravando…" : "Destravar"}
+                  </button>
+                </div>
+                {unlockError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-red-700">{unlockError}</p>}
+              </details>
+            )}
+          </div>
+        )}
+
         <div className="space-y-3">
           {gridRows.map((row, index) => (
             <div
@@ -914,9 +988,9 @@ export function PlanForm({
                     onChange={(e) => updateGridRow(row.id, "shift", e.target.value as "MANHA" | "TARDE" | "NOITE")}
                     className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
                   >
-                    <option value="MANHA">Manhã (08:00 - 12:00 • 40min)</option>
-                    <option value="TARDE">Tarde (13:00 - 17:00 • 40min)</option>
-                    <option value="NOITE">Noite (17:00 - 21:00 • 40min)</option>
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("MANHA")) && <option value="MANHA">Manhã (08:00 - 12:00 • 40min)</option>}
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("TARDE")) && <option value="TARDE">Tarde (13:00 - 17:00 • 40min)</option>}
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("NOITE")) && <option value="NOITE">Noite (17:00 - 21:00 • 40min)</option>}
                   </select>
                 </div>
 
@@ -951,8 +1025,9 @@ export function PlanForm({
                         key={day}
                         type="button"
                         aria-pressed={selected}
+                        disabled={Boolean(lockedAvailability && !lockedAvailability.days.includes(day))}
                         onClick={() => toggleDayOfWeek(row.id, day)}
-                        className={`inline-flex items-center justify-center gap-1 min-w-[54px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                        className={`inline-flex items-center justify-center gap-1 min-w-[54px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all border disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
                             ? "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-600/30"
                             : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 hover:border-slate-400 hover:text-slate-900"

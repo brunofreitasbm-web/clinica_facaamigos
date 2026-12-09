@@ -5239,6 +5239,45 @@ export type Database = {
           },
         ]
       }
+      family_availability: {
+        Row: {
+          clinic_id: string
+          collected_at: string
+          collected_by: string
+          days: string[]
+          meeting_id: string | null
+          patient_id: string
+          shifts: string[]
+          unlock_reason: string | null
+          unlocked_at: string | null
+          unlocked_by: string | null
+        }
+        Insert: {
+          clinic_id: string
+          collected_at?: string
+          collected_by: string
+          days: string[]
+          meeting_id?: string | null
+          patient_id: string
+          shifts: string[]
+          unlock_reason?: string | null
+          unlocked_at?: string | null
+          unlocked_by?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          collected_at?: string
+          collected_by?: string
+          days?: string[]
+          meeting_id?: string | null
+          patient_id?: string
+          shifts?: string[]
+          unlock_reason?: string | null
+          unlocked_at?: string | null
+          unlocked_by?: string | null
+        }
+        Relationships: []
+      }
       message_templates: {
         Row: {
           active: boolean
