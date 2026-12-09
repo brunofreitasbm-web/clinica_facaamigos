@@ -182,10 +182,11 @@ export async function loadAuthorizationsBoard(): Promise<AuthorizationsBoard> {
     const patient = patientById.get(patientId);
     if (!patient) continue; // inativo (alta, evadido, arquivado) ou fora da clínica
     const guides = guidesByPatient.get(patientId) ?? [];
-    // Sem guia nenhuma e ainda sem atendimento: é contato novo, cuidado pela Fila de entrada.
-    if (guides.length === 0 && patient.status !== "ativo" && patient.status !== "pausado") continue;
+    // Paciente novo do plano (ainda sem guia) também entra: o primeiro pedido sai daqui pelo robô.
+    // A Fila de entrada continua mostrando o mesmo cadastro (documentos e agendamento).
+    const isNew = guides.length === 0 && patient.status !== "ativo" && patient.status !== "pausado";
     const card = planRows.find((p) => p.patient_id === patientId && p.card_number)?.card_number ?? null;
-    items.push(buildBoardItem({ patientId, name: patient.full_name, cardNumber: card, guides, jobs: jobsByPatient.get(patientId) ?? [] }, today));
+    items.push(buildBoardItem({ patientId, name: patient.full_name, cardNumber: card, guides, jobs: jobsByPatient.get(patientId) ?? [], isNew }, today));
   }
 
   return { items, therapyNames, insurerLabel, agentOnline, today };

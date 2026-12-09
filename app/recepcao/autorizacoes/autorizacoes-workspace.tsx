@@ -32,6 +32,8 @@ import { PatientDoctor } from "./patient-doctor";
 import { CheckNowButton } from "./check-now-button";
 import { PrepareRenewalsButton } from "./prepare-renewals-button";
 import { RobotHealthBanner } from "./robot-health-banner";
+import { IntakeTab } from "./intake-tab";
+import type { IntakeRow } from "@/lib/autorizacoes/intake-pure";
 import { getDocumentUrl } from "@/app/recepcao/pacientes/[id]/documents-actions";
 import { cancelTherapyRequest, undoAutoRegistration } from "./actions";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -53,13 +55,18 @@ export function AutorizacoesWorkspace({
   agentOnline,
   today,
   initialPatientId,
+  intake = [],
 }: {
   items: BoardItem[];
   therapyNames: Record<string, string>;
   agentOnline: boolean;
   today: string;
   initialPatientId: string | null;
+  /** Contatos do WhatsApp do plano na etapa da primeira guia (aba "Cadastros novos"). */
+  intake?: IntakeRow[];
 }) {
+  // "Cadastros novos" é outra lista (contatos, não pacientes): fica ao lado das abas do quadro.
+  const [view, setView] = useState<"board" | "cadastros">("board");
   // Abre em Pacientes (ou na aba do paciente pedido no link): é abrindo o paciente que se faz a solicitação.
   const [tab, setTab] = useState<BoardTab>(() => {
     const asked = items.find((i) => i.patientId === initialPatientId);
@@ -87,7 +94,7 @@ export function AutorizacoesWorkspace({
       ? (BOARD_TABS.find((g) => g.key === (selectedTab ?? "pacientes")) ?? null)
       : null;
 
-  if (items.length === 0) {
+  if (items.length === 0 && intake.length === 0) {
     return (
       <EmptyState
         icon={ShieldCheck}
@@ -104,7 +111,7 @@ export function AutorizacoesWorkspace({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div role="tablist" aria-label="Áreas de autorização" className="flex flex-wrap gap-2">
           {BOARD_TABS.map((g) => {
-            const on = g.key === tab;
+            const on = view === "board" && g.key === tab;
             return (
               <button
                 key={g.key}
@@ -112,6 +119,7 @@ export function AutorizacoesWorkspace({
                 role="tab"
                 aria-selected={on}
                 onClick={() => {
+                  setView("board");
                   setTab(g.key);
                   setSelectedId(null);
                 }}
@@ -130,6 +138,26 @@ export function AutorizacoesWorkspace({
               </button>
             );
           })}
+          {intake.length > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "cadastros"}
+              onClick={() => setView("cadastros")}
+              className={`flex min-h-12 items-center gap-2 rounded-xl border-[1.5px] px-3 text-[15px] font-extrabold sm:gap-2.5 sm:px-[18px] sm:text-base ${
+                view === "cadastros" ? "border-[var(--color-dark)] bg-[var(--color-dark)] text-white" : "border-paper-line-strong bg-white text-ink hover:bg-paper"
+              }`}
+            >
+              Cadastros novos
+              <span
+                className={`min-w-[26px] rounded-full px-2 text-center text-sm font-extrabold ${
+                  view === "cadastros" ? "bg-white text-[var(--color-dark)]" : "bg-paper-line text-ink"
+                }`}
+              >
+                {intake.length}
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -160,6 +188,9 @@ export function AutorizacoesWorkspace({
         </div>
       </div>
 
+      {view === "cadastros" ? (
+        <IntakeTab rows={intake} />
+      ) : (
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="Pacientes" className="min-w-0 flex-[1_1_340px] overflow-hidden rounded-2xl border border-paper-line-strong bg-white">
           <div className="flex flex-col gap-2 border-b border-paper-line px-[18px] py-3.5 text-sm font-bold text-ink-soft">
@@ -218,6 +249,7 @@ export function AutorizacoesWorkspace({
           />
         )}
       </div>
+      )}
     </div>
   );
 }

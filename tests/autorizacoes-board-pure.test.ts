@@ -373,3 +373,11 @@ test("renewalCandidates: guia acabando ou vencida há pouco, sem pedido ainda", 
   const comPedido = item([acabando, guide({ id: "p", procedureCode: "90014065", status: "pendente", previousId: "a", createdAt: "2026-12-07T10:00:00Z" })]);
   assert.deepEqual(renewalCandidates(comPedido, "2026-12-08"), []);
 });
+
+test("paciente novo do plano sem guia: entra pedindo o primeiro pedido", () => {
+  const novo = buildBoardItem({ patientId: "n", name: "Novo", cardNumber: "1", guides: [], jobs: [], isNew: true }, "2026-12-09");
+  assert.equal(novo.step.text, "Cadastro novo: fazer o primeiro pedido");
+  assert.equal(novo.group, "agir");
+  const antigo = buildBoardItem({ patientId: "a", name: "Antigo", cardNumber: "1", guides: [], jobs: [] }, "2026-12-09");
+  assert.equal(antigo.step.text, "Sem guia registrada");
+});
