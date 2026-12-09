@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta
 
-VERSAO = "1.5.1"
+VERSAO = "1.5.2"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -114,6 +114,34 @@ def _versao(v):
         return tuple(int(x) for x in str(v).split("."))
     except ValueError:
         return (0,)
+
+
+def _liberar_sessao_navegador():
+    """
+    Um Chrome antigo (do robô antes de reiniciar, ou de uma gravação/teste) ainda segura a
+    pasta da sessão: o novo abre "em uma sessão de navegador existente" e fecha na hora.
+    Fecha esse Chrome que usa a pasta da sessão e tira as travas que ele deixou.
+    """
+    if os.name == "posix":
+        import subprocess
+        subprocess.run(["pkill", "-f", f"user-data-dir={PASTA_SESSAO}"], check=False)
+        time.sleep(2)
+    for trava in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        try:
+            (PASTA_SESSAO / trava).unlink()
+        except OSError:
+            pass
+
+
+def abrir_navegador(pw):
+    """Abre o Chrome do robô com o login guardado; se a pasta estiver presa por outro Chrome, libera e tenta de novo."""
+    opcoes = {"headless": HEADLESS, "viewport": {"width": 1400, "height": 900}}
+    try:
+        return pw.chromium.launch_persistent_context(str(PASTA_SESSAO), **opcoes)
+    except Exception as e:
+        log(f"O navegador não abriu ({msg_curta(e)}). Fechando um navegador antigo do robô e tentando de novo...", "aviso")
+        _liberar_sessao_navegador()
+        return pw.chromium.launch_persistent_context(str(PASTA_SESSAO), **opcoes)
 
 
 def atualizar_se_preciso():
@@ -420,8 +448,7 @@ def main():
                 ctx, page = None, None
             if ctx is None:
                 fechado["sim"] = False
-                ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS,
-                                                            viewport={"width": 1400, "height": 900})
+                ctx = abrir_navegador(pw)
                 ctx.on("close", lambda *_: fechado.update(sim=True))
                 page = _pagina_viva(ctx) or ctx.new_page()
             page.set_default_timeout(TIMEOUT_MS)
@@ -506,7 +533,7 @@ def testar_consulta(numero, desde=None):
     log(f"Teste: conferindo a guia {numero} no portal (período {desde} a {hoje})...")
     with sync_playwright() as pw:
         portal.pw = pw
-        ctx = pw.chromium.launch_persistent_context(str(PASTA_SESSAO), headless=HEADLESS, viewport={"width": 1400, "height": 900})
+        ctx = abrir_navegador(pw)
         try:
             page = _pagina_viva(ctx) or ctx.new_page()
             page.set_default_timeout(TIMEOUT_MS)
