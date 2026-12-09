@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateAgent, loadAgentJob } from "@/lib/portal-robot";
+import { statusAtSummary } from "@/lib/portal-robot-pure";
 
 export const dynamic = "force-dynamic";
 
@@ -7,9 +8,9 @@ const IN_PROGRESS = new Set(["em_andamento", "aguardando_confirmacao", "confirma
 
 /**
  * Andamento do pedido (passo do portal em que o robô está) e chegada ao resumo
- * ("aguardando_confirmacao", com o que o robô leu no portal). Sem campos, só
- * consulta: é assim que o agente espera a recepção confirmar ou cancelar na tela.
- * Responde sempre o status atual do pedido.
+ * (com o que o robô leu no portal). Pedido "Enviar ao plano" já sai confirmado aqui: quem
+ * colocou na fila do robô já decidiu enviar, então o robô clica em Autorizar sem esperar o CRM.
+ * Sem campos, só consulta. Responde sempre o status atual do pedido.
  */
 export async function POST(req: Request) {
   const auth = await authenticateAgent(req);
@@ -32,7 +33,11 @@ export async function POST(req: Request) {
     if (typeof body.step_label === "string") patch.step_label = body.step_label.slice(0, 120);
   }
   if (body.status === "aguardando_confirmacao" && job.status === "em_andamento") {
-    patch.status = "aguardando_confirmacao";
+    patch.status = statusAtSummary(job.mode);
+    if (patch.status === "confirmado") {
+      patch.confirmed_by = job.requested_by;
+      patch.confirmed_at = new Date().toISOString();
+    }
     if (body.portal_summary && typeof body.portal_summary === "object") patch.portal_summary = body.portal_summary;
   }
 

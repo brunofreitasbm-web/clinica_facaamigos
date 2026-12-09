@@ -22,8 +22,8 @@ import {
 
 /**
  * Etapa 2 pelo robô (docs/portal-robot.md): pede o envio, acompanha o robô
- * preenchendo o portal do plano e mostra o resumo para a recepção confirmar —
- * sem sair do sistema. O botão manual "Guia enviada ao plano" continua ao lado.
+ * preenchendo o portal do plano e enviando sozinho ao plano ("Enviar ao plano") ou parando no
+ * resumo ("Só simular") — sem sair do sistema. O botão manual "Guia enviada ao plano" continua ao lado.
  */
 
 const PORTAL_STEPS = 6; // beneficiário, solicitante, solicitação, executante, anexo, resumo
@@ -149,7 +149,7 @@ export function PortalRobotPanel({
           />
           {online ? "Robô do portal ligado" : "Robô do portal desligado"}
           <HelpHint
-            text="O robô roda num computador da clínica. Ele preenche o portal do plano, anexa o laudo e para no resumo para você confirmar aqui."
+            text="O robô roda num computador da clínica. Ele preenche o portal do plano, anexa o laudo e envia ao plano sozinho."
             label="Ajuda: robô do portal"
           />
         </p>
@@ -462,7 +462,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
           <div>
             <h2 className="m-0 text-base font-semibold text-ink">Enviar guia ao plano pelo robô</h2>
             <p className="m-0 mt-0.5 text-[13px] text-ink-soft">
-              {defaults?.patientName ?? "Contato"} · o robô preenche o portal e para no resumo para você confirmar.
+              {defaults?.patientName ?? "Contato"} · o robô preenche o portal e envia ao plano sozinho.
             </p>
           </div>
           <button type="button" onClick={onClose} className="border-0 bg-transparent text-xl text-ink-soft" aria-label="Fechar">
@@ -479,7 +479,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
               <legend className="sr-only">Modo</legend>
               <label className="flex items-center gap-1.5">
                 <input type="radio" name="robot-mode" checked={mode === "autorizar"} onChange={() => setMode("autorizar")} />
-                Enviar ao plano (com confirmação)
+                Enviar ao plano
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="radio" name="robot-mode" checked={mode === "simular"} onChange={() => setMode("simular")} />

@@ -180,6 +180,14 @@ export type AgentOutcome = "enviado" | "simulado" | "erro" | "verificar";
  * Transições que o agente pode pedir. "verificar" e "enviado" só depois de
  * confirmado (foi aí que o robô clicou em Autorizar); "simulado" e "erro" antes.
  */
+/**
+ * Status do pedido quando o robô chega ao resumo do portal. "Enviar ao plano" já sai confirmado
+ * (a recepção decidiu ao colocar na fila); os demais esperam a confirmação na tela.
+ */
+export function statusAtSummary(mode: PortalRobotMode): "confirmado" | "aguardando_confirmacao" {
+  return mode === "autorizar" ? "confirmado" : "aguardando_confirmacao";
+}
+
 export function canAgentFinish(current: PortalRobotStatus, outcome: AgentOutcome, mode: PortalRobotMode): boolean {
   if (outcome === "enviado" || outcome === "verificar") return current === "confirmado" && mode === "autorizar";
   if (outcome === "simulado") return mode === "simular" && (current === "em_andamento" || current === "aguardando_confirmacao");

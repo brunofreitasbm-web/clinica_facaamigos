@@ -364,7 +364,7 @@ def processar(page, portal, job):
         return
 
     st = andamento(jid, 6, "Resumo — aguardando confirmação", status="aguardando_confirmacao", resumo=resumo)
-    log("   no resumo: aguardando confirmação da recepção no CRM...")
+    log("   no resumo: enviando ao plano..." if st == "confirmado" else "   no resumo: aguardando confirmação da recepção no CRM...")
     inicio = time.time()
     while st == "aguardando_confirmacao" and time.time() - inicio < CONFIRMACAO_MAX:
         time.sleep(3)
