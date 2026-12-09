@@ -732,6 +732,7 @@ export type Database = {
           cancelled_by: string | null
           checkin_at: string | null
           checkout_at: string | null
+          checkout_by: string | null
           confirmed_at: string | null
           confirmed_via: string | null
           discipline: string
@@ -765,6 +766,7 @@ export type Database = {
           cancelled_by?: string | null
           checkin_at?: string | null
           checkout_at?: string | null
+          checkout_by?: string | null
           confirmed_at?: string | null
           confirmed_via?: string | null
           discipline: string
@@ -798,6 +800,7 @@ export type Database = {
           cancelled_by?: string | null
           checkin_at?: string | null
           checkout_at?: string | null
+          checkout_by?: string | null
           confirmed_at?: string | null
           confirmed_via?: string | null
           discipline?: string
@@ -10318,6 +10321,7 @@ export type Database = {
         Args: { p_code: string; p_name?: string }
         Returns: Json
       }
+      therapist_checkout: { Args: { p_appointment_id: string }; Returns: undefined }
       vitrine_pairing_start: { Args: never; Returns: Json }
       vitrine_pairing_status: { Args: { p_code: string }; Returns: Json }
     }

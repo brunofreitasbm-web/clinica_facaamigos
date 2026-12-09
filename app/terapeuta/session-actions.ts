@@ -90,15 +90,12 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, patient_id, checkin_at, checkout_at, is_evaluation, is_provisional, therapist_id")
+    .select("id, patient_id, checkin_at, checkout_at, is_evaluation")
     .eq("id", appointmentId)
     .maybeSingle();
 
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
-  }
-  if (appointment.therapist_id !== gate.userId) {
-    return { success: false, error: "Esta sessão não pertence a este terapeuta." };
   }
   if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Aguarde o check-in na recepção." };
@@ -106,19 +103,9 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
   if (appointment.checkout_at) {
     return { success: false, error: "Check-out já registrado." };
   }
-
-  // is_provisional é decidido pela recepção no momento do agendamento (ex.:
-  // guia do convênio ainda não chegou, ou sessão de avaliação sem autorização)
-  // e não deve ser sobrescrito aqui — preservamos o valor já existente, igual
-  // ao check-out da recepção (app/recepcao/agenda/session-actions.ts).
-  const { error } = await supabase
-    .from("appointments")
-    .update({
-      checkout_at: new Date().toISOString(),
-      status: "realizada",
-      is_provisional: appointment.is_provisional === true,
-    })
-    .eq("id", appointmentId);
+  // Regra de permissão e autoria (checkout_by) na função do banco: qualquer
+  // terapeuta da clínica encerra, sem admin client. is_provisional não é tocado.
+  const { error } = await supabase.rpc("therapist_checkout", { p_appointment_id: appointmentId });
 
   if (error) {
     return { success: false, error: mapAuthorizationGuardError(error.message ?? "") };
