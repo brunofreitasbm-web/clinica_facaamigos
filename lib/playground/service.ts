@@ -11,6 +11,7 @@ import { ageLabel, buildDisplayNames } from "./display.ts";
 import { buildSnapshotScores, groupScoresByProtocol, latestItemEntries } from "./snapshot.ts";
 import { computeVisitStatus, isConclusionPending, type PlaygroundVisitStatus } from "./status.ts";
 import { isSavedAtPlausible, isSavedOnVisitDay } from "./window.ts";
+import { isValidGuardianSignatureDataUrl } from "./signature.ts";
 
 type Admin = SupabaseClient<Database>;
 
@@ -339,9 +340,22 @@ export async function recordVisitAction(admin: Admin, body: Record<string, unkno
   }
 
   if (action === "arrive") {
+    let guardianSignatureDataUrl: string | null = null;
+    if (body.guardianSignatureDataUrl !== undefined && body.guardianSignatureDataUrl !== null && body.guardianSignatureDataUrl !== "") {
+      if (!isValidGuardianSignatureDataUrl(body.guardianSignatureDataUrl)) {
+        return fail(400, "bad_request", "Assinatura do responsável inválida.");
+      }
+      guardianSignatureDataUrl = body.guardianSignatureDataUrl;
+    }
     await admin
       .from("playground_visits")
-      .update({ arrived_at: at, arrived_by_pos_employee_id: employeeId })
+      .update({
+        arrived_at: at,
+        arrived_by_pos_employee_id: employeeId,
+        ...(guardianSignatureDataUrl
+          ? { guardian_signature_data_url: guardianSignatureDataUrl, guardian_signed_at: at }
+          : {}),
+      })
       .eq("id", visit.id)
       .is("arrived_at", null);
   } else {

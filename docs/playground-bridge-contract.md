@@ -69,7 +69,8 @@ Resposta 200:
 - O PDV **nunca** recebe nome completo, CID, laudo ou convênio.
 
 ## POST /api/playground/visit
-Corpo: `{ "posUnitId": "<unidade>", "visitId": "uuid", "action": "arrive" | "leave", "employeeId": "<id colaborador PDV>", "employeeName": "texto", "at": "<ISO, momento do toque>", "idempotencyKey": "texto" }`
+Corpo: `{ "posUnitId": "<unidade>", "visitId": "uuid", "action": "arrive" | "leave", "employeeId": "<id colaborador PDV>", "employeeName": "texto", "at": "<ISO, momento do toque>", "idempotencyKey": "texto", "guardianSignatureDataUrl"?: "data:image/png;base64,..." }`
+- `guardianSignatureDataUrl` (opcional em `arrive`, máx. 150.000 chars): assinatura manuscrita do responsável coletada em tela no PDV ao marcar "Chegou".
 - `arrive` e `leave` são idempotentes: repetir mantém o primeiro carimbo.
 - `leave` sem `arrive` é aceito (carimba chegada = saída).
 - Resposta: `{ "ok": true, "status": "<status recalculado>", "arrivedAt": "...", "leftAt": "..." }`.

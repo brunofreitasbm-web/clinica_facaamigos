@@ -7054,6 +7054,8 @@ export type Database = {
           confirmation_sent_at: string | null
           created_at: string
           duration_min: number
+          guardian_signature_data_url: string | null
+          guardian_signed_at: string | null
           id: string
           left_at: string | null
           left_by_pos_employee_id: string | null
@@ -7068,6 +7070,8 @@ export type Database = {
           confirmation_sent_at?: string | null
           created_at?: string
           duration_min?: number
+          guardian_signature_data_url?: string | null
+          guardian_signed_at?: string | null
           id?: string
           left_at?: string | null
           left_by_pos_employee_id?: string | null
@@ -7082,6 +7086,8 @@ export type Database = {
           confirmation_sent_at?: string | null
           created_at?: string
           duration_min?: number
+          guardian_signature_data_url?: string | null
+          guardian_signed_at?: string | null
           id?: string
           left_at?: string | null
           left_by_pos_employee_id?: string | null

@@ -347,7 +347,7 @@ export default async function FamiliaPage({
     : (activeEspera ??
       (guardianRow?.lgpd_consent_at ? await fetchWifiCoupon(guardianRow, { issue: false }).catch(() => null) : null));
 
-  // Método FaçaAmigos (2ª etapa: Avaliação em Ambiente Natural, no Playground). A família não lê as tabelas do
+  // Método FaçaAmigos (2ª etapa: Avaliação em Ambiente Naturalístico, no Playground). A família não lê as tabelas do
   // Playground pela RLS; o patientId já passou pela RLS de patients acima, então a leitura é por service role.
   let metodo: { visit: { dateLabel: string; time: string; place: string } | null } | null = null;
   if (anamneseRealizada) {

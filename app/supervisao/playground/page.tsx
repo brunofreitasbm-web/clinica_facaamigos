@@ -24,7 +24,7 @@ const day = (iso: string | null) => (iso ? fmtDay.format(new Date(iso)) : "");
 
 const KIND_TEXT: Record<QueueKind, { title: string; hint: (i: QueueItem) => string; action: RowAction; tone: string }> = {
   atrasada: {
-    title: "Avaliação atrasada",
+    title: "Avaliação Atrasada",
     hint: (i) => `A criança saiu da visita ${i.visitNo ?? ""} e ninguém preencheu ainda.`,
     action: null,
     tone: "var(--status-falta)",

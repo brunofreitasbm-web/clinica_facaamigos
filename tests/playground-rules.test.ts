@@ -7,7 +7,8 @@ import { groupScoresByProtocol } from "../lib/playground/snapshot.ts";
 import { fetchAll } from "../lib/playground/fetch-all.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeVisitStatus, isConclusionPending, type PlaygroundVisitInput } from "../lib/playground/status.ts";
+import { computeVisitStatus, isConclusionPending, VISIT_STATUS_LABEL, type PlaygroundVisitInput } from "../lib/playground/status.ts";
+import { isValidGuardianSignatureDataUrl, MAX_GUARDIAN_SIGNATURE_CHARS } from "../lib/playground/signature.ts";
 import { isSavedAtPlausible, isSavedOnVisitDay } from "../lib/playground/window.ts";
 import { signBridgeBody, verifyBridgeSignature } from "../lib/playground/bridge-auth.ts";
 import { ageLabel, buildDisplayNames } from "../lib/playground/display.ts";
@@ -272,4 +273,17 @@ test("leitura paginada junta todas as páginas e falha alto em erro", async () =
   const all = await fetchAll(async (from, to) => ({ data: rows.slice(from, to + 1), error: null }), 2);
   assert.deepEqual(all, rows);
   await assert.rejects(fetchAll(async () => ({ data: null, error: new Error("x") }), 2));
+});
+
+test("rótulo de atraso exibe Avaliação Atrasada", () => {
+  assert.equal(VISIT_STATUS_LABEL.atrasada, "Avaliação Atrasada");
+});
+
+test("assinatura do responsável: aceita PNG base64 válido e rejeita formatos inválidos ou acima do limite", () => {
+  assert.equal(isValidGuardianSignatureDataUrl("data:image/png;base64,iVBORw0KGgo="), true);
+  assert.equal(isValidGuardianSignatureDataUrl("data:image/jpeg;base64,abc123"), false);
+  assert.equal(isValidGuardianSignatureDataUrl("data:image/png;base64,"), false);
+  assert.equal(isValidGuardianSignatureDataUrl("data:image/png;base64,invalido!@#"), false);
+  assert.equal(isValidGuardianSignatureDataUrl("data:image/png;base64," + "A".repeat(MAX_GUARDIAN_SIGNATURE_CHARS)), false);
+  assert.equal(isValidGuardianSignatureDataUrl(null), false);
 });

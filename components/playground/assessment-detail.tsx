@@ -21,7 +21,7 @@ const VISIT_LABEL: Record<string, string> = {
   no_playground: "Em avaliação",
   confirmar_saida: "Saída não confirmada",
   avaliar_agora: "Avaliar agora",
-  atrasada: "Atrasada",
+  atrasada: "Avaliação Atrasada",
   registrada_no_prazo: "Registrada",
   registrada_com_atraso: "Registrada com atraso",
   nao_feita: "Não feita",
