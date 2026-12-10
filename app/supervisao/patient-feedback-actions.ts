@@ -97,7 +97,17 @@ export async function bookPatientFeedbackAction(params: {
     return { success: false, error: "Devolutiva só pode ser marcada na sala de avaliação." };
   }
 
-  const durationMinutes = params.durationMinutes ?? 30;
+  // Admin ignora a RLS: confirma aqui que o paciente é da clínica e está ativo.
+  const { data: patient } = await admin
+    .from("patients")
+    .select("id")
+    .eq("id", params.patientId)
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .in("status", ["ativo", "pausado", "avaliacao"])
+    .maybeSingle();
+  if (!patient) return { success: false, error: "Paciente não encontrado." };
+
+  const durationMinutes = Math.min(Math.max(params.durationMinutes ?? 30, 15), 180);
   const startsAt = zonedDateTimeToUtc(params.date, params.time, CLINIC_TIMEZONE);
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
 
