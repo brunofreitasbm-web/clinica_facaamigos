@@ -27,7 +27,7 @@ export default async function TerapeutaProntuarioPlaygroundPage({ searchParams }
     <main className="flex flex-1 flex-col pb-24 md:pb-0">
       <PageHeader axisLabel="Terapeuta" title="Prontuário & Auditoria" />
       <ProntuarioSubnav base="/terapeuta/prontuario" activeTab="playground" showPlayground />
-      <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-5 pt-6 sm:max-w-[1100px] sm:px-10">
+      <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-5 pt-6 sm:max-w-[1100px] sm:px-10 lg:max-w-[1360px]">
         <PlaygroundAssessmentIndexList rows={rows} query={q ?? ""} totalCount={all.length} />
       </div>
     </main>

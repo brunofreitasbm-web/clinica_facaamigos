@@ -18,16 +18,16 @@ export function PreAnamnesisCard({ row }: { row: PrefillRow | null }) {
 
   if (view.kind === "answered") {
     return (
-      <section className="card max-w-4xl" aria-label="Respostas da família antes da consulta">
+      <section className="card w-full" aria-label="Respostas da família antes da consulta">
         <h3 className="text-sm font-semibold text-ink">Respostas da família antes da consulta</h3>
         <p className="mt-1 text-xs text-ink-soft">
           Enviadas pelo WhatsApp{view.respondedAt ? ` em ${fmtDateTime(view.respondedAt)}` : ""} · só leitura · aprofunde na consulta, não substitui a anamnese.
         </p>
-        <dl className="mt-3 grid gap-3">
+        <dl className="mt-3 grid gap-2.5">
           {view.items.map((item) => (
-            <div key={item.label}>
-              <dt className="text-xs font-medium uppercase tracking-wide text-ink-soft">{item.label}</dt>
-              <dd className="mt-1 whitespace-pre-wrap text-sm text-ink">{item.value}</dd>
+            <div key={item.label} className="border-b border-paper-line pb-2 last:border-0 last:pb-0">
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{item.label}</dt>
+              <dd className="mt-0.5 whitespace-pre-wrap text-sm leading-snug text-ink">{item.value}</dd>
             </div>
           ))}
         </dl>
@@ -37,7 +37,7 @@ export function PreAnamnesisCard({ row }: { row: PrefillRow | null }) {
 
   if (view.kind === "declined") {
     return (
-      <section className="card max-w-4xl" aria-label="Pré-anamnese recusada">
+      <section className="card w-full" aria-label="Pré-anamnese recusada">
         <h3 className="text-sm font-semibold text-ink">Pré-anamnese por WhatsApp</h3>
         <p className="mt-1 text-sm text-ink-soft">A família preferiu preencher tudo presencialmente com o terapeuta.</p>
       </section>
@@ -45,7 +45,7 @@ export function PreAnamnesisCard({ row }: { row: PrefillRow | null }) {
   }
 
   return (
-    <section className="card max-w-4xl" aria-label="Pré-anamnese aguardando resposta">
+    <section className="card w-full" aria-label="Pré-anamnese aguardando resposta">
       <h3 className="text-sm font-semibold text-ink">Pré-anamnese por WhatsApp</h3>
       <p className="mt-1 text-sm text-ink-soft">
         Convite enviado{view.sentAt ? ` em ${fmtDateTime(view.sentAt)}` : ""}

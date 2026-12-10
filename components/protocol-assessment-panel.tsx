@@ -177,8 +177,8 @@ export function AssessmentForm({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="sticky top-0 z-10 -mx-2 flex flex-col gap-2 border-b border-paper-line-strong bg-paper/95 px-3 py-3 shadow-xs backdrop-blur-md sm:mx-0 sm:rounded-xl sm:border sm:p-4">
+    <div className="flex flex-col gap-5">
+      <div className="sticky top-0 z-10 -mx-2 flex flex-col gap-2 border-b border-paper-line-strong bg-paper/95 px-3 py-3 shadow-xs backdrop-blur-md sm:mx-0 sm:rounded-xl sm:border sm:p-4 md:top-[61px] lg:gap-1.5 lg:p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-bold text-ink">Progresso do Protocolo</span>
@@ -188,7 +188,7 @@ export function AssessmentForm({
           </div>
           <span className="font-bold text-accent">{pct}% concluído</span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-paper-line-strong">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper-line-strong">
           <div
             className="h-full rounded-full bg-accent transition-all duration-300"
             style={{ width: `${pct}%` }}
@@ -202,7 +202,7 @@ export function AssessmentForm({
         )}
 
         {protocol.scale.legend && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-[11px] text-ink-soft">
+          <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-ink-soft">
             {Object.entries(protocol.scale.legend).map(([key, text]) => (
               <span key={key}>
                 <strong className="text-ink">{key}:</strong> {text}
@@ -212,13 +212,13 @@ export function AssessmentForm({
         )}
 
         {levels.length > 1 && (
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 scroll-smooth">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5 scroll-smooth">
             <span className="whitespace-nowrap text-[11px] font-semibold text-ink-faint">Área / Nível:</span>
             <button
               type="button"
               onClick={() => setSelectedLevel("all")}
               aria-pressed={selectedLevel === "all"}
-              className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors lg:min-h-[30px] lg:px-2.5 lg:py-0.5 ${
                 selectedLevel === "all"
                   ? "border-accent bg-accent text-white"
                   : "border-paper-line-strong bg-paper text-ink-soft hover:border-ink-soft"
@@ -236,7 +236,7 @@ export function AssessmentForm({
                   type="button"
                   onClick={() => setSelectedLevel(lvl)}
                   aria-pressed={isSelected}
-                  className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors lg:min-h-[30px] lg:px-2.5 lg:py-0.5 ${
                     isSelected
                       ? "border-accent bg-accent text-white"
                       : "border-paper-line-strong bg-paper text-ink-soft hover:border-ink-soft"
@@ -249,7 +249,7 @@ export function AssessmentForm({
           </div>
         )}
 
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 scroll-smooth">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5 scroll-smooth">
           <span className="whitespace-nowrap text-[11px] font-semibold text-ink-faint">Atalho por subárea:</span>
           {domains.map((d) => {
             const domainItems = visibleItems.filter((i) => i.domain === d);
@@ -263,7 +263,7 @@ export function AssessmentForm({
                   const el = document.getElementById(`domain-${d.replace(/\s+/g, "-")}`);
                   el?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className={`flex min-h-[38px] touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 ${
+                className={`flex min-h-[38px] touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 lg:min-h-[30px] lg:px-2.5 lg:py-0.5 ${
                   isComplete
                     ? "border-status-positive-border bg-status-positive-bg text-status-positive-text"
                     : domainScored > 0
@@ -295,7 +295,7 @@ export function AssessmentForm({
               <section
                 key={domain}
                 id={`domain-${domain.replace(/\s+/g, "-")}`}
-                className="scroll-mt-44 rounded-xl border border-paper-line-strong bg-paper/40 p-4 sm:p-5"
+                className="scroll-mt-48 rounded-xl border border-paper-line-strong bg-paper/40 p-4 sm:p-5 md:scroll-mt-56 lg:p-4"
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-paper-line-strong pb-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -329,7 +329,7 @@ export function AssessmentForm({
 
                 {teachingGuide && tipsOpen && <TeachingTipsDrawer guide={teachingGuide} />}
 
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 lg:gap-2">
                   {domainItems.map((item, idx) => {
                     const isPriorityGoal = firstFailureIdx === idx;
                     const isProbeSuggestion =
@@ -342,13 +342,13 @@ export function AssessmentForm({
                     return (
                       <div
                         key={item.id}
-                        className={`flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between ${
+                        className={`flex flex-col gap-3 rounded-lg border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between lg:gap-4 lg:px-3.5 lg:py-2 ${
                           isPriorityGoal
-                            ? "border-amber-400/80 bg-amber-50/40 dark:bg-amber-950/20"
-                            : "border-paper-line-strong bg-paper/80"
+                            ? "border-amber-400/80 bg-amber-50/40 hover:bg-amber-50/70 dark:bg-amber-950/20"
+                            : "border-paper-line-strong bg-paper/80 hover:border-ink-faint/50 hover:bg-paper"
                         }`}
                       >
-                        <div className="max-w-[480px]">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-ink">{item.itemCode}</span>
                             {isPriorityGoal && (
@@ -362,14 +362,14 @@ export function AssessmentForm({
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-xs leading-relaxed text-ink-soft">{item.description}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-ink-soft lg:mt-0.5">{item.description}</p>
                         </div>
 
-                        <div className="seg min-h-[48px] touch-manipulation self-start sm:self-center">
+                        <div className="seg min-h-[48px] shrink-0 touch-manipulation self-start sm:self-center lg:min-h-[36px]">
                           {values.map((value) => (
                             <label
                               key={value}
-                              className="seg-opt min-h-[48px] min-w-[48px] touch-manipulation justify-center font-bold text-sm active:scale-95 transition-transform"
+                              className="seg-opt min-h-[48px] min-w-[48px] cursor-pointer touch-manipulation justify-center font-bold text-sm active:scale-95 transition-transform focus-within:ring-2 focus-within:ring-accent lg:min-h-[36px] lg:min-w-[40px] lg:text-xs"
                             >
                               <input
                                 type="radio"
@@ -383,7 +383,7 @@ export function AssessmentForm({
                           ))}
                           {protocol.scale.notVerifiedLabel && (
                             <label
-                              className="seg-opt min-h-[48px] min-w-[48px] touch-manipulation justify-center font-bold text-sm active:scale-95 transition-transform"
+                              className="seg-opt min-h-[48px] min-w-[48px] cursor-pointer touch-manipulation justify-center font-bold text-sm active:scale-95 transition-transform focus-within:ring-2 focus-within:ring-accent lg:min-h-[36px] lg:min-w-[40px] lg:text-xs"
                               title="Marcar como Não verificado"
                             >
                               <input
