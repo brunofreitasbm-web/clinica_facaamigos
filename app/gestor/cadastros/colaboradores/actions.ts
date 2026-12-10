@@ -272,6 +272,14 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
     };
   }
 
+  // Vínculos de acesso a pacientes (terapeuta/supervisor) bloqueiam a exclusão por FK:
+  // remove os do colaborador e preserva os concedidos por ele (granted_by vira nulo).
+  const { error: accessError } = await admin.from("patient_access").delete().eq("profile_id", profileId);
+  if (accessError) {
+    return { success: false, error: `Não foi possível remover os vínculos do colaborador: ${accessError.message}` };
+  }
+  await admin.from("patient_access").update({ granted_by: null }).eq("granted_by", profileId);
+
   const { error: profileError } = await admin
     .from("profiles")
     .delete()
