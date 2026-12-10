@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { sendPatientFeedbackConfirmationNotification } from "@/lib/patient-feedback-confirmation";
@@ -9,16 +10,17 @@ import type { ActionResult } from "@/lib/action-result";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
-/** Devolutiva do paciente com os pais é agenda exclusiva da Supervisão — só quem coordena decide data/sala. */
+/** Devolutiva do paciente com os pais: Supervisão ou terapeuta marcado como Avaliador. */
 async function requireSupervisor(supabase: Supa): Promise<ActionResult & { userId?: string }> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Sessão expirada." };
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "supervisor") {
-    return { success: false, error: "Apenas a Supervisão pode marcar devolutiva do paciente." };
+  const { data: profile } = await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle();
+  const allowed = profile?.role === "supervisor" || (profile?.role === "terapeuta" && profile.is_evaluator === true);
+  if (!allowed) {
+    return { success: false, error: "Apenas a Supervisão ou um Avaliador pode marcar devolutiva do paciente." };
   }
   return { success: true, userId: user.id };
 }
@@ -37,7 +39,8 @@ export async function getActivePatientsForFeedbackAction(): Promise<
   const gate = await requireSupervisor(supabase);
   if (!gate.success) return gate;
 
-  const { data } = await supabase
+  // Admin: RLS do terapeuta só enxerga os próprios pacientes; o gate acima é a trava.
+  const { data } = await createAdminClient()
     .from("patients")
     .select("id, full_name")
     .eq("clinic_id", DEV_CLINIC_ID)
@@ -55,7 +58,7 @@ export async function getEvaluationRoomsForFeedbackAction(): Promise<
   const gate = await requireSupervisor(supabase);
   if (!gate.success) return gate;
 
-  const { data } = await supabase
+  const { data } = await createAdminClient()
     .from("rooms")
     .select("id, name")
     .eq("clinic_id", DEV_CLINIC_ID)
@@ -82,7 +85,8 @@ export async function bookPatientFeedbackAction(params: {
   if (!gate.success) return gate;
   const supervisorId = gate.userId!;
 
-  const { data: room } = await supabase
+  const admin = createAdminClient(); // RLS de appointments só deixa recepção/supervisor/gestor inserir; o gate acima é a trava.
+  const { data: room } = await admin
     .from("rooms")
     .select("id")
     .eq("id", params.roomId)
@@ -97,7 +101,7 @@ export async function bookPatientFeedbackAction(params: {
   const startsAt = zonedDateTimeToUtc(params.date, params.time, CLINIC_TIMEZONE);
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
 
-  const { error } = await supabase.from("appointments").insert({
+  const { error } = await admin.from("appointments").insert({
     patient_id: params.patientId,
     therapist_id: supervisorId,
     room_id: params.roomId,

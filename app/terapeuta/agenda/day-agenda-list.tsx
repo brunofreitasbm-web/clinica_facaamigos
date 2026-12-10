@@ -8,12 +8,14 @@ import {
   UI_STATE_LABEL,
   type AppointmentUiState,
 } from "@/lib/appointment-ui-state";
+import { SessionKindTag } from "@/components/session-kind-tag";
 import { startAttendance, checkOut } from "../session-actions";
 
 export type DaySession = {
   id: string;
   patientId: string;
   isEvaluation: boolean;
+  isProvisional: boolean;
   startsAt: string;
   endsAt: string;
   discipline: string;
@@ -106,7 +108,10 @@ export function DayAgendaList({
                   {s.roomName ? ` · ${s.roomName}` : ""}
                 </span>
               </span>
-              <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
+              <span className="flex flex-col items-end gap-1">
+                <SessionKindTag isEvaluation={s.isEvaluation} isProvisional={s.isProvisional} discipline={s.discipline} />
+                <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
+              </span>
             </div>
 
             {isToday ? (

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, civilTimeInTimeZone } from "@/lib/timezone";
 import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
-import { classifyAppointmentKind, KIND_STYLE } from "@/lib/appointment-status-style";
+import { classifyAppointmentKind, KIND_STYLE, THERAPIST_KIND_LABEL } from "@/lib/appointment-status-style";
 import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { WeekGrid } from "@/lib/calendar-grid";
 
@@ -96,7 +96,7 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
                           className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
                           style={{ background: style.bg, color: style.text }}
                         >
-                          {style.swatch} {style.label}
+                          {style.swatch} {THERAPIST_KIND_LABEL[classifyAppointmentKind(a)] ?? style.label}
                         </span>
                       </Link>
                     );
