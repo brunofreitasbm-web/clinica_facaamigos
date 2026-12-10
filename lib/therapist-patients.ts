@@ -49,7 +49,7 @@ const PATIENT_SELECT = "id, full_name, status, birth_date, sexo, patient_insuran
  * Um terapeuta possui acesso ao prontuário se:
  * 1. Possui vínculo em `patient_access` (access_type = 'terapeuta' e revoked_at nulo);
  * 2. Está escalado ou possui qualquer agendamento em `appointments` (`therapist_id = therapistId`);
- * 3. Já realizou ou registrou qualquer evolução em `session_notes` (`therapist_id` ou `author_id`).
+ * 3. Já realizou ou registrou qualquer evolução em `session_notes` (`therapist_id`).
  */
 export async function getTherapistPatients(
   supabase: Supa,
@@ -71,7 +71,7 @@ export async function getTherapistPatients(
     supabase
       .from("session_notes")
       .select(`appointments!inner(patient_id, patients(${PATIENT_SELECT}))`)
-      .or(`therapist_id.eq.${therapistId},author_id.eq.${therapistId}`),
+      .eq("therapist_id", therapistId),
   ]);
 
   const patientMap = new Map<string, TherapistPatientItem>();
