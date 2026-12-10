@@ -9,6 +9,7 @@ import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { TodaySessionsList } from "./today-sessions-list";
 import { TodayEvaluationsSection } from "./avaliacao-naturalistica/today-section";
 import { PendingDevolutivasSection } from "./devolutiva/pending-section";
+import { PatientFeedbackButton } from "../supervisao/patient-feedback-modal";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 
 function capitalize(s: string): string {
@@ -86,7 +87,7 @@ export default async function TerapeutaPage({
     ? await supabase
         .from("appointments")
         .select(
-          "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, patients(full_name), rooms(name)",
+          "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, is_provisional, patients(full_name), rooms(name)",
         )
         .eq("therapist_id", therapistId)
         .gte("starts_at", dayStart)
@@ -243,6 +244,7 @@ export default async function TerapeutaPage({
               Sessões de hoje
             </h6>
             <div className="flex flex-wrap items-center gap-3">
+              <PatientFeedbackButton />
               <a
                 href="/terapeuta/agenda"
                 className="text-sm font-semibold text-accent hover:underline flex items-center gap-1"
@@ -283,6 +285,7 @@ export default async function TerapeutaPage({
               id: a.id,
               patientId: a.patient_id,
               isEvaluation: a.is_evaluation,
+              isProvisional: a.is_provisional,
               startsAt: a.starts_at,
               endsAt: a.ends_at,
               discipline: a.discipline,

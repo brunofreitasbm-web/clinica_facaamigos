@@ -68,6 +68,12 @@ export function classifyAppointmentKind(appointment: {
   return "recorrente";
 }
 
+/** Nomes usados na área do Terapeuta (a recepção chama a "provisória" de sessão avulsa). */
+export const THERAPIST_KIND_LABEL: Partial<Record<AppointmentKind, string>> = {
+  avaliacao: "Anamnese",
+  provisoria: "Sessão avulsa",
+};
+
 export const KIND_STYLE: Record<
   AppointmentKind,
   { label: string; bg: string; text: string; border: string; swatch: string; badge?: string }
