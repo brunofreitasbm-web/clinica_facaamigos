@@ -287,11 +287,11 @@ export function VisitRowActions({
         {canExtend && (
           <button
             type="button"
-            className="btn btn-secondary flex items-center gap-1"
-            style={{ padding: "2px 8px" }}
+            className="btn btn-secondary flex items-center gap-1 text-xs"
+            style={{ padding: "2px 8px", minHeight: 28 }}
             onClick={() => setExtending((v) => !v)}
           >
-            <Plus size={14} /> Visita
+            <Plus size={12} /> Visita
           </button>
         )}
         {!confirmationHref ? (
@@ -307,25 +307,25 @@ export function VisitRowActions({
             <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--status-confirmada)" }}>
               <Check size={14} /> Confirmado {confirmationSentAt}
             </span>
-            <button type="button" className="btn btn-secondary text-xs" style={{ padding: "2px 6px" }} disabled={pending} onClick={openConfirmation}>
+            <button type="button" className="btn btn-secondary text-xs" style={{ padding: "2px 6px", minHeight: 28 }} disabled={pending} onClick={openConfirmation}>
               Reenviar
             </button>
           </>
         ) : (
           <button
             type="button"
-            className="btn btn-secondary flex items-center gap-1"
-            style={{ padding: "2px 8px" }}
+            className="btn btn-secondary flex items-center gap-1 text-xs"
+            style={{ padding: "2px 8px", minHeight: 28 }}
             disabled={pending}
             onClick={openConfirmation}
           >
-            <MessageCircle size={14} /> Confirmar
+            <MessageCircle size={12} /> Confirmar
           </button>
         )}
         <button
           type="button"
           className="btn btn-secondary"
-          style={{ padding: "2px 6px" }}
+          style={{ padding: "2px 6px", minHeight: 28 }}
           disabled={pending}
           aria-label="Cancelar este agendamento"
           title="Cancelar este agendamento"

@@ -8,6 +8,7 @@ import { lockOn } from "@/lib/locks-server";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { TodaySessionsList } from "./today-sessions-list";
 import { TodayEvaluationsSection } from "./avaliacao-naturalistica/today-section";
+import { MeusAvaliadosSection } from "./avaliados-section";
 import { PendingDevolutivasSection } from "./devolutiva/pending-section";
 import { PatientFeedbackButton } from "../supervisao/patient-feedback-modal";
 import { BrandLockup } from "@/components/brand/brand-lockup";
@@ -220,6 +221,7 @@ export default async function TerapeutaPage({
           <div className="flex min-w-0 flex-col gap-7">
             {profile.active !== false && <TodayEvaluationsSection />}
             {profile.active !== false && profile.is_evaluator === true && <PendingDevolutivasSection />}
+            {profile.is_evaluator === true && <MeusAvaliadosSection supabase={supabase} therapistId={profile.id} />}
 
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
