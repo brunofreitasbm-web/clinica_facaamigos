@@ -19,7 +19,7 @@ export const CLINICAL_DICTIONARY: ClinicalProtocolOption[] = [
     title: "Mando de itens desejados com dica gestual/verbal",
     defaultCriterion: "80% de acertos em 3 sessões consecutivas com 2 aplicadores",
     defaultMethodology: "dtt",
-    defaultStrategy: "Treino de mando em ambiente natural (NET) com esvanecimento de dicas.",
+    defaultStrategy: "Treino de mando em ambiente naturalístico (NET) com esvanecimento de dicas.",
   },
   {
     id: "vb_mando_02",

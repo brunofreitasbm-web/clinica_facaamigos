@@ -251,7 +251,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <p className="m-0">
               O acompanhamento se organiza nas seguintes etapas: (a) acolhimento e 1ª avaliação (anamnese ampliada)
               com o responsável; (b) avaliações por área, com uso de instrumentos e protocolos padronizados e/ou
-              observação direta em ambiente clínico e natural; (c) reunião técnica interdisciplinar; (d) construção
+              observação direta em ambiente clínico e naturalístico; (c) reunião técnica interdisciplinar; (d) construção
               do Plano Terapêutico Singular (PTS); (e) devolutiva à família; (f) execução das sessões e reavaliações
               periódicas a cada {cycle} {cycle === 1 ? "mês" : "meses"}, com nova devolutiva.
             </p>

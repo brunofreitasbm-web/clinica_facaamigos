@@ -1,4 +1,4 @@
-// Regras PURAS do Portal da Família para a 2ª etapa do Método FaçaAmigos (Avaliação em Ambiente Natural, no
+// Regras PURAS do Portal da Família para a 2ª etapa do Método FaçaAmigos (Avaliação em Ambiente Naturalístico, no
 // Playground) e para o cupom de boas-vindas. Sem import com alias `@/`, para rodar em
 // `node --test --experimental-strip-types` (tests/portal-metodo-pure.test.ts).
 
@@ -28,7 +28,7 @@ export function childFirstNameOrFallback(fullName: string | null | undefined): s
 
 /** Mensagem pronta do botão "Escolher turno no WhatsApp". */
 export function buildTurnoWhatsappLink(childName: string): string {
-  const msg = `Olá, Isabella! Sobre a avaliação em ambiente natural de ${childName}: o melhor turno para nós é ___ (segunda ou quarta, manhã ou tarde).`;
+  const msg = `Olá, Isabella! Sobre a avaliação em ambiente naturalístico de ${childName}: o melhor turno para nós é ___ (segunda ou quarta, manhã ou tarde).`;
   return buildWhatsappLink(CLINIC_WHATSAPP, msg);
 }
 
@@ -38,7 +38,7 @@ function isSeriesOpen(status: string | null | undefined): boolean {
 }
 
 /**
- * A tela do Método aparece quando a anamnese foi realizada e a Avaliação em Ambiente Natural ainda não
+ * A tela do Método aparece quando a anamnese foi realizada e a Avaliação em Ambiente Naturalístico ainda não
  * terminou (sem série, ou série em aberto). Série concluída/cancelada encerra a etapa.
  */
 export function shouldShowMetodo(input: { anamneseRealizada: boolean; seriesStatuses: string[] }): boolean {

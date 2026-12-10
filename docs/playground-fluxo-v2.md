@@ -4,7 +4,7 @@ Documento de contexto do que existe hoje (v1), levantado no código em 30/11/202
 
 ## 1. O que é
 
-Avaliação em Ambiente Natural, 2ª etapa do Método FaçaAmigos: a criança brinca no playground e a equipe preenche o **VB-MAPP** em **até 5 visitas**, em vez de uma sala de avaliação.
+Avaliação em Ambiente Naturalístico, 2ª etapa do Método FaçaAmigos: a criança brinca no playground e a equipe preenche o **VB-MAPP** em **até 5 visitas**, em vez de uma sala de avaliação.
 
 - É **independente da 1ª avaliação da clínica** (anamnese): não usa a agenda de consultas (`appointments`), não depende da fase do paciente e não altera os dados do acolhimento.
 - Locais: **Parque Shopping** (próximo às Lojas Americanas) e **Bosque Grão-Pará** (de frente para a Loja Renner). O Circuito não participa.
@@ -22,7 +22,7 @@ Avaliação em Ambiente Natural, 2ª etapa do Método FaçaAmigos: a criança br
 
 ## 3. Fluxo ponta a ponta
 
-1. **Convite.** Depois da anamnese **realizada**, o Portal da Família mostra o card "Método FaçaAmigos". Sem visita marcada, o botão "Escolher turno no WhatsApp" abre a mensagem pronta: *"Olá, Isabella! Sobre a avaliação em ambiente natural de [criança]: o melhor turno para nós é ___ (segunda ou quarta, manhã ou tarde)."*
+1. **Convite.** Depois da anamnese **realizada**, o Portal da Família mostra o card "Método FaçaAmigos". Sem visita marcada, o botão "Escolher turno no WhatsApp" abre a mensagem pronta: *"Olá, Isabella! Sobre a avaliação em ambiente naturalístico de [criança]: o melhor turno para nós é ___ (segunda ou quarta, manhã ou tarde)."*
 2. **Agendamento.** A Supervisão cria a avaliação: criança, local, nível do VB-MAPP e de 1 a 5 visitas (data e hora de cada uma). Pelo botão "Nova avaliação" ou por "Agendar neste turno" na grade, que já preenche local, data e hora.
 3. **Rascunho ou liberação.** "Salvar rascunho" não aparece no PDV. "Liberar para o playground" (o OK da Supervisão) faz aparecer.
 4. **Confirmação.** Em cada visita da grade, "Confirmar" abre o WhatsApp (wa.me) com a mensagem pronta e registra a data da abertura. Não há confirmação de entrega nem resposta da família no sistema.
@@ -100,7 +100,7 @@ Visitas perdidas há mais de 14 dias saem da fila.
 > • 2ª visita: [dia, data], às [hora]
 > Esses horários funcionam para vocês? Se preferir outro, é só responder por aqui. 🤗
 
-**Card do portal** (texto assinado por Isabella): explica por que o método começa em ambiente natural, onde será, quem observa (Fonoaudiologia, Terapia Ocupacional, Integração Sensorial, Psicopedagogia, Psicologia e demais, conforme disponibilidade) e o que vem depois. Informa avaliações às segundas e quartas, manhã ou tarde. O card some quando a avaliação é concluída ou cancelada.
+**Card do portal** (texto assinado por Isabella): explica por que o método começa em ambiente naturalístico, onde será, quem observa (Fonoaudiologia, Terapia Ocupacional, Integração Sensorial, Psicopedagogia, Psicologia e demais, conforme disponibilidade) e o que vem depois. Informa avaliações às segundas e quartas, manhã ou tarde. O card some quando a avaliação é concluída ou cancelada.
 
 ## 8. Modelo de dados
 

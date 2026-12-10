@@ -56,7 +56,7 @@ export function PlaygroundAssessmentIndexList({
                   <div className="text-xs text-ink-faint">
                     {r.locationName ? `${r.locationName} · ` : ""}
                     {r.protocols.length > 0 ? `${r.protocols.join(", ")} · ` : ""}
-                    {r.visitsDone} de {r.totalVisits} visitas
+                    {r.visitsDone} {r.visitsDone === 1 ? "visita" : "visitas"}
                     {r.lastVisitAt ? ` · última ${day(r.lastVisitAt)}` : ""}
                     {r.evaluators.length > 0 ? ` · ${r.evaluators.join(", ")}` : ""}
                   </div>

@@ -1,5 +1,5 @@
 /**
- * Método FaçaAmigos: 2ª etapa (Avaliação em Ambiente Natural, no Playground). Texto da Isabella.
+ * Método FaçaAmigos: 2ª etapa (Avaliação em Ambiente Naturalístico, no Playground). Texto da Isabella.
  * Sempre visível: saudação + abertura. O resto abre sob demanda (informação progressiva).
  * Ação primária: sem visita marcada, "Escolher turno no WhatsApp"; com visita, o dia e o local aparecem em
  * destaque e o botão some. Não é um componente cliente: <details> abre sem JavaScript.
@@ -21,7 +21,7 @@ export function MetodoCard({ childName, visit, whatsappHref }: { childName: stri
       <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0 mb-2">Método FaçaAmigos</h6>
       <p className="text-sm leading-relaxed m-0">
         Aqui é a Isabella, do FaçaAmigos. Obrigada por toda a confiança e por terem participado da anamnese. Ela foi o
-        primeiro passo do Método FaçaAmigos, e agora vamos para a segunda etapa: a avaliação da criança em ambiente natural.
+        primeiro passo do Método FaçaAmigos, e agora vamos para a segunda etapa: a avaliação da criança em ambiente naturalístico.
       </p>
 
       <div className="mt-3 rounded px-3 py-2" style={{ background: "var(--color-surface)", border: "1px solid var(--color-divider)" }}>
@@ -46,7 +46,7 @@ export function MetodoCard({ childName, visit, whatsappHref }: { childName: stri
         <p className="m-0">
           No Método FaçaAmigos, a avaliação inicial acontece onde a criança é mais ela mesma: brincando, escolhendo,
           interagindo e se movendo com liberdade. É assim que conseguimos enxergar de verdade como o(a) {childName} se
-          comunica, se regula, se relaciona e resolve situações do dia a dia. Em um ambiente natural, o olhar é real e
+          comunica, se regula, se relaciona e resolve situações do dia a dia. Em um ambiente naturalístico, o olhar é real e
           fiel. E é com ele que construímos um plano terapêutico sob medida. 💛
         </p>
       </Bloco>

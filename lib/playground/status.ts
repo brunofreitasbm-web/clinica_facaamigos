@@ -107,7 +107,7 @@ export const VISIT_STATUS_LABEL: Record<PlaygroundVisitStatus, string> = {
   no_playground: "Em avaliação",
   confirmar_saida: "Confirmar saída",
   avaliar_agora: "Avaliar agora",
-  atrasada: "Atrasada",
+  atrasada: "Avaliação Atrasada",
   registrada_no_prazo: "Registrada",
   registrada_com_atraso: "Registrada com atraso",
   nao_feita: "Não feita",
