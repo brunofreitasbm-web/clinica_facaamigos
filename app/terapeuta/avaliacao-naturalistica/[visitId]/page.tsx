@@ -97,13 +97,16 @@ export default async function AvaliacaoNaturalisticaPage({
     : { data: [] };
 
   return (
-    <main className="flex flex-1 flex-col gap-5 px-5 pb-40 pt-5 sm:px-10">
-      <header className="flex flex-col gap-1">
-        <Link href="/terapeuta" className="flex min-h-[44px] w-fit items-center gap-1.5 text-sm font-semibold text-accent no-underline">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-5 pb-40 pt-4 sm:px-8 lg:pb-8">
+      <header className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-4 lg:border-b lg:border-paper-line lg:pb-3">
+        <Link href="/terapeuta" className="flex min-h-[44px] w-fit items-center gap-1.5 text-sm font-semibold text-accent no-underline lg:min-h-[36px]">
           <ArrowLeft size={16} aria-hidden /> Início
         </Link>
-        <h1 className="m-0 text-2xl">{patient?.full_name ?? "Criança"}</h1>
-        <p className="m-0 text-sm text-ink-faint">Avaliação em Ambiente Naturalístico · {location?.name}</p>
+        <span className="hidden h-5 w-px bg-paper-line-strong lg:inline-block" aria-hidden />
+        <div className="flex flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-3">
+          <h1 className="m-0 text-2xl lg:text-xl">{patient?.full_name ?? "Criança"}</h1>
+          <p className="m-0 text-sm text-ink-faint">Avaliação em Ambiente Naturalístico · {location?.name}</p>
+        </div>
       </header>
 
       <EvaluationClient
