@@ -33,12 +33,12 @@ export function ChatComposer({ patientId, guardianId }: { patientId: string; gua
         maxLength={2000}
         placeholder="Escreva para a Coordenação"
         aria-label="Mensagem para a Coordenação"
-        className="w-full rounded border px-3 py-2 text-sm"
+        className="input"
       />
       <button type="submit" disabled={pending || body.trim().length < 3} className="btn self-end">
         {pending ? "Enviando…" : "Enviar"}
       </button>
-      {error && <p role="alert" className="text-sm m-0" style={{ color: "#b91c1c" }}>{error}</p>}
+      {error && <p role="alert" className="text-sm m-0" style={{ color: "var(--color-status-negative-text)" }}>{error}</p>}
     </form>
   );
 }

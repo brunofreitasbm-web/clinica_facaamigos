@@ -60,15 +60,7 @@ export function AvalieForm({ patientId, guardianId }: { patientId: string; guard
           maxLength={2000}
           rows={4}
           placeholder="Conte com detalhes o que podemos melhorar ou o que gostou..."
-          style={{
-            width: "100%",
-            borderRadius: 6,
-            border: "1px solid var(--color-divider)",
-            padding: "8px 10px",
-            fontSize: 14,
-            fontFamily: "inherit",
-            resize: "vertical",
-          }}
+          className="input"
         />
       </div>
 

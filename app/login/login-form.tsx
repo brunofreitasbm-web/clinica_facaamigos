@@ -173,7 +173,7 @@ export function LoginForm() {
               placeholder="000.000.000-00 ou seu@email.com"
               autoComplete="username"
               required
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+              className="input mt-1"
             />
             <span className="mt-1 block text-[11px] text-ink-soft text-left">
               Colaboradores novos entram com CPF; contas antigas ainda podem usar e-mail.
@@ -190,7 +190,7 @@ export function LoginForm() {
                   setError(null);
                   setRecovering(true);
                 }}
-                className="text-[11px] text-ink-soft hover:text-ink transition-colors underline-offset-2 hover:underline"
+                className="btn btn-link text-[12px]"
               >
                 Esqueci / Primeiro acesso
               </button>
@@ -201,27 +201,16 @@ export function LoginForm() {
               type="password"
               autoComplete="current-password"
               required
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+              className="input mt-1"
             />
           </div>
           <button
             type="submit"
             disabled={isPending}
-            className="btn btn-primary btn-sm disabled:opacity-50"
+            className="btn btn-primary w-full"
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {isPending ? "Entrando…" : "Entrar"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setRecovering(true);
-            }}
-            className="btn btn-link"
-          >
-            Esqueci minha senha / Primeiro acesso
           </button>
 
           {error && (
@@ -249,7 +238,7 @@ export function LoginForm() {
                   onChange={handlePhoneChange}
                   required
                   autoFocus
-                  className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+                  className="input mt-1"
                 />
                 <span className="mt-1 block text-[11px] text-ink-soft">
                   Utilize o mesmo número cadastrado na recepção da clínica.
@@ -259,7 +248,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={isPending || phone.replace(/\D/g, "").length < 10}
-                className="btn btn-primary btn-sm disabled:opacity-50"
+                className="btn btn-primary w-full"
               >
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isPending ? "Verificando cadastro…" : "Receber Código de Acesso"}
@@ -290,7 +279,7 @@ export function LoginForm() {
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                   required
                   autoFocus
-                  className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-center text-xl tracking-widest text-ink font-mono focus:outline-none focus:ring-1 focus:ring-chart"
+                  className="input mt-1 text-center font-mono tracking-widest"
                 />
               </div>
 
@@ -308,7 +297,7 @@ export function LoginForm() {
                     value={cpf}
                     onChange={(e) => setCpf(formatCpfMask(e.target.value))}
                     required
-                    className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+                    className="input mt-1"
                   />
                   <span className="mt-1 block text-[11px] text-ink-soft">
                     Primeiro acesso: confirme o CPF cadastrado na recepção da clínica.
@@ -331,7 +320,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={isPending || otpCode.length !== 6 || (requiresCpf && cpf.replace(/\D/g, "").length !== 11)}
-                className="btn btn-primary btn-sm disabled:opacity-50"
+                className="btn btn-primary w-full"
               >
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isPending ? "Validando…" : "Confirmar e Entrar"}
@@ -342,7 +331,7 @@ export function LoginForm() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={resendTimer > 0 || isPending}
-                  className="btn btn-link disabled:opacity-50"
+                  className="btn btn-link"
                 >
                   {resendTimer > 0 ? `Reenviar código em ${resendTimer}s` : "Reenviar código"}
                 </button>

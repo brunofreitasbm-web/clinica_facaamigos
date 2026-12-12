@@ -49,7 +49,7 @@ export function GlosaRowActions({
           type="button"
           onClick={handleMarkAppealed}
           disabled={isPending}
-          className="btn btn-secondary btn-sm disabled:opacity-50"
+          className="btn btn-secondary btn-sm"
         >
           {isPending ? "Marcando…" : "Marcar como recursado"}
         </button>
@@ -97,12 +97,12 @@ export function GlosaRowActions({
             inputMode="decimal"
             required
             placeholder="Valor recuperado"
-            className="w-32 rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink"
+            className="input w-32"
           />
           <button
             type="submit"
             disabled={isPending}
-            className="btn btn-primary btn-sm disabled:opacity-50"
+            className="btn btn-primary btn-sm"
           >
             {isPending ? "Salvando…" : "Salvar"}
           </button>

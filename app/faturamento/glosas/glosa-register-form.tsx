@@ -120,7 +120,7 @@ export function GlosaRegisterForm({
               value={reasonCode}
               onChange={(e) => setReasonCode(e.target.value)}
               placeholder="Ex: código TISS do plano de saúde"
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+              className="input mt-1"
             />
             <datalist id="glosa-reason-options">
               {glosaReasons.map((r) => (
@@ -141,7 +141,7 @@ export function GlosaRegisterForm({
             <input
               id="reason_text"
               name="reason_text"
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+              className="input mt-1"
             />
           </div>
 
@@ -159,7 +159,7 @@ export function GlosaRegisterForm({
               inputMode="decimal"
               required
               defaultValue={selected.amount}
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+              className="input mt-1"
             />
             <p className="mt-1 text-xs text-ink-faint">
               Valor do item: {currencyFormatter.format(selected.amount)} — glosa parcial é permitida.
@@ -176,7 +176,7 @@ export function GlosaRegisterForm({
               required
               value={attributableTo}
               onChange={(e) => setAttributableTo(e.target.value)}
-              className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+              className="input mt-1"
             >
               <option value="" disabled>
                 Selecione
@@ -202,7 +202,7 @@ export function GlosaRegisterForm({
                 name="attributable_profile_id"
                 required
                 defaultValue=""
-                className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+                className="input mt-1"
               >
                 <option value="" disabled>
                   Selecione
@@ -220,7 +220,7 @@ export function GlosaRegisterForm({
             <button
               type="submit"
               disabled={isPending}
-              className="btn btn-primary btn-sm disabled:opacity-50"
+              className="btn btn-primary"
             >
               {isPending ? "Registrando…" : "Registrar glosa"}
             </button>

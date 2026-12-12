@@ -66,7 +66,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={onBack}
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary w-full"
         >
           Ir para o login
         </button>
@@ -165,7 +165,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
             ? identifier.trim().length < 5
             : code.length !== 6 || !isPasswordStrong(password) || password !== confirm)
         }
-        className="btn btn-primary btn-sm disabled:opacity-50"
+        className="btn btn-primary w-full"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {step === "ask" ? (isPending ? "Enviando…" : "Enviar código") : isPending ? "Salvando…" : "Salvar nova senha"}

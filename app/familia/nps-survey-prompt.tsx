@@ -42,7 +42,7 @@ export function NpsSurveyPrompt({ surveyId, triggerType }: { surveyId: string; t
 
       <div className="flex flex-wrap gap-1.5">
         {scale.map((n) => (
-          <button
+          <button /* ui-exempt: nota da escala NPS 0-10 (segmento de 32px), não é botão de ação */
             key={n}
             type="button"
             onClick={() => setScore(n)}
@@ -67,6 +67,7 @@ export function NpsSurveyPrompt({ surveyId, triggerType }: { surveyId: string; t
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           rows={3}
+          className="input"
           placeholder="Escreva aqui, se quiser."
         />
       </div>

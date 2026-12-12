@@ -40,7 +40,7 @@ export function ChangePasswordForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input mt-1"
         />
         <PasswordStrengthChecklist password={password} />
       </div>
@@ -57,7 +57,7 @@ export function ChangePasswordForm() {
           required
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input mt-1"
         />
         {confirmPassword.length > 0 && !passwordsMatch && (
           <span className="mt-1 block text-[11px] text-status-negative-text">As senhas não conferem.</span>
@@ -66,7 +66,7 @@ export function ChangePasswordForm() {
       <button
         type="submit"
         disabled={isPending || !canSubmit}
-        className="btn btn-primary btn-sm disabled:opacity-50"
+        className="btn btn-primary w-full"
       >
         {isPending ? "Salvando…" : "Salvar nova senha"}
       </button>

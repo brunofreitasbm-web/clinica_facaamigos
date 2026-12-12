@@ -68,7 +68,7 @@ export function ContactCoordination({
 
   return (
     <>
-      <button
+      <button /* ui-exempt: link discreto no rodapé petróleo (texto claro), não é botão de ação */
         type="button"
         onClick={() => setOpen(true)}
         style={{

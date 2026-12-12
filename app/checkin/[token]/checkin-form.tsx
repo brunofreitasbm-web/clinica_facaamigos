@@ -8,7 +8,7 @@ const MONTHS = [
 ];
 
 /**
- * Data de nascimento em 3 selects (dia/mês/ano) em vez de `<input type=date>`:
+ * Data de nascimento em 3 selects (dia/mês/ano) em vez do campo de data nativo do navegador:
  * o teclado nativo de data é ruim para quem não usa smartphone no dia a dia
  * (avô, motorista de van — ver F11 do plano) e varia muito entre aparelhos.
  */
