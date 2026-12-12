@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { ChevronDown, ExternalLink, type LucideIcon } from "lucide-react";
 
 export type NavGroupLink = {
   key: string;
   label: string;
   href: string;
   icon?: LucideIcon;
+  /** Prefixos extras que também marcam o item como ativo (ex.: feriados dentro de disponibilidade). */
+  match?: readonly string[];
+  /** Leva para fora do módulo: ganha o ícone de saída. */
+  external?: boolean;
 };
 
 /**
@@ -23,7 +27,8 @@ export function NavGroupDropdown({ label, icon: Icon, links }: { label: string; 
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const hasActive = links.some((l) => pathname === l.href || pathname?.startsWith(l.href + "/"));
+  const isLinkActive = (l: NavGroupLink) => [l.href, ...(l.match ?? [])].some((h) => pathname === h || pathname?.startsWith(h + "/"));
+  const hasActive = links.some(isLinkActive);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,11 +53,10 @@ export function NavGroupDropdown({ label, icon: Icon, links }: { label: string; 
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-[13px] font-semibold transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-nav-item transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         style={{
           color: hasActive ? "var(--color-on-accent)" : "var(--color-on-accent-soft)",
           background: hasActive ? "color-mix(in srgb, var(--color-on-accent) 14%, transparent)" : "transparent",
-          opacity: hasActive ? 1 : 0.85,
         }}
       >
         {Icon && <Icon size={15} aria-hidden />}
@@ -69,7 +73,7 @@ export function NavGroupDropdown({ label, icon: Icon, links }: { label: string; 
         >
           {links.map((l) => {
             const LinkIcon = l.icon;
-            const isCurrent = pathname === l.href || pathname?.startsWith(l.href + "/");
+            const isCurrent = isLinkActive(l);
             return (
               <Link
                 key={l.key}
@@ -77,11 +81,12 @@ export function NavGroupDropdown({ label, icon: Icon, links }: { label: string; 
                 role="menuitem"
                 aria-current={isCurrent ? "page" : undefined}
                 onClick={() => setIsOpen(false)}
-                className="flex min-h-[44px] items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-[0.98] hover:bg-neutral-100"
+                className="flex min-h-[44px] items-center gap-2 rounded-md px-3 py-2 text-nav-item no-underline transition-all duration-150 active:scale-[0.98] hover:bg-neutral-100"
                 style={{ color: "var(--color-ink)", background: isCurrent ? "var(--color-neutral-100)" : "transparent" }}
               >
                 {LinkIcon && <LinkIcon size={14} aria-hidden />}
                 {l.label}
+                {l.external && <ExternalLink size={11} aria-label="(sai do módulo)" />}
               </Link>
             );
           })}

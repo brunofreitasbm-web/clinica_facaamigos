@@ -109,7 +109,7 @@ export default async function RecepcaoPage({
         <section>
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3.5">
             <PageHeader
-              title="Agenda do dia"
+              title="Hoje"
               hideTitle
               context={`${day === today ? "Hoje" : fmtDateLabel(day)} · ${sessions.length} sessões`}
               actions={

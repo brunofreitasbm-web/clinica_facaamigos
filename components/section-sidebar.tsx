@@ -59,11 +59,10 @@ export function SectionSidebar({
             key={item.key}
             href={item.href}
             aria-current={activeKey === item.key ? "page" : undefined}
-            className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-[14px] no-underline transition-all duration-150 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-nav-item no-underline transition-all duration-150 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             style={{
               color: activeKey === item.key ? "var(--color-accent)" : "var(--color-text)",
               background: activeKey === item.key ? "var(--color-accent-100)" : "transparent",
-              fontWeight: activeKey === item.key ? 600 : 400,
             }}
           >
             <span className="truncate">{item.label}</span>

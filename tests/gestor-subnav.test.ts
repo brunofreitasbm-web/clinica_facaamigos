@@ -25,7 +25,7 @@ after(() => mock.reset());
 
 const NAV_CLASS = "flex flex-wrap border-b border-paper-line-strong px-6 sm:px-10 gap-2 sm:gap-6 bg-paper/30";
 const LINK_BASE =
-  "inline-flex min-h-[44px] items-center px-2 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 transition-all duration-150 active:scale-95 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+  "inline-flex min-h-[44px] items-center px-2 sm:px-3 text-nav-compact sm:text-nav-item border-b-2 transition-all duration-150 active:scale-95 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 const ACTIVE = "border-accent text-accent";
 const IDLE = "border-transparent text-ink-faint hover:text-ink-strong hover:border-neutral-300";
 
