@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { ChevronDown, Camera, KeyRound, LogOut, UserRound, type LucideIcon } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Camera, KeyRound, LogOut, UserRound, type LucideIcon } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { uploadOwnAvatar, changeOwnPassword, getOwnProfile, saveOwnProfile, type OwnProfile } from "@/app/conta/actions";
 import { formatCpfMask, formatPhoneMask } from "@/lib/masks";
 import { prepareFormDataFile } from "@/lib/compress-image";
 import { useBackLayers } from "@/lib/use-back-handler";
 import type { CurrentUserMenu } from "@/lib/current-user-menu";
+import { Menu, MenuButton, MenuHeading, MenuLink, MenuSeparator } from "@/components/ui/menu";
 
 export type PersonalLink = { key: string; label: string; href: string; icon?: LucideIcon };
 
@@ -116,29 +116,11 @@ function initialsOf(name: string) {
  * módulos sem repetir o código.
  */
 export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; personalLinks?: readonly PersonalLink[] }) {
-  const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   function closeDialog() {
     setDialog(null);
@@ -151,110 +133,62 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
   useBackLayers([{ active: dialog !== null, back: closeDialog }]);
 
   return (
-    <div ref={rootRef} className="relative">
-      <button /* ui-exempt: gatilho de menu; navegação será redesenhada na Onda 6 */
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-nav-item transition-all duration-150 hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
-        style={{ color: "var(--color-on-accent)" }}
+    <div className="relative">
+      <Menu
+        label="Menu do usuário"
+        tone="on-accent"
+        trigger={
+          <>
+            <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-2 text-xs font-semibold text-accent" aria-hidden>
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                initialsOf(user.name)
+              )}
+            </span>
+            <span className="hidden max-w-[160px] truncate sm:inline">{user.name}</span>
+          </>
+        }
       >
-        <span
-          className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold"
-          style={{ background: "var(--color-accent-2)", color: "var(--color-accent)" }}
-          aria-hidden
-        >
-          {user.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-          ) : (
-            initialsOf(user.name)
-          )}
-        </span>
-        <span className="hidden max-w-[160px] truncate sm:inline">{user.name}</span>
-        <ChevronDown size={14} aria-hidden />
-      </button>
+        <MenuHeading>
+          <div className="truncate font-semibold">{user.name}</div>
+          {user.email && <div className="truncate text-xs text-ink-faint">{user.email}</div>}
+        </MenuHeading>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-30 mt-2 w-60 overflow-hidden rounded-lg border bg-white py-1 text-sm text-ink shadow-lg"
-          style={{ borderColor: "var(--color-neutral-200)" }}
-        >
-          <div className="border-b px-3 py-2" style={{ borderColor: "var(--color-neutral-200)" }}>
-            <div className="truncate font-semibold">{user.name}</div>
-            {user.email && <div className="truncate text-xs text-ink-faint">{user.email}</div>}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                setDialog("profile");
-              }}
-              className="btn btn-secondary btn-sm mt-2"
-              style={{ borderColor: "var(--color-neutral-200)" }}
-            >
-              <UserRound size={13} aria-hidden />
-              Meu cadastro
-            </button>
-          </div>
+        <MenuButton onSelect={() => setDialog("profile")}>
+          <UserRound size={15} aria-hidden />
+          Meu cadastro
+        </MenuButton>
 
-          {personalLinks.map((link) => {
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.key}
-                href={link.href}
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 no-underline hover:bg-paper-line"
-              >
-                {Icon && <Icon size={15} aria-hidden />}
-                {link.label}
-              </Link>
-            );
-          })}
+        {personalLinks.map((link) => {
+          const Icon = link.icon;
+          return (
+            <MenuLink key={link.key} href={link.href}>
+              {Icon && <Icon size={15} aria-hidden />}
+              {link.label}
+            </MenuLink>
+          );
+        })}
 
-          <button /* ui-exempt: item de menu */
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setDialog("avatar");
-            }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-paper-line cursor-pointer"
-          >
-            <Camera size={15} aria-hidden />
-            Foto de perfil
-          </button>
-          <button /* ui-exempt: item de menu */
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setDialog("password");
-            }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-paper-line cursor-pointer"
-          >
-            <KeyRound size={15} aria-hidden />
-            Mudar senha
-          </button>
+        <MenuButton onSelect={() => setDialog("avatar")}>
+          <Camera size={15} aria-hidden />
+          Foto de perfil
+        </MenuButton>
+        <MenuButton onSelect={() => setDialog("password")}>
+          <KeyRound size={15} aria-hidden />
+          Mudar senha
+        </MenuButton>
 
-          <div className="my-1 border-t" style={{ borderColor: "var(--color-neutral-200)" }} />
+        <MenuSeparator />
 
-          <form action={signOut}>
-            <button /* ui-exempt: item de menu */
-              type="submit"
-              role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-status-negative-text hover:bg-paper-line cursor-pointer"
-            >
-              <LogOut size={15} aria-hidden />
-              Sair
-            </button>
-          </form>
-        </div>
-      )}
+        <form action={signOut}>
+          <MenuButton type="submit" tone="danger">
+            <LogOut size={15} aria-hidden />
+            Sair
+          </MenuButton>
+        </form>
+      </Menu>
 
       {dialog !== null && (
         <div className="dialog-backdrop" onClick={closeDialog}>

@@ -55,11 +55,7 @@ function HeaderLink({ link, also = [] }: { link: { href: string; label: string; 
     <Link
       href={link.href}
       aria-current={isActive ? "page" : undefined}
-      className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-nav-item no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      style={{
-        color: isActive ? "var(--color-on-accent)" : "var(--color-on-accent-soft)",
-        background: isActive ? "color-mix(in srgb, var(--color-on-accent) 14%, transparent)" : "transparent",
-      }}
+      className={`btn menu-trigger menu-trigger--on-accent${isActive ? " is-active" : ""}`}
     >
       <Icon size={15} aria-hidden />
       {link.label}
@@ -116,14 +112,13 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
           <HeaderLink link={PLAYGROUND_LINK} />
           <HeaderLink link={PARTICULARES_LINK} also={["/supervisao/contratos"]} />
           <NavGroupDropdown label="Escala e rotina" icon={CalendarRange} links={GESTAO_LINKS} />
-          <button /* ui-exempt: item do cabeçalho; navegação será redesenhada na Onda 6 */
+          <button
             type="button"
             onClick={() => {
               if (!onRoot) router.push("/supervisao");
               setManualScheduleOpen(true);
             }}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-nav-item no-underline transition-all duration-150 active:scale-95 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer shadow-2xs"
-            style={{ background: "var(--color-on-accent)", color: "var(--color-accent)" }}
+            className="btn menu-trigger menu-trigger--solid"
           >
             <CalendarDays size={15} aria-hidden />
             Agenda

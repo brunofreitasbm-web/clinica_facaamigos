@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, CalendarDays, ClipboardList, Target, Users, type LucideIcon } from "lucide-react";
+import { hideTerapeutaNav, terapeutaActiveKey, terapeutaNavItems, type TerapeutaNavKey } from "@/lib/terapeuta-nav";
 
 /**
  * Nav do portal do terapeuta — antes duplicada literalmente em
@@ -29,106 +30,52 @@ import { CalendarCheck, CalendarDays, ClipboardList, Target, Users, type LucideI
  * era um reload completo: era essa a "quebra" percebida ao trocar de tela.
  * O item ativo agora sai do pathname, não de uma prop por página.
  */
-const NAV_ITEMS: Array<{
-  key: NavKey;
-  href: string;
-  icon: LucideIcon;
-  label: string;
-}> = [
-  { key: "hoje", href: "/terapeuta", icon: CalendarCheck, label: "Hoje" },
-  { key: "agenda", href: "/terapeuta/agenda", icon: CalendarDays, label: "Agenda" },
-  { key: "pacientes", href: "/terapeuta/pacientes", icon: Users, label: "Pacientes" },
-  { key: "prontuario", href: "/terapeuta/prontuario", icon: ClipboardList, label: "Prontuário" },
-];
-
-type NavKey = "hoje" | "agenda" | "pacientes" | "prontuario" | "pts";
-
-const PTS_ITEM = { key: "pts" as NavKey, href: "/terapeuta/pts/novo", icon: Target, label: "Novo PTS" };
-
-/**
- * A ficha do paciente e o prontuário compartilham o item "Prontuário"; a
- * evolução de sessão pertence à "Hoje" (é de lá que se entra nela). Ordem
- * importa: `/terapeuta/paciente` e `/terapeuta/pacientes` são prefixos
- * distintos e precisam ser testados antes do fallback de `/terapeuta`.
- */
-function activeKey(pathname: string | null): NavKey | null {
-  if (!pathname) return null;
-  if (pathname === "/terapeuta" || pathname.startsWith("/terapeuta/evolucao")) return "hoje";
-  if (pathname.startsWith("/terapeuta/pts")) return "pts";
-  if (pathname.startsWith("/terapeuta/agenda")) return "agenda";
-  if (pathname.startsWith("/terapeuta/pacientes")) return "pacientes";
-  if (pathname.startsWith("/terapeuta/prontuario") || pathname.startsWith("/terapeuta/paciente/")) {
-    return "prontuario";
-  }
-  return null;
-}
+const ICONS: Record<TerapeutaNavKey, LucideIcon> = {
+  hoje: CalendarCheck,
+  agenda: CalendarDays,
+  pacientes: Users,
+  prontuario: ClipboardList,
+  pts: Target,
+};
 
 export function TerapeutaBottomNav({ role, canCreatePts = false }: { role?: string | null; canCreatePts?: boolean }) {
   const pathname = usePathname();
-  const active = activeKey(pathname);
-  const navItems = canCreatePts ? [...NAV_ITEMS, PTS_ITEM] : NAV_ITEMS;
+  const active = terapeutaActiveKey(pathname);
+  const navItems = terapeutaNavItems(canCreatePts);
 
   // Só pro papel terapeuta de verdade — gestor/supervisor abrindo a evolução
-  // pra assinar por um colega não usam a nav do portal do terapeuta. Sem
-  // isso, este estado de leitura era um beco sem saída no celular (ver plano
-  // "evolução mobile").
-  if (pathname?.startsWith("/terapeuta/evolucao") && role !== "terapeuta") return null;
-
-  const itemStyle = (key: NavKey) => ({
-    color: active === key ? "var(--color-accent)" : "var(--color-neutral-600)",
-    fontWeight: active === key ? 600 : 400,
-  });
+  // pra assinar por um colega não usam a nav do portal do terapeuta.
+  if (hideTerapeutaNav(pathname, role)) return null;
 
   return (
     <>
       <nav
-        className="sticky top-0 z-10 hidden justify-center gap-2 border-b bg-white px-4 py-2 md:flex"
-        style={{ borderColor: "var(--color-divider)" }}
+        className="sticky top-0 z-10 hidden justify-center gap-2 border-b border-divider bg-surface px-4 py-2 md:flex"
         aria-label="Navegação do terapeuta"
       >
-        {navItems.map(({ key, href, icon: Icon, label }) => (
-          <Link
-            key={key}
-            href={href}
-            aria-current={active === key ? "page" : undefined}
-            className="flex items-center gap-2 rounded-full px-4 py-2 text-nav-item no-underline"
-            style={{
-              ...itemStyle(key),
-              minHeight: 44,
-              background: active === key ? "color-mix(in srgb, var(--color-accent) 10%, transparent)" : "transparent",
-            }}
-          >
-            <Icon size={18} aria-hidden />
-            {label}
-          </Link>
-        ))}
+        {navItems.map(({ key, href, label }) => {
+          const Icon = ICONS[key];
+          return (
+            <Link key={key} href={href} aria-current={active === key ? "page" : undefined} className="tab-pill">
+              <Icon size={18} aria-hidden />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
 
       <nav
-        className={`fixed inset-x-0 bottom-0 z-10 grid ${canCreatePts ? "grid-cols-5" : "grid-cols-4"} border-t bg-white/95 backdrop-blur-sm py-1.5 md:hidden shadow-lg`}
-        style={{ borderColor: "var(--color-divider)" }}
+        className={`fixed inset-x-0 bottom-0 z-10 grid ${canCreatePts ? "grid-cols-5" : "grid-cols-4"} border-t border-divider bg-surface/95 py-1.5 shadow-lg backdrop-blur-sm md:hidden`}
         aria-label="Navegação do terapeuta"
       >
-        {navItems.map(({ key, href, icon: Icon, label }) => {
-          const isCurrent = active === key;
+        {navItems.map(({ key, href, label }) => {
+          const Icon = ICONS[key];
           return (
-            <Link
-              key={key}
-              href={href}
-              aria-current={isCurrent ? "page" : undefined}
-              className={`flex flex-col items-center justify-center min-h-[48px] py-1 transition-all duration-150 active:scale-95 no-underline ${
-                isCurrent ? "font-bold text-accent" : "text-neutral-500 font-medium"
-              }`}
-            >
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
-                  isCurrent ? "bg-accent-100 text-accent" : ""
-                }`}
-                aria-hidden="true"
-              >
+            <Link key={key} href={href} aria-current={active === key ? "page" : undefined} className="tab-bottom">
+              <span className="tab-bottom-icon" aria-hidden="true">
                 <Icon size={24} aria-hidden />
               </span>
-              <span className="text-nav-compact leading-tight tracking-tight mt-0.5">{label}</span>
+              <span className="mt-0.5 text-nav-compact leading-tight tracking-tight">{label}</span>
             </Link>
           );
         })}
