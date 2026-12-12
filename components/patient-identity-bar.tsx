@@ -13,6 +13,7 @@ export function PatientIdentityBar({
   insurance,
   emergencyContact,
   variant = "bar",
+  hideName = false,
 }: {
   /** Com o id, plano não identificado ganha a caixinha "É particular". */
   patientId?: string;
@@ -20,6 +21,8 @@ export function PatientIdentityBar({
   insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null; closed?: string[] } | null;
   emergencyContact: { name: string; phone: string } | null;
   variant?: "bar" | "sidebar";
+  /** Sidebar: a página já tem o nome como título, então o cartão não o repete. */
+  hideName?: boolean;
 }) {
   // Sem plano identificado NÃO vira Particular sozinho: a recepção marca na caixinha.
   const planName = insurance?.insurerName ?? "";
@@ -47,6 +50,7 @@ export function PatientIdentityBar({
 
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-paper-line-strong bg-paper p-5 shadow-sm">
+        {!hideName && (
         <div className="flex items-center gap-3 border-b border-paper-line pb-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-1 text-base font-bold text-accent-1-text shadow-inner">
             {initials || "P"}
@@ -62,6 +66,7 @@ export function PatientIdentityBar({
             </div>
           </div>
         </div>
+        )}
 
         <div className="flex flex-col gap-3 text-sm">
           <div>
@@ -71,6 +76,7 @@ export function PatientIdentityBar({
               {insurance?.cardNumber && (
                 <span className="text-xs text-ink-soft">Cartão: {insurance.cardNumber}</span>
               )}
+              {hideName && planControl}
               {closed}
             </div>
           </div>

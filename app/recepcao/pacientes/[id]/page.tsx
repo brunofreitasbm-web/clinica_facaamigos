@@ -464,7 +464,7 @@ export default async function PacientePage({
 
   return (
     <main className="flex flex-1 flex-col">
-      <PageContainer>
+      <PageContainer fullBleed className="max-w-[1600px] 2xl:max-w-[2400px]">
         <div className="mb-2">
           <BackButton
             fallbackHref="/recepcao/pacientes"
@@ -475,7 +475,7 @@ export default async function PacientePage({
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <aside className="lg:col-span-4 xl:col-span-3">
+          <aside className="lg:col-span-4 xl:col-span-3 2xl:col-span-2">
             <div className="space-y-4 lg:sticky lg:top-4">
               <PatientIdentityBar
                 patientId={id}
@@ -495,6 +495,7 @@ export default async function PacientePage({
                     : null
                 }
                 variant="sidebar"
+                hideName
               />
 
               {(patient.complaint ||
@@ -590,7 +591,7 @@ export default async function PacientePage({
             </div>
           </aside>
 
-          <div className="space-y-6 lg:col-span-8 xl:col-span-9">
+          <div className="space-y-6 lg:col-span-8 xl:col-span-9 2xl:col-span-10">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
               <EditRegistrationButton
                   kicker={
@@ -633,6 +634,8 @@ export default async function PacientePage({
               </div>
             </div>
 
+            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-6">
             {journey.key !== "ativo" && (
               <div id="proximo-passo" className="card scroll-mt-6">
                 <div className="card-kicker">Próximo passo</div>
@@ -733,7 +736,9 @@ export default async function PacientePage({
               patientId={patient.id}
               initialHasPendingPtsNotice={hasPendingPtsNotice}
             />
+            </div>
 
+            <div className="min-w-0 space-y-6">
             {pendingAbsenceReports.length > 0 && (
               <div className="card">
                 <div className="card-kicker">Faltas informadas pela família</div>
@@ -837,6 +842,8 @@ export default async function PacientePage({
                   <FeedPostForm patientId={patient.id} />
                 </div>
               )}
+            </div>
+            </div>
             </div>
           </div>
         </div>
