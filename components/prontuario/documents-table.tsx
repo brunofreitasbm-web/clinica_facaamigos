@@ -3,10 +3,11 @@
 // supervisão. Mostra o que foi de fato enviado (nome do arquivo, tipo, origem
 // WhatsApp/Portal) e abre o arquivo por link real (DocumentViewButton).
 import type { DocumentRow } from "@/lib/patient-dossier";
-import { DOCUMENT_CATEGORY_LABEL, getValidityBadge } from "@/lib/document-categories";
+import { DOCUMENT_CATEGORY_LABEL, getValidityBadge, isSignableCategory } from "@/lib/document-categories";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { DocumentViewButton } from "@/components/prontuario/document-view-button";
+import { SendSignatureRequestButton } from "@/components/prontuario/send-signature-request-button";
 
 const SOURCE_BADGE: Record<string, { label: string; className: string }> = {
   whatsapp: { label: "WhatsApp", className: "bg-status-positive-soft text-status-positive-text" },
@@ -69,7 +70,10 @@ export function DocumentsTable({
               </td>
               <td>{doc.sharedWithFamily ? "Sim" : "Não"}</td>
               <td className="text-right">
-                <DocumentViewButton documentId={doc.id} />
+                <div className="flex flex-col items-end gap-1.5">
+                  <DocumentViewButton documentId={doc.id} />
+                  {isSignableCategory(doc.category) && <SendSignatureRequestButton documentId={doc.id} />}
+                </div>
               </td>
             </tr>
           );
