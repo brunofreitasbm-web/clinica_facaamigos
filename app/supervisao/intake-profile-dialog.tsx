@@ -72,7 +72,7 @@ export function IntakeProfileDialog({
             Campos por plano de saúde — {insurerName}
             <HelpHint text="Opcional: dicas sobre o layout do PDF que este plano envia, para ajudar a IA a ler certo. Sem preencher nada, a extração continua funcionando com um prompt genérico." label="Sobre os campos do plano" />
           </h3>
-          <button type="button" onClick={onClose} className="text-xs text-ink-faint hover:text-ink">
+          <button type="button" onClick={onClose} className="btn btn-link">
             Fechar ✕
           </button>
         </div>
@@ -112,7 +112,7 @@ export function IntakeProfileDialog({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Mapeamento de colunas</label>
-              <button type="button" onClick={addColumn} className="text-xs font-semibold text-chart hover:underline">
+              <button type="button" onClick={addColumn} className="btn btn-link">
                 + Adicionar
               </button>
             </div>
@@ -132,7 +132,7 @@ export function IntakeProfileDialog({
                     placeholder="Rótulo no PDF (ex.: Beneficiário)"
                     className="input flex-1"
                   />
-                  <button type="button" onClick={() => removeColumn(index)} className="text-xs text-status-negative-text hover:underline">
+                  <button type="button" onClick={() => removeColumn(index)} className="btn btn-link text-status-negative-text">
                     remover
                   </button>
                 </div>
@@ -141,7 +141,7 @@ export function IntakeProfileDialog({
             </div>
           </div>
 
-          <button type="button" disabled={isPending} onClick={handleSave} className="rounded-md bg-chart px-4 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50">
+          <button type="button" disabled={isPending} onClick={handleSave} className="btn btn-primary btn-sm disabled:opacity-50">
             {isPending ? "Salvando…" : "Salvar perfil"}
           </button>
         </div>

@@ -139,7 +139,7 @@ export function AvailabilityManager({
               ["com", `Com janela (${therapists.length - withoutWindow})`],
             ] as [Filter, string][]
           ).map(([value, label]) => (
-            <button
+            <button /* ui-exempt: segmento (seg-btn da marca) */
               key={value}
               type="button"
               className="seg-btn min-h-0 py-0 text-xs"
@@ -206,7 +206,7 @@ export function AvailabilityManager({
                             }
                             run(() => clearTherapistAvailability(therapist.id));
                           }}
-                          className="w-fit text-[11px] font-semibold text-ink-faint hover:text-status-negative-text"
+                          className="btn btn-link w-fit"
                         >
                           Limpar semana
                         </button>
@@ -228,7 +228,7 @@ export function AvailabilityManager({
                               className="group flex items-center justify-between gap-1 rounded-md bg-chart-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-chart-strong"
                             >
                               {formatTime(block.start_time)}–{formatTime(block.end_time)}
-                              <button
+                              <button /* ui-exempt: ícone que só aparece ao passar o mouse na linha */
                                 type="button"
                                 disabled={isPending}
                                 aria-label={`Remover ${formatTime(block.start_time)} às ${formatTime(
@@ -297,7 +297,7 @@ export function AvailabilityManager({
                                   setError(null);
                                   setEditing({ profileId: therapist.id, day: day.index });
                                 }}
-                                className="rounded-md border border-dashed border-paper-line-strong px-2 py-1 text-[11px] font-semibold text-ink-faint hover:border-chart hover:text-chart"
+                                className="btn btn-secondary btn-sm"
                               >
                                 + horário
                               </button>
@@ -316,7 +316,7 @@ export function AvailabilityManager({
                                     }
                                     run(() => replicateDayToWeekdays(therapist.id, day.index));
                                   }}
-                                  className="rounded-md px-1.5 py-1 text-[11px] font-semibold text-ink-faint hover:text-chart"
+                                  className="btn btn-link"
                                 >
                                   ⇢ seg–sex
                                 </button>

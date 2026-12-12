@@ -192,24 +192,24 @@ export function AcolhimentosPanel({
   return (
     <div className="flex flex-col gap-8">
       {presencialLeads.length > 0 && (
-        <section className="rounded-lg border border-amber-400 bg-amber-50 p-4 shadow-sm">
+        <section className="rounded-lg border border-status-pending bg-status-pending-soft p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl animate-bounce">🚨</span>
               <div>
-                <h2 className="text-sm font-bold text-amber-900">
+                <h2 className="text-sm font-bold text-status-pending-text">
                   {presencialLeads.length} Paciente(s) Presencial(is) na Recepção Aguardando Agendamento!
                 </h2>
               </div>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 pt-1 border-t border-amber-200">
+          <div className="mt-3 flex flex-wrap gap-2 pt-1 border-t border-status-pending">
             {presencialLeads.map((l) => (
               <button
                 key={l.id}
                 type="button"
                 onClick={() => setOpenLeadId(l.id)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700 transition-all"
+                className="btn btn-primary btn-sm"
               >
                 📍 {l.patient_full_name || "Paciente Presencial"} — Agendar 1ª Avaliação Agora
               </button>
@@ -226,7 +226,7 @@ export function AcolhimentosPanel({
           <ul className="space-y-1 text-xs text-ink">
             {staleLeads.map((l) => (
               <li key={l.id}>
-                <button type="button" onClick={() => setOpenLeadId(l.id)} className="font-semibold text-status-negative-text hover:underline">
+                <button type="button" onClick={() => setOpenLeadId(l.id)} className="btn btn-link text-status-negative-text">
                   {l.patient_full_name || "Paciente sem nome"}
                 </button>
                 <span className="text-ink-soft"> — {l.staleWarning}</span>
@@ -260,11 +260,11 @@ export function AcolhimentosPanel({
             <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">PDF da relação de encaminhados</label>
             <input type="file" name="file" accept="application/pdf" required className="input mt-1" />
           </div>
-          <button type="submit" disabled={isPending} className="rounded-md bg-chart px-4 py-2.5 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50">
+          <button type="submit" disabled={isPending} className="btn btn-primary btn-sm disabled:opacity-50">
             Enviar e extrair
           </button>
           {uploadInsurerId !== "auto" && (
-            <button type="button" onClick={() => setProfileDialogInsurerId(uploadInsurerId)} className="text-xs font-semibold text-chart hover:underline">
+            <button type="button" onClick={() => setProfileDialogInsurerId(uploadInsurerId)} className="btn btn-link">
               Configurar campos deste plano de saúde
             </button>
           )}
@@ -283,7 +283,7 @@ export function AcolhimentosPanel({
               <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">JSON extraído pelo script</label>
               <input type="file" name="file" accept="application/json,.json" required className="input mt-1" />
             </div>
-            <button type="submit" disabled={isPending} className="rounded-md border border-chart px-4 py-2.5 text-xs font-semibold text-chart hover:bg-chart/10 disabled:opacity-50">
+            <button type="submit" disabled={isPending} className="btn btn-secondary btn-sm disabled:opacity-50">
               Importar JSON
             </button>
           </form>
@@ -323,7 +323,7 @@ export function AcolhimentosPanel({
                       Ver PDF
                     </a>
                     {(batch.status === "failed" || batch.status === "pending") && (
-                      <button type="button" onClick={() => handleReprocess(batch.id)} disabled={isPending} className="text-xs font-semibold text-chart hover:underline disabled:opacity-50">
+                      <button type="button" onClick={() => handleReprocess(batch.id)} disabled={isPending} className="btn btn-link disabled:opacity-50">
                         {batch.status === "pending" ? "Forçar Extração IA" : "Reprocessar"}
                       </button>
                     )}
@@ -331,7 +331,7 @@ export function AcolhimentosPanel({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleDeleteBatch(batch.id, batch.insurerName ?? batch.detectedInsurerName ?? "Plano de Saúde a identificar")}
-                      className="text-xs font-semibold text-status-negative-text hover:underline disabled:opacity-50"
+                      className="btn btn-link text-status-negative-text disabled:opacity-50"
                     >
                       Excluir
                     </button>
@@ -389,7 +389,7 @@ export function AcolhimentosPanel({
                               <td className={`p-3 font-semibold ${hasLowConfidence ? "text-status-negative-text" : "text-ink"}`}>
                                 {lead.patient_full_name || "—"}
                                 {lead.extra?.is_presencial && (
-                                  <span className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white">
+                                  <span className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-status-pending-text text-white">
                                     📍 PRESENCIAL
                                   </span>
                                 )}
@@ -417,12 +417,12 @@ export function AcolhimentosPanel({
                                       type="button"
                                       disabled={isPending}
                                       onClick={() => handleStartContactSingle(lead.id, lead.patient_full_name)}
-                                      className="text-xs text-chart disabled:opacity-50"
+                                      className="btn btn-link disabled:opacity-50"
                                     >
                                       Iniciar contato
                                     </button>
                                   )}
-                                  <button type="button" onClick={() => setOpenLeadId(lead.id)} className="text-xs text-chart">
+                                  <button type="button" onClick={() => setOpenLeadId(lead.id)} className="btn btn-link">
                                     {EDITABLE_LEAD_STATUSES.has(lead.status) ? "Editar" : lead.status === "pending_supervisor" ? "Validar documentos" : "Revisar"}
                                   </button>
                                   {!NON_CANCELLABLE_LEAD_STATUSES.has(lead.status) && (
@@ -430,7 +430,7 @@ export function AcolhimentosPanel({
                                       type="button"
                                       disabled={isPending}
                                       onClick={() => handleDeleteSingle(lead.id, lead.patient_full_name)}
-                                      className="text-xs text-status-negative-text disabled:opacity-50"
+                                      className="btn btn-link text-status-negative-text disabled:opacity-50"
                                     >
                                       Excluir
                                     </button>
@@ -453,14 +453,14 @@ export function AcolhimentosPanel({
       {selectedLeadIds.length > 0 && (
         <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-paper-line-strong bg-white px-5 py-3 shadow-lg">
           <span className="text-xs text-ink-soft">{selectedLeadIds.length} selecionado(s)</span>
-          <button type="button" disabled={isPending} onClick={handleBulkStartContact} className="rounded-full bg-chart px-4 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50">
+          <button type="button" disabled={isPending} onClick={handleBulkStartContact} className="btn btn-primary btn-sm disabled:opacity-50">
             Iniciar contato ({selectedLeadIds.length})
           </button>
           <button
             type="button"
             disabled={isPending}
             onClick={handleBulkDelete}
-            className="rounded-full border border-status-negative-text px-4 py-2 text-xs font-semibold text-status-negative-text hover:bg-status-negative-text/10 disabled:opacity-50"
+            className="btn btn-secondary btn-sm disabled:opacity-50"
           >
             Excluir ({selectedLeadIds.length})
           </button>

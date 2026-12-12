@@ -169,11 +169,11 @@ export function PTSPrintableCalendar({
   }, [monthKeys, monthPrintabilityMap, selectedFilter]);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-sm p-4 sm:p-6 print:p-0 print:bg-white print:static print:inset-auto">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-900/80 backdrop-blur-sm p-4 sm:p-6 print:p-0 print:bg-white print:static print:inset-auto">
       <div className="max-w-4xl mx-auto mb-4 space-y-3 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-800/90 border border-neutral-700/80 p-3.5 rounded-xl shadow-xl">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-status-positive/20 text-status-positive border border-status-positive/30">
               Validade de 6 Meses (Reserva Recorrente)
             </span>
           </div>
@@ -183,7 +183,7 @@ export function PTSPrintableCalendar({
               <button
                 onClick={onClose}
                 type="button"
-                className="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700"
+                className="btn btn-secondary btn-sm"
               >
                 Fechar Visualização
               </button>
@@ -192,7 +192,7 @@ export function PTSPrintableCalendar({
               onClick={handlePrint}
               type="button"
               disabled={!canPrintSelected}
-              className="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-lg shadow-indigo-500/30 transition-all flex items-center gap-2"
+              className="btn btn-primary btn-sm disabled:opacity-50"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -202,12 +202,12 @@ export function PTSPrintableCalendar({
           </div>
         </div>
 
-        <div className="bg-amber-950/40 border border-amber-500/30 rounded-xl p-3.5 text-xs text-amber-200/90 flex items-start gap-2.5 shadow-md">
-          <svg className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="bg-status-pending-text/40 border border-status-pending/30 rounded-xl p-3.5 text-xs text-status-pending flex items-start gap-2.5 shadow-md">
+          <svg className="w-4 h-4 text-status-pending-text shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div>
-            <strong className="text-amber-300 font-semibold block mb-0.5">Regra de Impressão com Timbre da Clínica:</strong>
+            <strong className="text-status-pending font-semibold block mb-0.5">Regra de Impressão com Timbre da Clínica:</strong>
             <span>
               A impressão é sempre feita <strong>um mês por vez</strong>. Selecione o mês desejado nas abas abaixo. Impressão liberada apenas para o <strong>mês corrente</strong> e para o <strong>mês seguinte (com até 10 dias de antecedência do início do próximo mês)</strong>. Meses futuros permanecem bloqueados e serão liberados automaticamente no prazo.
             </span>
@@ -227,17 +227,17 @@ export function PTSPrintableCalendar({
                   type="button"
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border flex items-center gap-1.5 ${
                     isSelected
-                      ? "bg-indigo-600 text-white border-indigo-500 shadow"
-                      : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
+                      ? "bg-chart text-white border-chart shadow"
+                      : "bg-neutral-800 text-ink-faint border-neutral-700 hover:bg-neutral-700"
                   }`}
                 >
                   <span>{printability.label}</span>
                   {printability.allowed ? (
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-status-positive/20 text-status-positive border border-status-positive/30">
                       Liberado
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-status-pending/20 text-status-pending border border-status-pending/30 flex items-center gap-1">
                       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m0 0v2m0-2h2m-2 0H10m8-6V7a4 4 0 00-8 0v4M5 11h14a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2z" />
                       </svg>
@@ -251,53 +251,53 @@ export function PTSPrintableCalendar({
         )}
       </div>
 
-      <div className="max-w-4xl mx-auto bg-white text-slate-900 rounded-xl shadow-2xl p-8 print:shadow-none print:rounded-none print:p-0 print:max-w-none print:w-full">
-        <div className="border-b-2 border-indigo-600 pb-6 mb-6 flex justify-between items-start">
+      <div className="max-w-4xl mx-auto bg-white text-ink rounded-xl shadow-2xl p-8 print:shadow-none print:rounded-none print:p-0 print:max-w-none print:w-full">
+        <div className="border-b-2 border-chart pb-6 mb-6 flex justify-between items-start">
           <div>
             <Logo variant="horizontal" height={40} className="mb-2" />
             {clinic.razaoSocial && clinic.razaoSocial !== clinic.nomeFantasia && (
-              <p className="text-xs text-slate-600 font-medium">{clinic.razaoSocial}</p>
+              <p className="text-xs text-ink-soft font-medium">{clinic.razaoSocial}</p>
             )}
-            {clinic.endereco && <p className="text-xs text-slate-600">{clinic.endereco}</p>}
-            {clinic.cnpj && <p className="text-xs text-slate-500">CNPJ: {clinic.cnpj}</p>}
+            {clinic.endereco && <p className="text-xs text-ink-soft">{clinic.endereco}</p>}
+            {clinic.cnpj && <p className="text-xs text-ink-faint">CNPJ: {clinic.cnpj}</p>}
           </div>
           <div className="text-right">
-            <span className="inline-block bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-md border border-indigo-200 uppercase tracking-wider">
+            <span className="inline-block bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-md border border-teal-300 uppercase tracking-wider">
               Calendário Oficial do PTS
             </span>
-            <p className="text-xs text-slate-500 mt-1">Validade: 6 Meses (Renovável)</p>
+            <p className="text-xs text-ink-faint mt-1">Validade: 6 Meses (Renovável)</p>
           </div>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-6 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+        <div className="bg-neutral-100 border border-neutral-200 rounded-lg p-4 mb-6 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Paciente</span>
-            <strong className="text-slate-900 text-sm">{patientName}</strong>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Paciente</span>
+            <strong className="text-ink text-sm">{patientName}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Responsável Legal</span>
-            <strong className="text-slate-800">{guardianName}</strong>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Responsável Legal</span>
+            <strong className="text-ink">{guardianName}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Contato Responsável</span>
-            <span className="text-slate-800">{guardianPhone}</span>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Contato Responsável</span>
+            <span className="text-ink">{guardianPhone}</span>
           </div>
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Plano Terapêutico</span>
-            <span className="text-slate-800 font-medium">{planName}</span>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Plano Terapêutico</span>
+            <span className="text-ink font-medium">{planName}</span>
           </div>
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Data de Início</span>
-            <span className="text-slate-800 font-medium">{new Date(startDate).toLocaleDateString("pt-BR")}</span>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Data de Início</span>
+            <span className="text-ink font-medium">{new Date(startDate).toLocaleDateString("pt-BR")}</span>
           </div>
           <div>
-            <span className="text-slate-500 block uppercase text-[10px] font-bold">Validade Inicial</span>
-            <span className="text-emerald-700 font-bold">{new Date(validUntil).toLocaleDateString("pt-BR")} (6 Meses)</span>
+            <span className="text-ink-faint block uppercase text-[10px] font-bold">Validade Inicial</span>
+            <span className="text-status-positive-text font-bold">{new Date(validUntil).toLocaleDateString("pt-BR")} (6 Meses)</span>
           </div>
         </div>
 
-        <div className="bg-emerald-50 border border-emerald-200 rounded-md p-3 mb-6 text-xs text-emerald-800 flex items-center gap-2">
-          <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="bg-status-positive-soft border border-status-positive rounded-md p-3 mb-6 text-xs text-status-positive-text flex items-center gap-2">
+          <svg className="w-4 h-4 text-status-positive-text shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>
@@ -307,7 +307,7 @@ export function PTSPrintableCalendar({
 
         <div className="space-y-6">
           {monthKeys.length === 0 ? (
-            <p className="text-center py-8 text-slate-400 text-sm">Nenhuma sessão agendada no período.</p>
+            <p className="text-center py-8 text-ink-faint text-sm">Nenhuma sessão agendada no período.</p>
           ) : (
             monthKeys.map((monthKey) => {
               const printability = monthPrintabilityMap[monthKey];
@@ -319,17 +319,17 @@ export function PTSPrintableCalendar({
 
               if (!printability.allowed) {
                 return (
-                  <div key={monthKey} className="border border-amber-200 bg-amber-50/60 rounded-lg p-4 text-xs text-amber-900 print:hidden">
-                    <div className="flex items-center gap-2 font-bold text-amber-900 mb-1">
-                      <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div key={monthKey} className="border border-status-pending bg-status-pending-soft/60 rounded-lg p-4 text-xs text-status-pending-text print:hidden">
+                    <div className="flex items-center gap-2 font-bold text-status-pending-text mb-1">
+                      <svg className="w-4 h-4 text-status-pending-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m0 0v2m0-2h2m-2 0H10m8-6V7a4 4 0 00-8 0v4M5 11h14a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2z" />
                       </svg>
                       <span>{printability.label} — Impressão Indisponível no Momento</span>
                     </div>
-                    <p className="text-slate-600">
+                    <p className="text-ink-soft">
                       Conforme política da clínica, calendários timbrados para este período só podem ser impressos com antecedência máxima de 10 dias.
                     </p>
-                    <p className="font-semibold text-amber-800 mt-1">
+                    <p className="font-semibold text-status-pending-text mt-1">
                       {printability.reason}
                     </p>
                   </div>
@@ -338,14 +338,14 @@ export function PTSPrintableCalendar({
 
               return (
                 <div key={monthKey} className="break-inside-avoid">
-                  <div className="bg-indigo-900 text-white px-3 py-1.5 rounded-t-md text-xs font-bold uppercase tracking-wider flex justify-between items-center">
+                  <div className="bg-chart-strong text-white px-3 py-1.5 rounded-t-md text-xs font-bold uppercase tracking-wider flex justify-between items-center">
                     <span>{printability.label}</span>
-                    <span className="text-[10px] bg-indigo-800 px-2 py-0.5 rounded text-indigo-100">{items.length} Sessões</span>
+                    <span className="text-[10px] bg-chart px-2 py-0.5 rounded text-chart-soft">{items.length} Sessões</span>
                   </div>
 
-                  <table className="w-full border-collapse border border-slate-200 text-xs">
+                  <table className="w-full border-collapse border border-neutral-200 text-xs">
                     <thead>
-                      <tr className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                      <tr className="bg-neutral-100 text-ink-soft font-semibold border-b border-neutral-200">
                         <th className="py-2 px-3 text-left w-28">Data</th>
                         <th className="py-2 px-3 text-left w-24">Dia da Semana</th>
                         <th className="py-2 px-3 text-left">Especialidade / Terapia</th>
@@ -354,22 +354,22 @@ export function PTSPrintableCalendar({
                         <th className="py-2 px-3 text-left w-28">Sala</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-neutral-200">
                       {items.map((session) => (
-                        <tr key={session.id} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-medium text-slate-900">
+                        <tr key={session.id} className="hover:bg-neutral-100">
+                          <td className="py-2 px-3 font-medium text-ink">
                             {new Date(session.date + "T00:00:00").toLocaleDateString("pt-BR")}
                           </td>
-                          <td className="py-2 px-3 text-slate-600">{session.dayOfWeek}</td>
-                          <td className="py-2 px-3 font-semibold text-indigo-900">{session.disciplineLabel}</td>
-                          <td className="py-2 px-3 text-slate-700">
-                            <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${session.shift === "MANHA" ? "bg-amber-100 text-amber-800" : session.shift === "TARDE" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"}`}>
+                          <td className="py-2 px-3 text-ink-soft">{session.dayOfWeek}</td>
+                          <td className="py-2 px-3 font-semibold text-teal-800">{session.disciplineLabel}</td>
+                          <td className="py-2 px-3 text-ink-soft">
+                            <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${session.shift === "MANHA" ? "bg-status-pending-soft text-status-pending-text" : session.shift === "TARDE" ? "bg-teal-100 text-teal-800" : "bg-teal-100 text-teal-800"}`}>
                               {session.shift === "MANHA" ? "Manhã" : session.shift === "TARDE" ? "Tarde" : "Noite"} ({session.timeSlot})
                             </span>
                           </td>
                           {/* Coluna Terapeuta deve permanecer sempre em branco no Calendário Oficial do PTS impresso */}
-                          <td className="py-2 px-3 text-slate-800"></td>
-                          <td className="py-2 px-3 text-slate-600">{session.roomName || "Sala Alocada"}</td>
+                          <td className="py-2 px-3 text-ink"></td>
+                          <td className="py-2 px-3 text-ink-soft">{session.roomName || "Sala Alocada"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -380,16 +380,16 @@ export function PTSPrintableCalendar({
           )}
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-center text-xs">
+        <div className="mt-12 pt-8 border-t border-neutral-300 grid grid-cols-2 gap-8 text-center text-xs">
           <div>
-            <div className="border-b border-slate-400 mb-2 w-3/4 mx-auto"></div>
-            <p className="font-semibold text-slate-800">{guardianName}</p>
-            <p className="text-slate-500 text-[10px]">Assinatura do Responsável Legal</p>
+            <div className="border-b border-neutral-400 mb-2 w-3/4 mx-auto"></div>
+            <p className="font-semibold text-ink">{guardianName}</p>
+            <p className="text-ink-faint text-[10px]">Assinatura do Responsável Legal</p>
           </div>
           <div>
-            <div className="border-b border-slate-400 mb-2 w-3/4 mx-auto"></div>
-            <p className="font-semibold text-slate-800">Supervisão Técnica da Clínica</p>
-            <p className="text-slate-500 text-[10px]">Coordenação Multidisciplinar</p>
+            <div className="border-b border-neutral-400 mb-2 w-3/4 mx-auto"></div>
+            <p className="font-semibold text-ink">Supervisão Técnica da Clínica</p>
+            <p className="text-ink-faint text-[10px]">Coordenação Multidisciplinar</p>
           </div>
         </div>
       </div>

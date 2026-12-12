@@ -61,7 +61,7 @@ export function PtsTemplateModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-faint hover:bg-paper-line hover:text-ink transition-all"
+            className="btn btn-ghost btn-icon"
           >
             ✕
           </button>
@@ -75,7 +75,7 @@ export function PtsTemplateModal({
             <select
               value={disciplineFilter}
               onChange={(e) => setDisciplineFilter(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+              className="input"
             >
               <option value="">Todas as disciplinas</option>
               {DISCIPLINES.map((d) => (
@@ -95,7 +95,7 @@ export function PtsTemplateModal({
               placeholder="Digite para buscar…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-chart focus:outline-none"
+              className="input"
             />
           </div>
         </div>
@@ -136,7 +136,7 @@ export function PtsTemplateModal({
                         onSelectTemplate(template);
                         onClose();
                       }}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-sm transition-all"
+                      className="btn btn-primary btn-sm shrink-0"
                     >
                       <span>✓</span> Usar este Template
                     </button>
@@ -193,7 +193,7 @@ export function PtsTemplateModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-ink-soft bg-white hover:bg-paper rounded-md border border-paper-line-strong transition-all"
+            className="btn btn-secondary btn-sm"
           >
             Fechar
           </button>

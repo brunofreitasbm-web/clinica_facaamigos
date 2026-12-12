@@ -34,7 +34,7 @@ export function DecisionButtons({ appointmentId }: { appointmentId: string }) {
             type="button"
             disabled={isPending}
             onClick={() => run(rejectRescheduling)}
-            className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+            className="btn btn-danger btn-sm"
           >
             {isPending ? "Recusando…" : "Confirmar recusa"}
           </button>
@@ -51,7 +51,7 @@ export function DecisionButtons({ appointmentId }: { appointmentId: string }) {
           type="button"
           disabled={isPending}
           onClick={() => setConfirmingReject(true)}
-          className="rounded bg-red-50 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           Recusar
         </button>
@@ -59,7 +59,7 @@ export function DecisionButtons({ appointmentId }: { appointmentId: string }) {
           type="button"
           disabled={isPending}
           onClick={() => run(approveRescheduling)}
-          className="rounded bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
+          className="btn btn-primary btn-sm"
         >
           {isPending ? "Aprovando…" : "Aprovar data"}
         </button>
