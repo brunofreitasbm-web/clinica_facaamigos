@@ -12,7 +12,7 @@ export default async function TravaPage() {
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
-      <PageHeader hideTitle title="Trava" description="O que um operador precisa esperar de outro." />
+      <PageHeader hideTitle title="Permissões de fluxo" description="O que um operador precisa esperar de outro." />
       <PageContainer>
         <LockList disabled={disabled} />
         <details className="mt-6">

@@ -9,6 +9,8 @@ export type SectionSidebarItem = {
   href: string;
   /** Sai da seção (ex.: "Usuários & Permissões" leva pra /gestor/cadastros/colaboradores). Ganha marca visual. */
   external?: boolean;
+  /** Título do bloco; aparece quando muda de um item para o seguinte. */
+  group?: string;
 };
 
 /**
@@ -54,9 +56,12 @@ export function SectionSidebar({
         {title}
       </h6>
       <nav className="flex flex-col gap-1" aria-label={title}>
-        {items.map((item) => (
+        {items.map((item, i) => (
+          <div key={item.key} className="contents">
+            {item.group && item.group !== items[i - 1]?.group && (
+              <p className="mt-3 px-3 text-xs font-semibold text-ink-faint first:mt-0">{item.group}</p>
+            )}
           <Link
-            key={item.key}
             href={item.href}
             aria-current={activeKey === item.key ? "page" : undefined}
             className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-nav-item no-underline transition-all duration-150 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -68,6 +73,7 @@ export function SectionSidebar({
             <span className="truncate">{item.label}</span>
             {item.external && <span aria-label="(sai desta seção)"> ↗</span>}
           </Link>
+          </div>
         ))}
       </nav>
     </aside>

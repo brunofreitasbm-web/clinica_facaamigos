@@ -5,12 +5,12 @@ interface AuditoriaSubnavProps {
 }
 
 const ITEMS = [
-  { key: "lgpd", label: "Acesso a Prontuários (LGPD)", href: "/gestor/auditoria" },
+  { key: "lgpd", label: "Quem acessou prontuários", href: "/gestor/auditoria" },
   { key: "sessoes", label: "Sessões canceladas", href: "/gestor/auditoria/sessoes" },
-  { key: "ouvidoria", label: "Ouvidoria & Incidentes", href: "/gestor/ouvidoria" },
+  { key: "ouvidoria", label: "Ouvidoria e incidentes", href: "/gestor/ouvidoria" },
   { key: "uso", label: "Facilidade de uso", href: "/gestor/facilidade-de-uso" },
 ] as const;
 
 export function AuditoriaSubnav({ activeTab }: AuditoriaSubnavProps) {
-  return <SubNav label="Subseções de Auditoria" items={ITEMS} activeTab={activeTab} />;
+  return <SubNav label="Subseções de Qualidade" items={ITEMS} activeTab={activeTab} />;
 }

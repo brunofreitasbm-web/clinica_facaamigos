@@ -1,6 +1,5 @@
 "use client";
 
-import { Smile } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -19,13 +18,13 @@ import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
  * Auditoria), o `match` de cada item é a fonte de verdade.
  */
 const NAV_ITEMS = [
-  { key: "inteligencia", label: "Inteligência BI", href: "/gestor/inteligencia" },
-  { key: "nps", label: "NPS", href: "/gestor/nps", icon: Smile },
-  { key: "equipe", label: "Pessoas & Desempenho", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
-  { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
-  { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes" },
-  { key: "autorizacoes", label: "Autorizações", href: "/gestor/autorizacoes" },
-  { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros", match: ["/gestor/cadastros", "/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
+  // Reagrupado por tarefa (9 → 7 itens). Cada item reúne telas que o gestor usa juntas; as abas ficam
+  // dentro da seção (GestorSectionTabs no layout, ou a sub-barra da própria página).
+  { key: "visao", label: "Visão geral", href: "/gestor/inteligencia", match: ["/gestor/inteligencia", "/gestor/nps"] },
+  { key: "equipe", label: "Equipe", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
+  { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes", match: ["/gestor/pacientes", "/gestor/autorizacoes"] },
+  { key: "qualidade", label: "Qualidade", href: "/gestor/auditoria", match: ["/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
+  { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros" },
   { key: "relatorios", label: "Relatórios", href: "/gestor/relatorios" },
   { key: "configuracoes", label: "Configurações", href: "/gestor/configuracoes" },
 ] as const;
@@ -33,7 +32,7 @@ const NAV_ITEMS = [
 export function GestorNav({ npsBadge }: { npsBadge?: React.ReactNode }) {
   const items: ModuleNavItem[] = NAV_ITEMS.map((item) => ({
     ...item,
-    badgeSlot: item.key === "nps" ? npsBadge : undefined,
+    badgeSlot: item.key === "visao" ? npsBadge : undefined,
   }));
 
   return (

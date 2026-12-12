@@ -19,7 +19,7 @@ const SIDEBAR_ITEMS = [
   { key: "usuarios", label: "Usuários & Permissões", href: "/gestor/cadastros/colaboradores", external: true },
   { key: "cupom-checkin", label: "Cupom de Check-in", href: "/gestor/configuracoes/cupom-checkin" },
   { key: "nota-fiscal", label: "Nota Fiscal", href: "/gestor/configuracoes/nota-fiscal" },
-  { key: "robo-portal", label: "Robô do portal", href: "/gestor/configuracoes/robo-portal" },
+  { key: "robo-portal", label: "Envio de guias (robô)", href: "/gestor/configuracoes/robo-portal" },
 ] as const;
 
 export function ConfigSidebar() {
