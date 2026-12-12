@@ -150,6 +150,15 @@ test("at: toda ação passa por requireAtAccess (terapeuta/supervisor + is_at_pr
   }
 });
 
+test("supervisao/familia-actions: toda ação exige requireStaff(['supervisor']) antes de ler dados", () => {
+  const actions = exportedActions(readFileSync("app/supervisao/familia-actions.ts", "utf8"), 400);
+  assert.equal(actions.length, 6);
+  for (const a of actions) {
+    assert.match(a.head, /await requireStaff\(\["supervisor"\]\)/, `${a.name} sem portão`);
+    assert.ok(!a.head.split("requireStaff")[0].includes("createClient()"), `${a.name}: lê antes do portão`);
+  }
+});
+
 test("conta: ações do menu do usuário exigem equipe ativa (requireStaff) e usam o id da sessão, nunca de parâmetro", () => {
   const src = readFileSync("app/conta/actions.ts", "utf8");
   const actions = exportedActions(src, 600);
