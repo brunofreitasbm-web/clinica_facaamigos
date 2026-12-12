@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { PUSH_DEBOUNCE_MS, selectPushUserIds, shouldNotify } from "@/lib/atendimento/push-targets";
 
