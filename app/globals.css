@@ -836,3 +836,9 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
 .quest-cta:active:not(:disabled) { transform: scale(0.98); }
 .quest-cta:disabled { opacity: 0.6; animation: none; cursor: progress; }
 .quest-pop { animation: quest-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+
+/* Tipografia da navegação (barras de módulo, sub-nav, lateral e Terapeuta): 3 tamanhos, peso 600 fixo. */
+@utility text-nav-item { font-size: 14px; font-weight: 600; }
+@utility text-nav-compact { font-size: 13px; font-weight: 600; }
+@utility text-nav-badge { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }

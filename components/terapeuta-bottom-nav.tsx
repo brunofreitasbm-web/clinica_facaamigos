@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarCheck, CalendarDays, ClipboardList, Target, Users, type LucideIcon } from "lucide-react";
 
 /**
  * Nav do portal do terapeuta — antes duplicada literalmente em
@@ -31,18 +32,18 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS: Array<{
   key: NavKey;
   href: string;
-  icon: string;
+  icon: LucideIcon;
   label: string;
 }> = [
-  { key: "hoje", href: "/terapeuta", icon: "📅", label: "Hoje" },
-  { key: "agenda", href: "/terapeuta/agenda", icon: "🗓", label: "Agenda" },
-  { key: "pacientes", href: "/terapeuta/pacientes", icon: "👥", label: "Pacientes" },
-  { key: "prontuario", href: "/terapeuta/prontuario", icon: "📋", label: "Prontuário" },
+  { key: "hoje", href: "/terapeuta", icon: CalendarCheck, label: "Hoje" },
+  { key: "agenda", href: "/terapeuta/agenda", icon: CalendarDays, label: "Agenda" },
+  { key: "pacientes", href: "/terapeuta/pacientes", icon: Users, label: "Pacientes" },
+  { key: "prontuario", href: "/terapeuta/prontuario", icon: ClipboardList, label: "Prontuário" },
 ];
 
 type NavKey = "hoje" | "agenda" | "pacientes" | "prontuario" | "pts";
 
-const PTS_ITEM = { key: "pts" as NavKey, href: "/terapeuta/pts/novo", icon: "🎯", label: "PTS" };
+const PTS_ITEM = { key: "pts" as NavKey, href: "/terapeuta/pts/novo", icon: Target, label: "Novo PTS" };
 
 /**
  * A ficha do paciente e o prontuário compartilham o item "Prontuário"; a
@@ -85,30 +86,30 @@ export function TerapeutaBottomNav({ role, canCreatePts = false }: { role?: stri
         style={{ borderColor: "var(--color-divider)" }}
         aria-label="Navegação do terapeuta"
       >
-        {navItems.map(({ key, href, icon, label }) => (
+        {navItems.map(({ key, href, icon: Icon, label }) => (
           <Link
             key={key}
             href={href}
             aria-current={active === key ? "page" : undefined}
-            className="flex items-center gap-2 rounded-full px-4 py-2 text-base no-underline"
+            className="flex items-center gap-2 rounded-full px-4 py-2 text-nav-item no-underline"
             style={{
               ...itemStyle(key),
               minHeight: 44,
               background: active === key ? "color-mix(in srgb, var(--color-accent) 10%, transparent)" : "transparent",
             }}
           >
-            <span aria-hidden="true">{icon}</span>
+            <Icon size={18} aria-hidden />
             {label}
           </Link>
         ))}
       </nav>
 
       <nav
-        className={`fixed inset-x-0 bottom-0 z-10 grid ${canCreatePts ? "grid-cols-5" : "grid-cols-4"} border-t bg-white/95 backdrop-blur-sm py-1.5 text-xs md:hidden shadow-lg`}
+        className={`fixed inset-x-0 bottom-0 z-10 grid ${canCreatePts ? "grid-cols-5" : "grid-cols-4"} border-t bg-white/95 backdrop-blur-sm py-1.5 md:hidden shadow-lg`}
         style={{ borderColor: "var(--color-divider)" }}
         aria-label="Navegação do terapeuta"
       >
-        {navItems.map(({ key, href, icon, label }) => {
+        {navItems.map(({ key, href, icon: Icon, label }) => {
           const isCurrent = active === key;
           return (
             <Link
@@ -120,14 +121,14 @@ export function TerapeutaBottomNav({ role, canCreatePts = false }: { role?: stri
               }`}
             >
               <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-base transition-all ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
                   isCurrent ? "bg-accent-100 text-accent" : ""
                 }`}
                 aria-hidden="true"
               >
-                {icon}
+                <Icon size={24} aria-hidden />
               </span>
-              <span className="text-[11px] leading-tight tracking-tight mt-0.5">{label}</span>
+              <span className="text-nav-compact leading-tight tracking-tight mt-0.5">{label}</span>
             </Link>
           );
         })}

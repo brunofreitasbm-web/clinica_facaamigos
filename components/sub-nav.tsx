@@ -26,7 +26,7 @@ export function SubNav<K extends string>({ label, items, activeTab }: SubNavProp
             key={item.key}
             href={item.href}
             aria-current={isCurrent ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center px-2 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 transition-all duration-150 active:scale-95 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`inline-flex min-h-[44px] items-center px-2 sm:px-3 text-nav-compact sm:text-nav-item border-b-2 transition-all duration-150 active:scale-95 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
               isCurrent ? "border-accent text-accent" : "border-transparent text-ink-faint hover:text-ink-strong hover:border-neutral-300"
             }`}
           >

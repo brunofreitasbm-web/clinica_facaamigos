@@ -157,7 +157,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-[13px] font-semibold transition-all duration-150 hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
+        className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-nav-item transition-all duration-150 hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
         style={{ color: "var(--color-on-accent)" }}
       >
         <span

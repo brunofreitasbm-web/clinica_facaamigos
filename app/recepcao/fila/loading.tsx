@@ -8,7 +8,7 @@ import { PageContainer } from "@/components/page-container";
 export default function Loading() {
   return (
     <main className="flex flex-1 flex-col" aria-busy="true">
-      <PageHeader hideTitle title="Fila de entrada" />
+      <PageHeader hideTitle title="Novos contatos" />
       <PageContainer className="gap-4">
         <div role="status" aria-label="Carregando a fila" className="flex flex-col gap-5">
           <div className="flex flex-wrap gap-2">

@@ -2,14 +2,14 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet } from "lucide-react";
+import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet, Hourglass, Users } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
 
 const TABS: { key: SupervisaoTabKey; label: string }[] = [
-  { key: "agenda1a", label: "Agenda de Anamnese" },
-  { key: "planos", label: "PTS" },
+  { key: "agenda1a", label: "Avaliações" },
+  { key: "planos", label: "Planos (PTS)" },
   { key: "pendencias", label: "Pendências" },
 ];
 
@@ -23,16 +23,19 @@ const TABS: { key: SupervisaoTabKey; label: string }[] = [
 const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unificado", href: "/supervisao/prontuario-unificado", icon: ShieldCheck } as const;
 
 /** Menu próprio da Supervisão (rota e tabelas mantêm o nome antigo "playground"). */
-const PLAYGROUND_LINK = { key: "playground", label: "Avaliação em Ambiente Naturalístico", href: "/supervisao/playground", icon: Trees } as const;
+const PLAYGROUND_LINK = { key: "playground", label: "Ambiente naturalístico", href: "/supervisao/playground", icon: Trees } as const;
 
 /** Contratos particulares vivem dentro de Particulares (aba "Contratos e cobranças"). */
 const PARTICULARES_LINK = { key: "particulares", label: "Particulares", href: "/supervisao/particulares", icon: Wallet } as const;
 
 const GESTAO_LINKS = [
-  { key: "reagendamentos", label: "Reagendamentos a aprovar", href: "/supervisao/reagendamentos", icon: CalendarRange },
-  { key: "disponibilidade", label: "Disponibilidade", href: "/supervisao/disponibilidade", icon: CalendarClock },
+  { key: "reagendamentos", label: "Reagendamentos", href: "/supervisao/reagendamentos", icon: CalendarRange },
+  { key: "lista-espera", label: "Lista de espera", href: "/supervisao/lista-espera", icon: Hourglass },
+  { key: "reunioes", label: "Reuniões", href: "/supervisao/reunioes", icon: Users },
+  { key: "disponibilidade", label: "Disponibilidade e feriados", href: "/supervisao/disponibilidade", icon: CalendarClock, match: ["/supervisao/feriados"] },
   { key: "recursos", label: "Recursos e reservas", href: "/supervisao/recursos", icon: Boxes },
-  { key: "emergencias", label: "Aviso Falta Terapeuta", href: "/recepcao/emergencias", icon: UserX },
+  // Leva à Recepção: sai do módulo (ícone de saída).
+  { key: "emergencias", label: "Terapeuta faltou", href: "/recepcao/emergencias", icon: UserX, external: true },
 ] as const;
 
 /** Links pessoais no menu do operador (barra), junto de foto, senha e sair. */
@@ -52,11 +55,10 @@ function HeaderLink({ link, also = [] }: { link: { href: string; label: string; 
     <Link
       href={link.href}
       aria-current={isActive ? "page" : undefined}
-      className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-nav-item no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       style={{
         color: isActive ? "var(--color-on-accent)" : "var(--color-on-accent-soft)",
         background: isActive ? "color-mix(in srgb, var(--color-on-accent) 14%, transparent)" : "transparent",
-        opacity: isActive ? 1 : 0.85,
       }}
     >
       <Icon size={15} aria-hidden />
@@ -113,14 +115,14 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
           <HeaderLink link={PRONTUARIO_LINK} />
           <HeaderLink link={PLAYGROUND_LINK} />
           <HeaderLink link={PARTICULARES_LINK} also={["/supervisao/contratos"]} />
-          <NavGroupDropdown label="Gestão e Escala" icon={CalendarRange} links={GESTAO_LINKS} />
+          <NavGroupDropdown label="Escala e rotina" icon={CalendarRange} links={GESTAO_LINKS} />
           <button
             type="button"
             onClick={() => {
               if (!onRoot) router.push("/supervisao");
               setManualScheduleOpen(true);
             }}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer shadow-2xs"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-nav-item no-underline transition-all duration-150 active:scale-95 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer shadow-2xs"
             style={{ background: "var(--color-on-accent)", color: "var(--color-accent)" }}
           >
             <CalendarDays size={15} aria-hidden />
