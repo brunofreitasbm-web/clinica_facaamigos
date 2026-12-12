@@ -202,7 +202,7 @@ export default async function AuditoriaPage() {
                     <td className="px-4 py-3.5">
                       {r.accessorName}
                       {r.sharedAccount && (
-                        <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        <span className="ml-2 rounded-full bg-status-pending-soft px-2 py-0.5 text-[10px] font-bold text-status-pending-text">
                           conta compartilhada/demo
                         </span>
                       )}

@@ -257,7 +257,7 @@ mapeamento de cor de status acima.
   existe como token, adicione o token em `app/globals.css` primeiro.
 - **Don't** usar cor crua do Tailwind (`slate`, `gray`, `emerald`, `rose`, `blue`...), hex fixo
   nem `<button>`/`<input>` sem `.btn`/`.input`: o CI reprova (ver "Equivalência de cor").
-  Exceção rara, com motivo: comentário `ui-exempt: <motivo>` na linha ou na anterior
+  Exceção rara, com motivo: comentário `ui-exempt: <motivo>` na linha ou na anterior (ou, para uma paleta de dados, `ui-exempt-start: <motivo>` até `ui-exempt-end`)
   (ex.: o PDF do `react-pdf` não lê variável CSS).
 - **Don't** usar `rounded-none`/canto reto em componente novo — a marca é
   explícita: "no sharp corners anywhere".

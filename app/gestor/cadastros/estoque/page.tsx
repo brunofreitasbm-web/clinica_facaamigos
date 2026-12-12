@@ -50,7 +50,7 @@ export default async function EstoquePage() {
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3 mb-8">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Package size={18} className="text-blue-600" /> Total de Itens Cadastrados
+              <Package size={18} className="text-teal-800" /> Total de Itens Cadastrados
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {items.length} tipos de materiais
@@ -60,7 +60,7 @@ export default async function EstoquePage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <AlertTriangle size={18} className="text-amber-500" /> Itens em Nível Crítico
+              <AlertTriangle size={18} className="text-status-pending-text" /> Itens em Nível Crítico
             </div>
             <div
               className="tabular-figure text-3xl font-bold"
@@ -73,7 +73,7 @@ export default async function EstoquePage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <ArrowUpRight size={18} className="text-emerald-500" /> Patrimônio em Material Clínico
+              <ArrowUpRight size={18} className="text-status-positive-text" /> Patrimônio em Material Clínico
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--color-accent-2-600)" }}>
               {formatCurrency(totalValue)}

@@ -101,3 +101,20 @@ test("acha cor crua em borda direcional e em divide/ring-offset (sem furo na cat
   const found = scanSource(src).filter((v) => v.kind === "raw-color").map((v) => v.text);
   assert.deepEqual(found, ["border-b-slate-200", "border-l-rose-500", "divide-y-gray-100", "ring-offset-red-500"]);
 });
+
+test("ui-exempt-start / ui-exempt-end isenta um bloco inteiro (paleta de dados escolhida pelo usuário)", () => {
+  const src = [
+    "// ui-exempt-start: cores que o usuário escolhe e vão para o banco",
+    'const PALETA = ["#16a34a", "#dc2626"];',
+    'const OUTRA = "bg-red-500";',
+    "// ui-exempt-end",
+    'const fora = "#2563eb";',
+  ].join("\n");
+  const found = scanSource(src).map((v) => v.text);
+  assert.deepEqual(found, ["#2563eb"]);
+});
+
+test("ui-exempt-start sem end isenta só até o fim do arquivo, sem travar", () => {
+  const src = ['// ui-exempt-start: motivo', 'const a = "#16a34a";'].join("\n");
+  assert.deepEqual(scanSource(src), []);
+});

@@ -111,7 +111,7 @@ export function RoomRowItem({ room, specialties }: { room: RoomRow; specialties:
       </td>
       <td className="text-xs text-ink-faint">{specialties.find((s) => s.id === room.specialtyId)?.label ?? "—"}</td>
       <td className="text-right">
-        <button type="button" onClick={() => setEditing(true)} className="text-xs text-chart">
+        <button type="button" onClick={() => setEditing(true)} className="btn btn-link">
           Editar
         </button>
         <button
@@ -125,7 +125,7 @@ export function RoomRowItem({ room, specialties }: { room: RoomRow; specialties:
               if (!result.success) setError(result.error);
             });
           }}
-          className="ml-3 text-xs text-status-negative-text"
+          className="btn btn-link ml-3 text-status-negative-text"
         >
           Excluir
         </button>

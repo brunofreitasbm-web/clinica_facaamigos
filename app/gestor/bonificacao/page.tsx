@@ -104,7 +104,7 @@ export default async function BonificacaoPage() {
                       {row.hasContract ? (
                         row.tier
                       ) : (
-                        <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                        <span className="inline-flex items-center rounded-full bg-status-negative-soft px-2 py-0.5 text-[11px] font-bold text-status-negative-text">
                           Sem contrato
                         </span>
                       )}

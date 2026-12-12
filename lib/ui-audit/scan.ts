@@ -60,8 +60,13 @@ export function scanSource(source: string): UiViolation[] {
   for (let i = 0; i < source.length; i++) if (source[i] === "\n") lineStarts.push(i + 1);
 
   // Isenção: `ui-exempt: <motivo>` vale para a própria linha e para a seguinte.
+  // Bloco: de `ui-exempt-start:` até `ui-exempt-end` (ou o fim do arquivo).
   const exempt = new Set<number>();
+  let inBlock = false;
   source.split("\n").forEach((text, i) => {
+    if (text.includes("ui-exempt-start:")) inBlock = true;
+    if (inBlock) exempt.add(i + 1);
+    if (text.includes("ui-exempt-end")) inBlock = false;
     if (text.includes("ui-exempt:")) {
       exempt.add(i + 1);
       exempt.add(i + 2);

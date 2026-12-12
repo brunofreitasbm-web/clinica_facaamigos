@@ -11,7 +11,7 @@ export function DeleteAppointmentTypeButton({ id, name }: { id: string; name: st
     <span>
       <button
         type="button"
-        className="ml-3 text-xs text-status-negative-text"
+        className="btn btn-link ml-3 text-status-negative-text"
         disabled={isPending}
         onClick={() => {
           if (!window.confirm(`Excluir o tipo de atendimento "${name}"? Essa ação não pode ser desfeita.`)) return;

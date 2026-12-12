@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { createInsurer } from "./actions";
 import { HealthPlanBadge } from "@/components/health-plan-badge";
 
+// ui-exempt-start: paleta de dados: a cor escolhida é gravada no cadastro do convênio
 const COLOR_OPTIONS = [
   { label: "Verde", value: "#16a34a" },
   { label: "Vermelho", value: "#dc2626" },
@@ -13,12 +14,13 @@ const COLOR_OPTIONS = [
   { label: "Teal", value: "#0d9488" },
   { label: "Cinza", value: "#64748b" },
 ];
+// ui-exempt-end
 
 export function InsurerForm() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#16a34a");
+  const [color, setColor] = useState("#16a34a") // ui-exempt: cor padrão gravada no cadastro;
 
   return (
     <form
@@ -49,7 +51,7 @@ export function InsurerForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex: Unimed, Amazônia, IASEP..."
-            className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+            className="input mt-1"
           />
         </div>
 
@@ -61,7 +63,7 @@ export function InsurerForm() {
             id="ans_code"
             name="ans_code"
             placeholder="Ex: 123456"
-            className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+            className="input mt-1"
           />
         </div>
 
@@ -75,7 +77,7 @@ export function InsurerForm() {
               name="badge_color"
               value={color}
               onChange={(e) => setColor(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper px-2.5 py-2 text-sm text-ink"
+              className="input"
             >
               {COLOR_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -87,7 +89,7 @@ export function InsurerForm() {
               type="color"
               value={color}
               onChange={(e) => setColor(e.target.value)}
-              className="h-9 w-9 shrink-0 cursor-pointer rounded border border-paper-line p-0.5"
+              className="input w-9 cursor-pointer"
               title="Escolher cor personalizada"
             />
           </div>
@@ -96,7 +98,7 @@ export function InsurerForm() {
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 sm:self-end"
+          className="btn btn-primary btn-sm disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Adicionar Plano de Saúde"}
         </button>

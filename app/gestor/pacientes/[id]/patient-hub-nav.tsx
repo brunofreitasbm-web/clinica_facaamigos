@@ -24,7 +24,7 @@ export function PatientHubNav({ patientId }: { patientId: string }) {
             aria-current={active ? "page" : undefined}
             className="whitespace-nowrap px-3 py-2.5 text-[13px] font-semibold no-underline"
             style={{
-              color: active ? "var(--color-accent)" : "var(--color-ink-faint, #6b7280)",
+              color: active ? "var(--color-accent)" : "var(--color-ink-faint)",
               borderBottom: active ? "2px solid var(--color-accent)" : "2px solid transparent",
             }}
           >

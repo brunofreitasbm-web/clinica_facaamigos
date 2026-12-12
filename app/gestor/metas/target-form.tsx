@@ -31,7 +31,7 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
           name="role"
           value={role}
           onChange={(e) => setRole(e.target.value as Role)}
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+          className="input mt-1 w-auto"
         >
           {roles.map((r) => (
             <option key={r.value} value={r.value}>
@@ -45,7 +45,7 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
         <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Métrica</label>
         <select
           name="metric_key"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+          className="input mt-1 w-auto"
         >
           {metrics.map((m) => (
             <option key={m.key} value={m.key}>
@@ -61,7 +61,7 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
         <select
           name="period"
           defaultValue="mensal"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+          className="input mt-1 w-auto"
         >
           <option value="mensal">Mensal</option>
           <option value="trimestral">Trimestral</option>
@@ -77,7 +77,7 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
           step="0.01"
           required
           placeholder="ex.: 8"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+          className="input mt-1 w-auto"
         />
       </div>
 
@@ -92,13 +92,13 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
             max="100"
             required
             placeholder="ex.: 20"
-            className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+            className="input mt-1 w-auto"
           />
         </div>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className="btn btn-primary btn-sm disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Adicionar"}
         </button>

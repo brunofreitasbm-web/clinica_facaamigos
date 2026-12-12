@@ -84,10 +84,10 @@
     "bare-field": 0
   },
   "gestor": {
-    "raw-color": 596,
-    "hex-color": 41,
-    "bare-button": 52,
-    "bare-field": 55
+    "raw-color": 501,
+    "hex-color": 15,
+    "bare-button": 7,
+    "bare-field": 1
   },
   "lib": {
     "raw-color": 3,
