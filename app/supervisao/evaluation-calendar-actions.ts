@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc, nextCalendarDay } from "@/lib/timezone";
+import { normalizeSearchText } from "@/lib/text-normalize";
+import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import {
   getEvaluationCalendarAppointments,
   getEvaluationOffers,
@@ -53,6 +55,73 @@ export async function getEvaluationCalendarWeekAction(
     return { success: true, appointments, closures: calendar.closures };
   } catch {
     return { success: false, error: "Não foi possível carregar a semana." };
+  }
+}
+
+export type AnamneseSearchHit = {
+  id: string;
+  patientName: string;
+  guardianName: string | null;
+  startsAt: string;
+  therapistName: string;
+  status: string;
+};
+
+/** Busca omni na Agenda de Anamnese: nome da criança, responsável, telefone ou CPF → data do agendamento. */
+export async function searchAnamneseAppointmentsAction(
+  query: string,
+): Promise<{ success: true; hits: AnamneseSearchHit[] } | { success: false; error: string }> {
+  try {
+    const staff = await requireStaff(["supervisor"]);
+    if (!staff.ok) return { success: false, error: staff.error };
+    const q = normalizeSearchText(query);
+    const digits = query.replace(/\D/g, "");
+    if (q.length < 2) return { success: true, hits: [] };
+
+    const supabase = await createClient();
+    // Último ano + futuro, sem os cancelados: cobre o que a equipe procura no dia a dia.
+    const since = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabase
+      .from("appointments")
+      .select("id, starts_at, status, patient_id, patients(full_name), therapist:profiles!therapist_id(full_name)")
+      .or("is_evaluation.eq.true,is_family_meeting.eq.true,is_patient_feedback.eq.true")
+      .gte("starts_at", since)
+      .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+      .order("starts_at", { ascending: false })
+      .limit(1000);
+    const rows = data ?? [];
+    const patientIds = [...new Set(rows.map((r) => r.patient_id))];
+    const { data: guardians } = patientIds.length
+      ? await supabase.from("guardians").select("patient_id, full_name, phone_digits, cpf").in("patient_id", patientIds)
+      : { data: [] };
+    const byPatient = new Map<string, NonNullable<typeof guardians>>();
+    for (const g of guardians ?? []) byPatient.set(g.patient_id, [...(byPatient.get(g.patient_id) ?? []), g]);
+
+    const hits: AnamneseSearchHit[] = [];
+    for (const r of rows) {
+      const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
+      const therapist = Array.isArray(r.therapist) ? r.therapist[0] : r.therapist;
+      const gs = byPatient.get(r.patient_id) ?? [];
+      const nameMatch = normalizeSearchText(patient?.full_name ?? "").includes(q);
+      const guardian = gs.find(
+        (g) =>
+          normalizeSearchText(g.full_name).includes(q) ||
+          (digits.length >= 4 && ((g.phone_digits ?? "").includes(digits) || (g.cpf ?? "").replace(/\D/g, "").includes(digits))),
+      );
+      if (!nameMatch && !guardian) continue;
+      hits.push({
+        id: r.id,
+        patientName: patient?.full_name ?? "—",
+        guardianName: (guardian ?? gs[0])?.full_name ?? null,
+        startsAt: r.starts_at,
+        therapistName: therapist?.full_name ?? "—",
+        status: r.status,
+      });
+      if (hits.length >= 20) break;
+    }
+    return { success: true, hits };
+  } catch {
+    return { success: false, error: "Não foi possível buscar agora. Tente de novo." };
   }
 }
 
