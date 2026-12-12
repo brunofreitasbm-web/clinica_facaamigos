@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { currentMonthRange } from "@/app/gestor/data";
@@ -29,12 +30,7 @@ export default async function GestorFinanceiroPage() {
   return (
     <main className="flex flex-1 flex-col pb-8">
       <PageContainer fullBleed>
-      <div>
-        <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-          Financeiro
-        </h6>
-        <h1 className="m-0">Repasses e glosas</h1>
-      </div>
+      <PageHeader title="Repasses e glosas" hideTitle />
 
       <section className="grid grid-cols-2 gap-6 pt-8 sm:grid-cols-4">
         <div className="card">

@@ -12,6 +12,7 @@ import { logProntuarioAccess } from "./actions";
 import { PrintButton } from "./print-button";
 import { ShareFamilyButton } from "./share-family-button";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
 import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
 import { HelpHint } from "@/components/ui/help-hint";
@@ -284,12 +285,9 @@ export async function ProntuarioUnificadoView({
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       {!embedded && <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="pacientes" showPlayground={showPlaygroundTab} />}
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            {!embedded && <h1 className="m-0">Prontuário Eletrônico Unificado & Trilha de Auditoria</h1>}
-          </div>
-          {selectedPatient && (
-            <div className="flex items-center gap-2">
+        {(() => {
+          const headerActions = selectedPatient ? (
+            <>
               {canShareWithFamily && (
                 <ShareFamilyButton
                   patientId={selectedPatient.id}
@@ -299,9 +297,14 @@ export async function ProntuarioUnificadoView({
                 />
               )}
               <PrintButton hasRecords={timeline.length > 0} />
-            </div>
-          )}
-        </div>
+            </>
+          ) : null;
+          return embedded ? (
+            headerActions ? <div className="flex items-center gap-2">{headerActions}</div> : null
+          ) : (
+            <PageHeader hideTitle title="Prontuário Unificado" actions={headerActions} />
+          );
+        })()}
 
         <section className={embedded ? "grid grid-cols-1 gap-8" : "grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr]"}>
           {!embedded && <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

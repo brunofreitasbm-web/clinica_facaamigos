@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { previousCalendarDay, nextCalendarDay } from "@/lib/timezone";
 import { isAuthorizationQueueItem } from "@/lib/reception-queue";
@@ -107,13 +108,12 @@ export default async function RecepcaoPage({
       <main className="mx-auto grid w-full max-w-[1920px] grid-cols-1 gap-8 px-8 pb-8 pt-5 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px] 2xl:grid-cols-[1fr_440px]">
         <section>
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3.5">
-            <div>
-              <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1.5">
-                {day === today ? "Hoje" : fmtDateLabel(day)} · {sessions.length} sessões
-              </h6>
-              <h1 className="m-0">Agenda do dia</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <PageHeader
+              title="Agenda do dia"
+              hideTitle
+              context={`${day === today ? "Hoje" : fmtDateLabel(day)} · ${sessions.length} sessões`}
+              actions={
+                <>
               <NovaSessaoDialog
                 patients={patients ?? []}
                 therapists={therapists ?? []}
@@ -125,7 +125,9 @@ export default async function RecepcaoPage({
                 abaBalanceByPatient={abaBalanceByPatient}
               />
               <InteressadoRapidoDialog />
-            </div>
+                </>
+              }
+            />
           </div>
 
           <PrecisaDeVoce

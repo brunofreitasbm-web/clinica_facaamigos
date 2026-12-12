@@ -28,7 +28,7 @@ export function AtendimentosManager({
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Cadastros"
+          hideTitle
           title="Salas & Recursos"
           description="Gestão de salas físicas, recursos reserváveis e motivos de falta/cancelamento por origem."
         />

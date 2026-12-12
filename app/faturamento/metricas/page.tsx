@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { BonusProgressCard } from "@/components/bonus-progress-card";
@@ -35,13 +36,11 @@ export default async function FaturamentoMetricasPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <PageContainer className="max-w-[720px]">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Minha bonificação</h1>
-          <p className="text-sm text-ink-soft">
-            Progresso do mês corrente nas métricas de bonificação parametrizadas pelo gestor para o
-            Faturamento. Atualiza a cada carregamento — o valor oficial é fechado no dia 1.
-          </p>
-        </div>
+        <PageHeader
+          title="Minha bonificação"
+          hideTitle
+          description="Progresso do mês corrente nas métricas de bonificação parametrizadas pelo gestor para o Faturamento. Atualiza a cada carregamento — o valor oficial é fechado no dia 1."
+        />
         <BonusProgressCard progress={progress} />
       </PageContainer>
     </div>

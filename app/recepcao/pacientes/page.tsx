@@ -169,7 +169,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Recepção"
+        hideTitle
         title="Pacientes"
         description="Pacientes da clínica (plano autorizado). Interessados ficam na Fila de entrada. Para editar o cadastro completo, use Gestão > Cadastros."
       />

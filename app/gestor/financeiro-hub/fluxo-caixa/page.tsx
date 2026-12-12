@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { FinanceiroHubSubnav } from "@/components/financeiro-hub-subnav";
 import { FinanceHubMonthPicker } from "@/components/finance-hub-month-picker";
 import { getConsolidatedFinancials } from "@/lib/finance-hub/dre";
@@ -23,16 +24,13 @@ export default async function FluxoCaixaPage({ searchParams }: { searchParams: P
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <FinanceiroHubSubnav activeTab="fluxo-caixa" mes={competenceMonth} />
 
+      <PageHeader
+        hideTitle
+        title="Fluxo de Caixa"
+        context={monthLabel(competenceMonth)}
+        actions={<FinanceHubMonthPicker basePath="/gestor/financeiro-hub/fluxo-caixa" mes={competenceMonth} />}
+      />
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Financeiro HUB · restrito
-            </h6>
-            <h1 className="m-0">Fluxo de Caixa — {monthLabel(competenceMonth)}</h1>
-          </div>
-          <FinanceHubMonthPicker basePath="/gestor/financeiro-hub/fluxo-caixa" mes={competenceMonth} />
-        </div>
 
         <section className="grid grid-cols-2 gap-6 pt-8 sm:grid-cols-3">
           <div className="card">

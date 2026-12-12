@@ -5,7 +5,7 @@ import { PageContainer } from "@/components/page-container";
 export default function Loading() {
   return (
     <main className="flex flex-1 flex-col" aria-busy="true">
-      <PageHeader axisLabel="Recepção" title="Autorizações" />
+      <PageHeader hideTitle title="Autorizações" />
       <PageContainer className="gap-4">
         <div role="status" aria-label="Carregando as autorizações" className="flex flex-col gap-5">
           <div className="flex flex-wrap gap-2">

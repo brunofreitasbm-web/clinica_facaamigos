@@ -67,7 +67,7 @@ export default async function ColaboradoresPage() {
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <main className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Cadastros"
+          hideTitle
           title="Colaboradores & Contas"
           description="Cadastro, papel de acesso (RBAC) e status de credencial de todo terapeuta da clínica. Quem vem do sistema de gestão de pessoas do Grupo IB entra aqui automaticamente, com e-mail e data de nascimento já preenchidos."
         />

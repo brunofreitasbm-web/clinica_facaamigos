@@ -12,7 +12,6 @@ export default async function DraftReviewPage({ params }: { params: Promise<{ dr
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Recepção"
         title={data.currentPatient?.full_name ?? "Pré-cadastro"}
         description={draftReviewDescription(data.draft)} descriptionVisible
       />

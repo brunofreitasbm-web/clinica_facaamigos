@@ -2,6 +2,8 @@ import { AuditoriaSubnav } from "@/components/auditoria-subnav";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
+import { HelpHint } from "@/components/ui/help-hint";
 
 export const dynamic = "force-dynamic";
 
@@ -114,20 +116,18 @@ export default async function AuditoriaPage() {
     <div className="flex flex-1 flex-col bg-canvas">
       <AuditoriaSubnav activeTab="lgpd" />
 
+      <PageHeader
+        hideTitle
+        title="Pendências escaladas"
+        description="Itens da fila da recepção que passaram do prazo sem ninguém resolver. A verificação roda de hora em hora. Cobre quem está com o item."
+      />
       <PageContainer>
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Pendências escaladas</h1>
-          <p className="text-sm text-ink-soft">
-            Itens da fila da recepção que passaram do prazo sem ninguém resolver. A
-            verificação roda de hora em hora. Cobre quem está com o item.
+        {escalatedAll.length > 0 && (
+          <p className="text-xs text-ink-soft">
+            {escalatedAll.length} itens em {escalatedItems.length} linhas agrupadas:{" "}
+            {[...countByCategory.entries()].map(([label, n]) => `${label} (${n})`).join(" · ")}
           </p>
-          {escalatedAll.length > 0 && (
-            <p className="mt-2 text-xs text-ink-soft">
-              {escalatedAll.length} itens em {escalatedItems.length} linhas agrupadas:{" "}
-              {[...countByCategory.entries()].map(([label, n]) => `${label} (${n})`).join(" · ")}
-            </p>
-          )}
-        </div>
+        )}
 
         <div className="rounded-lg border border-paper-line bg-paper p-5 shadow-sm">
           <div className="overflow-x-auto">
@@ -167,13 +167,13 @@ export default async function AuditoriaPage() {
           </div>
         </div>
 
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Log de Acesso a Prontuário</h1>
-          <p className="text-sm text-ink-soft">
-            Exigência da LGPD: toda leitura de prontuário fica registrada aqui, separada
-            do registro de alterações. Últimos 200 acessos. Contas de demonstração ou
-            compartilhadas aparecem marcadas.
-          </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-ink">Log de Acesso a Prontuário</h2>
+          <HelpHint
+            label="Sobre o log de acesso"
+            side="bottom"
+            text="Exigência da LGPD: toda leitura de prontuário fica registrada aqui, separada do registro de alterações. Últimos 200 acessos. Contas de demonstração ou compartilhadas aparecem marcadas."
+          />
         </div>
 
         <div className="rounded-lg border border-paper-line bg-paper p-5 shadow-sm">

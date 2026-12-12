@@ -51,7 +51,6 @@ export default async function FonoAssessmentDetailPage({
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`${FONO_INSTRUMENT_LABEL[instrument]} — ${patient.full_name}`}
         description={isDraft ? "Rascunho — continue o preenchimento e conclua quando estiver pronto." : "Avaliação concluída."} descriptionVisible
       />

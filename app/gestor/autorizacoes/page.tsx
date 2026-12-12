@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { todayInClinic } from "@/lib/autorizacoes/load-board";
 import { buildKpis, monthLabel, mostDenied, previousMonth, type ItemRow, type Kpi, type MonthlyRow } from "@/lib/autorizacoes/painel-pure";
@@ -39,12 +40,12 @@ export default async function AutorizacoesPainelPage({ searchParams }: { searchP
 
   return (
     <div className="flex flex-1 flex-col bg-canvas">
-      <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-ink">Autorizações do plano · {monthLabel(mes)}</h1>
-            <p className="text-sm text-ink-soft">Guias que o robô enviou ao plano no mês e como o plano respondeu, comparadas com {monthLabel(prev)}.</p>
-          </div>
+      <PageHeader
+        hideTitle
+        title="Autorizações do plano"
+        context={monthLabel(mes)}
+        description={`Guias que o robô enviou ao plano no mês e como o plano respondeu, comparadas com ${monthLabel(prev)}.`}
+        actions={
           <nav aria-label="Mês" className="flex gap-3 text-sm font-bold">
             <a href={`?mes=${prev.slice(0, 7)}`} className="text-ink underline-offset-2 hover:underline">
               ← {monthLabel(prev)}
@@ -55,7 +56,9 @@ export default async function AutorizacoesPainelPage({ searchParams }: { searchP
               </a>
             )}
           </nav>
-        </div>
+        }
+      />
+      <PageContainer>
 
         {missing ? (
           <div className="rounded-lg border border-paper-line bg-paper p-6 text-sm text-ink-soft shadow-sm">

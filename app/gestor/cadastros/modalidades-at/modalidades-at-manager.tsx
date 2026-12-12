@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { createAtModality, toggleAtModalityActive } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type AtModalityRow = {
   id: string;
@@ -46,12 +47,11 @@ export function ModalidadesAtManager({ modalities }: { modalities: AtModalityRow
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Modalidades de AT</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Lista de modalidades de Acompanhamento Terapêutico (escolar, domiciliar, comunitária,
-          clínica, entre outras) usada no registro de sessão em campo. Uma modalidade já usada em
-          algum registro não pode ser apagada — desative-a em vez disso.
-        </p>
+        <PageHeader
+          hideTitle
+          title="Modalidades de AT"
+          description="Lista de modalidades de Acompanhamento Terapêutico (escolar, domiciliar, comunitária, clínica, entre outras) usada no registro de sessão em campo. Uma modalidade já usada em algum registro não pode ser apagada — desative-a em vez disso."
+        />
 
         <table className="table mb-6">
           <thead>

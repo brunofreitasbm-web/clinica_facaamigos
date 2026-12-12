@@ -8,6 +8,7 @@ import type { DashboardMetrics } from "../operacional/data";
 import { formatMetricValue } from "@/lib/metric-catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { GuiasAutorizadasQuadro } from "./guias-autorizadas-quadro";
 import { MetricasOperacionaisTab } from "./metricas-operacionais-tab";
 
@@ -112,12 +113,10 @@ export function InteligenciaClient({
 
   return (
     <PageContainer className="bg-paper">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">INTELIGÊNCIA BI & CLINICAL DASHBOARD</p>
-          <h1 className="text-2xl font-bold text-slate-900">Visão Geral Operacional</h1>
-        </div>
-
+      <PageHeader
+        hideTitle
+        title="Visão Geral Operacional"
+        actions={
         <div className="relative">
           <button
             onClick={() => setDateFilterOpen(!dateFilterOpen)}
@@ -153,7 +152,8 @@ export function InteligenciaClient({
             </div>
           )}
         </div>
-      </div>
+        }
+      />
 
       <div className="mb-6 flex flex-wrap border-b border-slate-200">
         <button

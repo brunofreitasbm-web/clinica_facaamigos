@@ -14,7 +14,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <PageHeader
-        axisLabel="Pacientes"
+        hideTitle
         title="Pacientes"
         description="Abra um paciente para ver cadastro, anamnese, terapêutica e documentos num só lugar."
       />

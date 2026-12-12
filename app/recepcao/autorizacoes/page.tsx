@@ -33,7 +33,7 @@ export default async function AutorizacoesPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Recepção"
+        hideTitle
         title="Autorizações"
         description={`Guias dos pacientes ${board.insurerLabel}, renovação e envio pelo robô.`}
       />

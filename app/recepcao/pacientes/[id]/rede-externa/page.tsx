@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { createClient } from "@/lib/supabase/server";
@@ -51,20 +52,18 @@ export default async function RedeExternaPage({ params }: { params: Promise<{ id
   return (
     <main className="flex flex-1 flex-col" style={{ background: "var(--color-bg)" }}>
       <PageContainer className="gap-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              {patient.full_name}
-            </h6>
-            <h1 className="m-0">Rede Externa</h1>
-          </div>
-          <div className="flex gap-3">
-            <BackButton fallbackHref={`/recepcao/pacientes/${patient.id}`} className="btn btn-secondary">
-              Voltar ao prontuário
-            </BackButton>
-            <NewContactDialog patientId={patient.id} />
-          </div>
-        </div>
+        <PageHeader
+          title="Rede Externa"
+          context={patient.full_name}
+          actions={
+            <>
+              <BackButton fallbackHref={`/recepcao/pacientes/${patient.id}`} className="btn btn-secondary">
+                Voltar ao prontuário
+              </BackButton>
+              <NewContactDialog patientId={patient.id} />
+            </>
+          }
+        />
 
         {contactList.length === 0 ? (
           <div className="rounded-xl border p-8 text-center text-sm text-ink-faint" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

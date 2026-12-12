@@ -6,6 +6,7 @@ import { type FamilyFeedbackRow } from "./family-feedback-panel";
 import { normalizeFeedbackToNps10, normalizeTwilioScoreToNps10 } from "@/lib/family-feedback";
 import { NpsTabbedView } from "./nps-tabbed-view";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -83,15 +84,12 @@ export default async function NpsPage() {
   return (
     <main className="flex flex-1 flex-col">
 
+      <PageHeader
+        hideTitle
+        title="NPS · Pesquisas de Satisfação"
+        description="Gestão centralizada de pesquisas de satisfação: acompanhe o NPS Externo (Pacientes & Famílias) e o NPS Interno (Equipe Multidisciplinar)."
+      />
       <PageContainer>
-        <div>
-          <h1 style={{ fontFamily: "var(--font-heading)" }} className="text-2xl font-bold text-ink">
-            NPS · Pesquisas de Satisfação
-          </h1>
-          <p className="text-sm text-ink-soft">
-            Gestão centralizada de pesquisas de satisfação: acompanhe o NPS Externo (Pacientes & Famílias) e o NPS Interno (Equipe Multidisciplinar).
-          </p>
-        </div>
 
         <NpsTabbedView
           avgScore={avgScore}

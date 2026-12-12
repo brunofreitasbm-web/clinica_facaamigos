@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,7 @@ export default async function ReunioesPage() {
   return (
     <main className="flex flex-1 flex-col">
       <PageContainer>
-      <div>
-        <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-          Supervisão
-        </h6>
-        <h1 className="m-0">Reuniões registradas</h1>
-      </div>
+      <PageHeader hideTitle title="Reuniões registradas" />
 
       <table className="table">
         <thead>

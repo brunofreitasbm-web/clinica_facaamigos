@@ -7,6 +7,7 @@ import { ProtocolItemForm } from "./protocol-item-form";
 import { ProtocolImportForm } from "./protocol-import-form";
 import { deleteProtocolItem } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -42,18 +43,15 @@ export default async function ProtocoloItensPage({
   return (
     <PageContainer>
       <div>
-        <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-          <Link href="/gestor/cadastros/protocolos">Protocolos</Link>
-        </h6>
-        <h1 className="m-0">
-          {PROTOCOL_LABEL[protocol.name] ?? protocol.name}
-          {protocol.version ? ` — v${protocol.version}` : ""}
-        </h1>
-        <p className="text-sm text-ink-faint">
-          {protocol.is_generic ? "Estrutura genérica (sem licença)" : "Protocolo licenciado"} · Escala 0–{scale.max} (
-          {Object.values(scale.labels).join(" / ")})
-        </p>
+        <Link href="/gestor/cadastros/protocolos" className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
+          ← Protocolos
+        </Link>
       </div>
+      <PageHeader
+        title={`${PROTOCOL_LABEL[protocol.name] ?? protocol.name}${protocol.version ? ` — v${protocol.version}` : ""}`}
+        description={`${protocol.is_generic ? "Estrutura genérica (sem licença)" : "Protocolo licenciado"} · Escala 0–${scale.max} (${Object.values(scale.labels).join(" / ")})`}
+        descriptionVisible
+      />
 
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-start gap-4">

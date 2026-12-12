@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { HelpHint } from "@/components/ui/help-hint";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -350,21 +351,13 @@ export function DocumentosManager({
 
 
       <PageContainer className="print:p-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm border border-black/5 print:hidden">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
-              <FileText className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1">
-                <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-                  Emissão de Documentos Rápidos
-                </h1>
-                <HelpHint text="Selecione o modelo, escolha o paciente para auto-preencher e imprima o documento oficial com timbre da clínica." />
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="print:hidden">
+        <PageHeader
+          title="Emissão de Documentos Rápidos"
+          hideTitle
+          description="Selecione o modelo, escolha o paciente para auto-preencher e imprima o documento oficial com timbre da clínica."
+          actions={
+          <>
             <button
               onClick={handleCopyText}
               disabled={!canGenerateDocument}
@@ -381,7 +374,9 @@ export function DocumentosManager({
               <Printer className="h-4 w-4" />
               <span>Imprimir Documento (A4)</span>
             </button>
-          </div>
+          </>
+          }
+        />
         </div>
 
         {!canGenerateDocument && (

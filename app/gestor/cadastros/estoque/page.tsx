@@ -4,6 +4,7 @@ import { Package, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { NewItemDialog } from "./new-item-dialog";
 import { MovementDialog } from "./movement-dialog";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -35,18 +36,16 @@ export default async function EstoquePage() {
   return (
     <div className="flex flex-1">
       <PageContainer className="flex-1">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Gestão de Recursos & Logística
-            </h6>
-            <h1 className="m-0">Estoque e Almoxarifado Terapêutico</h1>
-          </div>
-          <div className="flex gap-3">
-            <MovementDialog items={items.map((i) => ({ id: i.id, name: i.name, quantity_available: i.quantity_available }))} />
-            <NewItemDialog />
-          </div>
-        </div>
+        <PageHeader
+          hideTitle
+          title="Estoque e Almoxarifado Terapêutico"
+          actions={
+            <>
+              <MovementDialog items={items.map((i) => ({ id: i.id, name: i.name, quantity_available: i.quantity_available }))} />
+              <NewItemDialog />
+            </>
+          }
+        />
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3 mb-8">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

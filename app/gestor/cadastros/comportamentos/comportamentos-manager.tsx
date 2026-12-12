@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { createBehavior, renameBehaviorLabel, toggleBehaviorActive } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type BehaviorRow = {
   id: string;
@@ -98,12 +99,11 @@ export function ComportamentosManager({ behaviors }: { behaviors: BehaviorRow[] 
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Comportamentos-alvo</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Lista de comportamentos-alvo que aparece no formulário de evolução do terapeuta. Um
-          comportamento já usado em alguma evolução assinada não pode ser apagado — desative-o em vez disso; o
-          nome (rótulo) pode ser corrigido a qualquer momento.
-        </p>
+        <PageHeader
+          hideTitle
+          title="Comportamentos-alvo"
+          description="Lista de comportamentos-alvo que aparece no formulário de evolução do terapeuta. Um comportamento já usado em alguma evolução assinada não pode ser apagado — desative-o em vez disso; o nome (rótulo) pode ser corrigido a qualquer momento."
+        />
 
         <table className="table mb-6">
           <thead>

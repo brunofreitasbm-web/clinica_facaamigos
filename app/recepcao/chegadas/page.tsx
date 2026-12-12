@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { HelpHint } from "@/components/ui/help-hint";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -127,14 +128,11 @@ export default async function ChegadasPage() {
 
   return (
     <PageContainer>
-      <div>
-        <div className="flex items-center gap-1">
-          <h1 style={{ fontFamily: "var(--font-heading)" }} className="text-xl font-semibold text-ink">
-            Chegadas
-          </h1>
-          <HelpHint text="Pacientes que fizeram check-in pelo QR da entrada. A chamada segue o horário agendado, não a ordem de chegada." />
-        </div>
-      </div>
+      <PageHeader
+        title="Chegadas"
+        hideTitle
+        description="Pacientes que fizeram check-in pelo QR da entrada. A chamada segue o horário agendado, não a ordem de chegada."
+      />
       <ChegadasList initialItems={items} clinicId={DEV_CLINIC_ID} />
     </PageContainer>
   );

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -46,16 +47,11 @@ export default async function CompetenciasPage() {
   return (
     <>
       <PageContainer>
-        <div>
-          <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-            Faturamento · plano de saúde + mês
-          </h6>
-          <h1 className="m-0">Competências</h1>
-          <p className="mt-2 max-w-[640px] text-sm text-ink-soft">
-            Fechamento por plano de saúde e mês — lista sessões realizadas com evolução e gera o lote
-            pro faturista.
-          </p>
-        </div>
+        <PageHeader
+          title="Competências"
+          hideTitle
+          description="Fechamento por plano de saúde e mês — lista sessões realizadas com evolução e gera o lote pro faturista."
+        />
 
         <CompetenceForm insurers={insurers ?? []} />
 

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
-import { HelpHint } from "@/components/ui/help-hint";
+import { PageHeader } from "@/components/page-header";
 import { DecisionButtons } from "./decision-buttons";
 
 // Sem date-fns: o projeto formata data/hora com Intl de propósito, para não
@@ -43,13 +43,11 @@ export default async function ReagendamentosPendentesPage() {
 
   return (
     <PageContainer>
-      <h1 className="flex items-center gap-2 text-2xl font-semibold">
-        Fila de Reagendamentos Pendentes
-        <HelpHint text="Reagendamentos e horários escolhidos pelas famílias via WhatsApp." />
-      </h1>
-      <p className="text-muted-foreground text-sm">
-        Aprove o agendamento para liberar a confirmação final.
-      </p>
+      <PageHeader
+        hideTitle
+        title="Reagendamentos pendentes"
+        description="Reagendamentos e horários escolhidos pelas famílias via WhatsApp. Aprove o agendamento para liberar a confirmação final."
+      />
 
       {(!pendentes || pendentes.length === 0) ? (
         <div className="text-sm text-gray-500 p-8 border rounded flex items-center justify-center">

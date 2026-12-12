@@ -156,7 +156,7 @@ export default async function TerapeutaAgendaPage({
 
   return (
     <main className="flex flex-1 flex-col pb-24 md:pb-10">
-      <PageHeader axisLabel="Terapeuta" title="Minha agenda" description="" />
+      <PageHeader hideTitle title="Minha agenda" description="" />
 
       <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 sm:max-w-[1100px] sm:px-10">
         {canChooseTherapist && (

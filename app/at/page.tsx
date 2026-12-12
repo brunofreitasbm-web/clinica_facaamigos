@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageContainer } from "@/components/page-container";
@@ -64,12 +65,11 @@ export default async function AtPatientsPage() {
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Acompanhamento Terapêutico</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Pacientes em atendimento de AT em campo — escola, domicílio ou comunidade. Abra um
-          paciente para cadastrar a escola, registrar reunião de visita escolar, registrar sessão
-          em campo, orientar professores ou emitir o relatório para a escola.
-        </p>
+        <PageHeader
+          title="Acompanhamento Terapêutico"
+          hideTitle
+          description="Pacientes em atendimento de AT em campo — escola, domicílio ou comunidade. Abra um paciente para cadastrar a escola, registrar reunião de visita escolar, registrar sessão em campo, orientar professores ou emitir o relatório para a escola."
+        />
 
         <table className="table">
           <thead>

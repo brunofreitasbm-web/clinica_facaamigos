@@ -47,7 +47,7 @@ export default async function DadosDaClinicaPage() {
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Configurações"
+          hideTitle
           title="Dados da Clínica"
           description="Nome, CNPJ, endereço e contato oficiais — usados no timbre dos PDFs exportados e nos documentos impressos da recepção."
         />

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
@@ -268,17 +269,20 @@ export default async function GlosasPage({
   return (
     <>
       <PageContainer>
-        <div>
-          <h1 className="m-0 text-xl font-semibold text-ink">Glosas</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            Registro manual de glosas recebidas dos planos de saúde, acompanhamento de recurso e recuperação. Análise por
-            motivo/plano de saúde/pessoa está em{" "}
-            <Link href="/financeiro" className="underline">
-              Financeiro
-            </Link>
-            .
-          </p>
-        </div>
+        <PageHeader
+          title="Glosas"
+          hideTitle
+          description={
+            <>
+              Registro manual de glosas recebidas dos planos de saúde, acompanhamento de recurso e recuperação. Análise por
+              motivo/plano de saúde/pessoa está em{" "}
+              <Link href="/financeiro" className="underline">
+                Financeiro
+              </Link>
+              .
+            </>
+          }
+        />
 
         {recurringPatterns.length > 0 && (
           <section className="flex flex-col gap-3 rounded-md border border-status-negative-text/40 bg-status-negative-text/5 p-5">

@@ -35,7 +35,6 @@ export default async function PatientPlaygroundPage({ params }: { params: Promis
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Avaliação em Ambiente Naturalístico — ${patient.full_name}`}
         description="Itens preenchidos ao longo das visitas, com autor e especialidade."
       />

@@ -2,6 +2,7 @@ import { AuditoriaSubnav } from "@/components/auditoria-subnav";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import { toSessionAuditRow, type SessionAuditSource } from "@/lib/session-audit-pure";
 
@@ -30,14 +31,12 @@ export default async function AuditoriaSessoesPage() {
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <AuditoriaSubnav activeTab="sessoes" />
+      <PageHeader
+        hideTitle
+        title="Sessões canceladas e remarcadas"
+        description="Sessões que não ocorreram saem de todas as telas e dos indicadores; ficam registradas aqui só para rastreamento. Últimas 300 por data da sessão."
+      />
       <PageContainer>
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Sessões canceladas e remarcadas</h1>
-          <p className="text-sm text-ink-soft">
-            Sessões que não ocorreram saem de todas as telas e dos indicadores; ficam
-            registradas aqui só para rastreamento. Últimas 300 por data da sessão.
-          </p>
-        </div>
 
         {error && <p className="text-sm text-status-negative-text">Erro ao carregar: {error.message}</p>}
 

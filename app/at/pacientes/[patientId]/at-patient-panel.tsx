@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
@@ -92,10 +93,10 @@ export function AtPatientPanel({ data }: { data: AtPatientData }) {
   return (
     <div className="flex flex-1">
       <PageContainer className="gap-5">
-        <div>
-          <h1 className="mb-1">{data.patientName}</h1>
-          <p className="text-sm text-ink-soft">Acompanhamento Terapêutico (AT) em campo — escola, domicílio ou comunidade.</p>
-        </div>
+        <PageHeader
+          title={data.patientName}
+          description="Acompanhamento Terapêutico (AT) em campo — escola, domicílio ou comunidade."
+        />
 
         {error && <p className="rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
 

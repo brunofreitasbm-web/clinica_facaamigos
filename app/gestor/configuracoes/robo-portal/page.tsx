@@ -39,7 +39,7 @@ export default async function RoboPortalPage() {
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <PageHeader
-        axisLabel="Configurações"
+        hideTitle
         title="Robô do portal"
         description="Computadores autorizados a rodar o robô que preenche o portal do plano na Fila de entrada."
       />

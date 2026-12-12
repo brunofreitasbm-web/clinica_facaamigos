@@ -44,7 +44,7 @@ export default async function ConveniosPage() {
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Cadastros"
+          hideTitle
           title="Planos de Saúde"
           description="Só o gestor cadastra plano de saúde novo — recepção e faturamento usam a lista pra vincular ao paciente."
         />

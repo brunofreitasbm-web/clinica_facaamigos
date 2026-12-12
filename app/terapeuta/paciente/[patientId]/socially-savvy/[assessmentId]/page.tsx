@@ -46,7 +46,6 @@ export default async function SociallySavvyAssessmentDetailPage({
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`${SOCIALLY_SAVVY_LABEL} — ${patient.full_name}`}
         description={
           isDraft

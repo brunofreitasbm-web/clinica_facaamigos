@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { ArrowRight, History } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -52,22 +53,21 @@ export default async function FaturamentoPage() {
   return (
     <>
       <PageContainer>
-        <section className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Competência · {overview.monthLabel}
-            </h6>
-            <h1 className="m-0">Fechamento</h1>
-          </div>
-          <div className="flex gap-2.5">
-            <Link href="/faturamento/competencias" className="btn btn-secondary">
-              Ver competências
-            </Link>
-            <Link href="/faturamento/competencias" className="btn btn-primary">
-              Nova competência
-            </Link>
-          </div>
-        </section>
+        <PageHeader
+          title="Fechamento"
+          hideTitle
+          context={`Competência · ${overview.monthLabel}`}
+          actions={
+            <>
+              <Link href="/faturamento/competencias" className="btn btn-secondary">
+                Ver competências
+              </Link>
+              <Link href="/faturamento/competencias" className="btn btn-primary">
+                Nova competência
+              </Link>
+            </>
+          }
+        />
 
         <section className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>

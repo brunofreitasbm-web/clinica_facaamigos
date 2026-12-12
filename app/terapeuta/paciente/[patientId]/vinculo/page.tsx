@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { PageHeader } from "@/components/page-header";
 import { BondingForm } from "./bonding-form";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +28,8 @@ export default async function VinculoPage({ params }: { params: Promise<{ patien
         <Link href={`/terapeuta/paciente/${patientId}`} className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
           ← {patient.full_name}
         </Link>
-        <h6 style={{ color: "var(--color-accent-2-600)" }} className="mt-3 mb-1">
-          Registro de vínculo
-        </h6>
-        <h1 className="m-0">Acompanhamento inicial e vínculo</h1>
       </div>
+      <PageHeader title="Acompanhamento inicial e vínculo" />
 
       <BondingForm patientId={patientId} />
 

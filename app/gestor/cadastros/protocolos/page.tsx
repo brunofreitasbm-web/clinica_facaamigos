@@ -101,7 +101,7 @@ export default async function ProtocolosPage() {
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Cadastros"
+          hideTitle
           title="Protocolos"
           description="Protocolos de avaliação completos — licenciados ou de estrutura genérica — e instrumentos rápidos usados como atalho no prontuário."
         />

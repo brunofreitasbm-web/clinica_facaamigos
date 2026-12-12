@@ -1,5 +1,6 @@
 import { AuditoriaSubnav } from "@/components/auditoria-subnav";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
@@ -124,14 +125,12 @@ export default async function FacilidadeDeUsoPage() {
     <div className="flex flex-1 flex-col bg-canvas">
       <AuditoriaSubnav activeTab="uso" />
 
+      <PageHeader
+        hideTitle
+        title="Facilidade de uso do sistema"
+        description="Mostra onde a equipe tropeça ao usar o sistema: botões que não respondem, telas onde se perdem, formulários que travam. Não guarda o que foi digitado nem dados de pacientes, e mede telas, não pessoas."
+      />
       <PageContainer>
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Facilidade de uso do sistema</h1>
-          <p className="text-sm text-ink-soft">
-            Mostra onde a equipe tropeça ao usar o sistema: botões que não respondem, telas onde se perdem,
-            formulários que travam. Não guarda o que foi digitado nem dados de pacientes, e mede telas, não pessoas.
-          </p>
-        </div>
 
         {!geral && (
           <div className="rounded-lg border border-paper-line bg-paper p-6 text-sm text-ink-soft shadow-sm">

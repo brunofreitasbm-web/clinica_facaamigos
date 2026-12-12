@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
-import { HelpHint } from "@/components/ui/help-hint";
+import { PageHeader } from "@/components/page-header";
 import { BonusProgressCard } from "@/components/bonus-progress-card";
 import { ResumoIncentivo } from "@/components/incentivo/resumo-bonificacao";
 import { createClient } from "@/lib/supabase/server";
@@ -37,12 +37,11 @@ export default async function SupervisaoMetricasPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <PageContainer className="max-w-[720px]">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
-            Minha bonificação
-            <HelpHint text="Progresso do mês corrente nas métricas de bonificação definidas pelo gestor para a Coordenação clínica. Atualiza a cada carregamento; o valor oficial é fechado no dia 1." />
-          </h1>
-        </div>
+        <PageHeader
+          hideTitle
+          title="Minha bonificação"
+          description="Progresso do mês corrente nas métricas de bonificação definidas pelo gestor para a Coordenação clínica. Atualiza a cada carregamento; o valor oficial é fechado no dia 1."
+        />
         <ResumoIncentivo profileId={profile.id} href="/supervisao/incentivo" />
         <BonusProgressCard progress={progress} />
       </PageContainer>

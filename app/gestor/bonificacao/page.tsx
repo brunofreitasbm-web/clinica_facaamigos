@@ -3,6 +3,7 @@ import { getBonificacaoData } from "./actions";
 import { TierApprovalForm } from "./tier-approval-form";
 import { PLRSectionClient } from "@/components/gestor/plr-section-client";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export default async function BonificacaoPage() {
   const { bonusRows, tierRows, closedHistory } = await getBonificacaoData();
@@ -11,18 +12,12 @@ export default async function BonificacaoPage() {
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <EquipeSubnav activeTab="bonificacao" />
 
+      <PageHeader
+        hideTitle
+        title="Pessoas & Desempenho: PLR e progressão de faixas (PJ)"
+        description="Indicadores calculados ao vivo sobre o mês corrente. No dia 1 de cada mês o sistema congela os valores do mês anterior. Abaixo você pode gerar o extrato de PLR em PDF (Lei 10.101/2000) com apuração ponderada. Revise a regra de cálculo com o jurídico antes de qualquer pagamento."
+      />
       <PageContainer>
-        <div>
-          <h1 className="text-2xl font-bold text-ink">
-            Pessoas & Desempenho: PLR e progressão de faixas (PJ)
-          </h1>
-          <p className="text-sm text-ink-soft">
-            Indicadores calculados ao vivo sobre o mês corrente. No dia 1 de cada mês o
-            sistema congela os valores do mês anterior. Abaixo você pode gerar o extrato de
-            PLR em PDF (Lei 10.101/2000) com apuração ponderada. Revise a regra de cálculo
-            com o jurídico antes de qualquer pagamento.
-          </p>
-        </div>
 
         <PLRSectionClient bonusRows={bonusRows} />
 

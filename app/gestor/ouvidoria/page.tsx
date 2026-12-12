@@ -5,6 +5,7 @@ import { AlertTriangle, MessageSquareWarning, ShieldAlert } from "lucide-react";
 import { NewIncidentDialog } from "./new-incident-dialog";
 import { IncidentStatusForm } from "./incident-status-form";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -65,16 +66,12 @@ export default async function OuvidoriaPage() {
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <AuditoriaSubnav activeTab="ouvidoria" />
 
+      <PageHeader
+        hideTitle
+        title="Ouvidoria, Incidentes e Não Conformidades"
+        actions={<NewIncidentDialog patients={patientRows ?? []} />}
+      />
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Qualidade & Compliance
-            </h6>
-            <h1 className="m-0">Ouvidoria, Incidentes e Não Conformidades</h1>
-          </div>
-          <NewIncidentDialog patients={patientRows ?? []} />
-        </div>
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

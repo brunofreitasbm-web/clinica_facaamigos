@@ -4,6 +4,7 @@ import { nextPriorityLevel as nextLevel } from "@/lib/priority-level-pure";
 import { useRef, useState, useTransition } from "react";
 import { createPriority, updatePriority, togglePriorityActive, deletePriority } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type PriorityRow = {
   id: string;
@@ -195,12 +196,11 @@ export function PrioridadesAvaliacaoManager({
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Prioridades de Agendamento de 1ª Avaliação</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Configure os níveis de prioridade para agendar avaliações iniciais de
-          pacientes de cada plano de saúde. Cada plano de saúde pode ter até 10 níveis
-          de prioridade diferentes.
-        </p>
+        <PageHeader
+          hideTitle
+          title="Prioridades de Agendamento de 1ª Avaliação"
+          description="Configure os níveis de prioridade para agendar avaliações iniciais de pacientes de cada plano de saúde. Cada plano de saúde pode ter até 10 níveis de prioridade diferentes."
+        />
 
         {priorities.length > 0 ? (
           <table className="table mb-8">

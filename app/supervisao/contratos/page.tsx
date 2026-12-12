@@ -11,6 +11,7 @@ import { ParticularesTabs } from "../particulares/particulares-tabs";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { todayInTimeZone } from "@/lib/timezone";
 import { monthBounds, overdueInvoices, daysLate } from "@/lib/invoice-overdue-pure";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -113,10 +114,7 @@ export default async function SupervisaoContratosPage() {
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="m-0">Particular</h1>
-          <NewContractDialog patients={allPatients ?? []} plans={plans} />
-        </div>
+        <PageHeader hideTitle title="Particular" actions={<NewContractDialog patients={allPatients ?? []} plans={plans} />} />
         <ParticularesTabs active="contratos" />
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">

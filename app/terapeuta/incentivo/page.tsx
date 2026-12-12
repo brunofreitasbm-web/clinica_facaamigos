@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 import { clienteIncentivo, COLUNAS_ENTRADA, hojeNaClinica, mesesFechados, type Entrada } from "@/lib/incentivo/dados";
 import { competenciaAberta, nomeDoMes, somarMeses } from "@/lib/incentivo/formularios";
@@ -44,7 +45,7 @@ export default async function MeuIncentivoPage() {
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <Link href="/terapeuta" className="inline-flex min-h-[44px] items-center text-sm font-semibold underline">← Início</Link>
-        <h1 className="m-0">Meu incentivo</h1>
+        <PageHeader hideTitle title="Meu incentivo" />
         <div className="flex flex-col gap-1 rounded-xl border p-6 shadow-sm" style={card}>
           <p className="m-0 text-sm font-semibold text-ink-faint">Você tem a receber em {nomeDoMes(mes)}</p>
           <p className="tabular-figure m-0 text-4xl font-bold" style={{ color: "var(--color-accent)" }}>{formatBRL(atual.totalCents)}</p>

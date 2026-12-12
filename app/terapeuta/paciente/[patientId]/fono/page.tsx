@@ -56,7 +56,6 @@ export default async function PatientFonoHubPage({ params }: { params: Promise<{
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Avaliações de fonoaudiologia — ${patient.full_name}`}
         description="ADL, ADL-2 e PROC — pontuação item a item, escores calculados automaticamente e histórico por instrumento."
       />

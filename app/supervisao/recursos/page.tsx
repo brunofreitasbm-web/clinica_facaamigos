@@ -6,7 +6,7 @@ import { RESOURCE_CATEGORY_LABEL } from "@/lib/resource-categories";
 import { BookResourceForm } from "./book-resource-form";
 import { ResourceBookingsList, type ResourceBookingRow } from "./resource-bookings-list";
 import { PageContainer } from "@/components/page-container";
-import { HelpHint } from "@/components/ui/help-hint";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +44,11 @@ export default async function RecursosPage() {
     <main className="flex flex-1 flex-col">
       <PageContainer>
         <div>
-          <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-            Coordenação
-          </h6>
-          <h1 className="m-0 flex items-center gap-2">
-            Recursos e reservas
-            <HelpHint text="Brinquedos sensoriais, testes padronizados e pranchas de comunicação, com bloqueio automático de conflito de horário. Salas continuam reservadas junto com a sessão, na Agenda." />
-          </h1>
+          <PageHeader
+            hideTitle
+            title="Recursos e reservas"
+            description="Brinquedos sensoriais, testes padronizados e pranchas de comunicação, com bloqueio automático de conflito de horário. Salas continuam reservadas junto com a sessão, na Agenda."
+          />
           <Link href="/supervisao/recursos/qr-checkin" className="mt-3 inline-block text-sm text-chart no-underline hover:underline">
             Cartaz de check-in por QR da entrada →
           </Link>

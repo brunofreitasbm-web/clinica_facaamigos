@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { createSpecialty, renameSpecialtyLabel, toggleSpecialtyActive } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type SpecialtyRow = {
   id: string;
@@ -100,16 +101,11 @@ export function EspecialidadesManager({ specialties }: { specialties: SpecialtyR
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Especialidades</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Lista de especialidades profissionais (musicoterapia, fisioterapia, psicologia ABA, fonoaudiologia,
-          entre outras) usada nos cadastros de terapeutas e equipe. Uma especialidade já vinculada a algum
-          registro não pode ser apagada — desative-a em vez disso; o nome (rótulo) pode ser corrigido a
-          qualquer momento. As quantidades de estagiários e de profissionais PJ são somente leitura: vêm do
-          sistema de gestão de pessoas do Grupo IB (unidade Faça Amigos) e se atualizam sozinhas — inclusive
-          criando aqui a especialidade que existir lá e ainda não estiver nesta lista. O nº de estagiários
-          alimenta o Alerta de Necessidade de Estagiário em Inteligência (BI).
-        </p>
+        <PageHeader
+          hideTitle
+          title="Especialidades"
+          description="Lista de especialidades profissionais (musicoterapia, fisioterapia, psicologia ABA, fonoaudiologia, entre outras) usada nos cadastros de terapeutas e equipe. Uma especialidade já vinculada a algum registro não pode ser apagada — desative-a em vez disso; o nome (rótulo) pode ser corrigido a qualquer momento. As quantidades de estagiários e de profissionais PJ são somente leitura: vêm do sistema de gestão de pessoas do Grupo IB (unidade Faça Amigos) e se atualizam sozinhas — inclusive criando aqui a especialidade que existir lá e ainda não estiver nesta lista. O nº de estagiários alimenta o Alerta de Necessidade de Estagiário em Inteligência (BI)."
+        />
 
         <table className="table mb-6">
           <thead>

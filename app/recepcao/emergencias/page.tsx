@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { EmergencyForm } from "./emergency-form";
@@ -19,12 +20,7 @@ export default async function EmergenciasPage() {
 
   return (
     <PageContainer>
-      <div>
-        <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-          Recepção
-        </h6>
-        <h1 className="m-0">Aviso em Massa — Ausência de Terapeuta</h1>
-      </div>
+      <PageHeader title="Aviso em Massa — Ausência de Terapeuta" hideTitle />
 
       <EmergencyForm therapists={(therapists ?? []).map((t) => ({ id: t.id, name: t.full_name }))} />
     </PageContainer>

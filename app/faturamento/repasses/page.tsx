@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/page-container";
 import { PayoutStatementModal } from "@/components/payout-statement";
 import { createClient } from "@/lib/supabase/server";
@@ -125,18 +126,13 @@ export default async function RepassesPage() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <PageContainer>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-paper-line pb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-              Honorários PJ (Split Terapeutas)
-            </h1>
-            <p className="text-sm text-ink-soft">
-              Cálculo do honorário por Módulo Assistencial entregue, competência {competenceLabel}.
-            </p>
-          </div>
-
-          <CloseCompetenceButton competenceMonth={competenceMonth} />
-        </div>
+        <PageHeader
+          title="Honorários PJ (Split Terapeutas)"
+          hideTitle
+          context={`Competência · ${competenceLabel}`}
+          description="Cálculo do honorário por Módulo Assistencial entregue."
+          actions={<CloseCompetenceButton competenceMonth={competenceMonth} />}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="rounded-lg border border-paper-line bg-white p-4 shadow-sm">

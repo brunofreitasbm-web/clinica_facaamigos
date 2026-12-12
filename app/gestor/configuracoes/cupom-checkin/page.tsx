@@ -22,7 +22,7 @@ export default async function CupomCheckinPage() {
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Configurações"
+          hideTitle
           title="Cupom de Check-in"
           description="Impressão automática do roteiro do dia do paciente na chegada, em cupom não-fiscal 80mm/58mm."
         />

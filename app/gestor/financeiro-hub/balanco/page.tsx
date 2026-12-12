@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { FinanceiroHubSubnav } from "@/components/financeiro-hub-subnav";
 import { FinanceHubMonthPicker } from "@/components/finance-hub-month-picker";
 import { getBalancoPatrimonial } from "@/lib/finance-hub/balanco";
@@ -37,16 +38,13 @@ export default async function BalancoPatrimonialPage({ searchParams }: { searchP
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <FinanceiroHubSubnav activeTab="balanco" mes={competenceMonth} />
 
+      <PageHeader
+        hideTitle
+        title="Balanço Patrimonial"
+        context={monthLabel(competenceMonth)}
+        actions={<FinanceHubMonthPicker basePath="/gestor/financeiro-hub/balanco" mes={competenceMonth} />}
+      />
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Financeiro HUB · restrito
-            </h6>
-            <h1 className="m-0">Balanço Patrimonial — {monthLabel(competenceMonth)}</h1>
-          </div>
-          <FinanceHubMonthPicker basePath="/gestor/financeiro-hub/balanco" mes={competenceMonth} />
-        </div>
 
         {Math.abs(data.diferenca) > 0.01 && (
           <div className="card pt-4" style={{ borderColor: "var(--status-falta)" }}>

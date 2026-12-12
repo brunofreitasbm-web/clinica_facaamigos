@@ -8,6 +8,7 @@ import { KIND_STYLE, type AppointmentKind } from "@/lib/appointment-status-style
 import { isBookedAppointmentStatus } from "@/lib/status-sets";
 import { WEEKDAY_LABEL } from "./grade-data";
 import { swapAppointmentPatientsAction } from "./grade-actions";
+import { PageHeader } from "@/components/page-header";
 
 export type GradeAppointment = {
   id: string;
@@ -316,10 +317,7 @@ export function GradePanel({
     <section>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h6 style={{ color: "var(--color-accent-2-600)" }}>
-            Semana {weekNumber} · {weekLabel}
-          </h6>
-          <h1 className="m-0">Grade semanal de supervisão</h1>
+          <PageHeader hideTitle title="Grade semanal" context={`Semana ${weekNumber} · ${weekLabel}`} />
           <p className="mt-1 text-[13px] text-ink-soft">
             {activePatientsCount} pacientes ativos · {dueReassessments} reavaliações a vencer
             {conflictIds.size > 0 && (

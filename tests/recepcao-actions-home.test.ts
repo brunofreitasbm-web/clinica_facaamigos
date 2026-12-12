@@ -36,6 +36,7 @@ before(async () => {
   mock.module("@/app/recepcao/mini-calendar-picker", { namedExports: stubs("MiniCalendarPicker") });
   mock.module("@/app/recepcao/interessado-rapido-dialog", { namedExports: stubs("InteressadoRapidoDialog") });
   mock.module("@/app/recepcao/precisa-de-voce", { namedExports: stubs("PrecisaDeVoce") });
+  mock.module("@/components/page-header", { namedExports: stubs("PageHeader") });
   mock.module("lucide-react", { namedExports: stubs("ChevronLeft", "ChevronRight") });
   mock.module("next/link", { defaultExport: function Link() { return null; } });
   Page = (await import("@/app/recepcao/page")).default;

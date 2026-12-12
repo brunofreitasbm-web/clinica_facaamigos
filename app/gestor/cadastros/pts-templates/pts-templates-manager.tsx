@@ -8,6 +8,7 @@ import {
   togglePtsTemplateActiveAction,
 } from "@/app/supervisao/pts-template-actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export function PtsTemplatesManager({
   initialTemplates,
@@ -71,27 +72,23 @@ export function PtsTemplatesManager({
     <div className="flex min-h-0 flex-1 bg-paper">
 
       <PageContainer>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-paper-line pb-4">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-ink flex items-center gap-2 m-0">
-              <span>💡</span> Templates do PTS
-            </h1>
-            <p className="text-xs text-ink-soft mt-1 m-0">
-              Gerencie o banco de metas, domínios, linhas de base e estratégias pré-cadastradas para o PTS da clínica.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setEditingTemplate(null);
-              setIsCreating(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-sm transition-all"
-          >
-            <span>+</span> Novo Template
-          </button>
-        </div>
+        <PageHeader
+          hideTitle
+          title="Templates do PTS"
+          description="Gerencie o banco de metas, domínios, linhas de base e estratégias pré-cadastradas para o PTS da clínica."
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTemplate(null);
+                setIsCreating(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-sm transition-all"
+            >
+              <span>+</span> Novo Template
+            </button>
+          }
+        />
 
         {error && (
           <div className="p-3 rounded-md bg-status-negative-bg border border-status-negative-text/30 text-status-negative-text text-xs font-semibold">

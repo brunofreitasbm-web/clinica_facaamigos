@@ -39,7 +39,7 @@ export default async function TerapeutaPacientesPage({
 
   return (
     <main className="flex flex-1 flex-col pb-20 md:pb-0">
-      <PageHeader axisLabel="Terapeuta" title="Meus pacientes" description="" />
+      <PageHeader hideTitle title="Meus pacientes" description="" />
       <TerapeutaPacientesClient patients={patients} />
     </main>
   );

@@ -15,7 +15,6 @@ export default function NovoPacientePage() {
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Recepção"
         title="Novo paciente"
         description="Cadastro mínimo; o resto vem depois, na ficha."
       />

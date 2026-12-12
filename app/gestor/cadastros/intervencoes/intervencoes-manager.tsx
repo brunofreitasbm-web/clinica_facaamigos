@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { createIntervention, renameInterventionLabel, toggleInterventionActive } from "./actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type InterventionRow = {
   id: string;
@@ -98,13 +99,11 @@ export function IntervencoesManager({ interventions }: { interventions: Interven
   return (
     <div className="flex flex-1">
       <PageContainer>
-        <h1 className="mb-1">Intervenções do terapeuta</h1>
-        <p className="mb-6 text-sm text-ink-soft">
-          Lista de técnicas/intervenções que aparece no formulário de evolução, para o terapeuta marcar o que foi
-          aplicado durante o atendimento e a resposta do paciente — essa linha do tempo alimenta a síntese da
-          evolução. Uma intervenção já usada em algum registro de sessão não pode ser apagada — desative-a em vez
-          disso; o nome (rótulo) pode ser corrigido a qualquer momento.
-        </p>
+        <PageHeader
+          hideTitle
+          title="Intervenções do terapeuta"
+          description="Lista de técnicas/intervenções que aparece no formulário de evolução, para o terapeuta marcar o que foi aplicado durante o atendimento e a resposta do paciente — essa linha do tempo alimenta a síntese da evolução. Uma intervenção já usada em algum registro de sessão não pode ser apagada — desative-a em vez disso; o nome (rótulo) pode ser corrigido a qualquer momento."
+        />
 
         <table className="table mb-6">
           <thead>

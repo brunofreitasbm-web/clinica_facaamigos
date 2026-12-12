@@ -63,7 +63,7 @@ export default async function AtendimentosPage() {
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Cadastros"
+          hideTitle
           title="Tipos de Atendimento"
           description="Gerencie os procedimentos por Plano de Saúde, configurando a duração, recorrência/exibição e a regra de estagiários por criança."
         />

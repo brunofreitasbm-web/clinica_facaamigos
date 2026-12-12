@@ -51,7 +51,6 @@ export default async function PatientAssessmentPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Avaliação de protocolo — ${patient.full_name}`}
         description="Checklist de marcos do protocolo cadastrado (licenciado ou de estrutura genérica), pontuado a cada aplicação, com evolução por domínio."
       />

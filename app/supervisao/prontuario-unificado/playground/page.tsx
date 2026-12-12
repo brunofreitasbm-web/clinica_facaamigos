@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
 import { PlaygroundAssessmentIndexList } from "@/components/playground/assessment-index-list";
 import { canViewPlaygroundAssessments } from "@/lib/playground/assessment-access";
@@ -27,7 +28,7 @@ export default async function SupervisaoProntuarioPlaygroundPage({ searchParams 
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="playground" showPlayground />
       <PageContainer>
-        <h1 className="m-0">Avaliação em Ambiente Naturalístico</h1>
+        <PageHeader hideTitle title="Avaliação em ambiente naturalístico" />
         <PlaygroundAssessmentIndexList rows={rows} query={q ?? ""} totalCount={all.length} hrefPrefix="/supervisao/playground" canEmit />
       </PageContainer>
     </main>

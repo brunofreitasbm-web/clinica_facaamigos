@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PatientHubNav } from "./patient-hub-nav";
+import { PageHeader } from "@/components/page-header";
 
 /**
  * Hub do paciente: um paciente, todas as informações, organizadas em
@@ -26,8 +27,8 @@ export default async function PacienteHubLayout({
         <Link href="/gestor/pacientes" className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
           ← Pacientes
         </Link>
-        <h1 className="m-0 mt-1">{patient.full_name}</h1>
       </div>
+      <PageHeader title={patient.full_name} />
       <PatientHubNav patientId={id} />
       {children}
     </div>

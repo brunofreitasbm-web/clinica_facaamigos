@@ -5,6 +5,7 @@ import { Users, Clock, Send } from "lucide-react";
 import { NewEntryDialog } from "./new-entry-dialog";
 import { EntryRowActions } from "./entry-row-actions";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { HelpHint } from "@/components/ui/help-hint";
 
 export const dynamic = "force-dynamic";
@@ -65,19 +66,17 @@ export default async function ListaEsperaPage() {
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Gestão de Capacidade
-            </h6>
-            <h1 className="m-0">Lista de Espera por Especialidade</h1>
-          </div>
-          <NewEntryDialog
-            patients={patientRows ?? []}
-            specialties={specialtyRows ?? []}
-            insurers={(insurerRows ?? []).filter((i) => !isParticularInsurerName(i.name))}
-          />
-        </div>
+        <PageHeader
+          hideTitle
+          title="Lista de espera por especialidade"
+          actions={
+            <NewEntryDialog
+              patients={patientRows ?? []}
+              specialties={specialtyRows ?? []}
+              insurers={(insurerRows ?? []).filter((i) => !isParticularInsurerName(i.name))}
+            />
+          }
+        />
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

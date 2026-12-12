@@ -40,7 +40,6 @@ export default async function NovaFonoAssessmentPage({
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Nova aplicação — ${FONO_INSTRUMENT_LABEL[instrument]}`}
         description={`${patient.full_name} · preencha item a item; os totais e escores brutos são calculados automaticamente.`} descriptionVisible
       />

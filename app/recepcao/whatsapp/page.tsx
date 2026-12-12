@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { HelpHint } from "@/components/ui/help-hint";
 import { getWhatsappHistory } from "./actions";
 import { PageContainer } from "@/components/page-container";
@@ -10,12 +11,11 @@ export default async function WhatsappDashboardPage() {
 
   return (
     <PageContainer>
-      <div>
-          <div className="mt-1 flex items-center gap-1">
-            <h1 className="text-2xl font-bold text-ink">Confirmação D-1 por WhatsApp</h1>
-            <HelpHint text="Envio manual: cada card abre o WhatsApp já logado no seu celular ou computador com a mensagem pronta. Não há envio automático; você confere e aperta enviar." />
-          </div>
-        </div>
+      <PageHeader
+        title="Confirmação D-1 por WhatsApp"
+        hideTitle
+        description="Envio manual: cada card abre o WhatsApp já logado no seu celular ou computador com a mensagem pronta. Não há envio automático; você confere e aperta enviar."
+      />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="rounded-lg border border-status-positive/30 bg-status-positive-soft/40 p-4 shadow-sm">

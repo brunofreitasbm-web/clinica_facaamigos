@@ -54,7 +54,6 @@ export default async function NovaSociallySavvyAssessmentPage({
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Aplicação ${round} — ${SOCIALLY_SAVVY_LABEL}`}
         description={`${patient.full_name} · pontue habilidade a habilidade; áreas e PEI saem automaticamente.`} descriptionVisible
       />

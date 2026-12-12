@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
@@ -202,12 +203,14 @@ export default async function GestaoPacientePage({
   return (
     <main className="flex flex-1 flex-col">
       <PageContainer>
-        <div>
-          <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-            <Link href={`/recepcao/pacientes/${patient.id}`}>← Ficha do paciente</Link>
-          </h6>
-          <h1 className="m-0">Cadastro e gestão · {patient.full_name}</h1>
-        </div>
+        <PageHeader
+          title={`Cadastro e gestão · ${patient.full_name}`}
+          actions={
+            <Link href={`/recepcao/pacientes/${patient.id}`} className="btn btn-secondary">
+              ← Ficha do paciente
+            </Link>
+          }
+        />
 
         <PatientManagementPanel
           patientId={patient.id}

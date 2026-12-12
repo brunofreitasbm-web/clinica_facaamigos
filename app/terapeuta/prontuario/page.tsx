@@ -73,8 +73,8 @@ export default async function TerapeutaProntuarioPage({
   return (
     <main className="flex flex-1 flex-col pb-24 md:pb-0">
       <PageHeader
-        axisLabel="Terapeuta"
-        title="Prontuário & Auditoria"
+        hideTitle
+        title="Prontuário"
         description="Histórico unificado e trilha de acesso dos seus pacientes."
       />
 

@@ -26,7 +26,7 @@ export default async function FilaPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Recepção"
+        hideTitle
         title="Fila de entrada"
         description="Famílias novas, do primeiro contato até a primeira sessão agendada."
         descriptionVisible

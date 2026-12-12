@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { getPatientJourneys } from "@/lib/patient-journey";
 import { deltaLabel, percentOf } from "@/lib/particulares-pure";
@@ -72,7 +73,7 @@ export default async function ParticularesPage() {
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
-        <h1 className="m-0">Particular</h1>
+        <PageHeader hideTitle title="Particular" />
         <ParticularesTabs active="pacientes" />
 
         {/* Monitor 27": lista à esquerda, resumo fixo à direita (sem rolar para ver os números). */}

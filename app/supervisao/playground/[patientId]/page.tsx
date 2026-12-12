@@ -8,6 +8,7 @@ import { logRecordAccess } from "@/lib/record-access-log";
 import { getPlaygroundDetail } from "@/lib/playground/detail";
 import { PlaygroundAssessmentDetail } from "@/components/playground/assessment-detail";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -35,20 +36,15 @@ export default async function SupervisaoPlaygroundPatientPage({
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Supervisão
-            </h6>
-            <h1 className="m-0">Avaliação em Ambiente Naturalístico — {patient.full_name}</h1>
-            <p className="mt-1 text-sm text-ink-faint">
-              Itens preenchidos ao longo das visitas, com autor e especialidade.
-            </p>
-          </div>
-          <Link href="/supervisao/playground" className="btn btn-secondary flex items-center gap-1.5">
-            <ArrowLeft size={16} aria-hidden /> Voltar
-          </Link>
-        </div>
+        <PageHeader
+          title={`Avaliação naturalística — ${patient.full_name}`}
+          description="Itens preenchidos ao longo das visitas, com autor e especialidade."
+          actions={
+            <Link href="/supervisao/playground" className="btn btn-secondary flex items-center gap-1.5">
+              <ArrowLeft size={16} aria-hidden /> Voltar
+            </Link>
+          }
+        />
 
         <PlaygroundAssessmentDetail series={series} />
       </PageContainer>

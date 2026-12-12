@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { FinanceiroHubSubnav } from "@/components/financeiro-hub-subnav";
 import { FinanceHubMonthPicker } from "@/components/finance-hub-month-picker";
 import { resolveMonthParam, monthLabel } from "@/lib/finance-hub/month";
@@ -46,16 +47,13 @@ export default async function LancamentosManuaisPage({ searchParams }: { searchP
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <FinanceiroHubSubnav activeTab="lancamentos" mes={competenceMonth} />
 
+      <PageHeader
+        hideTitle
+        title="Lançamentos manuais"
+        context={monthLabel(competenceMonth)}
+        actions={<FinanceHubMonthPicker basePath="/gestor/financeiro-hub/lancamentos" mes={competenceMonth} />}
+      />
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Financeiro HUB · restrito
-            </h6>
-            <h1 className="m-0">Lançamentos manuais — {monthLabel(competenceMonth)}</h1>
-          </div>
-          <FinanceHubMonthPicker basePath="/gestor/financeiro-hub/lancamentos" mes={competenceMonth} />
-        </div>
 
         <section className="pt-8">
           <h3>DRE do mês — o que os sistemas não fornecem</h3>

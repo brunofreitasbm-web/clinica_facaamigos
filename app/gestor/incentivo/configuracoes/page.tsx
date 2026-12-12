@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { CheckPaciente, PessoaDaFuncao, ResponsavelDoPaciente } from "@/components/incentivo/controles";
 import { PAPEIS_DO_INCENTIVO } from "@/lib/incentivo/acesso-pure";
 import { clienteIncentivo, campanhaAtiva, carregarConfiguracao } from "@/lib/incentivo/dados";
@@ -97,7 +98,7 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
   return (
     <PageContainer>
       <Link href="/gestor/incentivo" className={link}>← Incentivo</Link>
-      <h1 className="m-0">Configurações do incentivo</h1>
+      <PageHeader title="Configurações do incentivo" />
       {erro && <p role="alert" className={`${secao} font-semibold`} style={{ ...secaoStyle, color: "var(--status-falta)" }}>{erro}</p>}
 
       <section className={secao} style={secaoStyle} aria-labelledby="campanha">

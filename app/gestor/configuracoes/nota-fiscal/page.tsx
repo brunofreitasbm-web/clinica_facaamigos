@@ -23,7 +23,7 @@ export default async function NotaFiscalPage() {
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <PageHeader
-        axisLabel="Configurações"
+        hideTitle
         title="Nota Fiscal"
         description="Dados usados para emitir a NFS-e. Ambiente de teste: as notas não têm valor fiscal."
       />

@@ -38,7 +38,7 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
 
   return (
     <main className="flex flex-1 flex-col gap-4 pb-10">
-      <PageHeader axisLabel="Terapeuta" title="1ª Avaliação (Anamnese ampliada)" description={patient.full_name} descriptionVisible />
+      <PageHeader title="1ª Avaliação (Anamnese ampliada)" description={patient.full_name} descriptionVisible />
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 sm:px-8">
         <div>
           <Link href={`/terapeuta/paciente/${patientId}`} className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>

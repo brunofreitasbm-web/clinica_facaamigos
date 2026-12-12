@@ -65,7 +65,6 @@ export default async function TabelaDePrecosPage({
         </Link>
       </div>
       <PageHeader
-        axisLabel="Cadastros"
         title={`Tabela de preços — ${insurer.name}`}
         description="Preços por procedimento usados no fechamento de competência deste plano de saúde."
       />

@@ -48,7 +48,6 @@ export default async function RelatorioDevolutivoPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Relatório devolutivo — ${patient.full_name}`}
         description="A IA gera um rascunho a partir das evoluções e metas do período — revise e aprove antes de enviar." descriptionVisible
       />

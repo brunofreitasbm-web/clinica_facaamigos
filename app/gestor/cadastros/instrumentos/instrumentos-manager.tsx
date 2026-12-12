@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { setInstrumentEnabled } from "./actions";
 import { DISCIPLINES } from "@/app/supervisao/planos/novo/disciplines";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export type InstrumentRow = {
   key: string;
@@ -100,21 +101,20 @@ export function InstrumentosManager({ instruments: initialInstruments }: { instr
 
   return (
     <PageContainer>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="mb-1 text-2xl font-bold text-ink">Instrumentos de Avaliação</h1>
-            <p className="max-w-[760px] text-sm text-ink-soft">
-              Gerencie e ative individualmente os instrumentos de avaliação da clínica. Ativar um instrumento disponibiliza atalhos e fichas de avaliação no prontuário do paciente; desativar oculta o atalho sem remover os históricos registrados.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setIsModalOpen(true)}
-          >
-            + Novo Instrumento
-          </button>
-        </div>
+        <PageHeader
+          hideTitle
+          title="Instrumentos de Avaliação"
+          description="Gerencie e ative individualmente os instrumentos de avaliação da clínica. Ativar um instrumento disponibiliza atalhos e fichas de avaliação no prontuário do paciente; desativar oculta o atalho sem remover os históricos registrados."
+          actions={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setIsModalOpen(true)}
+            >
+              + Novo Instrumento
+            </button>
+          }
+        />
 
         <table className="table mb-6 w-full">
           <thead>

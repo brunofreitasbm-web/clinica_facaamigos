@@ -92,7 +92,6 @@ export default async function PatientMetricsPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Evolução — ${patient.full_name}`}
         description="Progresso por programa (coleta ABA) e por domínio — motor, fala, social, autonomia."
       />

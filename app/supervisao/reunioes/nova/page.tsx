@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MeetingForm } from "./meeting-form";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +35,8 @@ export default async function NovaReuniaoPage({
           <Link href={`/recepcao/pacientes/${paciente}`} className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
             ← {patient.full_name}
           </Link>
-          <h6 style={{ color: "var(--color-accent-2-600)" }} className="mt-3 mb-1">
-            Supervisão
-          </h6>
-          <h1 className="m-0">Nova reunião</h1>
         </div>
+        <PageHeader title="Nova reunião" />
         <MeetingForm patientId={paciente} initialKind={tipo ?? "interdisciplinar"} planOptions={planOptions} />
       </PageContainer>
     </main>

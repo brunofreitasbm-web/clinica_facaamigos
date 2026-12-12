@@ -3,6 +3,7 @@ import { getTargetsData } from "./actions";
 import { TargetForm } from "./target-form";
 import { DeleteTargetButton } from "./delete-target-button";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 const ACHIEVEMENT_STYLE: Record<string, string> = {
   atingida: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
@@ -35,16 +36,12 @@ export default async function MetasPage() {
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <EquipeSubnav activeTab="metas" />
 
+      <PageHeader
+        hideTitle
+        title="Metas por cargo"
+        description='Cadastre meta e peso por métrica e cargo. O atingimento compara com o último mês fechado (congelado no dia 1 de cada mês) — métricas que ainda não têm pipeline de cálculo aparecem como "sem cálculo ainda", nunca com número inventado.'
+      />
       <PageContainer>
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Metas por cargo</h1>
-          <p className="text-sm text-ink-soft">
-            Cadastre meta e peso por métrica e cargo. O atingimento compara com o último mês
-            fechado (congelado no dia 1 de cada mês) — métricas
-            que ainda não têm pipeline de cálculo aparecem como &quot;sem cálculo ainda&quot;, nunca
-            com número inventado.
-          </p>
-        </div>
 
         <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
           <h2 className="text-lg font-bold text-ink">Nova meta</h2>

@@ -131,7 +131,7 @@ export function ProfissionaisManager({ therapists }: { therapists: TherapistRow[
     <>
       <div className="flex flex-1 flex-col overflow-y-auto">
         <PageHeader
-          axisLabel="Configurações"
+          hideTitle
           title="Contratos & Honorários por Módulo"
           description="Honorário por Módulo Assistencial por terapeuta (cláusula 6ª do contrato-quadro PJ–PJ) — usado pelo fechamento mensal de repasse."
         />

@@ -48,7 +48,7 @@ export default async function DisponibilidadePage() {
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Supervisão"
+        hideTitle
         title="Disponibilidade dos profissionais"
         description="Dias e horários em que cada terapeuta atende — cadastro exclusivo da supervisão e da gestão; o terapeuta apenas visualiza a própria janela. Um agendamento fora dela é bloqueado automaticamente na recepção, na grade recorrente e no calendário do PTS."
       />

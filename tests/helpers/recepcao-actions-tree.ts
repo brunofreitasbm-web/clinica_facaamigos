@@ -11,6 +11,9 @@ export function walk(node: unknown, visit: (el: El) => void): void {
   if (!isEl(node)) return;
   visit(node);
   walk(node.props.children, visit);
+  // PageHeader recebe contexto e ações por props, não como filhos.
+  walk(node.props.context, visit);
+  walk(node.props.actions, visit);
 }
 
 /** Elementos cujo `type` é a função/componente com esse nome (ex.: "TodayAgendaList"). */
@@ -28,7 +31,11 @@ export function textsOf(tree: unknown): string[] {
   const rec = (n: unknown) => {
     if (Array.isArray(n)) return n.forEach(rec);
     if (typeof n === "string" || typeof n === "number") return void out.push(String(n));
-    if (isEl(n)) rec(n.props.children);
+    if (isEl(n)) {
+      rec(n.props.children);
+      rec(n.props.context);
+      rec(n.props.actions);
+    }
   };
   rec(tree);
   return out;

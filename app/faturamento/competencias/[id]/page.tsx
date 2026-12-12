@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { computeCompetenceEligibility } from "@/lib/billing-eligibility";
@@ -98,22 +99,19 @@ export default async function CompetenceDetailPage({
   return (
     <>
       <PageContainer>
-        <section className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Competência · {formatMonthLabel(monthStr)}
-              {period.exported_at ? ` · exportado em ${formatDateTime(period.exported_at)}` : ""}
-            </h6>
-            <h1 className="m-0">{insurerName}</h1>
-            <span className={`tag-status mt-2 inline-flex ${STATUS_TAG_CLASS[period.status] ?? "st-cancelada"}`}>
-              {STATUS_LABEL[period.status] ?? period.status}
-            </span>
-          </div>
-          <div className="flex gap-2.5">
-            <ReprocessButton insurerId={period.insurer_id} monthStr={monthStr} />
-            <CsvExportButton billingPeriodId={period.id} />
-          </div>
-        </section>
+        <PageHeader
+          title={insurerName}
+          context={`Competência · ${formatMonthLabel(monthStr)}${period.exported_at ? ` · exportado em ${formatDateTime(period.exported_at)}` : ""}`}
+          actions={
+            <>
+              <span className={`tag-status inline-flex ${STATUS_TAG_CLASS[period.status] ?? "st-cancelada"}`}>
+                {STATUS_LABEL[period.status] ?? period.status}
+              </span>
+              <ReprocessButton insurerId={period.insurer_id} monthStr={monthStr} />
+              <CsvExportButton billingPeriodId={period.id} />
+            </>
+          }
+        />
 
         <section className="card w-fit min-w-[260px]">
           <div className="card-kicker">Total da competência</div>

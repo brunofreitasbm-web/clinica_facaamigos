@@ -74,8 +74,8 @@ export default async function RelatoriosPage() {
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageHeader
-        axisLabel="Gestão & Controladoria"
-        title="Central de Relatórios & Exportação CSV"
+        hideTitle
+        title="Relatórios"
         description="Emissão e exportação de dados em planilhas CSV com filtros customizáveis por clientes, terapias, planos, contratos e faturamento."
       />
 

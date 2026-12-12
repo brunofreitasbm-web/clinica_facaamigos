@@ -139,7 +139,6 @@ export default async function NovoPlanoPage({
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel={isTherapistMode ? "Terapeuta" : "Supervisão"}
         title="Novo plano terapêutico"
         description="Objetivo geral, disciplinas, metas SMART por domínio (com horizonte, estratégia e metodologia) e data de revisão. O plano entra em rascunho e segue para a fila de aprovação."
       />

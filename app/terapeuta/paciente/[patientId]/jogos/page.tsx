@@ -33,7 +33,6 @@ export default async function PatientJogosPage({ params }: { params: Promise<{ p
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`Jogos — ${patient.full_name}`}
         description="Atividade complementar. Não é avaliação."
         descriptionVisible

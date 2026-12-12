@@ -67,7 +67,6 @@ export default async function PatientSociallySavvyHubPage({
   return (
     <main className="flex flex-1 flex-col pb-10">
       <PageHeader
-        axisLabel="Terapeuta"
         title={`${SOCIALLY_SAVVY_LABEL} — ${patient.full_name}`}
         description="110 habilidades em 7 áreas, pontuadas de 0 a 3 em até quatro aplicações. Áreas e PEI são calculados automaticamente."
       />

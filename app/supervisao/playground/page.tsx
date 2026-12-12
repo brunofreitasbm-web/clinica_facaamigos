@@ -4,6 +4,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { addCalendarDays, shortDate } from "@/lib/calendar-grid";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { computeVisitStatus, VISIT_STATUS_LABEL } from "@/lib/playground/status";
 import { buildSupervisorQueue, computeOnTimeKpi, type QueueItem, type QueueKind } from "@/lib/playground/queue";
 import { buildVisitConfirmationLink, formatSentAt } from "@/lib/playground/visit-confirmation-pure";
@@ -234,18 +235,16 @@ export default async function PlaygroundPage({
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Avaliação paralela
-            </h6>
-            <h1 className="m-0">Avaliação em Ambiente Naturalístico</h1>
-          </div>
-          <NewSeriesDialog
-            patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
-            locations={locations}
-          />
-        </div>
+        <PageHeader
+          hideTitle
+          title="Avaliação em ambiente naturalístico"
+          actions={
+            <NewSeriesDialog
+              patients={(patientRows ?? []).map((p) => ({ id: p.id, full_name: p.full_name }))}
+              locations={locations}
+            />
+          }
+        />
 
         {/* KPI compacto: o comparativo é uma linha dentro do próprio indicador (regra 1 e 5). */}
         <div className="rounded-xl border px-5 py-3 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>

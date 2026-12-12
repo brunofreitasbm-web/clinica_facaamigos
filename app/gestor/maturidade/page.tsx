@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -70,17 +71,12 @@ export default async function MaturidadePage() {
 
   return (
     <main className="flex flex-1 flex-col">
+      <PageHeader
+        hideTitle
+        title="A clínica possui..."
+        description='"Funciona" exige ao menos 1 registro real nos últimos 90 dias. "É monitorado" exige um indicador com valor calculado no fechamento mensal mais recente.'
+      />
       <PageContainer>
-        <div>
-          <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-            Maturidade da clínica
-          </h6>
-          <h1 className="m-0">A clínica possui...</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            &quot;Funciona&quot; exige ao menos 1 registro real nos últimos 90 dias. &quot;É monitorado&quot; exige um
-            indicador com valor calculado no fechamento mensal mais recente.
-          </p>
-        </div>
         <table className="table max-w-3xl">
           <thead>
             <tr>
