@@ -8,7 +8,7 @@ import type { Database } from "@/lib/database.types";
  * supabase/migrations/20260906000001_intake_journey.sql), então os dois
  * prazos do §2.3 ficam medidos a partir do mesmo evento.
  */
-export const PTS_DEADLINE_DAYS = 50;
+const PTS_DEADLINE_DAYS = 50;
 
 // Pacientes fora do fluxo ativo de PTS não geram alerta de atraso.
 const PTS_EXCLUDED_PATIENT_STATUSES = ["evadido", "alta"];
@@ -46,18 +46,7 @@ async function overduePlanCandidates(supabase: SupabaseClient<Database>, thresho
   return overdueCandidates.filter(([patientId]) => !approvedPatientIds.has(patientId));
 }
 
-/**
- * Conta pacientes cuja anamnese passou de `thresholdDays` dias sem nenhum
- * treatment_plan aprovado pela supervisão (approved_by preenchido).
- */
-export async function countOverduePlans(
-  supabase: SupabaseClient<Database>,
-  thresholdDays = PTS_DEADLINE_DAYS,
-): Promise<number> {
-  return (await overduePlanCandidates(supabase, thresholdDays)).length;
-}
-
-export type OverduePlan = {
+type OverduePlan = {
   patientId: string;
   patientName: string;
   conductedAt: string;
@@ -65,7 +54,7 @@ export type OverduePlan = {
 };
 
 /**
- * Mesma regra de `countOverduePlans`, mas devolvendo a lista detalhada —
+ * Pacientes com anamnese vencida sem plano aprovado —
  * paciente e há quantos dias além do prazo — para o painel de supervisão
  * ("Pendências da equipe" na aba Grade), no mesmo padrão de
  * `listOverdueSessionNotes` em lib/session-note-pending.ts.

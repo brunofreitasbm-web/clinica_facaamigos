@@ -1,7 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
+import { isOccupancyStatus } from "@/lib/status-sets";
 
 /**
  * Cálculo de métrica "ao vivo"/snapshot compartilhado entre
@@ -20,14 +18,14 @@ export function hoursBetween(startsAt: string, endsAt: string): number {
  * lista porque só é exigida de paciente com convênio — ver
  * INTAKE_INSURANCE_CATEGORY e a checagem em computeLiveMetric.
  */
-export const INTAKE_REQUIRED_CATEGORIES = [
+const INTAKE_REQUIRED_CATEGORIES = [
   "pedido_medico",
   "documento_responsavel",
   "contrato",
 ] as const;
-export const INTAKE_INSURANCE_CATEGORY = "carteirinha";
+const INTAKE_INSURANCE_CATEGORY = "carteirinha";
 
-export const LIVE_COMPUTABLE = new Set(["no_show_rate", "occupancy_rate", "glosa_rate", "intake_complete_rate"]);
+const LIVE_COMPUTABLE = new Set(["no_show_rate", "occupancy_rate", "glosa_rate", "intake_complete_rate"]);
 
 export async function computeLiveMetric(
   supabase: Supa,
@@ -44,8 +42,7 @@ export async function computeLiveMetric(
       .gte("starts_at", startISO)
       .lt("starts_at", endISO);
     const list = data ?? [];
-    const consideredStatuses = ["realizada", "falta_familia"];
-    const denom = list.filter((a) => consideredStatuses.includes(a.status));
+    const denom = list.filter((a) => isOccupancyStatus(a.status));
 
     if (metricKey === "no_show_rate") {
       return denom.length > 0 ? denom.filter((a) => a.status === "falta_familia").length / denom.length : null;
@@ -123,7 +120,7 @@ export async function computeLiveMetric(
   return null;
 }
 
-export async function computeSnapshotMetric(
+async function computeSnapshotMetric(
   supabase: Supa,
   clinicId: string,
   role: string,

@@ -1,4 +1,3 @@
-// app/recepcao/pacientes/pendencias/authorization-renewal-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -9,11 +8,14 @@ import { promoteToPatientByAuthorization } from "@/lib/patient-stage";
 
 /** `whatsappUrl`: aviso manual ao responsável (wa.me), só quando a guia nova foi autorizada. */
 type ActionResult = { success: true; whatsappUrl?: string; note?: string } | { success: false; error: string };
+/** Pedido de renovação: devolve a guia nova ("pendente"), para o robô mandar ao plano em seguida. */
+type RenewalRequestResult = { success: true; authorizationId: string } | { success: false; error: string };
 
 function revalidateQueue() {
   revalidatePath("/recepcao");
   revalidatePath("/recepcao/pacientes/pendencias");
   revalidatePath("/recepcao/pacientes");
+  revalidatePath("/recepcao/autorizacoes");
   revalidatePath("/supervisao");
 }
 
@@ -41,7 +43,7 @@ function dbErrorMessage(error: { message?: string } | null, fallback: string): s
 export async function requestAuthorizationRenewal(
   authorizationId: string,
   input: RenewalPeriodInput,
-): Promise<ActionResult> {
+): Promise<RenewalRequestResult> {
   const invalid = validateRenewalPeriod(input);
   if (invalid) return { success: false, error: invalid };
 
@@ -57,7 +59,10 @@ export async function requestAuthorizationRenewal(
     .eq("id", authorizationId)
     .maybeSingle();
   if (!current) return { success: false, error: "Guia não encontrada." };
-  if (current.status !== "ativa") return { success: false, error: "Só dá para renovar uma guia ativa." };
+  // Vencida/esgotada também renova: no convênio mensal a guia nova costuma ser pedida depois que a anterior acabou.
+  if (!["ativa", "vencida", "esgotada"].includes(current.status)) {
+    return { success: false, error: "Essa guia não pode ser renovada daqui. Use uma guia ativa, vencida ou esgotada." };
+  }
 
   const { data: existing } = await supabase
     .from("authorizations")
@@ -69,17 +74,21 @@ export async function requestAuthorizationRenewal(
     return { success: false, error: "Essa guia já tem uma renovação pedida ou registrada." };
   }
 
-  const { error } = await supabase.from("authorizations").insert({
-    patient_insurance_id: current.patient_insurance_id,
-    procedure_code: current.procedure_code,
-    sessions_authorized: input.sessions,
-    valid_from: input.validFrom,
-    valid_to: input.validTo,
-    status: "pendente",
-    requested_at: new Date().toISOString(),
-    previous_authorization_id: authorizationId,
-  });
-  if (error) {
+  const { data: created, error } = await supabase
+    .from("authorizations")
+    .insert({
+      patient_insurance_id: current.patient_insurance_id,
+      procedure_code: current.procedure_code,
+      sessions_authorized: input.sessions,
+      valid_from: input.validFrom,
+      valid_to: input.validTo,
+      status: "pendente",
+      requested_at: new Date().toISOString(),
+      previous_authorization_id: authorizationId,
+    })
+    .select("id")
+    .single();
+  if (error || !created) {
     return { success: false, error: dbErrorMessage(error, "Não foi possível registrar o pedido de renovação. Tente de novo.") };
   }
 
@@ -90,10 +99,10 @@ export async function requestAuthorizationRenewal(
     .eq("status", "pendente");
 
   revalidateQueue();
-  return { success: true };
+  return { success: true, authorizationId: created.id };
 }
 
-export type RenewalResponseInput =
+type RenewalResponseInput =
   | ({ outcome: "autorizada"; guideNumber: string } & RenewalPeriodInput)
   | { outcome: "negada" };
 
@@ -126,8 +135,9 @@ export async function registerAuthorizationRenewalResponse(
     .select("id, status, previous_authorization_id")
     .eq("id", pendingAuthorizationId)
     .maybeSingle();
-  if (!pending || !pending.previous_authorization_id) return { success: false, error: "Pedido de renovação não encontrado." };
-  if (pending.status !== "pendente") return { success: false, error: "Esse pedido de renovação já foi respondido." };
+  // Sem guia anterior = terapia nova pedida em Autorizações (formulário do robô em Autorizações); a resposta é registrada igual.
+  if (!pending) return { success: false, error: "Pedido não encontrado." };
+  if (pending.status !== "pendente") return { success: false, error: "Esse pedido já foi respondido." };
 
   if (input.outcome === "negada") {
     const { error } = await supabase.from("authorizations").update({ status: "negada" }).eq("id", pendingAuthorizationId);
@@ -151,11 +161,13 @@ export async function registerAuthorizationRenewalResponse(
 
   await promoteToPatientByAuthorization(supabase, pendingAuthorizationId);
 
-  await supabase
-    .from("authorization_renewal_requests")
-    .update({ status: "recebida", resolved_by: user.id, resolved_at: new Date().toISOString() })
-    .eq("authorization_id", pending.previous_authorization_id)
-    .in("status", ["pendente", "solicitada_convenio"]);
+  if (pending.previous_authorization_id) {
+    await supabase
+      .from("authorization_renewal_requests")
+      .update({ status: "recebida", resolved_by: user.id, resolved_at: new Date().toISOString() })
+      .eq("authorization_id", pending.previous_authorization_id)
+      .in("status", ["pendente", "solicitada_convenio"]);
+  }
 
   revalidateQueue();
   return { success: true, ...(await renewalWhatsappNotice(supabase, pendingAuthorizationId, input)) };

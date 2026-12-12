@@ -4,11 +4,12 @@ import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { getSuggestedGoals, getTeamSuggestions } from "@/lib/plan-suggestions";
-import { PlanForm } from "./plan-form";
+import { PlanForm, type LockedFamilyAvailability } from "./plan-form";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { todayInTimeZone } from "@/lib/timezone";
-import { addDays } from "@/lib/clinic-calendar-pure";
+import { addCalendarDays } from "@/lib/period";
 
 export const dynamic = "force-dynamic";
 
@@ -24,15 +25,20 @@ export default async function NovoPlanoPage({
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Supervisor/gestor: fluxo normal. Terapeuta só entra com a flag
+  // `can_create_pts` (cadastro do colaborador) e volta para /terapeuta.
+  let isTherapistMode = false;
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, can_create_pts")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profile?.role && profile.role !== "supervisor" && profile.role !== "gestor") {
-      redirect("/supervisao");
+    if (profile?.role === "terapeuta" && profile.can_create_pts) {
+      isTherapistMode = true;
+    } else if (profile?.role && profile.role !== "supervisor" && profile.role !== "gestor") {
+      redirect(profile.role === "terapeuta" ? "/terapeuta" : "/supervisao");
     }
   }
 
@@ -60,8 +66,7 @@ export default async function NovoPlanoPage({
     .order("full_name");
 
   // Salas reais da clínica — usadas pelo "Calendário Conciliado" pra alocar
-  // sala de verdade em vez de um nome fictício (ver histórico do bug em
-  // handleGenerateCalendar).
+  // sala de verdade em vez de um nome fictício.
   const { data: rooms } = await supabase
     .from("rooms")
     .select("id, name")
@@ -82,7 +87,7 @@ export default async function NovoPlanoPage({
   // vêm de lib/clinic-calendar-pure. O bloqueio definitivo é o trigger
   // appointments_clinic_hours_guard.
   const todayIso = todayInTimeZone(CLINIC_TIMEZONE);
-  const { closures } = await loadClinicCalendar(supabase, todayIso, addDays(todayIso, 730));
+  const { closures } = await loadClinicCalendar(supabase, todayIso, addCalendarDays(todayIso, 730));
 
   // Prioridades da família (Módulo 3 MAAIS, slide 22) — pré-preenche o campo
   // do plano com o que a 1ª avaliação (anamnese) já registrou, pra não
@@ -107,10 +112,34 @@ export default async function NovoPlanoPage({
     teamSuggestions = team;
   }
 
+  // Disponibilidade colhida na devolutiva: só o que continua travado entra no formulário.
+  const familyAvailability: Record<string, LockedFamilyAvailability> = {};
+  if (user) {
+    const admin = createAdminClient();
+    const { data: rows } = await admin
+      .from("family_availability")
+      .select("patient_id, days, shifts, collected_at, collected_by")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .is("unlocked_at", null);
+    const collectors = [...new Set((rows ?? []).map((r) => r.collected_by))];
+    const { data: people } = collectors.length
+      ? await admin.from("profiles").select("id, full_name").in("id", collectors)
+      : { data: [] as { id: string; full_name: string }[] };
+    const names = new Map((people ?? []).map((p) => [p.id, p.full_name]));
+    for (const r of rows ?? []) {
+      familyAvailability[r.patient_id] = {
+        days: r.days as LockedFamilyAvailability["days"],
+        shifts: r.shifts as LockedFamilyAvailability["shifts"],
+        collectedAt: r.collected_at,
+        collectedByName: names.get(r.collected_by) ?? "terapeuta avaliador",
+      };
+    }
+  }
+
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        axisLabel="Supervisão"
+        axisLabel={isTherapistMode ? "Terapeuta" : "Supervisão"}
         title="Novo plano terapêutico"
         description="Objetivo geral, disciplinas, metas SMART por domínio (com horizonte, estratégia e metodologia) e data de revisão. O plano entra em rascunho e segue para a fila de aprovação."
       />
@@ -126,6 +155,9 @@ export default async function NovoPlanoPage({
           suggestedGoals={suggestedGoals}
           teamSuggestions={teamSuggestions}
           clinic={clinic}
+          redirectTo={isTherapistMode ? "/terapeuta" : "/supervisao"}
+          canGenerateCalendar={!isTherapistMode}
+          familyAvailability={familyAvailability}
         />
       </PageContainer>
     </main>

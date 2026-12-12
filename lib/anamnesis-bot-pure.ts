@@ -1,4 +1,3 @@
-// lib/anamnesis-bot-pure.ts
 // Validação/parse PUROS das respostas do bot de anamnese por WhatsApp
 // (lib/twilio-anamnesis-bot.ts). Sem imports com alias `@/`, para que
 // `node --test --experimental-strip-types` (tests/anamnesis-bot-pure.test.ts)
@@ -7,14 +6,12 @@
 // entram por parâmetro: o tsconfig não permite import relativo com extensão
 // `.ts`, e assim a regra do lead continua definida num só lugar.
 
+import { normalizeSearchText } from "./text-normalize.ts";
+
 export type Normalizer = (raw: string | null | undefined) => string | null;
 
 function stripAccents(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**
@@ -71,7 +68,20 @@ export function decideGuardianEmailStep(
 
 /** Nome completo (>= 2 palavras) ou null — mesma regra do lead (`normalizeFullName`). */
 export function parseFullNameAnswer(raw: string | null | undefined, normalizeFullName: Normalizer): string | null {
-  return normalizeFullName(raw);
+  const name = normalizeFullName(raw);
+  if (!name) return null;
+  // Auditoria UX (P0-3): frases de chat ("Qual o endereço da clínica?") eram
+  // gravadas como nome. Nome real não tem pontuação de frase, é curto e não
+  // começa com palavra de pergunta/pedido.
+  if (/[?!:;]/.test(name) || name.split(/\s+/).length > 7) return null;
+  const first = normalizeAnswer(name).split(" ")[0] ?? "";
+  const SENTENCE_STARTERS = new Set([
+    "qual", "quais", "onde", "como", "quando", "quanto", "quanta", "quem", "que", "porque", "oi", "ola",
+    "bom", "boa", "quero", "queria", "gostaria", "preciso", "tem", "tenho", "voces", "vcs", "pode", "podem",
+    "aceita", "aceitam", "vi", "estou", "sou",
+  ]);
+  if (SENTENCE_STARTERS.has(first)) return null;
+  return name;
 }
 
 // ---------------------------------------------------------------------
@@ -117,6 +127,13 @@ export function parseYesNo(raw: string | null | undefined): YesNo {
   if (YES.test(text)) return "yes";
   if (NO.test(text)) return "no";
   return null;
+}
+
+const ORIENTATION_ACCEPT = /^(sim |claro |eu )*(quero|aceito|topo|gostaria|pode marcar|pode agendar|pode ser|vamos|bora|combinado|com certeza)( sim| marcar| agendar| por favor| pfv| pf)*$|^(sim|s|ss|claro|yes)$/;
+
+/** Aceite do convite para a conversa de orientação gratuita ("QUERO", "sim, quero", "pode marcar"). "Não quero" nunca conta. */
+export function isOrientationAccept(raw: string | null | undefined): boolean {
+  return ORIENTATION_ACCEPT.test(normalizeAnswer(raw));
 }
 
 const LATER = /^(depois|mando depois|envio depois|vou mandar depois|vou enviar depois|mais tarde|agora nao|nao estou com ele|nao estou com ela|nao tenho agora|nao tenho aqui|nao esta comigo|pular|pula)$/;

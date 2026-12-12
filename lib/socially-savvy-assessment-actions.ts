@@ -12,7 +12,7 @@ import {
   type SociallySavvyResponses,
 } from "@/lib/socially-savvy";
 
-export type SociallySavvyActionResult = { success: true; id: string } | { success: false; error: string };
+type SociallySavvyActionResult = { success: true; id: string } | { success: false; error: string };
 
 /**
  * Aceita só códigos do catálogo com pontuação válida. Entradas desconhecidas

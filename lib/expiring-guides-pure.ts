@@ -1,5 +1,3 @@
-// lib/expiring-guides-pure.ts
-//
 // Regra única de "guia vencendo ou acabando" (§9.3 do PRD), usada pelo card da
 // home da recepção e pela fila de pendências. Pura: sem banco, sem fuso — quem
 // chama passa `today` e `limitDate` (hoje + 15 dias) em AAAA-MM-DD.

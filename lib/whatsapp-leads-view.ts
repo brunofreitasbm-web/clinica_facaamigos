@@ -1,5 +1,3 @@
-// lib/whatsapp-leads-view.ts
-//
 // Lógica pura (sem imports "@/") do painel "Leads via WhatsApp" da
 // Supervisão: máscara de CPF, link wa.me, tipo do arquivo, selo de
 // completude, rótulos de status e leitura defensiva do JSON extraído pela IA
@@ -45,7 +43,7 @@ export function formatPhoneDisplay(phone: string | null | undefined): string {
   return raw;
 }
 
-export type FileKind = "PDF" | "Foto" | "Arquivo";
+type FileKind = "PDF" | "Foto" | "Arquivo";
 
 /** Tipo amigável do arquivo a partir do mime_type (ou da extensão do nome). */
 export function fileKind(mimeType: string | null | undefined, name?: string | null): FileKind {
@@ -56,7 +54,7 @@ export function fileKind(mimeType: string | null | undefined, name?: string | nu
   return "Arquivo";
 }
 
-export type CompletenessInput = {
+type CompletenessInput = {
   birthDate: string | null;
   guardianName: string | null;
   guardianCpf: string | null;
@@ -67,7 +65,7 @@ export type CompletenessInput = {
   cardNumber: string | null;
 };
 
-export type Completeness = { complete: boolean; missing: string[]; label: string };
+type Completeness = { complete: boolean; missing: string[]; label: string };
 
 const filled = (v: string | null | undefined) => (v ?? "").trim().length > 0;
 
@@ -85,21 +83,12 @@ export function computeCompleteness(input: CompletenessInput): Completeness {
 }
 
 /** Status de anamnesis_scheduling_requests.status. */
-export const REQUEST_STATUS_LABEL: Record<string, string> = {
+const REQUEST_STATUS_LABEL: Record<string, string> = {
   pendente_supervisor: "Documentos para validar",
   aprovado: "Aprovado — aguardando horário",
   rejeitado: "Rejeitado",
   agendado: "Avaliação agendada",
   cancelado: "Cancelado",
-};
-
-/** Tag de cor (classes do design system existente, ver acolhimentos-panel). */
-export const REQUEST_STATUS_TAG: Record<string, string> = {
-  pendente_supervisor: "st-falta",
-  aprovado: "st-confirmada",
-  rejeitado: "st-falta",
-  agendado: "st-realizada",
-  cancelado: "st-cancelada",
 };
 
 export function requestStatusLabel(status: string | null | undefined): string {
@@ -108,18 +97,11 @@ export function requestStatusLabel(status: string | null | undefined): string {
 }
 
 /** registration_drafts.status. */
-export const DRAFT_STATUS_LABEL: Record<string, string> = {
+const DRAFT_STATUS_LABEL: Record<string, string> = {
   pending: "Aguardando leitura",
   processing: "Lendo documento com IA…",
   extracted: "Pronto para conferir",
   failed: "Falhou",
-};
-
-export const DRAFT_STATUS_TAG: Record<string, string> = {
-  pending: "st-agendada",
-  processing: "st-agendada",
-  extracted: "st-confirmada",
-  failed: "st-falta",
 };
 
 export function draftStatusLabel(status: string | null | undefined): string {
@@ -131,7 +113,7 @@ const asRecord = (v: unknown): Record<string, unknown> | null =>
 
 const asText = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-export type DraftExtractionSummary = {
+type DraftExtractionSummary = {
   childName: string | null;
   birthDate: string | null;
   cid: string | null;

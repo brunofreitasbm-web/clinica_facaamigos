@@ -1,11 +1,13 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { hourInTimeZone, weekdayInTimeZone, civilDateInTimeZone } from "@/lib/timezone";
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
+import { WEEKDAY_SHORT_SUN_FIRST as DOW_LABEL } from "@/lib/weekday-labels";
 import { findMetricDef, formatMetricValue, type MetricDirection } from "@/lib/metric-catalog";
-
-type Supa = SupabaseClient<Database>;
+import { BI_INACTIVE_PATIENT_STATUSES, isInPeriod, type PatientCheckinIndex } from "@/lib/bi-checkin";
+import type { Supa } from "@/lib/supa";
+import { isOccupancyStatus } from "@/lib/status-sets";
+import { addEarliestNotes, isNoteWithinSla } from "@/app/gestor/nota-evolucao-sla";
+import { AUTHORIZED_GUIDE_STATUSES, priceFor, toGuiaRow, type FaturadoRow, type GuiaAutorizadaRow, type PriceRow } from "@/lib/bi-guias-autorizadas";
 
 type AppointmentRow = {
   id: string;
@@ -14,11 +16,12 @@ type AppointmentRow = {
   ends_at: string;
   therapist_id: string;
   cancelled_at: string | null;
+  checkin_at: string | null;
 };
 
-// ── QUADRO: Mapa de Calor Dia da Semana × Hora ──────────────────────────
 // Identifica janelas ociosas (dia+hora com pouca ocupação) pra facilitar
-// encaixe de novos pacientes. Horário civil da clínica (America/Sao_Paulo),
+// encaixe de novos pacientes. Conta SÓ check-ins reais na recepção (o horário
+// do check-in, não o agendado). Horário civil da clínica (America/Sao_Paulo),
 // não getHours()/getDay() do processo — que na Vercel roda em UTC.
 
 export type HeatmapCell = { dow: number; hour: number; count: number; intensity: number; isIdle: boolean };
@@ -30,17 +33,16 @@ export type WeekHourHeatmap = {
   idleWindows: { dow: number; hour: number; label: string }[];
 };
 
-const DOW_LABEL = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const HEATMAP_HOURS = Array.from({ length: 11 }, (_, i) => i + 8); // 08..18
 const HEATMAP_DOWS = [1, 2, 3, 4, 5, 6]; // Seg..Sáb (clínica não atende domingo)
 
 export function buildWeekHourHeatmap(appointments: AppointmentRow[]): WeekHourHeatmap {
   const counts = new Map<string, number>();
-  const relevant = appointments.filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
+  const relevant = appointments.filter((a) => !!a.checkin_at && !NON_OCCURRED_STATUSES.includes(a.status));
 
   for (const app of relevant) {
-    const dow = weekdayInTimeZone(app.starts_at, CLINIC_TIMEZONE);
-    const hour = hourInTimeZone(app.starts_at, CLINIC_TIMEZONE);
+    const dow = weekdayInTimeZone(app.checkin_at!, CLINIC_TIMEZONE);
+    const hour = hourInTimeZone(app.checkin_at!, CLINIC_TIMEZONE);
     if (!HEATMAP_DOWS.includes(dow) || hour < 8 || hour > 18) continue;
     const key = `${dow}-${hour}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -124,6 +126,7 @@ export async function getOnboardingFunnel(
   startISO: string,
   endISO: string,
   allPatients: FunnelPatientRow[],
+  checkin: PatientCheckinIndex,
 ): Promise<OnboardingFunnel> {
   const patientIds = allPatients.map((p) => p.id);
 
@@ -146,22 +149,26 @@ export async function getOnboardingFunnel(
     }
   }
 
-  const inPeriod = (iso: string | null) => !!iso && iso >= startISO && iso < endISO;
+  const inPeriod = (iso: string | null) => isInPeriod(iso, startISO, endISO);
+
+  // "Avaliado" = 1º check-in na recepção (regra do BI), não o carimbo manual
+  // patients.evaluated_at, que ficava vazio quando a sessão não era fechada.
+  const evaluatedAt = (patientId: string) => checkin.firstCheckinAt.get(patientId) ?? null;
 
   const interessadoCount = allPatients.filter((p) => p.created_at >= startISO && p.created_at < endISO).length;
-  const avaliacaoCount = allPatients.filter((p) => inPeriod(p.evaluated_at)).length;
+  const avaliacaoCount = allPatients.filter((p) => inPeriod(evaluatedAt(p.id))).length;
   const guiaPatients = allPatients.filter((p) => inPeriod(firstAuthAtByPatient.get(p.id) ?? null));
   const gradePatients = allPatients.filter((p) => inPeriod(p.first_session_at));
 
   const contactToEval = avgDays(
     allPatients
-      .filter((p) => inPeriod(p.evaluated_at))
-      .map((p) => new Date(p.evaluated_at!).getTime() - new Date(p.first_contact_at ?? p.created_at).getTime()),
+      .filter((p) => inPeriod(evaluatedAt(p.id)))
+      .map((p) => new Date(evaluatedAt(p.id)!).getTime() - new Date(p.first_contact_at ?? p.created_at).getTime()),
   );
   const evalToGuia = avgDays(
     guiaPatients
-      .filter((p) => p.evaluated_at)
-      .map((p) => new Date(firstAuthAtByPatient.get(p.id)!).getTime() - new Date(p.evaluated_at!).getTime()),
+      .filter((p) => evaluatedAt(p.id))
+      .map((p) => new Date(firstAuthAtByPatient.get(p.id)!).getTime() - new Date(evaluatedAt(p.id)!).getTime()),
   );
   const guiaToGrade = avgDays(
     gradePatients
@@ -170,8 +177,8 @@ export async function getOnboardingFunnel(
   );
 
   const stages: FunnelStage[] = [
-    { key: "interessado", label: "Interessados (novos)", count: interessadoCount, avgDaysFromPrev: null, samples: 0 },
-    { key: "avaliacao", label: "Avaliados", count: avaliacaoCount, avgDaysFromPrev: contactToEval.avg, samples: contactToEval.samples },
+    { key: "interessado", label: "Leads (novos cadastros)", count: interessadoCount, avgDaysFromPrev: null, samples: 0 },
+    { key: "avaliacao", label: "Avaliados (1º check-in)", count: avaliacaoCount, avgDaysFromPrev: contactToEval.avg, samples: contactToEval.samples },
     { key: "guia", label: "Guia autorizada", count: guiaPatients.length, avgDaysFromPrev: evalToGuia.avg, samples: evalToGuia.samples },
     { key: "grade", label: "Em grade (1ª sessão)", count: gradePatients.length, avgDaysFromPrev: guiaToGrade.avg, samples: guiaToGrade.samples },
   ];
@@ -201,16 +208,30 @@ export async function getOnboardingFunnel(
   let stuck3d = 0;
 
   for (const p of allPatients) {
-    if (p.status === "ativo" || p.status === "alta" || p.status === "evadido" || p.first_session_at) continue;
-    const hasAuth = activeAuthPatientIds.has(p.id);
-    const daysSinceCreated = Math.floor((now - new Date(p.created_at).getTime()) / 86_400_000);
+    if (
+      p.status === "ativo" ||
+      (BI_INACTIVE_PATIENT_STATUSES as readonly string[]).includes(p.status) ||
+      p.first_session_at
+    ) {
+      continue;
+    }
 
-    if (hasAuth) authorizedNoGrid++;
-    else if (p.evaluated_at) evaluatedNoGuide++;
-    else if (p.status === "avaliacao") awaitingEvaluation++;
-    else interessados++;
+    // LEAD (sem check-in): "aguardando avaliação" se já tem agendamento válido,
+    // senão "interessado". Ter guia autorizada NÃO faz do lead um paciente.
+    if (!checkin.checkedInIds.has(p.id)) {
+      if (checkin.scheduledIds.has(p.id)) awaitingEvaluation++;
+      else interessados++;
+      continue;
+    }
 
-    if (daysSinceCreated >= 3) stuck3d++;
+    // PACIENTE (fez check-in): com guia sem grade, ou avaliado ainda sem guia.
+    if (activeAuthPatientIds.has(p.id)) authorizedNoGrid++;
+    else evaluatedNoGuide++;
+
+    // "Travado" só faz sentido para paciente: dias desde o 1º check-in.
+    const firstCheckin = checkin.firstCheckinAt.get(p.id);
+    const daysSinceCheckin = firstCheckin ? Math.floor((now - new Date(firstCheckin).getTime()) / 86_400_000) : 0;
+    if (daysSinceCheckin >= 3) stuck3d++;
   }
 
   return {
@@ -219,7 +240,6 @@ export async function getOnboardingFunnel(
   };
 }
 
-// ── QUADRO: Produtividade por Terapeuta ──────────────────────────────────
 // Mesmas definições da apuração PLR (20260913200000_plr_human_effort_metrics.sql)
 // pra números baterem com o fechamento mensal: cancelamento tardio pelo
 // terapeuta (<24h antes do horário) e evolução em até 24h da sessão.
@@ -243,8 +263,6 @@ export type TeamProductivity = {
   avgNote24hPct: number | null;
 };
 
-const DENOM_STATUSES = ["realizada", "falta_familia"];
-
 export async function getTeamProductivity(
   supabase: Supa,
   clinicId: string,
@@ -265,12 +283,7 @@ export async function getTeamProductivity(
       .from("session_notes")
       .select("appointment_id, created_at_server")
       .in("appointment_id", chunk);
-    for (const n of notes ?? []) {
-      const existing = noteByAppointment.get(n.appointment_id);
-      if (!existing || new Date(n.created_at_server) < new Date(existing)) {
-        noteByAppointment.set(n.appointment_id, n.created_at_server);
-      }
-    }
+    addEarliestNotes(noteByAppointment, notes ?? []);
   }
 
   const { data: availabilityRows } = await supabase
@@ -313,7 +326,7 @@ export async function getTeamProductivity(
 
   const rows: TherapistProductivityRow[] = therapists.map((t) => {
     const mine = appointments.filter((a) => a.therapist_id === t.id);
-    const denom = mine.filter((a) => DENOM_STATUSES.includes(a.status));
+    const denom = mine.filter((a) => isOccupancyStatus(a.status));
     const realized = mine.filter((a) => a.status === "realizada");
     const noShows = mine.filter((a) => a.status === "falta_familia").length;
 
@@ -340,7 +353,7 @@ export async function getTeamProductivity(
     let onTime = 0;
     for (const a of realized) {
       const noteAt = noteByAppointment.get(a.id);
-      if (noteAt && new Date(noteAt).getTime() <= new Date(a.ends_at).getTime() + 24 * 3_600_000) onTime++;
+      if (isNoteWithinSla(noteAt, a.ends_at)) onTime++;
     }
     const note24hRatePct = realized.length > 0 ? Math.round((onTime / realized.length) * 1000) / 10 : null;
 
@@ -370,7 +383,6 @@ export async function getTeamProductivity(
   };
 }
 
-// ── QUADRO: Metas PLR vs Realizado (últimos 6 meses) ────────────────────
 // Lê metric_snapshots (fechamento mensal oficial, scope_type='clinica') x
 // targets cadastradas — única fonte auditável fechada por período do
 // sistema. Sem linha até o job close_monthly_metric_snapshots rodar.
@@ -470,7 +482,6 @@ export async function getPlrTrend(supabase: Supa, clinicId: string, months = 6):
 
 export { formatMetricValue };
 
-// ── QUADRO: Concentração por Convênio ────────────────────────────────────
 // % da receita nos top 3 convênios + ticket médio por sessão. Convênio-only
 // (billing_items não cobre particular) — sinalizado na UI.
 
@@ -539,4 +550,83 @@ export function buildInsurerConcentration(
   const riskLevel: "baixa" | "media" | "alta" = top3SharePct >= 80 ? "alta" : top3SharePct >= 60 ? "media" : "baixa";
 
   return { rows, total, top3SharePct, riskLevel };
+}
+
+// ── QUADRO: Guias autorizadas ────────────────────────────────────────────
+// Todas as guias já aprovadas pelo plano (não só as ativas). O filtro
+// (total/mês e plano) roda no cliente sobre estas linhas compactas.
+
+export async function getGuiasAutorizadas(supabase: Supa, clinicId: string): Promise<GuiaAutorizadaRow[]> {
+  const out: GuiaAutorizadaRow[] = [];
+  const { data: priceData } = await supabase
+    .from("insurer_price_tables")
+    .select("insurer_id, procedure_code, price, valid_from, valid_to");
+  const prices: PriceRow[] = (priceData ?? []).map((p) => ({
+    insurerId: p.insurer_id,
+    procedureCode: p.procedure_code,
+    price: Number(p.price),
+    validFrom: p.valid_from,
+    validTo: p.valid_to,
+  }));
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("authorizations")
+      .select(
+        "id, approved_at, created_at, sessions_authorized, procedure_code, patient_insurance!inner(insurer_id, insurers(name), patients!inner(clinic_id))",
+      )
+      .eq("patient_insurance.patients.clinic_id", clinicId)
+      .in("status", [...AUTHORIZED_GUIDE_STATUSES])
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) break;
+    for (const r of data) {
+      const pi = Array.isArray(r.patient_insurance) ? r.patient_insurance[0] : r.patient_insurance;
+      const ins = pi ? (Array.isArray(pi.insurers) ? pi.insurers[0] : pi.insurers) : null;
+      out.push(
+        toGuiaRow({
+          id: r.id,
+          approved_at: r.approved_at,
+          created_at: r.created_at,
+          sessions_authorized: r.sessions_authorized,
+          insurerId: pi?.insurer_id ?? null,
+          insurerName: ins?.name ?? null,
+          price: priceFor(
+            prices,
+            pi?.insurer_id ?? null,
+            r.procedure_code,
+            civilDateInTimeZone(new Date(r.approved_at ?? r.created_at), CLINIC_TIMEZONE),
+          ),
+        }),
+      );
+    }
+    if (data.length < PAGE) break;
+  }
+  return out;
+}
+
+// Faturado por plano e competência (todos os billing_items já gerados, inclusive
+// os glosados: glosa é cobrança contestada, não cobrança que não existiu).
+export async function getFaturadoPorCompetencia(supabase: Supa): Promise<FaturadoRow[]> {
+  const acc = new Map<string, FaturadoRow>();
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("billing_items")
+      .select("id, amount, billing_periods!inner(insurer_id, competence_month)")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) break;
+    for (const r of data) {
+      const bp = Array.isArray(r.billing_periods) ? r.billing_periods[0] : r.billing_periods;
+      if (!bp) continue;
+      const month = String(bp.competence_month).slice(0, 7);
+      const k = `${bp.insurer_id}|${month}`;
+      const a = acc.get(k) ?? { insurerId: bp.insurer_id, month, amount: 0 };
+      a.amount += Number(r.amount);
+      acc.set(k, a);
+    }
+    if (data.length < PAGE) break;
+  }
+  return [...acc.values()];
 }

@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { createInteressadoAction } from "./actions";
+import { createInteressadoAction, listIntakeOptions } from "./actions";
+import { PLAN_CHOICE_PARTICULAR } from "@/lib/plan-choice-pure";
+import { SpecialtyChips, type SpecialtyOption } from "@/components/specialty-chips";
 import { extractLeadInfoFromChat, registerLeadAsInteressado } from "./atendimento/actions";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
@@ -12,11 +14,17 @@ export function InteressadoRapidoDialog({
   onOpenChange,
   hideTriggerButton = false,
   conversationId = null,
+  triggerClassName,
+  triggerContent,
 }: {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTriggerButton?: boolean;
   conversationId?: string | null;
+  /** Estilo do botão gatilho (padrão: botão secundário da barra da recepção). */
+  triggerClassName?: string;
+  /** Conteúdo do botão gatilho (padrão: "+ Novo paciente"). */
+  triggerContent?: React.ReactNode;
 } = {}) {
   const router = useRouter();
   const { toast } = useToast();
@@ -39,6 +47,28 @@ export function InteressadoRapidoDialog({
   const [guardianRelationship, setGuardianRelationship] = useState("Mãe");
   const [origin, setOrigin] = useState("WhatsApp");
   const [chiefComplaint, setChiefComplaint] = useState("");
+  const [planChoice, setPlanChoice] = useState("");
+  const [specialtyOptions, setSpecialtyOptions] = useState<SpecialtyOption[]>([]);
+  const [privateSpecialties, setPrivateSpecialties] = useState<string[]>([]);
+  const [insurers, setInsurers] = useState<{ id: string; name: string }[]>([]);
+
+  // Convênios só quando o modal abre: os 5 pontos que o usam não precisam buscar nada.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    listIntakeOptions()
+      .then((options) => {
+        if (cancelled) return;
+        setInsurers(options.insurers);
+        setSpecialtyOptions(options.specialties);
+      })
+      .catch(() => {
+        if (!cancelled) setInsurers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const handleExtractData = useCallback(async (convId: string) => {
     setIsExtracting(true);
@@ -71,6 +101,10 @@ export function InteressadoRapidoDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (planChoice === PLAN_CHOICE_PARTICULAR && privateSpecialties.length === 0) {
+      setError("Marque o que o paciente fechou.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -83,6 +117,8 @@ export function InteressadoRapidoDialog({
       guardianRelationship,
       origin,
       chiefComplaint: chiefComplaint || undefined,
+      planChoice,
+      privateSpecialties: planChoice === PLAN_CHOICE_PARTICULAR ? privateSpecialties : undefined,
     };
 
     const res = conversationId
@@ -104,22 +140,22 @@ export function InteressadoRapidoDialog({
       }
     }
 
-    // Limpar formulário e fechar modal
     setFullName("");
     setBirthDate("");
     setGuardianName("");
     setGuardianPhone("");
     setGuardianEmail("");
     setChiefComplaint("");
+    setPlanChoice("");
+    setPrivateSpecialties([]);
     setOpen(false);
 
-    // O cadastro fica em `patients`/`guardians` na hora, mas a home da
-    // recepção (fila de pendências, lista de pacientes) só reflete isso
-    // depois de um refresh — sem isso o atendente via o modal fechar e
-    // nada mudar na tela, parecia que o cadastro não tinha ido pra lugar
-    // nenhum. Interessado não tem prontuário: manda pras Pendências, onde ele vive.
+    // Aviso que não impede o cadastro (ex.: plano não gravado): a recepção vê o que fazer.
+    if (res.success && res.error) toast(res.error, "info");
+
+    // Quem é cadastrado aqui já é paciente: abre o prontuário, onde se anexam os documentos recebidos.
     if (res.patientId) {
-      router.push("/recepcao/pacientes/pendencias");
+      router.push(`/recepcao/pacientes/${res.patientId}`);
     } else {
       router.refresh();
     }
@@ -130,24 +166,27 @@ export function InteressadoRapidoDialog({
       {!hideTriggerButton && (
         <button
           type="button"
-          aria-label="Cadastrar paciente sem avaliação"
+          aria-label="Novo paciente"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 cursor-pointer"
+          className={
+            triggerClassName ??
+            "inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 cursor-pointer"
+          }
         >
-          + Paciente sem avaliação
+          {triggerContent ?? "+ Novo paciente"}
         </button>
       )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div
-            className="w-full max-w-lg rounded-xl p-6 shadow-2xl transition-all"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl p-6 shadow-2xl transition-all"
             style={{ background: "var(--color-surface, #ffffff)", color: "var(--color-ink, #0f172a)" }}
           >
             <div className="mb-4 flex items-center justify-between border-b pb-3">
               <div>
                 <h3 style={{ fontFamily: "var(--font-heading)" }} className="text-lg font-bold flex items-center gap-2">
-                  ⚡ Novo Paciente sem Avaliação
+                  Novo paciente
                 </h3>
               </div>
               <button
@@ -230,6 +269,7 @@ export function InteressadoRapidoDialog({
                     onChange={(e) => setOrigin(e.target.value)}
                     className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   >
+                    <option value="WhatsApp">WhatsApp</option>
                     <option value="Instagram">Instagram</option>
                     <option value="Google">Google / Site</option>
                     <option value="Indicação">Indicação</option>
@@ -239,6 +279,33 @@ export function InteressadoRapidoDialog({
                   </select>
                 </div>
               </div>
+
+              <div>
+                <label htmlFor="novo-paciente-plano" className="block text-xs font-medium text-neutral-700">
+                  Plano <span className="text-red-500">*</span>
+                </label>
+                <select
+                  id="novo-paciente-plano"
+                  required
+                  value={planChoice}
+                  onChange={(e) => setPlanChoice(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="" disabled>
+                    Escolha Particular ou o convênio
+                  </option>
+                  <option value={PLAN_CHOICE_PARTICULAR}>Particular</option>
+                  {insurers.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {planChoice === PLAN_CHOICE_PARTICULAR && (
+                <SpecialtyChips options={specialtyOptions} selected={privateSpecialties} onChange={setPrivateSpecialties} />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

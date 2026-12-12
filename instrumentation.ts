@@ -13,12 +13,10 @@ export async function register() {
 
 /**
  * Sem isso, um erro de Server Component em produção chega ao navegador só
- * como "Minified React error #441" (mensagem genérica de erro de servidor,
- * ver lib/format.ts) e um `digest` numérico — sem esse hook, o digest não
- * tem como ser ligado à exceção real, e a causa só é descoberta no código
- * (ver histórico de app/recepcao/pacientes/[id]/page.tsx). Aqui ele vai pros
- * runtime logs da Vercel, correlacionável pelo `digest` que app/error.tsx já
- * exibe no console do navegador.
+ * como "Minified React error #441" (mensagem genérica de erro de servidor) e
+ * um `digest` numérico — sem esse hook, o digest não tem como ser ligado à
+ * exceção real. Aqui ele vai pros runtime logs da Vercel, correlacionável pelo
+ * `digest` que app/error.tsx já exibe no console do navegador.
  */
 export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
   const message = err instanceof Error ? err.message : String(err);

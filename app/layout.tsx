@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { APP_ORIGIN, CLINIC_BRAND, CLINIC_NAME } from "@/lib/clinic-identity";
 import { Nunito, Fredoka } from "next/font/google";
 import { AuthStatus } from "@/components/auth-status";
+import { CurrentUserProvider } from "@/components/current-user-context";
+import { loadCurrentUserMenu } from "@/lib/current-user-menu";
 import { HideOnRoutes } from "@/components/hide-on-routes";
 import { OfflineBanner } from "@/components/offline-banner";
+import { ChatFab } from "@/components/chat-fab";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -16,7 +19,9 @@ const nunito = Nunito({
 const fredoka = Fredoka({
   variable: "--font-fredoka",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  // Fredoka é fonte variável (eixos wdth + wght). Com `weight` explícito o
+  // Google devolve @font-face com `font-stretch` e o Turbopack falha
+  // ("queries have exactly one entry"). Sem `weight`, carrega o range inteiro.
 });
 
 export const metadata: Metadata = {
@@ -45,9 +50,11 @@ import { AuthSessionManager } from "@/components/auth-session-manager";
 import { FrictionTracker } from "@/components/friction-tracker";
 import { Suspense } from "react";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const currentUser = await loadCurrentUserMenu();
+
   return (
     <html
       lang="pt-BR"
@@ -56,6 +63,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="h-full flex flex-col" suppressHydrationWarning>
+        <CurrentUserProvider user={currentUser}>
         <ToastProvider>
           <AuthSessionManager />
           <FrictionTracker />
@@ -73,7 +81,9 @@ export default function RootLayout({
             </HideOnRoutes>
           </Suspense>
           {children}
+          <ChatFab />
         </ToastProvider>
+        </CurrentUserProvider>
       </body>
     </html>
   );

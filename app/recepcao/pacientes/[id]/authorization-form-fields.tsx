@@ -20,45 +20,79 @@
 // cadastrado, cai pra texto livre pra não travar a recepção.
 import { useState } from "react";
 
-type InsurerOption = {
+export type InsurerOption = {
   id: string;
   name: string;
   procedures: { code: string; name: string }[];
 };
 
+export type AuthorizationInitial = {
+  insurerId: string;
+  guideNumber: string;
+  procedures: { code: string; sessions: string }[];
+  validFrom: string;
+  validTo: string;
+  password: string;
+  passwordValidUntil: string;
+  cid: string;
+};
+
+const LABEL = "flex flex-col gap-1 text-sm font-medium text-ink-soft";
+
 export function AuthorizationFormFields({
   insurers,
+  initial,
+  hideSharedCheckbox,
 }: {
   insurers: InsurerOption[] | null;
+  initial?: AuthorizationInitial;
+  hideSharedCheckbox?: boolean;
 }) {
-  const [procedureRows, setProcedureRows] = useState([0]);
-  const [selectedInsurerId, setSelectedInsurerId] = useState("");
+  const [procedureRows, setProcedureRows] = useState(() => (initial?.procedures.length ? initial.procedures.map((_, i) => i) : [0]));
+  const [selectedInsurerId, setSelectedInsurerId] = useState(initial?.insurerId ?? "");
 
   const selectedInsurer = (insurers ?? []).find((i) => i.id === selectedInsurerId);
   const catalog = selectedInsurer?.procedures ?? [];
 
   return (
     <>
-      <select
-        name="insurer_id"
-        required
-        className="input"
-        value={selectedInsurerId}
-        onChange={(e) => setSelectedInsurerId(e.target.value)}
-      >
-        <option value="">Plano de Saúde</option>
-        {(insurers ?? []).map((i) => (
-          <option key={i.id} value={i.id}>{i.name}</option>
-        ))}
-      </select>
-      <input type="text" name="guide_number" placeholder="Número da guia" className="input" />
+      <label className={LABEL}>
+        Plano de Saúde
+        <select
+          name="insurer_id"
+          required
+          className="input"
+          value={selectedInsurerId}
+          onChange={(e) => setSelectedInsurerId(e.target.value)}
+        >
+          <option value="">Selecione...</option>
+          {(insurers ?? []).map((i) => (
+            <option key={i.id} value={i.id}>{i.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className={LABEL}>
+        Número da guia
+        <input type="text" name="guide_number" defaultValue={initial?.guideNumber} className="input" />
+      </label>
+      {!hideSharedCheckbox && (
+        <label className="flex items-center gap-2 text-xs text-ink-faint">
+          <input type="checkbox" name="confirm_shared_guide" />
+          Guia compartilhada com outro paciente — confirmo
+        </label>
+      )}
 
       <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-ink-soft">Procedimento e sessões autorizadas</span>
         {procedureRows.map((rowId, index) => (
           <div key={rowId} className="flex items-center gap-2">
             {catalog.length > 0 ? (
-              <select name="procedure_code" required className="input flex-1">
+              <select name="procedure_code" required aria-label="Procedimento" defaultValue={initial?.procedures[rowId]?.code ?? ""} className="input flex-1">
                 <option value="">Selecione o procedimento...</option>
+                {/* Código lido da guia fora do catálogo do plano continua selecionável. */}
+                {initial?.procedures[rowId]?.code && !catalog.some((p) => p.code === initial.procedures[rowId].code) && (
+                  <option value={initial.procedures[rowId].code}>{initial.procedures[rowId].code}</option>
+                )}
                 {catalog.map((p) => (
                   <option key={p.code} value={p.code}>
                     {p.code} — {p.name}
@@ -71,6 +105,8 @@ export function AuthorizationFormFields({
                 name="procedure_code"
                 required
                 placeholder="Código do procedimento"
+                aria-label="Código do procedimento"
+                defaultValue={initial?.procedures[rowId]?.code}
                 className="input flex-1"
               />
             )}
@@ -78,7 +114,10 @@ export function AuthorizationFormFields({
               type="number"
               name="sessions_authorized"
               required
-              placeholder="Sessões autorizadas"
+              placeholder="Sessões"
+              aria-label="Sessões autorizadas"
+              min={1}
+              defaultValue={initial?.procedures[rowId]?.sessions}
               className="input flex-1"
             />
             {procedureRows.length > 1 && (
@@ -104,11 +143,33 @@ export function AuthorizationFormFields({
         ))}
       </div>
 
-      <input type="date" name="valid_from" required className="input" />
-      <input type="date" name="valid_to" required className="input" />
-      <input type="text" name="authorization_password" placeholder="Senha de autorização" className="input" />
-      <input type="date" name="password_valid_until" placeholder="Validade da senha" className="input" />
-      <input type="text" name="cid" placeholder="CID" className="input" />
+      <div className="grid grid-cols-2 gap-2">
+        <label className={LABEL}>
+          Vigência de
+          <input type="date" name="valid_from" required defaultValue={initial?.validFrom} className="input" />
+        </label>
+        <label className={LABEL}>
+          Vigência até
+          <input type="date" name="valid_to" required defaultValue={initial?.validTo} className="input" />
+        </label>
+      </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-ink-soft">Mais campos (senha e CID)</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <label className={LABEL}>
+            Senha de autorização
+            <input type="text" name="authorization_password" defaultValue={initial?.password} className="input" />
+          </label>
+          <label className={LABEL}>
+            Validade da senha
+            <input type="date" name="password_valid_until" defaultValue={initial?.passwordValidUntil} className="input" />
+          </label>
+          <label className={LABEL}>
+            CID
+            <input type="text" name="cid" defaultValue={initial?.cid} className="input" />
+          </label>
+        </div>
+      </details>
     </>
   );
 }

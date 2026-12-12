@@ -10,7 +10,7 @@ export interface PLRBonusRow {
   actualLabel: string;
   weight: number;
   progressPct: number;
-  status: "atingida" | "perto" | "abaixo";
+  status: "atingida" | "perto" | "abaixo" | "sem_dado";
   isEliminatory?: boolean;
   hasViolatedEliminatory?: boolean;
 }
@@ -40,7 +40,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-surface shadow-2xl border border-paper-line overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-paper-line bg-paper-subtle px-6 py-4">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
@@ -59,9 +58,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
           </button>
         </div>
 
-        {/* Content printable */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6 print:p-0">
-          {/* Print Header */}
           <div className="hidden print:flex items-center justify-between border-b-2 border-paper-line pb-4 mb-4">
             <div>
               <Logo variant="horizontal" height={36} className="print:grayscale mb-2" />
@@ -72,7 +69,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
             </div>
           </div>
 
-          {/* Legal Header Notice */}
           <div className="rounded-lg border border-paper-line bg-paper p-4 text-xs space-y-1">
             <div className="font-semibold text-ink">Regramento do Programa de Participação nos Lucros e Resultados (PLR)</div>
             <p className="text-ink-soft">
@@ -80,7 +76,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
             </p>
           </div>
 
-          {/* Eliminatory Violation Alert */}
           {hasAnyEliminatoryViolation && (
             <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-300 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
@@ -92,7 +87,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
             </div>
           )}
 
-          {/* Table of calculation */}
           <div className="overflow-x-auto rounded-lg border border-paper-line">
             <table className="w-full text-left text-xs">
               <thead className="bg-paper-subtle border-b border-paper-line font-semibold text-ink-soft uppercase">
@@ -138,7 +132,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
             </table>
           </div>
 
-          {/* Signatures block */}
           <div className="pt-8 border-t border-paper-line grid grid-cols-2 gap-8 text-center text-xs text-ink-soft">
             <div className="space-y-8">
               <div className="border-b border-paper-line pb-1"></div>
@@ -151,7 +144,6 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-between border-t border-paper-line bg-paper-subtle px-6 py-4">
           <span className="text-xs text-ink-faint">Documento auditável via Hash SHA-256</span>
           <div className="flex gap-3">

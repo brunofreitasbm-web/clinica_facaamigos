@@ -1,5 +1,3 @@
-// lib/file-name.ts
-//
 // Helper único para montar nome de arquivo seguro para o Storage (antes
 // duplicado em 5 arquivos). Sem imports com alias `@/` para poder ser
 // testado com `node --test --experimental-strip-types`.

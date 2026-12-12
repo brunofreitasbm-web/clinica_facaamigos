@@ -1,4 +1,3 @@
-// lib/document-extraction.ts
 // "Cadastro assistido por IA": uma única chamada multimodal ao Gemini recebe
 // todos os arquivos de um rascunho (registration_drafts) — fotos/PDF de
 // certidão, RG/CPF, comprovante de residência, carteirinha, guia e laudo —
@@ -11,6 +10,7 @@
 // arrumam formato (datas, CPF, UF...) para facilitar a leitura humana.
 import { geminiFetch, isGeminiConfigured } from "@/lib/gemini";
 import { formatE164Phone } from "@/lib/twilio";
+import { stripDiacritics } from "@/lib/text-normalize";
 
 export type ExtractedDocType =
   | "certidao_nascimento"
@@ -412,10 +412,7 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 }
 
 function stripAccents(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(s.toLowerCase())
     .replace(/\b(plano|saude|convenio|de|do|da|s\.?a\.?|ltda)\b/g, "")
     .replace(/[^a-z0-9]/g, "")
     .trim();
@@ -469,7 +466,6 @@ export function matchInsurer(
   return best;
 }
 
-/** Aplica os normalizadores acima sobre o resultado bruto do Gemini. */
 export function applyNormalization(
   result: DocumentExtraction,
   insurers: { id: string; name: string }[],
@@ -521,11 +517,4 @@ export function applyNormalization(
     },
     warnings,
   };
-}
-
-/** Chaves de `confidence` abaixo do limiar — usado pela UI para destacar campos. */
-export function lowConfidenceKeys(result: DocumentExtraction, threshold = 0.7): string[] {
-  return Object.entries(result.confidence)
-    .filter(([, score]) => score < threshold)
-    .map(([key]) => key);
 }

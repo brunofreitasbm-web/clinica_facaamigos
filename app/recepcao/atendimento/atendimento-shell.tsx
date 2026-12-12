@@ -1,7 +1,7 @@
 "use client";
 
-import { prioritizeConversations } from "@/lib/atendimento/priority-pure";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { sectionConversations, waitAlertMinutes } from "@/lib/atendimento/sections-pure";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { ConversationList, type ConversationFilter } from "./conversation-list";
@@ -21,19 +21,8 @@ import type { ChatbotSettingsRow } from "./chatbot/settings-panel";
 import type { UnansweredQuestionRow } from "./chatbot/faq-manager";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
 
-export type { ConversationRow, InsurerPill, ConversationPatch } from "@/lib/atendimento/types";
 import type { ConversationRow, ConversationPatch, InsurerPill } from "@/lib/atendimento/types";
 import { hasPatientRecord, toLastMessageSender } from "@/lib/atendimento/types";
-
-const WHATSAPP_SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-/** true quando a janela de 24h do WhatsApp já fechou (ou nunca esteve
- * aberta — contato sem mensagem inbound registrada) e só um template
- * aprovado consegue reabrir a conversa. */
-export function isWhatsappWindowClosed(conversation: Pick<ConversationRow, "lastInboundAt">): boolean {
-  if (!conversation.lastInboundAt) return true;
-  return Date.now() - new Date(conversation.lastInboundAt).getTime() > WHATSAPP_SERVICE_WINDOW_MS;
-}
 
 export type ChatbotAdminData = {
   clinicId: string;
@@ -46,6 +35,10 @@ export type ChatbotAdminData = {
   settings: ChatbotSettingsRow;
 };
 
+function ChatbotTab({ data }: { data: Promise<ChatbotAdminData> }) {
+  return <ChatbotPanel {...use(data)} />;
+}
+
 export function AtendimentoShell({
   initialConversations,
   initialSelectedId = null,
@@ -54,26 +47,39 @@ export function AtendimentoShell({
   staffNames,
   insurerById,
   loadError = null,
+  pendingSlaMinutes = null,
+  initialSelectedId = null,
 }: {
   initialConversations: ConversationRow[];
-  /** Conversa a abrir já selecionada (link do pop-up de venda particular: ?c=<id>). */
-  initialSelectedId?: string | null;
-  chatbotAdmin: ChatbotAdminData | null;
+  /** null = papel sem acesso à aba Chatbot. */
+  chatbotAdmin: Promise<ChatbotAdminData> | null;
   currentUserId: string | null;
   staffNames: Record<string, string>;
   insurerById: Record<string, InsurerPill>;
   loadError?: string | null;
+  /** `chatbot_settings.pending_sla_minutes`: minutos para o item de espera ficar vermelho. */
+  pendingSlaMinutes?: number | null;
+  /** Conversa pedida por link (?c= / ?tel=); vence a seleção padrão e abre direto no chat no celular. */
+  initialSelectedId?: string | null;
 }) {
   const [conversations, setConversations] = useState<ConversationRow[]>(initialConversations);
+  // Começa na primeira conversa EXIBIDA (topo de "Precisa de você"), não na mais recente.
   const [selectedId, setSelectedId] = useState<string | null>(
-    initialConversations.find((c) => c.id === initialSelectedId)?.id ?? initialConversations[0]?.id ?? null,
+    () =>
+      initialSelectedId ??
+      sectionConversations(
+        initialConversations.filter((c) => c.status !== "closed"),
+        currentUserId,
+      )[0]?.rows[0]?.id ??
+      initialConversations[0]?.id ??
+      null,
   );
   const [activeTab, setActiveTab] = useState<"conversas" | "chatbot">("conversas");
   const [filter, setFilter] = useState<ConversationFilter>("abertas");
   const [search, setSearch] = useState("");
   // Mobile: lista e conversa viram telas separadas (master-detail), em vez
   // de três painéis empilhados com o chat abaixo da dobra.
-  const [mobileView, setMobileView] = useState<"list" | "chat">("list");
+  const [mobileView, setMobileView] = useState<"list" | "chat">(initialSelectedId ? "chat" : "list");
   const [showContextMobile, setShowContextMobile] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closedToast, setClosedToast] = useState<{ id: string; name: string } | null>(null);
@@ -214,12 +220,22 @@ export function AtendimentoShell({
     return result;
   }, [conversations, currentUserId]);
 
-  const visibleConversations = useMemo(
-    () =>
-      prioritizeConversations(
-        conversations.filter((c) => matchesFilter(c, filter, currentUserId) && matchesSearch(c, search)),
-      ),
+  const matching = useMemo(
+    () => conversations.filter((c) => matchesFilter(c, filter, currentUserId) && matchesSearch(c, search)),
     [conversations, filter, search, currentUserId],
+  );
+
+  // Conversas abertas aparecem em seções (Precisa de você / Em atendimento / Com o bot).
+  // "Encerradas" não tem o que priorizar e fica plana, por última mensagem.
+  const sections = useMemo(
+    () => (filter === "encerradas" ? null : sectionConversations(matching, currentUserId)),
+    [matching, filter, currentUserId],
+  );
+
+  // Lista plana NA ORDEM EXIBIDA: Alt+↑/↓ e "próxima conversa ao encerrar" andam por ela.
+  const visibleConversations = useMemo(
+    () => (sections ? sections.flatMap((section) => section.rows) : matching),
+    [sections, matching],
   );
 
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
@@ -336,16 +352,15 @@ export function AtendimentoShell({
         )}
 
         {activeTab === "chatbot" && chatbotAdmin ? (
-          <ChatbotPanel
-            clinicId={chatbotAdmin.clinicId}
-            stats={chatbotAdmin.stats}
-            faqs={chatbotAdmin.faqs}
-            unanswered={chatbotAdmin.unanswered}
-            quickResponses={chatbotAdmin.quickResponses}
-            templates={chatbotAdmin.templates}
-            deliveryHistory={chatbotAdmin.deliveryHistory}
-            settings={chatbotAdmin.settings}
-          />
+          <Suspense
+            fallback={
+              <p role="status" className="flex-1 animate-pulse p-6 text-sm text-ink-faint sm:p-8">
+                Carregando o chatbot…
+              </p>
+            }
+          >
+            <ChatbotTab data={chatbotAdmin} />
+          </Suspense>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             <div
@@ -355,6 +370,8 @@ export function AtendimentoShell({
             >
               <ConversationList
                 conversations={visibleConversations}
+                sections={sections}
+                waitAlertMinutes={waitAlertMinutes(pendingSlaMinutes)}
                 selectedId={selectedId}
                 filter={filter}
                 counts={counts}

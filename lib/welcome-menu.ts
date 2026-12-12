@@ -1,4 +1,3 @@
-// lib/welcome-menu.ts
 // Menu inicial do WhatsApp: envio (lista interativa da Twilio, com texto
 // numerado de reserva) e as ações de cada opção. Textos, opções e leitura das
 // respostas ficam em lib/welcome-menu-pure.ts.
@@ -12,16 +11,18 @@
 // em `messages` com o intent — é o intent da última mensagem do bot que diz em
 // qual tela a pessoa está.
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { APP_ORIGIN, CLINIC_MAPS_URL, getClinicIdentity } from "@/lib/clinic-identity";
 import { formatBusinessHours } from "@/lib/business-hours-pure";
-import { buildMessagePreview, formatE164Phone } from "@/lib/twilio";
+import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { loadActiveInsurers, startAnamnesisFlow } from "@/lib/twilio-anamnesis-bot";
 import {
   BACK_TO_MENU_FOOTER,
   CURRICULO_REPLY,
+  DEFAULT_PARTICULAR_PRICES_IMAGE_PATH,
   DUVIDAS_PROMPT,
   ESCALATION_PARTICULAR_AGENDAR,
   HUMANO_HANDOFF,
@@ -51,12 +52,12 @@ import {
   type ParticularPlan,
 } from "@/lib/welcome-menu-pure";
 
-export type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
+type MenuStepResult = { handled: boolean; replyMessage: string; intent: string };
 
 const NOT_HANDLED: MenuStepResult = { handled: false, replyMessage: "", intent: "" };
 
 /** Padrão da arte de valores: arquivo servido pelo próprio app (public/chatbot). */
-export const DEFAULT_PARTICULAR_PRICES_IMAGE_PATH = "/chatbot/planos-particular.jpg";
+export { DEFAULT_PARTICULAR_PRICES_IMAGE_PATH };
 
 // Content SIDs: criados pelo botão "Criar menu interativo" (Chatbot > Configurações, gravados em
 // `chatbot_settings`) ou pelo script scripts/create-welcome-menu-template.ts (variável de ambiente).
@@ -111,21 +112,18 @@ async function deliver(d: Delivery): Promise<MenuStepResult> {
         .select("patient_id, guardian_id")
         .eq("id", d.conversationId)
         .maybeSingle();
-      await admin.from("messages").insert({
-        patient_id: conversation?.patient_id ?? null,
-        guardian_id: conversation?.guardian_id ?? null,
-        conversation_id: d.conversationId,
-        sender_type: "bot",
-        channel: "whatsapp",
-        direction: "outbound",
+      await recordBotMessage(admin, {
+        conversationId: d.conversationId,
         body: d.text,
-        media_url: d.mediaUrl ?? null,
-        sent_at: new Date().toISOString(),
-        twilio_sid: send.messageId ?? null,
-        delivery_status: "sent",
-        intent: d.intent,
+        messageId: send.messageId,
+        deliveryStatus: "sent",
+        columns: {
+          patient_id: conversation?.patient_id ?? null,
+          guardian_id: conversation?.guardian_id ?? null,
+          media_url: d.mediaUrl ?? null,
+          intent: d.intent,
+        },
       });
-      await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(d.text) }).eq("id", d.conversationId);
     }
   } catch (err) {
     console.error("[Welcome Menu] Falha ao registrar mensagem:", err);
@@ -147,6 +145,9 @@ export async function sendMainMenu(params: { phone: string; conversationId: stri
 export async function sendMainMenuNow(params: {
   phone: string;
   conversationId: string;
+  /** Profissional da equipe que acionou o envio; fica em `messages.sent_by` para o histórico
+   * mostrar "Menu enviado por Fulana" (para a família continua parecendo o bot). */
+  sentBy?: string | null;
 }): Promise<{ success: true } | { success: false; error: string; errorCode?: number }> {
   const sid = (await menuSids()).mainMenu;
   const attempts = sid ? [{ contentSid: sid }, {}] : [{}];
@@ -161,23 +162,19 @@ export async function sendMainMenuNow(params: {
           .select("patient_id, guardian_id")
           .eq("id", params.conversationId)
           .maybeSingle();
-        await admin.from("messages").insert({
-          patient_id: conversation?.patient_id ?? null,
-          guardian_id: conversation?.guardian_id ?? null,
-          conversation_id: params.conversationId,
-          sender_type: "bot",
-          channel: "whatsapp",
-          direction: "outbound",
+        await recordBotMessage(admin, {
+          conversationId: params.conversationId,
           body: WELCOME_MENU_TEXT,
-          sent_at: new Date().toISOString(),
-          twilio_sid: send.messageId ?? null,
-          delivery_status: "sent",
-          intent: MENU_INTENT,
+          messageId: send.messageId,
+          deliveryStatus: "sent",
+          columns: {
+            patient_id: conversation?.patient_id ?? null,
+            guardian_id: conversation?.guardian_id ?? null,
+            intent: MENU_INTENT,
+            sent_by: params.sentBy ?? null,
+          },
+          touchLastMessageAt: true,
         });
-        await admin
-          .from("twilio_conversations")
-          .update({ last_message_at: new Date().toISOString(), last_message_preview: buildMessagePreview(WELCOME_MENU_TEXT) })
-          .eq("id", params.conversationId);
       } catch (err) {
         console.error("[Welcome Menu] Falha ao registrar menu manual:", err);
       }
@@ -221,7 +218,7 @@ async function isSessionIdle(phone: string): Promise<boolean> {
 }
 
 /** Valores vigentes do convênio "Particular" (planos mensais); reserva em código. */
-export async function loadParticularPlans(): Promise<ParticularPlan[]> {
+async function loadParticularPlans(): Promise<ParticularPlan[]> {
   const catalog = await loadParticularPlanCatalog(createAdminClient());
   return catalog.length > 0 ? catalog.map((p) => ({ name: p.name, sessions: p.sessions, price: p.price })) : PARTICULAR_PLANS;
 }
@@ -338,7 +335,6 @@ export async function processWelcomeMenuStep(params: {
 
   const last = await lastBotIntent(params.conversationId);
 
-  // VOLTAR / MENU
   const nav = parseNavReply(input);
   if (nav === "menu") return sendMainMenu(ctx);
   if (nav === "back") return previousMenuFor(last) === "particular" ? sendParticularMenu(ctx) : sendMainMenu(ctx);

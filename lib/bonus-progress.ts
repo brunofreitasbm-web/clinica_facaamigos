@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getActiveRuleSets, type BonusModule } from "@/lib/bonus-rules";
 import { simulateBonusRuleSet, type SimItemResult } from "@/lib/bonus-simulation";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type BonusProgressLevel =
   | "eliminado"

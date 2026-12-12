@@ -163,19 +163,19 @@ test("terapias: 14 nomes comerciais, sem duplicata, dentro do limite do WhatsApp
 
 test("planos particulares: valores do dono e menor valor por sessão", () => {
   const byName = Object.fromEntries(PARTICULAR_PLANS.map((p) => [p.name, p]));
-  assert.equal(byName["Laço"].price, 1400);
+  assert.equal(byName["Laço"].price, 2300);
   assert.equal(byName["Voo Livre"].sessions, 24);
-  assert.equal(Math.round(lowestPricePerSession(PARTICULAR_PLANS) * 100) / 100, 151.67);
+  assert.equal(Math.round(lowestPricePerSession(PARTICULAR_PLANS) * 100) / 100, 250);
 
   const text = buildParticularPricesText();
-  for (const price of ["R$ 190", "R$ 720", "R$ 1.400", "R$ 1.990", "R$ 2.580", "R$ 3.120", "R$ 3.640", "R$ 2.500"]) {
+  for (const price of ["R$ 312,50", "R$ 1.190", "R$ 2.300", "R$ 3.300", "R$ 4.250", "R$ 5.130", "R$ 6.000", "R$ 2.500"]) {
     assert.ok(text.includes(price), price);
   }
   // Regras confirmadas: avaliação conta como 1 sessão, ABA conta 3, parcelamento em 3x.
   assert.match(text, /avaliação inicial conta como 1 sessão/);
   assert.match(text, /Treino ABA[^.]*3 sessões/);
   assert.match(text, /3x no cartão/);
-  assert.match(buildParticularPricesCaption(), /R\$ 151,67/);
+  assert.match(buildParticularPricesCaption(), /R\$ 250/);
 });
 
 test("plano de saúde: intro lista os convênios e pergunta o nome do responsável", () => {

@@ -1,4 +1,3 @@
-// lib/welcome-menu-pure.ts
 // Menu inicial do WhatsApp (lista interativa) e submenu Particular. PURO e sem
 // import com alias `@/`, para rodar em `node --test --experimental-strip-types`
 // (tests/welcome-menu-pure.test.ts). O envio e as ações ficam em
@@ -13,8 +12,10 @@
 // Toda tela abaixo do menu principal tem a opção de voltar ao menu anterior.
 
 import { JOB_INQUIRY_REPLY } from "./job-inquiry-pure.ts";
+import { stripDiacritics } from "./text-normalize.ts";
+import { CLINIC_NAME } from "./clinic-identity.ts";
 
-export const BRAND_NAME = "FaçaAmigos - Centro de Terapia Comportamental";
+const BRAND_NAME = CLINIC_NAME;
 
 /** Emojis do padrão FaçaAmigos (neurodiversidade). Sem arco-íris, por decisão do dono. */
 export const BRAND_EMOJIS = ["🧩", "💙", "♾️", "✨", "🌱", "🤝"] as const;
@@ -30,7 +31,6 @@ export const PARTICULAR_VALORES_INTENT = "part_valores";
 export const PARTICULAR_COLETA_INTENT = "particular_agendar_coleta";
 
 /** Motivos de escalonamento novos (texto livre em `twilio_conversations.escalation_reason`). */
-export const ESCALATION_PARTICULAR = "particular";
 export const ESCALATION_PARTICULAR_AGENDAR = "particular_agendar";
 
 export type MenuOption = { id: string; title: string; description?: string };
@@ -67,10 +67,7 @@ export const PART_AGENDAR_ID = "part_agendar";
 // Normalização e leitura das respostas
 // ---------------------------------------------------------------------------
 export function normalizeMenuText(raw: string | null | undefined): string {
-  return (raw ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics((raw ?? "").toLowerCase())
     .replace(/[↩️*_~]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
@@ -131,7 +128,7 @@ export function parseParticularActionReply(input: { body?: string | null; listId
 const NAV_BACK_WORDS = new Set(["voltar", "volta", "0", "menu anterior", "voltar ao menu", "retornar", "voltar menu"]);
 const MAIN_MENU_WORDS = new Set(["menu", "menu principal", "inicio", "opcoes", "ver opcoes"]);
 
-export type NavReply = "back" | "menu" | null;
+type NavReply = "back" | "menu" | null;
 
 /** "VOLTAR" (menu anterior) e "MENU" (principal): só valem com a mensagem inteira. */
 export function parseNavReply(input: { body?: string | null; listId?: string | null; buttonPayload?: string | null }): NavReply {
@@ -143,7 +140,7 @@ export function parseNavReply(input: { body?: string | null; listId?: string | n
   return null;
 }
 
-export type MenuScreen = "main" | "particular";
+type MenuScreen = "main" | "particular";
 
 /** Para onde "voltar" leva, a partir do intent da última mensagem do bot. */
 export function previousMenuFor(lastBotIntent: string | null | undefined): MenuScreen {
@@ -183,7 +180,7 @@ export const PARTICULAR_MENU_TEXT =
   "Responda apenas com o *número* da opção. ✨";
 
 export const BACK_TO_MENU_FOOTER = "Para voltar ao menu, responda *VOLTAR*. 💙";
-export const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar. 💙";
+const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar. 💙";
 
 /** Mesma mensagem que o prompt da IA usa para currículo: uma só fonte. */
 export const CURRICULO_REPLY = JOB_INQUIRY_REPLY;
@@ -199,7 +196,7 @@ export const PARTICULAR_COMO_FUNCIONA =
   "1️⃣ *Avaliação inicial*: uma conversa com a família para entender a história e as necessidades da criança.\n" +
   "2️⃣ *Plano Terapêutico Singular (PTS)*: a equipe monta os objetivos e a frequência das sessões.\n" +
   "3️⃣ *Sessões de 40 minutos*, com a participação da família como parte do tratamento. 💙\n\n" +
-  "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 190. 🌱\n\n" +
+  "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 312,50. 🌱\n\n" +
   BACK_TO_PARTICULAR_FOOTER;
 
 export const PARTICULAR_AGENDAR_COLETA =
@@ -215,7 +212,7 @@ export const PARTICULAR_AGENDAR_OBRIGADO =
 // ---------------------------------------------------------------------------
 // Terapias (nomes comerciais enviados pelo dono em out/2026; não vêm do banco)
 // ---------------------------------------------------------------------------
-export type CommercialTherapy = { name: string; focus: string };
+type CommercialTherapy = { name: string; focus: string };
 
 export const COMMERCIAL_THERAPIES: CommercialTherapy[] = [
   { name: "Terapia ABA", focus: "comunicação funcional, autonomia e ampliação de repertório" },
@@ -245,24 +242,20 @@ export function buildTherapiesMessage(): string {
 export type ParticularPlan = { name: string; sessions: number; price: number };
 
 export const PARTICULAR_PLANS: ParticularPlan[] = [
-  { name: "Encontro (sessão avulsa)", sessions: 1, price: 190 },
-  { name: "Primeiro Passo", sessions: 4, price: 720 },
-  { name: "Laço", sessions: 8, price: 1400 },
-  { name: "Vínculo", sessions: 12, price: 1990 },
-  { name: "Turma", sessions: 16, price: 2580 },
-  { name: "Abraço", sessions: 20, price: 3120 },
-  { name: "Voo Livre", sessions: 24, price: 3640 },
+  { name: "Encontro (sessão avulsa)", sessions: 1, price: 312.5 },
+  { name: "Primeiro Passo", sessions: 4, price: 1190 },
+  { name: "Laço", sessions: 8, price: 2300 },
+  { name: "Vínculo", sessions: 12, price: 3300 },
+  { name: "Turma", sessions: 16, price: 4250 },
+  { name: "Abraço", sessions: 20, price: 5130 },
+  { name: "Voo Livre", sessions: 24, price: 6000 },
 ];
 
-export const NEURO_EVALUATION_PRICE = 2500;
+const NEURO_EVALUATION_PRICE = 2500;
 
 const brl = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-export function formatBrl(value: number): string {
-  return brl(value);
-}
-
-/** Menor valor por sessão entre os planos (ex.: Voo Livre = R$ 151,67). */
+/** Menor valor por sessão entre os planos (ex.: Voo Livre = R$ 250). */
 export function lowestPricePerSession(plans: ParticularPlan[]): number {
   return Math.min(...plans.map((p) => p.price / p.sessions));
 }
@@ -301,7 +294,7 @@ export function buildPlanoIntro(insurerNames: string[]): string {
     `Que bom! 💙 Atendemos ${list}. Vou te ajudar a pedir a autorização da guia junto ao plano: ` +
     "preciso de alguns dados da criança e de fotos do laudo (ou pedido médico), da carteirinha e do RG ou CNH do responsável. 🧩\n\n" +
     "Qual o seu *nome completo* (responsável)?\n\n" +
-    "_Para voltar ao menu, responda VOLTAR. Para falar com a equipe, responda ATENDENTE._"
+    "_Para voltar ao menu, responda VOLTAR._"
   );
 }
 
@@ -313,3 +306,5 @@ export function buildConhecerMessage(params: { address?: string | null; mapsUrl?
   parts.push("Para agendar uma visita, responda *ATENDENTE* e a nossa equipe combina com você. 🤝\n\n" + BACK_TO_MENU_FOOTER);
   return parts.join("\n\n");
 }
+
+export const DEFAULT_PARTICULAR_PRICES_IMAGE_PATH = "/chatbot/planos-particular.jpg";

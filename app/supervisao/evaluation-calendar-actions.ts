@@ -1,9 +1,13 @@
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
+import { requireStaff } from "@/lib/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc, nextCalendarDay } from "@/lib/timezone";
+import { normalizeSearchText } from "@/lib/text-normalize";
+import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import {
   getEvaluationCalendarAppointments,
   getEvaluationOffers,
@@ -14,13 +18,12 @@ import {
   type EvaluationOfferItem,
   type EvaluationPoolItem,
 } from "@/lib/evaluation-agenda";
-import { cancelEvaluationOffer, getActiveOfferForAppointment, reofferAfterRejection, startEvaluationOffer } from "@/lib/evaluation-offer";
+import { getActiveOfferForAppointment, reofferAfterRejection } from "@/lib/evaluation-offer";
 import { revalidatePath } from "next/cache";
 import { scheduleEvaluation } from "@/app/recepcao/pacientes/[id]/stage-actions";
 import { rescheduleAppointmentAction } from "@/app/recepcao/agenda/session-actions";
 import { sendEvaluationConfirmationNotification } from "@/lib/evaluation-confirmation";
 import { allocateEvaluator } from "@/lib/evaluation-allocation";
-import { sweepDuplicatePatients } from "@/lib/patient-merge";
 import { computeEvaluationOfferSlots } from "@/lib/evaluation-offer-slots";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import type { ClinicClosure } from "@/lib/clinic-calendar-pure";
@@ -55,28 +58,70 @@ export async function getEvaluationCalendarWeekAction(
   }
 }
 
-/**
- * Quantidade de avaliações agendadas por dia civil (`YYYY-MM-DD`) no intervalo
- * [startDateStr, endDateStr] — alimenta os indicadores do calendário mensal.
- */
-export async function getEvaluationDayCountsAction(
-  startDateStr: string,
-  endDateStr: string,
-): Promise<{ success: true; counts: Record<string, number> } | { success: false; error: string }> {
+export type AnamneseSearchHit = {
+  id: string;
+  patientName: string;
+  guardianName: string | null;
+  startsAt: string;
+  therapistName: string;
+  status: string;
+};
+
+/** Busca omni na Agenda de Anamnese: nome da criança, responsável, telefone ou CPF → data do agendamento. */
+export async function searchAnamneseAppointmentsAction(
+  query: string,
+): Promise<{ success: true; hits: AnamneseSearchHit[] } | { success: false; error: string }> {
   try {
+    const staff = await requireStaff(["supervisor"]);
+    if (!staff.ok) return { success: false, error: staff.error };
+    const q = normalizeSearchText(query);
+    const digits = query.replace(/\D/g, "");
+    if (q.length < 2) return { success: true, hits: [] };
+
     const supabase = await createClient();
-    const startIso = zonedDateTimeToUtc(startDateStr, "00:00", CLINIC_TIMEZONE).toISOString();
-    const endIso = zonedDateTimeToUtc(nextCalendarDay(endDateStr), "00:00", CLINIC_TIMEZONE).toISOString();
-    const appointments = await getEvaluationCalendarAppointments(supabase, startIso, endIso);
-    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
-    const counts: Record<string, number> = {};
-    for (const a of appointments) {
-      const day = fmt.format(new Date(a.startsAt));
-      counts[day] = (counts[day] ?? 0) + 1;
+    // Último ano + futuro, sem os cancelados: cobre o que a equipe procura no dia a dia.
+    const since = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabase
+      .from("appointments")
+      .select("id, starts_at, status, patient_id, patients(full_name), therapist:profiles!therapist_id(full_name)")
+      .or("is_evaluation.eq.true,is_family_meeting.eq.true,is_patient_feedback.eq.true")
+      .gte("starts_at", since)
+      .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+      .order("starts_at", { ascending: false })
+      .limit(1000);
+    const rows = data ?? [];
+    const patientIds = [...new Set(rows.map((r) => r.patient_id))];
+    const { data: guardians } = patientIds.length
+      ? await supabase.from("guardians").select("patient_id, full_name, phone_digits, cpf").in("patient_id", patientIds)
+      : { data: [] };
+    const byPatient = new Map<string, NonNullable<typeof guardians>>();
+    for (const g of guardians ?? []) byPatient.set(g.patient_id, [...(byPatient.get(g.patient_id) ?? []), g]);
+
+    const hits: AnamneseSearchHit[] = [];
+    for (const r of rows) {
+      const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
+      const therapist = Array.isArray(r.therapist) ? r.therapist[0] : r.therapist;
+      const gs = byPatient.get(r.patient_id) ?? [];
+      const nameMatch = normalizeSearchText(patient?.full_name ?? "").includes(q);
+      const guardian = gs.find(
+        (g) =>
+          normalizeSearchText(g.full_name).includes(q) ||
+          (digits.length >= 4 && ((g.phone_digits ?? "").includes(digits) || (g.cpf ?? "").replace(/\D/g, "").includes(digits))),
+      );
+      if (!nameMatch && !guardian) continue;
+      hits.push({
+        id: r.id,
+        patientName: patient?.full_name ?? "—",
+        guardianName: (guardian ?? gs[0])?.full_name ?? null,
+        startsAt: r.starts_at,
+        therapistName: therapist?.full_name ?? "—",
+        status: r.status,
+      });
+      if (hits.length >= 20) break;
     }
-    return { success: true, counts };
+    return { success: true, hits };
   } catch {
-    return { success: false, error: "Não foi possível carregar o mês." };
+    return { success: false, error: "Não foi possível buscar agora. Tente de novo." };
   }
 }
 
@@ -97,13 +142,19 @@ export async function getPendingConfirmationsAction(): Promise<
   { success: true; pending: PendingConfirmationItem[] } | { success: false; error: string }
 > {
   try {
+    const staff = await requireStaff(["supervisor"]);
+    if (!staff.ok) return { success: false, error: staff.error };
     const admin = createAdminClient();
     const { data: appointments, error } = await admin
       .from("appointments")
       .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)")
       .eq("is_provisional", true)
       .eq("is_evaluation", true)
-      .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)")
+      // Só o que ainda espera o OK: avaliação já realizada/em atendimento/falta
+      // mantém is_provisional=true (guard de autorização no checkout) mas não é pendência.
+      .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada,realizada,em_atendimento,falta_familia,falta_terapeuta)")
+      .is("checkin_at", null)
+      .is("confirmed_at", null)
       .order("starts_at", { ascending: true });
 
     if (error) {
@@ -153,6 +204,9 @@ export async function getEvaluationPoolAction(): Promise<
   { success: true; pool: EvaluationPoolItem[]; offers: EvaluationOfferItem[]; pendingConfirmations: PendingConfirmationItem[] } | { success: false; error: string }
 > {
   try {
+    // getEvaluationPool lê com o client admin (nomes e telefones): só supervisão e gestor.
+    const staff = await requireStaff(["supervisor"]);
+    if (!staff.ok) return { success: false, error: staff.error };
     const supabase = await createClient();
     const [pool, offers, pendingRes] = await Promise.all([
       getEvaluationPool(supabase, DEV_CLINIC_ID),
@@ -245,7 +299,7 @@ export async function scheduleFromPoolAction(
     // Recepção (linha do tempo da Fila de pendências) — a fila lateral já
     // esconde o arraste, mas quem manda é o servidor.
     const gate = (await getSchedulingGates(await createClient(), [bookInput.patientId])).get(bookInput.patientId);
-    if (gate && gate !== "habilitado") {
+    if (gate && gate !== "habilitado" && (await lockOn(await createClient(), "pronto_para_agendar"))) {
       return { success: false, error: "A Recepção ainda não habilitou este paciente para agendamento (autorização do plano pendente)." };
     }
 
@@ -287,7 +341,6 @@ export async function scheduleFromPoolAction(
     return { success: false, error: data?.error ?? "Não foi possível agendar." };
   }
 
-  // Disparar confirmação de data e horário com orientações do dia via Twilio WhatsApp
   const notice = await sendEvaluationConfirmationNotification({
     bookInput,
     therapistId,
@@ -345,28 +398,6 @@ export async function suggestNearestEvaluationSlotAction(): Promise<
   } catch {
     return { success: false, error: "Não foi possível calcular a sugestão agora." };
   }
-}
-
-/** Nova tentativa de oferta para uma criança cuja oferta falhou, expirou ou ficou sem horário. */
-export async function restartEvaluationOfferAction(patientId: string): Promise<ActionResult> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-
-  const started = await startEvaluationOffer({ patientId });
-  revalidatePath("/supervisao");
-  if (started.status === "sent" || started.status === "duplicate") return { success: true };
-  return { success: false, error: started.error };
-}
-
-/** Cancela a oferta em andamento (a supervisão agenda manualmente) e libera o telefone no bot. */
-export async function cancelEvaluationOfferAction(offerId: string): Promise<ActionResult> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-
-  const res = await cancelEvaluationOffer(offerId);
-  if (!res.success) return { success: false, error: res.error ?? "Não foi possível cancelar a oferta." };
-  revalidatePath("/supervisao");
-  return { success: true };
 }
 
 export async function rescheduleEvaluationAction(appointmentId: string, date: string, time: string, durationMinutes: number): Promise<ActionResult> {
@@ -483,12 +514,19 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
 
   const { data: appointment, error: fetchErr } = await admin
     .from("appointments")
-    .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional")
+    .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, status, checkin_at")
     .eq("id", appointmentId)
     .maybeSingle();
 
   if (fetchErr || !appointment) {
     return { success: false, error: "Agendamento não encontrado." };
+  }
+
+  // Avaliação que já aconteceu não se "confirma": sobrescrever o status reabria
+  // o agendamento e mandava aviso de confirmação à família depois do atendimento.
+  if (appointment.status === "realizada" || appointment.checkin_at) {
+    revalidatePath("/supervisao");
+    return { success: false, error: "Esta avaliação já foi realizada; não precisa de confirmação." };
   }
 
   // Horário escolhido pelo responsável na oferta automática: a RPC confirma
@@ -519,7 +557,6 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
     }
   }
 
-  // Extrair data e hora
   const [date, fullTime] = new Date(appointment.starts_at)
     .toLocaleString("sv-SE", { timeZone: CLINIC_TIMEZONE })
     .split(" ");
@@ -542,20 +579,3 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
   return { success: true, warning };
 }
 
-
-/**
- * Varre a clínica e funde cadastros duplicados da mesma criança (mesmo responsável,
- * telefone, nascimento e primeiro nome), ficando o mais avançado no fluxo. Irmãos e
- * gêmeos não são tocados. Cobre o que já está duplicado — daqui em diante a fusão é
- * automática na criação do paciente (lib/patient-merge.ts).
- */
-export async function mergeDuplicatePatientsAction(): Promise<
-  { success: true; merged: number; failed: number } | { success: false; error: string }
-> {
-  const auth = await requireManager();
-  if ("error" in auth) return { success: false, error: auth.error };
-  const outcomes = await sweepDuplicatePatients();
-  revalidatePath("/supervisao");
-  revalidatePath("/recepcao/pacientes");
-  return { success: true, merged: outcomes.filter((o) => o.ok).length, failed: outcomes.filter((o) => !o.ok).length };
-}

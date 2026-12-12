@@ -1,5 +1,3 @@
-// app/api/arquivos/anamnese/[requestId]/[slot]/route.ts
-//
 // Laudo / guia / carteirinha enviados pelo chatbot de anamnese
 // (`anamnesis_scheduling_requests.*_url`). O valor da coluna pode ser:
 //  - `storage://clinic-documents/<path>` (padrão novo, bucket privado) →
@@ -25,7 +23,6 @@ import {
 import {
   getAdmin,
   inlineHeaders,
-  isUuid,
   logDownload,
   messagePage,
   notFoundPage,
@@ -33,6 +30,7 @@ import {
   respondWithSignedFile,
   signedRedirect,
 } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 const TABLE = "anamnesis_scheduling_requests";
 

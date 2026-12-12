@@ -1,12 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
+import { monthRange } from "@/lib/period";
 
 /**
  * Números ao vivo da Clínica pro módulo financeiro HUB, em regime de caixa
  * (usa `paid_at`, não a data do serviço) pra bater com o Fluxo de Caixa —
- * o DRE por competência já existe em app/gestor/financeiro/dre/data.ts
+ * o DRE por competência já existe em app/financeiro/dre/data.ts
  * (getDreByMonth) e não é duplicado aqui.
  *
  * Fontes cobertas: billing_items (convênio), patient_charges (cobrança
@@ -14,19 +12,12 @@ type Supa = SupabaseClient<Database>;
  * (repasse a terapeuta). `patient_contracts`/mensalidade recorrente NÃO
  * existe nas migrations deste repo hoje — se for criada depois, some aqui.
  */
-export type ClinicaMonthlyFigures = {
+type ClinicaMonthlyFigures = {
   receitaConvenio: number;
   receitaParticular: number;
   despesasOperacionais: number;
   repasseTerapeutas: number;
 };
-
-function monthRange(competenceMonth: string) {
-  const [y, m] = competenceMonth.split("-").map(Number);
-  const start = `${y}-${String(m).padStart(2, "0")}-01`;
-  const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  return { start, end };
-}
 
 export async function getClinicaMonthlyFigures(
   supabase: Supa,

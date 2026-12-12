@@ -1,4 +1,5 @@
 import { HealthPlanBadge } from "@/components/health-plan-badge";
+import { ParticularToggle, ParticularUndo } from "@/components/particular-toggle";
 
 /**
  * Header de identificação rápida do paciente — PRD "11 incrementos" item 1.
@@ -7,18 +8,36 @@ import { HealthPlanBadge } from "@/components/health-plan-badge";
  * formulários de convênio/responsáveis já existentes.
  */
 export function PatientIdentityBar({
+  patientId,
   patientName,
   insurance,
   emergencyContact,
   variant = "bar",
+  hideName = false,
 }: {
+  /** Com o id, plano não identificado ganha a caixinha "É particular". */
+  patientId?: string;
   patientName: string;
-  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null } | null;
+  insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null; closed?: string[] } | null;
   emergencyContact: { name: string; phone: string } | null;
   variant?: "bar" | "sidebar";
+  /** Sidebar: a página já tem o nome como título, então o cartão não o repete. */
+  hideName?: boolean;
 }) {
-  const planName = insurance?.insurerName ?? "Particular";
+  // Sem plano identificado NÃO vira Particular sozinho: a recepção marca na caixinha.
+  const planName = insurance?.insurerName ?? "";
   const planColor = insurance?.badgeColor;
+  const planControl = patientId ? (
+    planName === "Particular" ? (
+      <ParticularUndo patientId={patientId} />
+    ) : !planName ? (
+      <ParticularToggle patientId={patientId} />
+    ) : null
+  ) : null;
+
+  const closed = insurance?.closed?.length ? (
+    <span className="text-xs text-ink-soft">Fechou: {insurance.closed.join(" · ")}</span>
+  ) : null;
 
   if (variant === "sidebar") {
     const initials = patientName
@@ -31,6 +50,7 @@ export function PatientIdentityBar({
 
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-paper-line-strong bg-paper p-5 shadow-sm">
+        {!hideName && (
         <div className="flex items-center gap-3 border-b border-paper-line pb-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-1 text-base font-bold text-accent-1-text shadow-inner">
             {initials || "P"}
@@ -42,18 +62,22 @@ export function PatientIdentityBar({
                 {patientName}
               </h2>
               <HealthPlanBadge name={planName} color={planColor} size="sm" />
+              {planControl}
             </div>
           </div>
         </div>
+        )}
 
         <div className="flex flex-col gap-3 text-sm">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Plano de Saúde</p>
-            <div className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               <HealthPlanBadge name={planName} color={planColor} size="md" />
               {insurance?.cardNumber && (
                 <span className="text-xs text-ink-soft">Cartão: {insurance.cardNumber}</span>
               )}
+              {hideName && planControl}
+              {closed}
             </div>
           </div>
 
@@ -86,6 +110,7 @@ export function PatientIdentityBar({
         <div className="flex items-center gap-2.5">
           <p className="text-base font-semibold text-ink">{patientName}</p>
           <HealthPlanBadge name={planName} color={planColor} size="sm" />
+          {planControl}
         </div>
       </div>
       <div>
@@ -95,6 +120,7 @@ export function PatientIdentityBar({
           {insurance?.cardNumber && (
             <span className="text-xs text-ink-soft">carteirinha {insurance.cardNumber}</span>
           )}
+          {closed}
         </div>
       </div>
       <div>

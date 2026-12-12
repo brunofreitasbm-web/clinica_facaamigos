@@ -16,8 +16,6 @@ export const PROTOCOL_AREAS = [
   { value: "musical", label: "Musical" },
 ] as const;
 
-export type ProtocolArea = (typeof PROTOCOL_AREAS)[number]["value"];
-
 export const AREA_LABEL: Record<string, string> = Object.fromEntries(
   PROTOCOL_AREAS.map((a) => [a.value, a.label]),
 );
@@ -41,6 +39,7 @@ export const AREA_LABEL: Record<string, string> = Object.fromEntries(
  */
 export const PROTOCOL_CATALOG = [
   { name: "vbmapp", displayName: "VB-MAPP", area: "comportamental", discipline: "aba" },
+  { name: "meus_progressos", displayName: "Meus Progressos", area: "comportamental", discipline: "aba" },
   { name: "ablls_r", displayName: "ABLLS-R", area: "comportamental", discipline: "aba" },
   { name: "esdm", displayName: "Denver / ESDM", area: "comportamental", discipline: "denver_esdm" },
   { name: "afls", displayName: "AFLS", area: "funcional", discipline: "terapia_ocupacional" },
@@ -60,7 +59,7 @@ export const PROTOCOL_CATALOG = [
   { name: "outro", displayName: "Outro protocolo", area: null, discipline: "outra" },
 ] as const;
 
-export type ProtocolCatalogEntry = (typeof PROTOCOL_CATALOG)[number];
+type ProtocolCatalogEntry = (typeof PROTOCOL_CATALOG)[number];
 
 export const PROTOCOL_LABEL: Record<string, string> = Object.fromEntries(
   PROTOCOL_CATALOG.map((p) => [p.name, p.displayName]),
@@ -77,15 +76,19 @@ export async function getEnabledProtocolsForClinic(
 ): Promise<{ name: string; displayName: string; area: string | null; discipline: string }[]> {
   const { data: registeredProtocols } = await supabase
     .from("protocols")
-    .select("name, display_name")
+    .select("name, display_name, active")
     .eq("clinic_id", clinicId);
 
   if (!registeredProtocols || registeredProtocols.length === 0) {
     return PROTOCOL_CATALOG.filter((p) => p.name !== "outro");
   }
 
+  const activeRegistered = registeredProtocols.filter(
+    (r: { active?: boolean | null }) => r.active !== false,
+  );
+
   const registeredMap = new Map<string, { name: string; display_name?: string | null }>(
-    registeredProtocols.map((r: { name: string; display_name?: string | null }) => [r.name, r])
+    activeRegistered.map((r: { name: string; display_name?: string | null }) => [r.name, r])
   );
 
   const enabledFromCatalog = PROTOCOL_CATALOG.filter((p) => p.name !== "outro" && registeredMap.has(p.name)).map(
@@ -99,7 +102,7 @@ export async function getEnabledProtocolsForClinic(
   );
 
   const catalogNames = new Set<string>(PROTOCOL_CATALOG.map((p) => p.name));
-  const customProtocols = registeredProtocols
+  const customProtocols = activeRegistered
     .filter((r: { name: string }) => r.name !== "outro" && !catalogNames.has(r.name))
     .map((r: { name: string; display_name?: string | null }) => ({
       name: r.name,

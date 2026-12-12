@@ -145,22 +145,6 @@ export async function deepseekFetchWithKey(
 }
 
 /**
- * Executa requisição com fallback para a chave padrão caso a principal não responda.
- */
-export async function deepseekFetch(
-  feature: AiFeature,
-  payload: Record<string, unknown>,
-  opts?: { signal?: AbortSignal; model?: string },
-): Promise<Response> {
-  const keyCandidates = getDeepSeekApiKeys(feature);
-  if (keyCandidates.length === 0) {
-    throw new Error("Nenhuma DEEPSEEK_API_KEY configurada.");
-  }
-
-  return deepseekFetchWithKey(keyCandidates[0].key, feature, payload, opts);
-}
-
-/**
  * Gera resposta de chat ou extração usando as chaves DeepSeek cumulativamente.
  * Se a chave primária retornar 402 (saldo insuficiente), 429 (rate limit) ou erro de rede,
  * tenta automaticamente a próxima chave DeepSeek configurada no pool antes de desistir.

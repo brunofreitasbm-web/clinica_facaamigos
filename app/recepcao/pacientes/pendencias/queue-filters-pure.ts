@@ -1,9 +1,7 @@
+import { normalizeSearchText } from "../../../../lib/text-normalize.ts";
+
 export function normalizeSearch(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
+  return normalizeSearchText(text);
 }
 
 /**
@@ -14,12 +12,10 @@ export function normalizeSearch(text: string): string {
  */
 export type UrgencyBand = "agora" | "hoje" | "depois";
 
-export const BAND_ORDER: UrgencyBand[] = ["agora", "hoje", "depois"];
-
 const dayFormatters = new Map<string, Intl.DateTimeFormat>();
 
 /** Número do dia (dias desde a época) de `date` no fuso `timeZone`. */
-export function dayNumberInTimeZone(date: Date, timeZone: string): number {
+function dayNumberInTimeZone(date: Date, timeZone: string): number {
   let f = dayFormatters.get(timeZone);
   if (!f) {
     f = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });

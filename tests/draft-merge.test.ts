@@ -8,6 +8,7 @@ import {
   areDraftsSameCase,
   areNamesConflicting,
   areNamesMatching,
+  consolidateRegistrationDrafts,
   arePhonesMatching,
   extractDraftIdentity,
   groupMatchingDrafts,
@@ -209,8 +210,27 @@ test("groupMatchingDrafts e mergeRegistrationDraftGroup: unem conversas do mesmo
   assert.equal(merged.files.length, 2);
   assert.equal(merged.messages.length, 2);
   assert.equal(merged.mergedDraftsCount, 2);
+  assert.deepEqual(merged.mergedDraftIds, [merged.id, ...groups[0].map((d) => d.id).filter((id) => id !== merged.id)]);
   assert.match(merged.guardianMessage ?? "", /certidão/);
   assert.match(merged.guardianMessage ?? "", /laudo/);
+
+  // Depois da mescla gravada em segundo plano o secundário fica "rejected" e com os arquivos movidos. A leitura
+  // por ids do detalhe ainda o traz e a consolidação o mantém no caso: mesmo resultado da lista.
+  const rejectedSecondary = {
+    ...draft2,
+    status: "rejected" as PendingRegistrationDraft["status"],
+    files: [],
+    pipeline: { ...draft2.pipeline, guideSentAt: "2026-09-21T10:00:00Z" },
+    documentRequests: [{ key: "laudo_medico" as const, sentAt: "2026-09-21T09:00:00Z" }],
+  };
+  const movedPrimary = { ...draft1, files: [...draft1.files, ...draft2.files] };
+  const [byIds] = consolidateRegistrationDrafts([movedPrimary, rejectedSecondary], pendencySources, undefined, { persist: false });
+  assert.equal(byIds.id, "d1");
+  assert.deepEqual(byIds.mergedDraftIds, ["d1", "d2"]);
+  assert.equal(byIds.mergedDraftsCount, 2);
+  assert.equal(byIds.pipeline.guideSentAt, "2026-09-21T10:00:00Z");
+  assert.equal(byIds.documentRequests.length, 1);
+  assert.equal(byIds.files.length, 2);
 });
 
 test("areDraftsSameCase: nome completo idêntico (3+ palavras) junta mesmo sem telefone/responsável", () => {
@@ -234,4 +254,67 @@ test("areDraftsSameCase: nome idêntico não junta se nascimentos divergem", () 
   const a = makeIdentity({ id: "a", guardianName: null, guardianCpf: null, patientCpf: null, patientBirthDate: "2019-01-01", sourcePhone: "+5591988880001", guardianPhone: null, cardNumber: null, patientName: "Maria Luisa Gonçalves Freitas" });
   const b = { ...a, id: "b", patientBirthDate: "2020-02-02", sourcePhone: "+5591977770002" };
   assert.equal(areDraftsSameCase(a, b), false);
+});
+
+test("consolidateRegistrationDrafts com persist: false mescla em memória e não tenta gravar (o GET do detalhe não grava)", async () => {
+  const mk = (id: string): PendingRegistrationDraft => ({
+    id,
+    patientId: null,
+    patientName: "Lucas Ferreira",
+    sourcePhone: "+5511988887777",
+    source: "whatsapp",
+    status: "extracted",
+    pipeline: {
+      authorization: "pendente",
+      guideSentAt: null,
+      guideSentByName: null,
+      authorizedAt: null,
+      authorizedByName: null,
+      authorizedGuide: null,
+      authorizationId: null,
+      schedulingEnabledAt: null,
+      suggestedGuide: null,
+      registered: false,
+    },
+    createdAt: "2026-09-20T10:00:00Z",
+    guardianMessage: null,
+    files: [],
+    facts: [],
+    warnings: [],
+    error: null,
+    messages: [],
+    documentRequests: [],
+    pendencies: { pills: [], missingCount: 0, summary: "" },
+  });
+  const sources: DraftPendencySources = {
+    botByDraft: new Map([
+      ["d1", { child_name: "Lucas Ferreira" }],
+      ["d2", { child_name: "Lucas Ferreira" }],
+    ]),
+    docCategoriesByPatient: new Map(),
+    insuredPatients: new Set(),
+    insuredPhones: new Set(),
+  };
+  // Em node puro a gravação (import de "@/lib/...") falha e é registrada com console.error: se a leitura
+  // tentasse persistir, o erro apareceria. Com persist: false nada deve ser tentado.
+  const errors: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args);
+  try {
+    const result = consolidateRegistrationDrafts([mk("d1"), mk("d2")], sources, undefined, { persist: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(result.length, 1);
+    assert.equal(result[0].mergedDraftsCount, 2);
+    assert.deepEqual(errors, []);
+  } finally {
+    console.error = original;
+  }
+});
+
+test("areDraftsSameCase: rascunhos ligados a pacientes DIFERENTES nunca se mesclam (irmão separado em Ajustar cadastro)", () => {
+  const original = makeIdentity({ id: "a", patientId: "pat-1", patientName: "João Pedro Silva", patientBirthDate: null, patientCpf: null });
+  const irmao = makeIdentity({ id: "b", patientId: "pat-2", patientName: "João Paulo Silva", patientBirthDate: null, patientCpf: null });
+  assert.equal(areDraftsSameCase(original, irmao), false);
+  // O mesmo paciente continua se mesclando.
+  assert.equal(areDraftsSameCase({ ...original }, { ...original, id: "c" }), true);
 });

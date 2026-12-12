@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo, useTransition } from "react";
+import React, { useState, useEffect, useRef, useMemo, useTransition, useDeferredValue } from "react";
 import Link from "next/link";
+import { RevealCpf } from "./reveal-cpf";
+import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -19,14 +21,22 @@ import { PatientFormattedDisplay, PatientStatusBadge } from "@/components/patien
 import { formatDateBR } from "@/lib/format";
 import { inactivatePatient, deletePatient } from "./actions";
 import { PageContainer } from "@/components/page-container";
-import type { PatientPill } from "@/lib/patient-pills-pure";
-import { PatientPendenciesDialog, PillChip, type PatientPanel } from "./patient-pendencies-dialog";
+import { visiblePills, type PatientPill, type PillTone } from "@/lib/patient-pills-pure";
+import { PatientPendenciesDialog, type PatientPanel } from "./patient-pendencies-dialog";
+import { PatientDemographicFilters } from "@/components/patient-demographic-filters";
+import {
+  collectInsurerOptions,
+  matchesAgeBucket,
+  matchesGenderFilter,
+  matchesInsurerFilter,
+} from "@/lib/patient-filters-pure";
 
 export interface PatientRow {
   id: string;
   full_name: string;
   status: string | null;
   birth_date?: string | null;
+  sexo?: string | null;
   created_at?: string;
   evaluated_at?: string | null;
   first_session_at?: string | null;
@@ -45,9 +55,9 @@ interface PatientListClientProps {
   panelsByPatient?: Record<string, PatientPanel[]>;
   /** Abre o diálogo de pendências deste paciente ao carregar (?abrir=). */
   initialOpenId?: string | null;
+  /** Filtro inicial da lista (?filtro=pendencias: vindo da faixa "Precisa de você agora"). */
+  initialFilter?: "pendencias" | null;
 }
-
-const MAX_VISIBLE_PILLS = 3;
 
 /**
  * Modal de Confirmação para inativação de paciente
@@ -108,10 +118,45 @@ function InactivateConfirmModal({
   );
 }
 
+const PILL_TONE_CLASS: Record<PillTone, string> = {
+  urgent: "border-rose-200 bg-rose-50 text-rose-800",
+  missing: "border-amber-200 bg-amber-50 text-amber-800",
+  progress: "border-sky-200 bg-sky-50 text-sky-800",
+};
+
+/**
+ * Pendências do paciente na linha: até 2 pílulas e "+N". Um único botão, porque o
+ * clique em qualquer uma abre o mesmo diálogo (resolver ali mesmo, sem trocar de tela).
+ */
+function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => void }) {
+  if (pills.length === 0) return null;
+  const { shown, extra } = visiblePills(pills, 2);
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+      title={pills.map((p) => p.detail).join("\n")}
+      aria-label={`Resolver ${pills.length} ${pills.length === 1 ? "pendência" : "pendências"}`}
+      className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] cursor-pointer"
+    >
+      {shown.map((pill) => (
+        <span key={pill.key} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PILL_TONE_CLASS[pill.tone]}`}>
+          {pill.label}
+        </span>
+      ))}
+      {extra > 0 && <span className="text-[11px] font-semibold text-ink-soft">+{extra}</span>}
+    </button>
+  );
+}
+
 /**
  * Item individual de paciente (linha de tabela clicável para abrir o prontuário)
  */
-export const PatientListItem = React.memo(function PatientListItem({
+const PatientListItem = React.memo(function PatientListItem({
   patient,
   onInactivate,
   onDelete,
@@ -147,12 +192,11 @@ export const PatientListItem = React.memo(function PatientListItem({
       tabIndex={0}
       className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-[#841B4D]/5 hover:border-[#841B4D]/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
     >
-      {/* Coluna 1 a 3: Dados e status do Paciente */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 flex-1 group/link">
-        {/* Coluna 1: Nome e Informações */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <PatientFormattedDisplay
             name={patient.full_name}
+            patientId={patient.id}
             healthPlanName={patient.insurer_name}
             healthPlanColor={patient.insurer_color}
             size="md"
@@ -170,7 +214,7 @@ export const PatientListItem = React.memo(function PatientListItem({
                 {patient.cpf && (
                   <>
                     <span>•</span>
-                    <span>CPF: {patient.cpf}</span>
+                    <RevealCpf patientId={patient.id} masked={patient.cpf} />
                   </>
                 )}
               </div>
@@ -178,36 +222,14 @@ export const PatientListItem = React.memo(function PatientListItem({
           />
         </div>
 
-        {/* Pílulas de pendência: entre o CPF e o nascimento */}
-        {patient.pills.length > 0 && (
-          <div className="flex min-w-0 shrink items-center gap-1 overflow-hidden sm:px-1" aria-label="Pendências do paciente">
-            {patient.pills.slice(0, MAX_VISIBLE_PILLS).map((pill) => (
-              <PillChip key={pill.key} pill={pill} onClick={() => onOpenPills(patient)} />
-            ))}
-            {patient.pills.length > MAX_VISIBLE_PILLS && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenPills(patient);
-                }}
-                title={patient.pills.slice(MAX_VISIBLE_PILLS).map((p) => p.label).join(", ")}
-                className="shrink-0 rounded-full bg-paper-line px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink-soft"
-              >
-                +{patient.pills.length - MAX_VISIBLE_PILLS}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Coluna 2: Data de Nascimento */}
         <div className="flex items-center gap-1.5 text-xs text-ink-soft font-mono shrink-0 sm:px-3">
           <Calendar className="h-3.5 w-3.5 text-ink-faint shrink-0" />
           <span>Nasc: {displayDate}</span>
         </div>
 
-        {/* Coluna 3: Status Badge */}
-        <div className="shrink-0 flex items-center">
+        {/* Coluna 3: pendências (clicar abre o diálogo para resolver) e status */}
+        <div className="shrink-0 flex items-center gap-2">
+          <PillsButton pills={patient.pills} onOpen={() => onOpenPills(patient)} />
           <PatientStatusBadge status={patient.status || "ativo"} size="md" />
         </div>
       </div>
@@ -218,18 +240,9 @@ export const PatientListItem = React.memo(function PatientListItem({
         onClick={(e) => e.stopPropagation()}
       >
         <Link
-          href={`/recepcao/pacientes/${patient.id}`}
-          onClick={(e) => e.stopPropagation()}
-          className="text-xs text-chart"
-          aria-label="Visualizar Prontuário"
-        >
-          Visualizar
-        </Link>
-
-        <Link
           href={`/recepcao/pacientes/${patient.id}/gestao`}
           onClick={(e) => e.stopPropagation()}
-          className="ml-3 text-xs text-chart"
+          className="text-xs text-chart"
           aria-label="Editar Cadastro"
         >
           Editar
@@ -283,14 +296,22 @@ const VirtualizedPatientRow = React.memo(({ index, style, data }: ListChildCompo
 });
 VirtualizedPatientRow.displayName = "VirtualizedPatientRow";
 
-export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = null }: PatientListClientProps) {
+/** Minúsculo e sem acento: "João" casa com "joao". */
+function normalizeSearch(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = null, initialFilter = null }: PatientListClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("todos");
+  const [statusFilter, setStatusFilter] = useState<string>(initialFilter ?? "todos");
+  const [insurerFilter, setInsurerFilter] = useState<string>("");
+  const [ageFilter, setAgeFilter] = useState<string>("");
+  const [genderFilter, setGenderFilter] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
-  // Estado para Modal de Confirmação de Inativação e Exclusão
+  const insurerOptions = useMemo(() => collectInsurerOptions(rows.map((r) => r.insurer_name)), [rows]);
+
   const [pillsPatientId, setPillsPatientId] = useState<string | null>(initialOpenId);
   const [targetPatient, setTargetPatient] = useState<PatientRow | null>(null);
   const [deleteTargetPatient, setDeleteTargetPatient] = useState<PatientRow | null>(null);
@@ -298,17 +319,14 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Debounce de 300ms na busca com reset de página
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setCurrentPage(1);
-    }, 300);
+  // Busca instantânea (estilo spotlight): filtra a cada tecla. O valor adiado
+  // mantém a digitação fluida mesmo com a lista grande.
+  const deferredQuery = useDeferredValue(searchQuery);
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
 
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  // Atalhos de teclado (Ctrl + K, Cmd + K ou /) para focar na busca
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isInputFocused =
@@ -332,31 +350,39 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Filtragem dos pacientes por busca (nome, responsável, CPF) e status
+  const searchTokens = useMemo(() => normalizeSearch(deferredQuery).split(/\s+/).filter(Boolean), [deferredQuery]);
+
   const filteredRows = useMemo(() => {
     return rows.filter((p) => {
-      // Filtro de Status
-      if (statusFilter !== "todos") {
+      if (statusFilter === "pendencias") {
+        if (p.pills.length === 0) return false;
+      } else if (statusFilter !== "todos") {
         const normStatus = (p.status || "ativo").toLowerCase();
         if (statusFilter === "ativo" && normStatus !== "ativo") return false;
         if (statusFilter === "avaliacao" && !normStatus.includes("avaliacao")) return false;
         if (statusFilter === "inativo" && normStatus !== "inativo") return false;
       }
 
-      // Filtro de Busca (Nome, Responsável, CPF, Estágio)
-      if (!debouncedQuery.trim()) return true;
-      const query = debouncedQuery.toLowerCase().trim();
-      const nameMatch = (p.full_name || "").toLowerCase().includes(query);
-      const guardianMatch = (p.guardian_name || "").toLowerCase().includes(query);
-      const cpfMatch = (p.cpf || "").replace(/\D/g, "").includes(query.replace(/\D/g, ""));
-      const statusMatch = (p.status || "").toLowerCase().includes(query);
-      const stageMatch = (p.journey_label || "").toLowerCase().includes(query);
+      if (!matchesInsurerFilter(p.insurer_name, insurerFilter)) return false;
+      if (!matchesAgeBucket(p.birth_date, ageFilter)) return false;
+      if (!matchesGenderFilter(p.sexo, genderFilter)) return false;
 
-      return nameMatch || guardianMatch || cpfMatch || statusMatch || stageMatch;
+      // Busca: cada palavra digitada precisa aparecer em algum campo (sem
+      // acento e sem diferenciar maiúscula). Ex.: "gab mar" acha Gabriel
+      // com responsável Maria.
+      if (searchTokens.length === 0) return true;
+      const haystack = normalizeSearch(
+        [p.full_name, p.guardian_name, p.insurer_name, p.status, p.journey_label, formatDateBR(p.birth_date)].join(" "),
+      );
+      const cpfDigits = (p.cpf || "").replace(/\D/g, "");
+      return searchTokens.every((t) => {
+        if (haystack.includes(t)) return true;
+        const digits = t.replace(/\D/g, "");
+        return digits.length > 0 && cpfDigits.includes(digits);
+      });
     });
-  }, [rows, debouncedQuery, statusFilter]);
+  }, [rows, searchTokens, statusFilter, insurerFilter, ageFilter, genderFilter]);
 
-  // Paginação dos dados filtrados
   const paginatedRows = useMemo(() => {
     if (pageSize === 0) return filteredRows; // Sem limite (exibir todos)
     const startIndex = (currentPage - 1) * pageSize;
@@ -365,7 +391,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   const totalPages = pageSize > 0 ? Math.ceil(filteredRows.length / pageSize) : 1;
 
-  // Repasse otimizado de dados via itemData para react-window
   const itemData = useMemo<VirtualizedItemData>(
     () => ({
       items: paginatedRows,
@@ -407,7 +432,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   return (
     <PageContainer>
-      {/* Modal de Confirmação de Inativação */}
       <InactivateConfirmModal
         isOpen={!!targetPatient}
         patientName={targetPatient?.full_name || ""}
@@ -416,7 +440,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         onClose={() => setTargetPatient(null)}
       />
 
-      {/* Modal de Confirmação de Exclusão (Gestor) */}
       {deleteTargetPatient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
@@ -456,34 +479,33 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         </div>
       )}
 
-      {/* Barra Superior: Botão CTA e Controles de Busca e Filtros */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        {/* Botão Primário CTA */}
-        <Link
-          href="/recepcao/pacientes/novo"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#841B4D] hover:bg-[#6c163f] active:bg-[#541131] text-white px-5 py-2.5 text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] focus-visible:ring-offset-2 shrink-0"
-        >
-          <UserPlus className="h-4 w-4 shrink-0" />
-          <span>Novo paciente (interessado)</span>
-        </Link>
+        <InteressadoRapidoDialog
+          triggerClassName="inline-flex items-center justify-center gap-2 rounded-lg bg-[#841B4D] hover:bg-[#6c163f] active:bg-[#541131] text-white px-5 py-2.5 text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] focus-visible:ring-offset-2 shrink-0 cursor-pointer"
+          triggerContent={
+            <>
+              <UserPlus className="h-4 w-4 shrink-0" />
+              <span>Novo paciente</span>
+            </>
+          }
+        />
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl">
-          {/* Componente de Busca com Debounce de 300ms */}
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-faint pointer-events-none" />
             <input
               ref={searchInputRef}
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por nome, responsável ou CPF... (Ctrl + K)"
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Buscar por nome, responsável, plano ou CPF... (Ctrl + K)"
               className="w-full rounded-lg border border-paper-line-strong bg-paper/80 pl-10 pr-20 py-2.5 text-sm text-ink placeholder:text-ink-faint transition-all focus:border-[#841B4D] focus:bg-paper focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => handleSearchChange("")}
                   className="p-1 rounded-md text-ink-faint hover:text-ink hover:bg-paper-line transition-colors cursor-pointer"
                   title="Limpar busca"
                 >
@@ -496,7 +518,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </div>
           </div>
 
-          {/* Select de Filtro por Status */}
           <div className="relative shrink-0">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink-faint">
               <Filter className="h-3.5 w-3.5" />
@@ -510,6 +531,7 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
               className="rounded-lg border border-paper-line-strong bg-paper/80 pl-9 pr-8 py-2.5 text-sm text-ink font-medium transition-all focus:border-[#841B4D] focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20 cursor-pointer appearance-none"
             >
               <option value="todos">Todos os Status</option>
+              <option value="pendencias">Com pendência</option>
               <option value="ativo">Ativo</option>
               <option value="avaliacao">Avaliação</option>
               <option value="inativo">Inativo</option>
@@ -518,7 +540,31 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
         </div>
       </div>
 
-      {/* Lista de Pacientes / Virtualizada */}
+      <PatientDemographicFilters
+        insurerOptions={insurerOptions}
+        insurer={insurerFilter}
+        age={ageFilter}
+        gender={genderFilter}
+        onInsurerChange={(v) => {
+          setInsurerFilter(v);
+          setCurrentPage(1);
+        }}
+        onAgeChange={(v) => {
+          setAgeFilter(v);
+          setCurrentPage(1);
+        }}
+        onGenderChange={(v) => {
+          setGenderFilter(v);
+          setCurrentPage(1);
+        }}
+        onClear={() => {
+          setInsurerFilter("");
+          setAgeFilter("");
+          setGenderFilter("");
+          setCurrentPage(1);
+        }}
+      />
+
       {filteredRows.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-paper-line-strong bg-paper/30 py-16 px-4 text-center">
           <div className="rounded-full bg-paper-line/50 p-3 mb-3 text-ink-faint">
@@ -527,11 +573,14 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
           <h3 className="text-base font-semibold text-ink mb-4">
             Nenhum paciente encontrado
           </h3>
-          {(searchQuery || statusFilter !== "todos") && (
+          {(searchQuery || statusFilter !== "todos" || insurerFilter || ageFilter || genderFilter) && (
             <button
               onClick={() => {
-                setSearchQuery("");
+                handleSearchChange("");
                 setStatusFilter("todos");
+                setInsurerFilter("");
+                setAgeFilter("");
+                setGenderFilter("");
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-[#841B4D] transition-all cursor-pointer"
             >
@@ -554,7 +603,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </FixedSizeList>
           </div>
 
-          {/* Rodapé da Tabela: Paginação e Contador de Registros */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-paper-line-strong pt-4 px-1 text-xs text-ink-soft">
             <div>
               Exibindo <span className="font-semibold text-ink">{startRecord}</span> -{" "}
@@ -563,7 +611,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Seletor de Itens por Página */}
               <div className="flex items-center gap-2">
                 <span>Itens por página:</span>
                 <select
@@ -580,7 +627,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
                 </select>
               </div>
 
-              {/* Botões de Navegação de Página */}
               {totalPages > 1 && (
                 <div className="flex items-center gap-1.5">
                   <button

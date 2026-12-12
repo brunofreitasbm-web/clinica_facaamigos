@@ -2,13 +2,10 @@
 
 import { useState, useEffect, useTransition, useId } from "react";
 import {
-  FileSpreadsheet,
   Download,
   Filter,
-  Calendar,
   Search,
   CheckSquare,
-  Square,
   Users,
   Activity,
   CreditCard,
@@ -17,8 +14,6 @@ import {
   UserCheck,
   Receipt,
   RotateCw,
-  Sparkles,
-  ChevronRight,
   Eye,
   CheckCircle2,
   AlertCircle,
@@ -38,7 +33,6 @@ interface ReportExportClientProps {
 export function ReportExportClient({ metadata }: ReportExportClientProps) {
   const [activeReport, setActiveReport] = useState<ReportType>("clientes");
 
-  // Período padrão: Mês atual
   const [periodPreset, setPeriodPreset] = useState<
     "30d" | "current_month" | "previous_month" | "90d" | "year" | "all" | "custom"
   >("current_month");
@@ -54,7 +48,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
 
   const [selectedColumns, setSelectedColumns] = useState<string[]>([]);
 
-  // Preview state
   const [totalCount, setTotalCount] = useState<number>(0);
   const [headers, setHeaders] = useState<string[]>([]);
   const [sampleRows, setSampleRows] = useState<string[][]>([]);
@@ -65,7 +58,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
 
   const filterId = useId();
 
-  // Atualiza colunas padrão ao trocar de relatório
   useEffect(() => {
     const config = REPORT_CONFIGS[activeReport];
     const defaultCols = config.columns
@@ -81,7 +73,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
     setLastExportCount(null);
   }, [activeReport]);
 
-  // Aplica datas conforme o preset selecionado
   useEffect(() => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -89,7 +80,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
     if (periodPreset === "current_month") {
       const year = now.getFullYear();
       const month = now.getMonth();
-      const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       setDateStart(`${year}-${pad(month + 1)}-01`);
       setDateEnd(`${year}-${pad(month + 1)}-${pad(lastDay.getDate())}`);
@@ -118,7 +108,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
     }
   }, [periodPreset]);
 
-  // Recarrega o preview sempre que filtros ou colunas mudam
   useEffect(() => {
     let isCancelled = false;
 
@@ -197,6 +186,19 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
 
   function handleExportCsv() {
     setExportError(null);
+    const sensitiveLabels = REPORT_CONFIGS[activeReport].columns
+      .filter((c) => c.sensitive && selectedColumns.includes(c.key))
+      .map((c) => c.label);
+    if (
+      sensitiveLabels.length > 0 &&
+      !window.confirm(
+        `Este arquivo conterá dados pessoais sensíveis (${sensitiveLabels.join(", ")}).\n\n` +
+          "Use só para finalidade clínica ou administrativa legítima e guarde o arquivo com segurança (LGPD). " +
+          "A exportação será registrada no log de auditoria.\n\nContinuar?",
+      )
+    ) {
+      return;
+    }
     startExportTransition(async () => {
       const filter: ReportFilterState = {
         reportType: activeReport,
@@ -235,7 +237,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
 
   const currentConfig = REPORT_CONFIGS[activeReport];
 
-  // Configurações dos cards de categorias
   const CATEGORIES: {
     id: ReportType;
     label: string;
@@ -288,7 +289,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. SELEÇÃO DA CATEGORIA DO RELATÓRIO */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
@@ -344,7 +344,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         </div>
       </div>
 
-      {/* 2. FILTRAGEM PRÉ-EMISSÃO */}
       <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <div className="flex items-center gap-2">
@@ -358,9 +357,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
           </span>
         </div>
 
-        {/* Grade de Controles de Filtro */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Preset de Período */}
           <div>
             <label
               htmlFor={`${filterId}-period`}
@@ -384,7 +381,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </select>
           </div>
 
-          {/* Data Início & Fim */}
           <div className="flex gap-2">
             <div className="flex-1">
               <label
@@ -424,7 +420,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           </div>
 
-          {/* Status Contextual */}
           <div>
             <label
               htmlFor={`${filterId}-status`}
@@ -472,7 +467,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </select>
           </div>
 
-          {/* Filtro de Convênio (quando aplicável) */}
           {(activeReport === "clientes" ||
             activeReport === "planos" ||
             activeReport === "faturamento") && (
@@ -500,7 +494,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           )}
 
-          {/* Filtro de Terapeuta (quando aplicável) */}
           {activeReport === "terapias" && (
             <div>
               <label
@@ -525,7 +518,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           )}
 
-          {/* Filtro de Disciplina/Especialidade (quando aplicável) */}
           {(activeReport === "terapias" || activeReport === "profissionais") && (
             <div>
               <label
@@ -550,7 +542,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           )}
 
-          {/* Filtro de Modalidade (quando aplicável) */}
           {activeReport === "terapias" && (
             <div>
               <label
@@ -572,7 +563,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           )}
 
-          {/* Busca textual livre */}
           <div className="sm:col-span-2">
             <label
               htmlFor={`${filterId}-search`}
@@ -595,7 +585,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         </div>
       </div>
 
-      {/* 3. SELEÇÃO DE COLUNAS PERSONALIZADAS */}
       <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <div>
@@ -655,7 +644,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         </div>
       </div>
 
-      {/* 4. PRÉ-VISUALIZAÇÃO DINÂMICA & BOTÃO DE EXPORTAR */}
       <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex items-center gap-3">
@@ -682,7 +670,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             </div>
           </div>
 
-          {/* Botão de Ação Principal: Exportar CSV */}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -696,7 +683,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
           </div>
         </div>
 
-        {/* Feedback de sucesso de exportação */}
         {lastExportCount != null && (
           <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 border border-emerald-200">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
@@ -707,7 +693,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
           </div>
         )}
 
-        {/* Alerta de erro */}
         {exportError && (
           <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-800 border border-red-200">
             <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
@@ -715,7 +700,6 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
           </div>
         )}
 
-        {/* Tabela de Preview */}
         {totalCount === 0 && !previewLoading ? (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
             <Filter className="h-8 w-8 text-ink-faint mb-2" />

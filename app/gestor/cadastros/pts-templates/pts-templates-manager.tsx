@@ -63,7 +63,6 @@ export function PtsTemplatesManager({
       }
       setIsCreating(false);
       setEditingTemplate(null);
-      // Recarrega a página para pegar a lista atualizada
       window.location.reload();
     });
   }
@@ -72,7 +71,6 @@ export function PtsTemplatesManager({
     <div className="flex min-h-0 flex-1 bg-paper">
 
       <PageContainer>
-        {/* Cabeçalho da Página */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-paper-line pb-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-ink flex items-center gap-2 m-0">
@@ -101,7 +99,6 @@ export function PtsTemplatesManager({
           </div>
         )}
 
-        {/* Barra de Filtros */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-lg border border-paper-line-strong shadow-sm">
           <div>
             <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
@@ -135,7 +132,6 @@ export function PtsTemplatesManager({
           </div>
         </div>
 
-        {/* Tabela de Templates */}
         <div className="rounded-lg border border-paper-line-strong bg-white shadow-sm overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-paper/80 border-b border-paper-line text-ink-soft uppercase text-[10px] font-bold">
@@ -219,7 +215,6 @@ export function PtsTemplatesManager({
           </table>
         </div>
 
-        {/* MODAL DE CRIAÇÃO / EDIÇÃO */}
         {(isCreating || editingTemplate) && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
             <form

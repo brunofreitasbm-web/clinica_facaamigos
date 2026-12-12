@@ -1,7 +1,7 @@
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { createClient } from "@/lib/supabase/server";
-import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
+import { DEV_CLINIC_ID } from "@/lib/constants";
 import { Users, Clock, Send } from "lucide-react";
-import Link from "next/link";
 import { NewEntryDialog } from "./new-entry-dialog";
 import { EntryRowActions } from "./entry-row-actions";
 import { PageContainer } from "@/components/page-container";
@@ -63,7 +63,7 @@ export default async function ListaEsperaPage() {
     waiting.length > 0 ? Math.round(waiting.reduce((sum, e) => sum + daysWaiting(e.created_at), 0) / waiting.length) : null;
 
   return (
-    <main className="flex flex-1 flex-col pb-16" style={{ background: "var(--color-bg)" }}>
+    <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -75,7 +75,7 @@ export default async function ListaEsperaPage() {
           <NewEntryDialog
             patients={patientRows ?? []}
             specialties={specialtyRows ?? []}
-            insurers={insurerRows ?? []}
+            insurers={(insurerRows ?? []).filter((i) => !isParticularInsurerName(i.name))}
           />
         </div>
 

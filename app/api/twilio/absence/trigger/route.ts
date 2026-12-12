@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -14,13 +16,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
  * só resta achar quem ainda não recebeu o WhatsApp (status='pendente') e
  * mandar via Twilio.
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const admin = createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = admin as any;
@@ -45,7 +41,7 @@ export async function POST(req: NextRequest) {
         .select("id, full_name, phone, is_financial")
         .eq("patient_id", alert.patient_id);
 
-      const guardian = ((guardians as any[]) ?? []).find((g) => g.is_financial) ?? ((guardians as any[]) ?? [])[0];
+      const guardian = pickFinancialOrFirst(guardians as any[] | null);
       if (!guardian) {
         failed += 1;
         continue;
@@ -131,4 +127,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ sent, failed });
-}
+});

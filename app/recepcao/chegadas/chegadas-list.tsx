@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { DoorOpen, UserCheck, X, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/toast-provider";
-import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { formatTime } from "../today-agenda-format";
 import { confirmCheckinRequest, discardCheckinRequest } from "./actions";
 import { printCoupon } from "@/lib/print-coupon";
 import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
 
-export type ChegadaAppointmentInfo = {
+type ChegadaAppointmentInfo = {
   id: string;
   startsAt: string;
   status: string;
@@ -52,10 +52,6 @@ const NEGATIVE_APPOINTMENT_STATUSES = [
   "cancelada_terapeuta",
   "cancelada_clinica",
 ];
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CLINIC_TIMEZONE });
-}
 
 function minutesAgo(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -134,7 +130,7 @@ function ChegadaCard({ item }: { item: ChegadaItem }) {
 
   // Contagem discreta antes da entrada automática — só roda enquanto elegível
   // e não segurada pela recepção. Um único intervalo por card, sem depender
-  // de re-render (router.refresh() a cada 60s não reinicia a contagem porque
+  // de re-render (o router.refresh() periódico não reinicia a contagem porque
   // a instância do componente é a mesma, mantida pela key={item.id}).
   useEffect(() => {
     if (!autoConfirmActive) return;
@@ -362,10 +358,11 @@ export function ChegadasList({ initialItems, clinicId }: { initialItems: Chegada
   }, [clinicId, scheduleRefresh]);
 
   useEffect(() => {
+    // Chegadas vêm pelo Realtime acima; o poll é só rede de segurança.
     // Aba oculta não precisa de poll; ao voltar, o visibilitychange atualiza.
     const interval = setInterval(() => {
       if (!document.hidden) router.refresh();
-    }, 60_000);
+    }, 5 * 60_000);
     const onVisibility = () => {
       if (!document.hidden) router.refresh();
     };

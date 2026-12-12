@@ -1,4 +1,3 @@
-// lib/ai-usage.ts
 // Registro de uso das APIs de IA (Gemini e Anthropic) em `ai_usage_log`
 // (migration 20260921000000). O custo em R$ é calculado nas views analíticas de BI
 // (`v_bi_ai_*` / `metabase_ai_*`) a partir de `ai_model_prices`, não aqui — este módulo só
@@ -16,7 +15,9 @@ export type AiFeature =
   | "extracao_laudo"
   | "importacao_convenio"
   | "evolucao_voz"
-  | "relatorio_devolutiva";
+  | "evolucao_playground"
+  | "relatorio_devolutiva"
+  | "relatorio_playground";
 
 export interface AiUsageEntry {
   provider: "gemini" | "anthropic" | "deepseek";

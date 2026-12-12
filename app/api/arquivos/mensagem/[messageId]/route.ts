@@ -1,5 +1,3 @@
-// app/api/arquivos/mensagem/[messageId]/route.ts
-//
 // Anexo de uma mensagem do WhatsApp visto de dentro da conversa da recepção.
 //
 // `messages.media_url` guarda a URL CRUA do Twilio, que exige Basic Auth e
@@ -20,13 +18,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getAdmin,
   inlineHeaders,
-  isUuid,
   logDownload,
   messagePage,
   notFoundPage,
   requireSession,
   signedRedirect,
 } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { downloadTwilioMedia, extensionFor } from "@/lib/registration-drafts-ingest";
 

@@ -1,4 +1,3 @@
-// lib/appointment-visibility.ts
 /**
  * Fonte única de "sessão que não ocorreu" (cancelada ou remarcada).
  *
@@ -10,26 +9,19 @@
  * remarcação da falta. O histórico clínico do paciente (lib/patient-journey-pure.ts)
  * continua mostrando cancelamentos — não use este filtro lá.
  */
-export const NON_OCCURRED_STATUSES = [
+export const NON_OCCURRED_STATUSES: readonly string[] = [
   "cancelada_familia",
   "cancelada_terapeuta",
   "cancelada_clinica",
   "remarcada",
-] as const;
+];
 
 export function isNonOccurredStatus(status: string): boolean {
-  return (NON_OCCURRED_STATUSES as readonly string[]).includes(status);
+  return NON_OCCURRED_STATUSES.includes(status);
 }
 
 /** Valor para `.not("status", "in", NON_OCCURRED_IN_FILTER)` do PostgREST. */
 export const NON_OCCURRED_IN_FILTER = `(${NON_OCCURRED_STATUSES.join(",")})`;
-
-/** Aplica o filtro a um query builder de `appointments` do Supabase. */
-export function excludeNonOccurred<
-  Q extends { not: (column: string, operator: string, value: unknown) => Q },
->(query: Q): Q {
-  return query.not("status", "in", NON_OCCURRED_IN_FILTER);
-}
 
 export function filterOccurred<T extends { status: string }>(rows: readonly T[]): T[] {
   return rows.filter((r) => !isNonOccurredStatus(r.status));

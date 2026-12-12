@@ -1,5 +1,3 @@
-// lib/ux-friction.ts
-//
 // Regras PURAS (sem React, sem banco) do monitor de fricção de uso. Usado pelo
 // coletor do navegador (components/friction-tracker.tsx) e pela rota que grava
 // (app/api/ux-events/route.ts), então o mesmo saneamento vale nos dois lados.
@@ -10,7 +8,9 @@
 // longos e e-mails removidos) e contagens/tempos. Tudo que não está na lista
 // branca abaixo é descartado no servidor, mesmo que o navegador mande.
 
-export const UX_EVENT_TYPES = [
+import { isUuidFormat } from "./uuid.ts";
+
+const UX_EVENT_TYPES = [
   "page_view", // resumo de uma passagem por uma tela (tempo, cliques, hesitação)
   "rage_click", // cliques repetidos no mesmo ponto: "isto não está respondendo"
   "dead_click", // clicou num botão/área que parece clicável e nada aconteceu
@@ -18,9 +18,9 @@ export const UX_EVENT_TYPES = [
   "ui_error", // o sistema mostrou erro (aviso vermelho ou tela de erro)
 ] as const;
 
-export type UxEventType = (typeof UX_EVENT_TYPES)[number];
+type UxEventType = (typeof UX_EVENT_TYPES)[number];
 
-export interface UxEventRow {
+interface UxEventRow {
   event_type: UxEventType;
   route: string;
   target: string | null;
@@ -41,8 +41,6 @@ const MAX_MS = 6 * 60 * 60 * 1000; // 6h: acima disso é aba esquecida aberta
 const MAX_AGO_MS = 60 * 60 * 1000; // lote parado há mais de 1h: horário deixa de ser confiável
 const MAX_COUNT = 10_000; // teto de `clicks`
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * "/recepcao/pacientes/6f1c…-uuid/editar?x=1" → "/recepcao/pacientes/:id/editar".
  * Tira query/hash e troca segmentos que parecem identificador (uuid, número,
@@ -55,7 +53,7 @@ export function normalizeRoute(input: string): string {
     .filter((_, i) => i === 0 || _ !== "")
     .map((seg) => {
       if (!seg) return seg;
-      if (UUID_RE.test(seg)) return ":id";
+      if (isUuidFormat(seg)) return ":id";
       if (/^\d+$/.test(seg)) return ":id";
       // Token/slug com dígito misturado e comprimento de identificador.
       if (seg.length >= 12 && /\d/.test(seg) && /[a-z]/i.test(seg)) return ":id";
@@ -86,7 +84,7 @@ function clampNumber(value: unknown, max: number): number | null {
   return Math.min(Math.round(n), max);
 }
 
-export function sanitizeDetail(raw: unknown): Record<string, number | string> {
+function sanitizeDetail(raw: unknown): Record<string, number | string> {
   const out: Record<string, number | string> = {};
   if (!raw || typeof raw !== "object") return out;
   const src = raw as Record<string, unknown>;

@@ -1,7 +1,6 @@
 import fs from "fs";
 import path from "path";
 
-// Carregar .env.local nativamente
 try {
   const envPath = path.resolve(process.cwd(), ".env.local");
   if (fs.existsSync(envPath)) {

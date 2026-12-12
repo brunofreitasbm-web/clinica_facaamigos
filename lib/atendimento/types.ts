@@ -19,6 +19,8 @@ export type ConversationRow = {
   unreadCount: number;
   lastMessageAt: string | null;
   kind: "patient" | "lead";
+  /** Telefone marcado à mão como "não é paciente" (non_patient_contacts): fica fora do filtro "Leads". */
+  nonPatient?: boolean;
   escalationReason: string | null;
   assignedTo: string | null;
   contactName: string | null;
@@ -31,7 +33,7 @@ export type ConversationRow = {
   lastMessagePreview?: string | null;
   /** Última mensagem RECEBIDA do contato — usado para saber se a janela de
    * serviço de 24h do WhatsApp está fechada (ver isWhatsappWindowClosed em
-   * app/recepcao/atendimento/atendimento-shell.tsx). */
+   * app/recepcao/atendimento/whatsapp-window-closed.ts). */
   lastInboundAt: string | null;
   /** Quem mandou a última mensagem de WhatsApp (trigger
    * trg_conversation_last_sender). `contact` = a bola está com a clínica. */

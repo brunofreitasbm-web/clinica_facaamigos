@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidTwilioSignature } from "@/lib/twilio";
+import { readTwilioForm } from "@/lib/twilio-form";
 import { enqueueInbound, markInbound } from "@/lib/twilio-inbound-queue";
 import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
 
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
     let signatureParams: Record<string, string> = {};
 
     if (contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await req.formData();
+      const { form: formData, params } = await readTwilioForm(req);
       from = formData.get("From")?.toString() || "";
       bodyText = formData.get("Body")?.toString() || "";
       to = formData.get("To")?.toString() || "";
@@ -62,9 +63,7 @@ export async function POST(req: NextRequest) {
       mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
       mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
       media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-      for (const [key, value] of formData.entries()) {
-        signatureParams[key] = value.toString();
-      }
+      signatureParams = params;
     } else if (contentType.includes("application/json")) {
       const json = await req.json();
       from = json.From || json.from || "";
@@ -75,9 +74,8 @@ export async function POST(req: NextRequest) {
       mediaContentType0 = json.MediaContentType0 || json.mediaContentType0 || "";
       media = collectMedia((key) => (json[key] ?? null) as string | null);
     } else {
-      // Fallback: tentar ler como FormData primeiro, depois como texto se falhar
       try {
-        const formData = await req.formData();
+        const { form: formData, params } = await readTwilioForm(req);
         from = formData.get("From")?.toString() || "";
         bodyText = formData.get("Body")?.toString() || "";
         to = formData.get("To")?.toString() || "";
@@ -85,9 +83,7 @@ export async function POST(req: NextRequest) {
         mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
         mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
         media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-        for (const [key, value] of formData.entries()) {
-          signatureParams[key] = value.toString();
-        }
+        signatureParams = params;
       } catch {
         const text = await req.text();
         const params = new URLSearchParams(text);
@@ -107,7 +103,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Assinatura inválida." }, { status: 403 });
     }
 
-    console.log(`[Twilio Webhook Received] From: ${from} | Body: "${bodyText}" | MediaUrl0: "${mediaUrl0}"`);
+    // Sem PII no log: telefone mascarado, corpo só pelo tamanho.
+    console.log(`[Twilio Webhook Received] From: ***${String(from).slice(-4)} | BodyLen: ${bodyText?.length ?? 0} | Media: ${mediaUrl0 ? "sim" : "não"}`);
 
     const payload: InboundTwilioPayload = {
       from,
@@ -155,7 +152,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("[Twilio Webhook Error]:", error);
-    const errMessage = error instanceof Error ? error.message : "Erro interno no webhook Twilio";
-    return NextResponse.json({ success: false, error: errMessage }, { status: 400 });
+    return NextResponse.json({ success: false, error: "Erro interno no webhook Twilio" }, { status: 400 });
   }
 }

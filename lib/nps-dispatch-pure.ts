@@ -1,8 +1,5 @@
 import { CLINIC_WEBSITE } from "./clinic-identity.ts";
 
-/**
- * Constrói a mensagem e URL da pesquisa NPS de 1ª Avaliação / Anamnese.
- */
 export function buildAnamneseNpsPayload(
   guardianName: string | null | undefined,
   patientName: string | null | undefined,

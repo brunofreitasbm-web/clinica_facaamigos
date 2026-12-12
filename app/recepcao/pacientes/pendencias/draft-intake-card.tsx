@@ -5,9 +5,11 @@ import type { PendingRegistrationDraft } from "@/lib/reception-queue";
 import { FileText, Image as ImageIcon } from "lucide-react";
 import { DocumentRequestButtons } from "./document-request-buttons";
 import { DraftAdjustButton } from "./draft-adjust-dialog";
+import { NotPatientButton } from "@/components/not-patient-button";
 import { DraftPipelineColumns } from "./draft-pipeline";
 import { PendencyGrid } from "./pendency-pills";
 import { missingChaseKeys } from "@/lib/lead-pendencies";
+import { chatHref, showChatLink } from "@/lib/atendimento/chat-deep-link-pure";
 
 /**
  * Cartão da categoria "cadastro_assistido_ia" na fila de pendências.
@@ -38,11 +40,14 @@ function fileLabel(file: PendingRegistrationDraft["files"][number]): string {
 export function DraftIntakeCard({
   draft,
   focus = false,
+  inChat = false,
   hideReviewLink = false,
   variant = "lead",
 }: {
   draft: PendingRegistrationDraft;
   focus?: boolean;
+  /** O cartão está dentro da própria tela de Chat (painel do lead): lá o link para o Chat é redundante. */
+  inChat?: boolean;
   /**
    * "lead" (Autorizações, Atendimento): mostra a trilha de etapas (documentos →
    * plano → habilitado) e a conversa. "paciente" (Pendências): paciente que já
@@ -187,7 +192,11 @@ export function DraftIntakeCard({
         />
 
         <div className="flex flex-wrap items-center gap-3">
-          <DraftAdjustButton draftId={draft.id} />
+          <DraftAdjustButton draftId={draft.id} memberDraftIds={draft.mergedDraftIds} />
+          {/* Dúvida/publicidade que a IA puxou como lead: sai de Autorizações sem encerrar o chat. */}
+          {!isPaciente && draft.source === "whatsapp" && draft.status !== "validated" && (
+            <NotPatientButton phone={draft.sourcePhone} draftId={draft.id} />
+          )}
           {draft.status !== "validated" && !hideReviewLink && (
             <Link
               href={`/recepcao/pre-cadastros/${draft.id}`}
@@ -199,6 +208,13 @@ export function DraftIntakeCard({
           {draft.patientId && draft.patientStatus !== "interessado" && (
             <Link href={`/recepcao/pacientes/${draft.patientId}`} className="text-[13px] no-underline text-ink-soft">
               Abrir prontuário
+            </Link>
+          )}
+          {/* Antes o operador buscava o nome à mão no Chat. Dentro do próprio Chat o link seria redundante.
+              (`focus` NÃO serve de critério: Autorizações também usa focus e é onde o link importa.) */}
+          {showChatLink({ source: draft.source, sourcePhone: draft.sourcePhone, inChat }) && draft.sourcePhone && (
+            <Link href={chatHref({ phone: draft.sourcePhone })} className="text-[13px] no-underline text-ink-soft">
+              Abrir conversa no Chat
             </Link>
           )}
         </div>

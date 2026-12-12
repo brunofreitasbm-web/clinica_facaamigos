@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { AtendimentoShell, type ChatbotAdminData } from "./atendimento-shell";
 import { loadAtendimentoData } from "@/lib/atendimento/load-data";
+import { resolveInitialConversationId } from "@/lib/atendimento/chat-deep-link-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { ChatbotDashboardStats } from "./chatbot/dashboard-panel";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
@@ -63,7 +64,7 @@ async function loadChatbotAdminData(
       .limit(30),
     supabase
       .from("chatbot_settings")
-      .select("bot_enabled, daily_reply_limit, greeting_fallback, bot_auto_resume_hours, agenda_status_note, particular_prices_image_url, welcome_menu_content_sid, particular_menu_content_sid, nav_back_content_sid, particular_actions_content_sid")
+      .select("bot_enabled, daily_reply_limit, greeting_fallback, bot_auto_resume_hours, handoff_resume_minutes, pending_sla_minutes, agenda_status_note, particular_prices_image_url, welcome_menu_content_sid, particular_menu_content_sid, nav_back_content_sid, particular_actions_content_sid")
       .eq("clinic_id", DEV_CLINIC_ID)
       .maybeSingle(),
   ]);
@@ -152,6 +153,8 @@ async function loadChatbotAdminData(
       dailyReplyLimit: settingsRes.data?.daily_reply_limit ?? 20,
       greetingFallback: settingsRes.data?.greeting_fallback ?? null,
       botAutoResumeHours: settingsRes.data?.bot_auto_resume_hours ?? null,
+      handoffResumeMinutes: settingsRes.data?.handoff_resume_minutes ?? 15,
+      pendingSlaMinutes: settingsRes.data?.pending_sla_minutes ?? 30,
       agendaStatusNote: settingsRes.data?.agenda_status_note ?? null,
       particularPricesImageUrl: settingsRes.data?.particular_prices_image_url ?? null,
       menuContentSids: {
@@ -164,9 +167,15 @@ async function loadChatbotAdminData(
   };
 }
 
-export default async function AtendimentoPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  const { c: initialSelectedId } = await searchParams;
+export default async function AtendimentoPage({
+  searchParams,
+}: {
+  // Link direto para uma conversa: ?c=<id> ou ?tel=<telefone> (usado por Autorizações e Pendências).
+  searchParams: Promise<{ c?: string | string[]; tel?: string | string[] }>;
+}) {
+  const params = await searchParams;
   const supabase = await createClient();
+  const atendimentoData = loadAtendimentoData(supabase);
 
   const {
     data: { user },
@@ -178,10 +187,9 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
     canManageChatbot = profile?.role === "supervisor" || profile?.role === "gestor";
   }
 
-  const [{ conversations, staffNames, insurerById, loadError }, chatbotAdmin] = await Promise.all([
-    loadAtendimentoData(supabase),
-    canManageChatbot ? loadChatbotAdminData(supabase) : Promise.resolve(null),
-  ]);
+  // Sem await: os dados da aba Chatbot (inclui as views de KPI, lentas) chegam por streaming.
+  const chatbotAdmin = canManageChatbot ? loadChatbotAdminData(supabase) : null;
+  const { conversations, staffNames, insurerById, loadError, pendingSlaMinutes } = await atendimentoData;
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -193,6 +201,8 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
         staffNames={staffNames}
         insurerById={insurerById}
         loadError={loadError}
+        pendingSlaMinutes={pendingSlaMinutes}
+        initialSelectedId={resolveInitialConversationId(conversations, params)}
       />
     </main>
   );

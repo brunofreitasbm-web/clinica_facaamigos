@@ -25,7 +25,7 @@ export type { SendMessageOptions, SendMessageResult, WhatsAppProviderId };
  * Cloud API o template vira nome + idioma + componentes; essa tradução entra
  * com o provedor "meta".
  */
-export interface WhatsAppProvider {
+interface WhatsAppProvider {
   id: WhatsAppProviderId;
   isConfigured(): boolean;
   send(options: SendMessageOptions): Promise<SendMessageResult>;
@@ -53,7 +53,7 @@ const unavailableProvider = (id: WhatsAppProviderId | "invalid", reason: string)
   templateIdForCategory: () => undefined,
 });
 
-export function getWhatsAppProvider(): WhatsAppProvider {
+function getWhatsAppProvider(): WhatsAppProvider {
   const id = resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER);
   if (id === "twilio") return twilioProvider;
   if (id === "meta") {
@@ -64,10 +64,6 @@ export function getWhatsAppProvider(): WhatsAppProvider {
 
 export function sendWhatsApp(options: SendMessageOptions): Promise<SendMessageResult> {
   return getWhatsAppProvider().send(options);
-}
-
-export function isWhatsAppConfigured(): boolean {
-  return getWhatsAppProvider().isConfigured();
 }
 
 export function getWhatsAppTemplateForCategory(category: string): string | undefined {

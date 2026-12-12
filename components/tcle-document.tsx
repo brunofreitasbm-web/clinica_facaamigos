@@ -149,12 +149,10 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
           </div>
         </div>
 
-        {/* ---------- Folha A4 ---------- */}
         <div
           id="tcle-printable"
           className="w-full rounded-2xl border border-gray-200/80 bg-white p-10 text-gray-900 shadow-xl sm:p-14 print:rounded-none print:border-0 print:p-0 print:shadow-none"
         >
-          {/* Timbre */}
           <div className="flex items-start justify-between gap-6 border-b-2 border-pink-600 pb-5">
             <div className="flex items-center gap-4">
               {/* Marca vetorizada: o SVG `horizontal` já traz o wordmark e a
@@ -176,7 +174,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </div>
           </div>
 
-          {/* Título */}
           <div className="mt-8 text-center">
             <h2 className="m-0 text-[15px] font-bold uppercase tracking-[0.18em] text-gray-950">
               Termo de Consentimento Livre e Esclarecido
@@ -186,7 +183,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </p>
           </div>
 
-          {/* I — Criança */}
           <div className="mt-7 break-inside-avoid rounded-lg border border-gray-200 bg-gray-50/70 p-4 text-[12px]">
             <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
               I. Identificação da criança / adolescente
@@ -203,7 +199,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <Field label="Endereço" value={patient.endereco} />
           </div>
 
-          {/* II — Responsáveis */}
           <div className="mt-4 break-inside-avoid rounded-lg border border-gray-200 bg-gray-50/70 p-4 text-[12px]">
             <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
               II. Identificação do(s) responsável(is) legal(is)
@@ -227,7 +222,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             )}
           </div>
 
-          {/* III — Cláusulas */}
           <p className="mt-7 text-justify text-[12.5px] leading-[1.75] text-gray-800">
             Eu, responsável legal acima qualificado, no exercício do poder familiar de que tratam o art. 1.634 do
             Código Civil e o art. 22 do Estatuto da Criança e do Adolescente (Lei nº 8.069/1990), declaro que fui
@@ -257,7 +251,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <p className="m-0">
               O acompanhamento se organiza nas seguintes etapas: (a) acolhimento e 1ª avaliação (anamnese ampliada)
               com o responsável; (b) avaliações por área, com uso de instrumentos e protocolos padronizados e/ou
-              observação direta em ambiente clínico e natural; (c) reunião técnica interdisciplinar; (d) construção
+              observação direta em ambiente clínico e naturalístico; (c) reunião técnica interdisciplinar; (d) construção
               do Plano Terapêutico Singular (PTS); (e) devolutiva à família; (f) execução das sessões e reavaliações
               periódicas a cada {cycle} {cycle === 1 ? "mês" : "meses"}, com nova devolutiva.
             </p>
@@ -344,7 +338,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </p>
           </Clause>
 
-          {/* IV — Autorizações específicas */}
           <div className="mt-6 break-inside-avoid rounded-lg border border-gray-300 p-4">
             <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-gray-950">
               10. Autorizações específicas — marque uma opção em cada item
@@ -417,7 +410,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </div>
           </div>
 
-          {/* V — Declaração e assinaturas */}
           <div className="mt-6 break-inside-avoid">
             <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-gray-950">11. Declaração</p>
             <p className="m-0 mt-1 text-justify text-[12.5px] leading-[1.75] text-gray-800">
@@ -463,7 +455,6 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             )}
           </div>
 
-          {/* Rodapé */}
           <div className="mt-10 border-t border-gray-200 pt-2 text-[9.5px] leading-relaxed text-gray-500">
             <p className="m-0">
               TCLE versão {TCLE_VERSION} · Emitido em {fmtDateTime(ctx.issuedAt)} · Paciente {patient.fullName}

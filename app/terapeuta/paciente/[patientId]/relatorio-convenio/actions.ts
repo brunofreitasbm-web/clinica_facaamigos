@@ -1,10 +1,12 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { InsurerReportDocument } from "@/lib/insurer-report-pdf";
 import { getClinicIdentity } from "@/lib/clinic-identity";
@@ -25,15 +27,15 @@ export async function generateInsurerReport(
   periodStart: string,
   periodEnd: string,
 ): Promise<GenerateResult> {
+  // Terapeuta e Supervisão alcançam esta tela (proxy.ts); o gestor sempre passa.
+  const gate = await requireStaff(["terapeuta", "supervisor"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!periodStart || !periodEnd || periodEnd < periodStart) {
     return { success: false, error: "Selecione um período válido." };
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
 
   const { data: patient } = await supabase
     .from("patients")
@@ -44,7 +46,7 @@ export async function generateInsurerReport(
 
   const clinic = await getClinicIdentity(supabase, patient.clinic_id);
 
-  const { data: generator } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  const { data: generator } = await supabase.from("profiles").select("full_name").eq("id", gate.userId).maybeSingle();
 
   const { data: appointments } = await supabase
     .from("appointments")
@@ -119,7 +121,7 @@ export async function generateInsurerReport(
     patient_id: patientId,
     category: "relatorio_evolucao",
     storage_path: storagePath,
-    uploaded_by: user.id,
+    uploaded_by: gate.userId,
     shared_with_family: false,
   });
 
@@ -136,7 +138,7 @@ export async function generateInsurerReport(
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
   if (uploadError) {
@@ -166,6 +168,9 @@ export type InsurerReportHistoryItem = {
 };
 
 export async function listInsurerReports(patientId: string): Promise<InsurerReportHistoryItem[]> {
+  const gate = await requireStaff(["terapeuta", "supervisor"]);
+  if (!gate.ok) return [];
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("documents")

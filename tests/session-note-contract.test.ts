@@ -14,17 +14,13 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   SESSION_NOTE_METAS_KEY,
-  GOAL_RESULT_LEVELS,
+  GOAL_RESULT_LABEL,
   buildSessionNoteStructured,
   getMetasTrabalhadas,
 } from "../lib/session-note-fields.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-
-test("SESSION_NOTE_METAS_KEY é 'metas_trabalhadas'", () => {
-  assert.equal(SESSION_NOTE_METAS_KEY, "metas_trabalhadas");
-});
 
 test("buildSessionNoteStructured grava exatamente as 4 chaves esperadas", () => {
   const structured = buildSessionNoteStructured({
@@ -53,10 +49,10 @@ test("a migration da métrica lê a mesma chave de SESSION_NOTE_METAS_KEY", () =
   );
 });
 
-test("GOAL_RESULT_LEVELS tem exatamente os 4 níveis do PRD §9.4, na ordem", () => {
+test("os níveis de resultado já gravados nas evoluções continuam com rótulo", () => {
   assert.deepEqual(
-    GOAL_RESULT_LEVELS.map((r) => r.value),
-    ["nao_iniciou", "em_aquisicao", "atingiu_com_ajuda", "independente"],
+    ["nao_iniciou", "em_aquisicao", "atingiu_com_ajuda", "independente"].map((v) => GOAL_RESULT_LABEL[v]),
+    ["Não iniciou", "Em aquisição", "Atingiu com ajuda", "Independente"],
   );
 });
 

@@ -1,3 +1,6 @@
+import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
+import { maskCpf } from "@/lib/masks";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -5,7 +8,6 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { fmtDateTime } from "@/lib/format";
 import { computeJourney, type JourneyEvaluation } from "@/lib/patient-journey-pure";
 import { PatientListClient } from "./patient-list-client";
-import { AuthorizedPackagesPanel } from "@/components/authorized-packages-panel";
 import {
   getReceptionQueue,
   isPendingQueueItem,
@@ -26,17 +28,17 @@ export const dynamic = "force-dynamic";
 /** Pacientes que saíram da rotina: não cobramos documento deles. */
 const NO_PILLS_STATUSES = ["arquivado", "alta", "evadido", "inativo"];
 
-export default async function PacientesPage({ searchParams }: { searchParams: Promise<{ abrir?: string }> }) {
+export default async function PacientesPage({ searchParams }: { searchParams: Promise<{ abrir?: string; filtro?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
 
   const { data: patients } = await supabase
     .from("patients")
     .select(
-      "id, full_name, status, birth_date, cpf, created_at, evaluated_at, first_session_at, guardians(full_name, is_financial, email), patient_insurance(is_private, insurers(name, badge_color))",
+      "id, full_name, status, birth_date, sexo, cpf, created_at, evaluated_at, first_session_at, guardians(full_name, is_financial, email), patient_insurance(is_private, insurers(name, badge_color))",
     )
     .eq("clinic_id", DEV_CLINIC_ID)
-    // Interessado ainda não é paciente (sem prontuário): vive em Autorizações até a
+    // Interessado ainda não é paciente (sem prontuário): vive na Fila de entrada até a
     // guia ser autorizada (promoteToPatient → "avaliacao").
     .neq("status", "interessado")
     .order("full_name");
@@ -117,12 +119,11 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
 
   const rows = (patients ?? []).map((p) => {
     const guardiansList = Array.isArray(p.guardians) ? p.guardians : p.guardians ? [p.guardians] : [];
-    const mainGuardian = guardiansList.find((g: any) => g.is_financial) || guardiansList[0];
+    const mainGuardian = pickFinancialOrFirst(guardiansList);
     const insuranceList = Array.isArray(p.patient_insurance) ? p.patient_insurance : p.patient_insurance ? [p.patient_insurance] : [];
-    const mainInsurance = insuranceList[0] as any;
-    const insurerObj = Array.isArray(mainInsurance?.insurers) ? mainInsurance?.insurers[0] : mainInsurance?.insurers;
-    const insurerName = mainInsurance?.is_private ? "Particular" : (insurerObj?.name ?? null);
-    const insurerColor = mainInsurance?.is_private ? "#64748b" : (insurerObj?.badge_color ?? null);
+    const planPill = resolvePlanPill(insuranceList as InsuranceRowForPlan[]);
+    const insurerName = planPill.name;
+    const insurerColor = planPill.color;
 
     // Contato do WhatsApp ainda pendente: vale a leitura dele (arquivos ainda não
     // anexados ao paciente). Sem contato pendente: cadastro e documentos do paciente.
@@ -143,7 +144,8 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
       pills,
       status: p.status,
       birth_date: p.birth_date,
-      cpf: p.cpf,
+      sexo: p.sexo ?? null,
+      cpf: maskCpf(p.cpf),
       created_at: p.created_at,
       evaluated_at: p.evaluated_at,
       first_session_at: p.first_session_at,
@@ -156,7 +158,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
           (d) => d.plan_authorized_at || d.authorization_waived || d.scheduling_enabled_at,
         ),
         guideSent: (draftsByPatient.get(p.id) ?? []).some((d) => d.guide_sent_at),
-        authorizationWaived: (draftsByPatient.get(p.id) ?? []).some((d) => d.authorization_waived),
+        authorizationWaived: planPill.kind === "particular" || (draftsByPatient.get(p.id) ?? []).some((d) => d.authorization_waived),
         hasActiveAuthorization: activeAuthPatientIds.has(p.id),
         evaluations: evaluationsByPatient.get(p.id) ?? [],
         formatDateTime: (iso) => fmtDateTime(iso, CLINIC_TIMEZONE),
@@ -169,10 +171,9 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
       <PageHeader
         axisLabel="Recepção"
         title="Pacientes"
-        description="Pacientes da clínica (plano autorizado). Interessados ficam em Autorizações."
+        description="Pacientes da clínica (plano autorizado). Interessados ficam na Fila de entrada. Para editar o cadastro completo, use Gestão > Cadastros."
       />
-      <AuthorizedPackagesPanel />
-      <PatientListClient rows={rows} panelsByPatient={panelsByPatient} initialOpenId={params.abrir ?? null} />
+      <PatientListClient rows={rows} panelsByPatient={panelsByPatient} initialOpenId={params.abrir ?? null} initialFilter={params.filtro === "pendencias" ? "pendencias" : null} />
     </main>
   );
 }

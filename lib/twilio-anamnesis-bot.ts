@@ -1,5 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { detectHumanRequest } from "@/lib/human-request-pure";
+import { buildResumeSnapshot, type ResumeSnapshot } from "@/lib/handoff-resume-pure";
 import { formatE164Phone } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { runAfterResponse } from "@/lib/after-response";
 import { enrichLeadFromDocuments, registerLeadMedia, upsertWhatsappLead } from "@/lib/whatsapp-lead";
 import { normalizeEmail, normalizeFullName, type LeadDocKind } from "@/lib/whatsapp-lead-pure";
@@ -12,6 +15,7 @@ import {
   isBareAgendarCommand,
   isDoneAnswer,
   isNoDocumentAnswer,
+  isOrientationAccept,
   parseExitCommand,
   parseFullNameAnswer,
   parsePlanAnswer,
@@ -33,8 +37,9 @@ import {
   summarizeMediaSave,
   type MediaItem,
 } from "@/lib/whatsapp-media-pure";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
-export interface TwilioIncomingParams {
+interface TwilioIncomingParams {
   from: string;
   body: string;
   mediaUrl0?: string;
@@ -46,22 +51,18 @@ export interface TwilioIncomingParams {
 }
 
 /** `escalate`: o lead pediu ATENDENTE — o roteador (lib/twilio.ts) passa a conversa para a equipe. */
-export type AnamnesisStepResult = { handled: boolean; replyMessage: string; escalate?: boolean };
+type AnamnesisStepResult = {
+  handled: boolean;
+  replyMessage: string;
+  escalate?: boolean;
+  /** Etapa em que o lead estava ao pedir atendente (antes de a sessão ser zerada): base do "continuar de onde paramos". */
+  resume?: ResumeSnapshot | null;
+};
 
-/**
- * Remove acentos e padroniza texto para comparação de intenções.
- */
 function normalizeText(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
-/**
- * Formata CPF simples para validação visual.
- */
 function cleanCPF(raw: string): string {
   return raw.replace(/\D/g, "");
 }
@@ -173,7 +174,7 @@ async function saveStepMedia(
     data.lead_patient_id = patientId;
     // Anexa os documentos ao rascunho da fila de Pendências (a recepção vê os
     // arquivos e a pílula acende sem abrir a conversa).
-    await registerBotDraftFiles({ phone, documentIds: result.documentIds });
+    await registerBotDraftFiles({ phone, documentIds: result.documentIds, patientId });
     if (result.saved > 0 || result.adopted > 0) {
       // IA completa o cadastro do lead em segundo plano (só campos em branco).
       runAfterResponse("enriquecer lead (anamnese)", () => enrichLeadFromDocuments(patientId));
@@ -353,14 +354,7 @@ async function finalizeAnamnesisRequest(
     // A sessão é zerada logo abaixo: antes disso o rascunho da fila de
     // Pendências guarda o que o responsável já informou.
     await syncBotDraft({ phone, data, step: "pending_supervisor" });
-    await supabase
-      .from("chatbot_sessions")
-      .update({
-        current_step: "idle",
-        collected_data: {},
-        updated_at: new Date().toISOString(),
-      })
-      .eq("phone_number", phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
 
     return {
       handled: true,
@@ -372,19 +366,30 @@ async function finalizeAnamnesisRequest(
 
   data.request_id = reqData.id;
 
-  await persistStep(supabase, phone, "pending_supervisor", data);
-
-  if (data.is_private === true) {
-    return {
-      handled: true,
-      replyMessage:
-        "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. " +
-        "Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙",
-    };
-  }
-
-  return { handled: true, replyMessage: CONVENIO_DOCS_RECEIVED_MESSAGE };
+  // A solicitação desta criança já está na fila do supervisor; antes de encerrar, pergunta se há irmão
+  // (mesmo responsável, mesmo WhatsApp) para cadastrar com os próprios documentos.
+  await persistStep(supabase, phone, "awaiting_another_child", data);
+  return { handled: true, replyMessage: `Tudo certo com *${data.child_name}*! 🎉\n\n${ANOTHER_CHILD_QUESTION}` };
 }
+
+const ANOTHER_CHILD_QUESTION = "Tem *outro filho(a)* para cadastrar também? Responda *SIM* ou *NÃO*.";
+
+/** Mensagem de encerramento, depois da última criança. */
+function closingMessage(data: Record<string, unknown>): string {
+  if (Number(data.sibling_index) > 0) {
+    return (
+      "Tudo certo! 🎉 Recebemos o cadastro de *todas as crianças*. " +
+      "Assim que a supervisão validar, enviamos os horários por aqui. O prazo depende da autorização do plano de saúde, quando houver. 💙"
+    );
+  }
+  return data.is_private === true
+    ? "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. " +
+        "Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙"
+    : CONVENIO_DOCS_RECEIVED_MESSAGE;
+}
+
+/** Dados que o irmão herda: responsável e plano. O resto (criança, terapias, documentos) recomeça do zero. */
+const SIBLING_KEPT_KEYS = ["started_at", "guardian_name", "guardian_cpf", "guardian_email", "is_private", "insurer_id", "insurer_name"] as const;
 
 /** Etapas desta máquina (já canônicas — ver `canonicalAnamnesisStep`). */
 const OWN_STEPS = new Set([
@@ -400,14 +405,18 @@ const OWN_STEPS = new Set([
   "awaiting_carteirinha_verso",
   "awaiting_documento_identidade",
   "awaiting_card_number",
+  "awaiting_another_child",
   "pending_supervisor",
   "awaiting_slot_selection",
 ]);
 
 /** Etapas em que o lead ainda está respondendo (PARAR zera; depois delas a requisição já existe). */
-const AFTER_SUBMISSION_STEPS = new Set(["pending_supervisor", "awaiting_slot_selection"]);
+const AFTER_SUBMISSION_STEPS = new Set(["awaiting_another_child", "pending_supervisor", "awaiting_slot_selection"]);
 
 const HUMAN_HANDOFF_REPLY = "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial.";
+
+const ORIENTATION_ACCEPT_REPLY =
+  "Combinado! 💙 Chamei a nossa equipe para marcar a sua *conversa de orientação gratuita*. Ela continua o atendimento por aqui em horário comercial.";
 
 const CHILD_NAME_QUESTION = "Qual o *nome completo da criança ou adolescente* que fará a avaliação?";
 
@@ -552,14 +561,6 @@ async function loadStepDocuments(
 
 const LAUDO_QUESTION_SUFFIX = "Se ainda não tiver, responda *NÃO TENHO*.";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function resetSession(supabase: any, phone: string): Promise<void> {
-  await supabase
-    .from("chatbot_sessions")
-    .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-    .eq("phone_number", phone);
-}
-
 /**
  * Abre o fluxo AGENDAR para um telefone (mesmo update da palavra AGENDAR): cria a
  * sessão se ainda não existir e deixa a etapa em `awaiting_guardian_name`. Usado
@@ -598,7 +599,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
 
-  // 1. Buscar ou inicializar sessão do usuário
   let { data: session } = await supabase
     .from("chatbot_sessions")
     .select("*")
@@ -652,7 +652,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       replyMessage:
         "Vamos agendar a avaliação! 🧩\n\n" +
         "Qual o seu *nome completo* (responsável)?\n\n" +
-        "_Para falar com a equipe a qualquer momento, responda ATENDENTE. Para voltar ao menu, responda VOLTAR._",
+        "_Para voltar ao menu, responda VOLTAR._",
     };
   }
 
@@ -660,22 +660,31 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   if (!OWN_STEPS.has(currentStep)) return { handled: false, replyMessage: "" };
 
   // 3. Saída do fluxo em qualquer etapa.
-  const exit = parseExitCommand(rawBody);
+  // Frase solta também vale ("queria falar com alguém sobre a guia"): só a mensagem inteira
+  // curta era reconhecida e o resto virava "resposta inválida" à pergunta da etapa.
+  const hasAttachment = Boolean(params.media?.length || params.mediaUrl0);
+  const exit = parseExitCommand(rawBody) ?? (!hasAttachment && detectHumanRequest(rawBody) ? "human" : null);
   const collecting = !AFTER_SUBMISSION_STEPS.has(currentStep);
   if (exit === "human") {
     if (collecting) {
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
     }
     return {
       handled: true,
       escalate: true,
       replyMessage: HUMAN_HANDOFF_REPLY,
+      resume: collecting
+        ? buildResumeSnapshot(
+            { current_step: currentStep, flow: session?.flow ?? null, lead_id: session?.lead_id ?? null, collected_data: data },
+            new Date().toISOString(),
+          )
+        : null,
     };
   }
   if (exit === "back" && collecting) {
     await syncBotDraft({ phone, data, step: storedStep });
-    await resetSession(supabase, phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
     // Import dinâmico: lib/welcome-menu.ts importa este arquivo (ciclo).
     const { sendMainMenu } = await import("./welcome-menu");
     const menu = await sendMainMenu({ phone, conversationId: params.conversationId ?? null });
@@ -683,7 +692,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   }
   if (exit === "stop" && collecting) {
     await syncBotDraft({ phone, data, step: storedStep });
-    await resetSession(supabase, phone);
+    await resetChatbotSession(supabase, phone, "keepFlow");
     return {
       handled: true,
       replyMessage: "Tudo bem, paramos por aqui. 💙 Quando quiser retomar, é só responder *AGENDAR*.",
@@ -716,7 +725,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     return { handled: true, replyMessage: `Anotado! ✅\n\n${CHILD_NAME_QUESTION}` };
   }
 
-  // 5. Nome da criança/adolescente (nome completo)
   if (currentStep === "awaiting_child_name") {
     const childName = parseFullNameAnswer(rawBody, normalizeFullName);
     if (!childName) {
@@ -731,7 +739,6 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     return { handled: true, replyMessage: `Qual a *data de nascimento* de ${childName}? (DD/MM/AAAA)` };
   }
 
-  // 5b. Data de nascimento
   if (currentStep === "awaiting_child_birth_date") {
     const isoDate = parseBrazilianDate(rawBody);
     if (!isoDate) {
@@ -757,9 +764,18 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   if (currentStep === "awaiting_plan") {
     const insurers = await loadActiveInsurers(supabase);
     const known = await findKnownInsurer(supabase, data, params.conversationId ?? undefined, insurers);
+
+    // Aceitou o convite da conversa de orientação (plano não atendido): a recepção assume.
+    if (data.orientation_offered && isOrientationAccept(rawBody)) {
+      await syncBotDraft({ phone, data, step: storedStep });
+      await resetChatbotSession(supabase, phone, "keepFlow");
+      return { handled: true, escalate: true, replyMessage: ORIENTATION_ACCEPT_REPLY };
+    }
+
     const answer = parsePlanAnswer(rawBody, insurers, known);
 
     if (answer.kind === "particular") {
+      delete data.orientation_offered;
       data.is_private = true;
       return askTherapies(supabase, phone, data);
     }
@@ -770,11 +786,12 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
         handled: true,
         replyMessage:
           `Já identificamos que o atendimento é pelo plano *${answer.known.name}*, então não conseguimos seguir como particular por aqui. 💙\n\n` +
-          `Responda *${answer.known.name}* para continuar. Para falar com a equipe, responda *ATENDENTE*.`,
+          `Responda *${answer.known.name}* para continuar. Para voltar ao menu, responda *VOLTAR*.`,
       };
     }
 
     if (answer.kind === "insurer") {
+      delete data.orientation_offered;
       data.is_private = false;
       data.insurer_id = answer.id;
       data.insurer_name = answer.name;
@@ -785,13 +802,17 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     if (answer.kind === "not_served") {
+      // Plano que não atendemos: convida para a conversa de orientação gratuita (sem citar valores nem reembolso).
+      data.orientation_offered = true;
+      await persistStep(supabase, phone, "awaiting_plan", data);
       return {
         handled: true,
         replyMessage:
-          `No momento não atendemos *${answer.typed}* pelo convênio — atendemos ${insurerList(insurers)}. 💙\n\n` +
-          (known
-            ? "Para falar com a equipe, responda *ATENDENTE*."
-            : "Se quiser seguir pelo particular, responda *PARTICULAR*. Para falar com a equipe, responda *ATENDENTE*."),
+          `Hoje não atendemos o plano *${answer.typed}* diretamente, mas existem possibilidades que podemos avaliar com você. 💙\n\n` +
+          "Não deixe o atendimento do seu filho ou da sua filha esperando: venha para uma *conversa de orientação gratuita* com a nossa equipe, aqui na clínica, e saiba mais.\n\n" +
+          `Para marcar, responda *QUERO*. Se o plano for outro, responda o nome dele (atendemos ${insurerList(insurers)}). ` +
+          (known ? "" : "Para seguir pelo particular, responda *PARTICULAR*. ") +
+          "Para voltar ao menu, responda *VOLTAR*.",
       };
     }
 
@@ -878,7 +899,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       // Sem laudo e sem nenhum arquivo: mesmo desfecho da etapa antiga do laudo.
       data.has_laudo = false;
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
       return {
         handled: true,
         replyMessage:
@@ -926,7 +947,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       // o "não tenho laudo") para a recepção acompanhar.
       data.has_laudo = false;
       await syncBotDraft({ phone, data, step: storedStep });
-      await resetSession(supabase, phone);
+      await resetChatbotSession(supabase, phone, "keepFlow");
       return {
         handled: true,
         replyMessage:
@@ -1069,6 +1090,23 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     data.card_number = cardNumber;
     return finalizeAnamnesisRequest(supabase, phone, data);
+  }
+
+  // 9b. "Tem outro filho(a)?": SIM recomeça na criança (responsável e plano herdados); NÃO encerra.
+  if (currentStep === "awaiting_another_child") {
+    const answer = hasMedia ? null : parseYesNo(rawBody);
+    if (answer === null) return { handled: true, replyMessage: `Não entendi. 💙 ${ANOTHER_CHILD_QUESTION}` };
+    if (answer === "no") {
+      await persistStep(supabase, phone, "pending_supervisor", data);
+      return { handled: true, replyMessage: closingMessage(data) };
+    }
+    const next: Record<string, unknown> = {
+      sibling_index: (Number(data.sibling_index) || 0) + 1,
+      sibling_request_ids: [...(Array.isArray(data.sibling_request_ids) ? data.sibling_request_ids : []), data.request_id].filter(Boolean),
+    };
+    for (const key of SIBLING_KEPT_KEYS) if (data[key] !== undefined) next[key] = data[key];
+    await persistStep(supabase, phone, "awaiting_child_name", next);
+    return { handled: true, replyMessage: `Vamos lá! 💙\n\n${CHILD_NAME_QUESTION}` };
   }
 
   // 10. Aguardando aprovação do supervisor. Antes TODA mensagem recebia o

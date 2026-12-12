@@ -1,23 +1,11 @@
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { TerapeutaBottomNav } from "@/components/terapeuta-bottom-nav";
 
-/**
- * Layout do módulo Terapeuta — monta a nav (TerapeutaBottomNav) em toda tela
- * do portal, do mesmo jeito que app/recepcao/layout.tsx faz com a RecepcaoNav.
- */
 async function TerapeutaNavByRole() {
-  const supabase = await createClient();
+  const { profile } = await getSessionProfile();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
-
-  return <TerapeutaBottomNav role={profile?.role ?? null} />;
+  return <TerapeutaBottomNav role={profile?.role ?? null} canCreatePts={profile?.can_create_pts ?? false} />;
 }
 
 export default function TerapeutaLayout({ children }: { children: React.ReactNode }) {

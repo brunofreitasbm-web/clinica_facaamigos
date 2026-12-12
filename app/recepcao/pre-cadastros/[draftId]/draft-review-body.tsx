@@ -1,3 +1,4 @@
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { HelpHint } from "@/components/ui/help-hint";
@@ -23,7 +24,6 @@ export async function loadDraftReview(draftId: string) {
   let { data: draft } = await supabase.from("registration_drafts").select(DRAFT_COLUMNS).eq("id", draftId).maybeSingle();
   if (!draft) notFound();
 
-  // Se o rascunho estiver pendente ao abrir, dispara o processamento da IA imediatamente.
   if (draft.status === "pending") {
     try {
       await claimAndProcessDrafts({ draftId: draft.id });
@@ -40,7 +40,8 @@ export async function loadDraftReview(draftId: string) {
     .eq("draft_id", draftId)
     .order("created_at", { ascending: true });
 
-  const { data: insurers } = await supabase.from("insurers").select("id, name").order("name");
+  const { data: allInsurers } = await supabase.from("insurers").select("id, name").order("name");
+  const insurers = (allInsurers ?? []).filter((i) => !isParticularInsurerName(i.name));
 
   let currentPatient: { full_name: string; birth_date: string } | null = null;
   if (draft.patient_id) {
@@ -72,7 +73,7 @@ export async function loadDraftReview(draftId: string) {
   return { draft, files: files ?? [], insurers: insurers ?? [], currentPatient, duplicateCandidates, extracted };
 }
 
-export type DraftReviewData = Awaited<ReturnType<typeof loadDraftReview>>;
+type DraftReviewData = Awaited<ReturnType<typeof loadDraftReview>>;
 
 export function draftReviewDescription(draft: DraftReviewData["draft"]): ReactNode {
   return (

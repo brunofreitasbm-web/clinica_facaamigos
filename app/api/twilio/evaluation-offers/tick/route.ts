@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { tickEvaluationOffers } from "@/lib/evaluation-offer";
 
 export const maxDuration = 60;
@@ -11,13 +12,7 @@ export const maxDuration = 60;
  * supabase/migrations/20261029140000_evaluation_offers_cron.sql (mesmo
  * padrão de /api/twilio/anamnesis-prefill/trigger e /api/twilio/inbound-retry).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   try {
     const result = await tickEvaluationOffers();
     return NextResponse.json(result);
@@ -25,4 +20,4 @@ export async function POST(req: NextRequest) {
     console.error("[Evaluation Offers Tick Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
-}
+});

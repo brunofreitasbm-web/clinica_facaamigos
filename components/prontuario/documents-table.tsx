@@ -1,5 +1,3 @@
-// components/prontuario/documents-table.tsx
-//
 // Tabela da aba "Documentos" do prontuário — uma só para a ficha da recepção,
 // a gestão do paciente, a ficha do terapeuta e o prontuário unificado da
 // supervisão. Mostra o que foi de fato enviado (nome do arquivo, tipo, origem

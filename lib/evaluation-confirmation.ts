@@ -1,12 +1,17 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildMessagePreview, findOrCreateConversation, formatE164Phone } from "@/lib/twilio";
+import { findOrCreateConversation, formatE164Phone } from "@/lib/twilio";
+import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp, getWhatsAppTemplateForCategory } from "@/lib/whatsapp";
 import type { EvaluationBookInput } from "@/lib/evaluation-agenda";
 import {
   buildEvaluationConfirmationMessage,
   buildEvaluationRescheduleMessage,
   formatEvaluationDateShort,
+  isDuplicateEvaluationNotice,
+  isEvaluationSessionPast,
 } from "@/lib/evaluation-confirmation-pure";
+import { zonedDateTimeToUtc } from "@/lib/timezone";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { pickEvaluationRecipient } from "@/lib/evaluation-recipient-pure";
 
 /** Resultado do aviso: a supervisão precisa saber quando o responsável NÃO foi avisado. */
@@ -41,7 +46,6 @@ export async function sendEvaluationConfirmationNotification(
     let guardianFirstName = "";
         let loggedPatientId: string | null = null;
 
-    // 1. Obter nome do paciente e telefone com base na origem ou patientId
     if (params.patientId) {
       const [{ data: patient }, { data: guardians }] = await Promise.all([
         admin.from("patients").select("full_name").eq("id", params.patientId).maybeSingle(),
@@ -116,56 +120,56 @@ export async function sendEvaluationConfirmationNotification(
       return { sent: false, reason: "Sem telefone do responsável cadastrado." };
     }
 
-    // 2. Buscar detalhes do terapeuta e da sala
-    let therapistName = "";
+    // O nome do profissional não vai na mensagem ao responsável.
 
-    if (params.therapistId) {
-      const { data: profile } = await admin
-        .from("profiles")
-        .select("full_name")
-        .eq("id", params.therapistId)
-        .maybeSingle();
-      if (profile?.full_name) therapistName = profile.full_name;
-    }
-
-    // 3. Data/hora curta ("sex, 30/10 às 14h30"); `date`/`time` já estão no fuso da clínica.
+    // Data/hora curta ("sex, 30/10 às 14h30"); `date`/`time` já estão no fuso da clínica.
     const formattedDate = formatEvaluationDateShort(params.date, params.time);
 
-    // 4. Construir mensagem (única: confirmação + orientações do dia)
     const messageParams = {
       guardianFirstName: guardianFirstName || "família",
       patientName,
       formattedDate,
-      therapistName: therapistName || "equipe FaçaAmigos",
     };
     const message = params.isReschedule
       ? buildEvaluationRescheduleMessage(messageParams)
       : buildEvaluationConfirmationMessage(messageParams);
+
+    // Horário já passado: não avisa (a confirmação chegaria depois da sessão).
+    if (isEvaluationSessionPast(zonedDateTimeToUtc(params.date, params.time, CLINIC_TIMEZONE), new Date())) {
+      return { sent: false, reason: "O horário da avaliação já passou; confirmação não enviada." };
+    }
+
+    // Idempotência: mesmo agendamento + mesmo texto já enviado = não reenvia.
+    if (params.appointmentId) {
+      const { data: previous } = await admin
+        .from("messages")
+        .select("body, delivery_status")
+        .eq("related_appointment_id", params.appointmentId)
+        .eq("direction", "outbound")
+        .eq("sender_type", "bot");
+      if (isDuplicateEvaluationNotice(previous ?? [], message)) {
+        return { sent: true };
+      }
+    }
 
     // Antes nada ficava registrado: falha de envio (ex.: fora da janela de 24h
     // sem template) era invisível pra supervisão e pra Recepção.
     const logOutbound = async (body: string, result: { success: boolean; messageId?: string }) => {
       try {
         const conversation = await findOrCreateConversation({ phoneNumber: formattedPhone, patientId: loggedPatientId });
-        await admin.from("messages").insert({
-          patient_id: loggedPatientId,
-          conversation_id: conversation.id,
-          related_appointment_id: params.appointmentId ?? null,
-          sender_type: "bot",
-          channel: "whatsapp",
-          direction: "outbound",
+        await recordBotMessage(admin, {
+          conversationId: conversation.id,
           body,
-          sent_at: new Date().toISOString(),
-          twilio_sid: result.messageId ?? null,
-          delivery_status: result.success ? "sent" : "failed",
+          messageId: result.messageId,
+          deliveryStatus: result.success ? "sent" : "failed",
+          columns: { patient_id: loggedPatientId, related_appointment_id: params.appointmentId ?? null },
         });
-        await admin.from("twilio_conversations").update({ last_message_preview: buildMessagePreview(body) }).eq("id", conversation.id);
       } catch (logError) {
         console.error("[Twilio Evaluation Notification] Falha ao registrar mensagem:", logError);
       }
     };
 
-    // 5. Disparar via Twilio WhatsApp. Remarcação vai em texto livre: o template diz "confirmado".
+    // Remarcação vai em texto livre: o template diz "confirmado".
     const contentSid = params.isReschedule ? undefined : getWhatsAppTemplateForCategory("confirmacao_d1");
     const result = await sendWhatsApp({
       to: formattedPhone,
@@ -173,13 +177,12 @@ export async function sendEvaluationConfirmationNotification(
       ...(contentSid
         ? {
             contentSid,
-            // Template `fa_clinica_avaliacao_confirmada_v2` (scripts/create-eval-offer-template.ts):
-            // 1 = primeiro nome do responsável, 2 = criança, 3 = data curta, 4 = profissional.
+            // Template `fa_clinica_avaliacao_confirmada_v3` (scripts/create-eval-offer-template.ts):
+            // 1 = primeiro nome do responsável, 2 = criança, 3 = data curta.
             contentVariables: {
               "1": messageParams.guardianFirstName,
               "2": patientName,
               "3": formattedDate,
-              "4": messageParams.therapistName,
             },
           }
         : {}),

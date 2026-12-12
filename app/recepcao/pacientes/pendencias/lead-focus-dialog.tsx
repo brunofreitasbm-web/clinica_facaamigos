@@ -7,7 +7,7 @@ import { formatPhoneDisplay } from "@/lib/whatsapp-leads-view";
 import type { PendingRegistrationDraft } from "@/lib/reception-queue";
 import { SummaryChip } from "./pendency-pills";
 import { DraftPipelineMini } from "./draft-pipeline";
-import { extractDraftOnDemand } from "./draft-pipeline-actions";
+import { extractDraftOnDemand } from "../../rascunhos/draft-pipeline-actions";
 
 /**
  * Painel flutuante quase em tela cheia de UM contato da fila de pendências —

@@ -27,36 +27,3 @@ export function createClient() {
 
   return clientInstance;
 }
-
-export function isJwtExpiredError(error: any): boolean {
-  if (!error) return false;
-  const msg = typeof error === "string" ? error : error.message || "";
-  const code = error.code || "";
-  const status = error.status || error.statusCode || 0;
-
-  return (
-    code === "PGRST303" ||
-    msg.toLowerCase().includes("jwt expired") ||
-    msg.toLowerCase().includes("jwt is expired") ||
-    (status === 401 && (msg.toLowerCase().includes("jwt") || msg.toLowerCase().includes("token")))
-  );
-}
-
-export async function handleJwtExpiration(error: any): Promise<boolean> {
-  if (!isJwtExpiredError(error)) return false;
-
-  if (typeof window !== "undefined") {
-    try {
-      const client = createClient();
-      const { data, error: refreshError } = await client.auth.refreshSession();
-      if (!refreshError && data.session) {
-        return true;
-      }
-    } catch {
-      // Falha ao renovar
-    }
-    window.location.href = "/login?expired=true";
-  }
-  return false;
-}
-

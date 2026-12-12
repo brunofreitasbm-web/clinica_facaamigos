@@ -3,7 +3,7 @@ import type { Database } from "@/lib/database.types";
 import type { MetaTrabalhada, SessionNoteStructured } from "@/lib/session-note-fields";
 import { SESSION_NOTE_METAS_KEY } from "@/lib/session-note-fields";
 
-export type ActiveGoal = {
+type ActiveGoal = {
   id: string;
   description: string;
   domain: string;

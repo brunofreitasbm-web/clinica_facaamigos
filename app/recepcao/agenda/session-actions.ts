@@ -1,11 +1,12 @@
-// app/recepcao/agenda/session-actions.ts
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCEL_REASONS, NEGATIVE_STATUSES } from "@/lib/appointment-cancel-reasons";
 import { todayInTimeZone } from "@/lib/timezone";
 import { computeAvailableSlots, type AvailableSlot } from "@/lib/available-slots";
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
 import { revalidatePath } from "next/cache";
 import { evaluateAuthorizationWarning } from "@/lib/authorization-warning";
 import { maybeBuildCheckinCoupon } from "./coupon-actions";
@@ -113,7 +114,7 @@ export async function checkIn(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Só é possível fazer check-in de sessão agendada ou confirmada." };
   }
   if (appointment.checkin_at) {
@@ -152,7 +153,7 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Registre o check-in antes do check-out." };
   }
   if (appointment.checkout_at) {
@@ -239,7 +240,7 @@ export async function markMissedOrCancelled(
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Essa sessão já não pode mais ser cancelada." };
   }
 
@@ -388,7 +389,7 @@ export async function linkAuthorizationToAppointment(
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, authorization_id")
+    .select("id, authorization_id, status, is_provisional, is_evaluation")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -399,13 +400,21 @@ export async function linkAuthorizationToAppointment(
     return { success: false, error: "Essa sessão já tem guia vinculada." };
   }
 
-  const { error } = await supabase
+  // Sessão já fechada como provisória: ao receber a guia deixa de ser, e o guard consome o saldo.
+  const settle = appointment.status === "realizada" && appointment.is_provisional && !appointment.is_evaluation;
+  const { data: linked, error } = await supabase
     .from("appointments")
-    .update({ authorization_id: authorizationId })
-    .eq("id", appointmentId);
+    .update({ authorization_id: authorizationId, ...(settle ? { is_provisional: false } : {}) })
+    .eq("id", appointmentId)
+    .select("authorization_id")
+    .maybeSingle();
 
   if (error) {
     return { success: false, error: "Não foi possível vincular a guia. Tente de novo." };
+  }
+  // Com a trava desligada o banco não recusa: devolve a sessão sem guia.
+  if (linked && !linked.authorization_id) {
+    return { success: false, error: "Essa guia não cobre a sessão. Confira vigência e saldo ou escolha outra." };
   }
 
   revalidateAgendaViews();

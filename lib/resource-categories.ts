@@ -1,4 +1,3 @@
-// lib/resource-categories.ts
 /**
  * Categorias fixas de `resources.category` (CHECK constraint, PRD §10) —
  * compartilhada entre o formulário de cadastro e a listagem. Salas ficam de

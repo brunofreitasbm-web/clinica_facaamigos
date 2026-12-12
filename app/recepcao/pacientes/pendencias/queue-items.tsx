@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { holdingPills } from "@/lib/lead-pendencies";
 import { AlertCircle, CheckSquare } from "lucide-react";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PendingQueueItem } from "@/lib/reception-queue";
 import { fmtDueShort, fmtWaitingDays } from "@/lib/format";
 import { RegisterContactButton } from "./register-contact-button";
+import { LinkGuideButton } from "./link-guide-button";
 import { ResolveAutoFaltaButton } from "./resolve-auto-falta-button";
 import { ResolveSimpleButton } from "./resolve-simple-button";
 import { AuthorizeRenewalButton } from "./authorize-renewal-button";
@@ -13,10 +15,12 @@ import { resolveRescheduleRequest } from "./actions";
 import { DraftIntakeCard } from "./draft-intake-card";
 import { DraftPipelineMini } from "./draft-pipeline";
 import { SummaryChip } from "./pendency-pills";
-import type { QueueStage, WorkspaceItem } from "./queue-workspace";
+import type { QueueStage, WorkspaceItem } from "./queue-types";
 import { normalizeSearch, urgencyBand } from "./queue-filters-pure";
 import { MoveToLastButton } from "./move-to-last-button";
 import { formatPhoneDisplay } from "@/lib/whatsapp-leads-view";
+import { needsGuideAction } from "@/lib/interessado-queue-pure";
+import { InteressadoGuideAction } from "./interessado-guide-action";
 
 type PendencyGuidance = {
   problemTitle: string;
@@ -112,6 +116,14 @@ function getPendencyGuidance(category: string, detail: string): PendencyGuidance
         ],
         actionButtonText: "Definir motivo da falta",
       };
+    case "sessao_sem_guia":
+      return {
+        problemTitle: "Sessão realizada sem guia",
+        problemDescription: `${detail}.`,
+        actionTitle: "Ação necessária:",
+        actionSteps: ["Vincule a guia que cobre a data da sessão.", "Sem guia ativa, cadastre a guia na ficha do paciente."],
+        actionButtonText: "Vincular guia",
+      };
     case "remarcacao_solicitada":
       return {
         problemTitle: "Pedido de remarcação de horário",
@@ -162,9 +174,10 @@ function getPendencyGuidance(category: string, detail: string): PendencyGuidance
 }
 
 function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): PendencyGuidance {
-  const missing = draft.pendencies.missingCount;
+  const holding = holdingPills(draft.pendencies, draft.pipeline.authorization);
+  const missing = holding.length;
   if (missing > 0) {
-    const missingLabels = draft.pendencies.pills.filter((p) => p.state === "faltando").map((p) => p.label);
+    const missingLabels = holding.map((p) => p.label);
     return {
       problemTitle: `Falta ${missing === 1 ? "1 documento/dado" : `${missing} documentos/dados`}`,
       problemDescription: `Rascunho de pré-cadastro incompleto via WhatsApp. Pendente: ${missingLabels.join(", ") || "documentos obrigatórios"}.`,
@@ -204,15 +217,10 @@ function getDraftGuidance(draft: NonNullable<PendingQueueItem["draft"]>): Penden
   };
 }
 
-/**
- * Converte a fila da recepção nos itens do <QueueWorkspace> (lista + painel de
- * detalhe). Compartilhado entre a Fila de pendências e a tela "À autorizar".
- */
-
 export function draftStage(item: PendingQueueItem): QueueStage | null {
   if (!item.draft) return null;
   const pipeline = item.draft.pipeline;
-  if (item.draft.pendencies.missingCount > 0) return "docs";
+  if (holdingPills(item.draft.pendencies, pipeline.authorization).length > 0) return "docs";
   if (pipeline?.schedulingEnabledAt) return "liberado";
   if (pipeline?.authorization === "autorizada" || pipeline?.authorization === "dispensada") return "agendar";
   return "autorizacao";
@@ -232,8 +240,12 @@ function dueText(item: PendingQueueItem): string {
 /** Ação que resolve a pendência ali mesmo; `null` quando o caminho é abrir a ficha. */
 function primaryAction(item: PendingQueueItem) {
   const { category } = item;
+  if (needsGuideAction({ ...item, hasDraft: Boolean(item.draft) }) && item.patientId)
+    return <InteressadoGuideAction patientId={item.patientId} patientName={item.patientName} />;
   if (category === "interessado_sem_retorno" && item.patientId) return <RegisterContactButton patientId={item.patientId} />;
   if (category === "falta_sem_motivo" && item.appointmentId) return <ResolveAutoFaltaButton appointmentId={item.appointmentId} />;
+  if (category === "sessao_sem_guia" && item.appointmentId && item.patientId)
+    return <LinkGuideButton appointmentId={item.appointmentId} patientId={item.patientId} />;
   if (category === "remarcacao_solicitada" && item.rescheduleRequestId)
     return (
       <ResolveSimpleButton
@@ -274,7 +286,17 @@ export function buildWorkspaceItems(
     const action = primaryAction(item);
     const due = dueText(item);
 
-    const guidance = draft ? getDraftGuidance(draft) : getPendencyGuidance(item.category, item.detail);
+    const guideAction = needsGuideAction({ ...item, hasDraft: Boolean(draft) });
+    const guidance = draft
+      ? getDraftGuidance(draft)
+      : guideAction
+        ? {
+            problemTitle: "Falta a guia autorizada",
+            problemDescription: `Cadastro feito na recepção (${item.detail}), mas sem guia ou plano lançado. Enquanto isso, não aparece em Pacientes nem na Agenda de 1ª avaliação.`,
+            actionTitle: "Lance a guia que o plano autorizou, ou marque como particular.",
+            actionSteps: [],
+          }
+        : getPendencyGuidance(item.category, item.detail);
     const isPostponed = item.dueAt ? new Date(item.dueAt).getTime() > Date.now() + 7 * 24 * 60 * 60 * 1000 : false;
     const phone = draft?.sourcePhone ? formatPhoneDisplay(draft.sourcePhone) : null;
     const showPhoneBesideName = phone && item.patientName !== phone;
@@ -333,7 +355,6 @@ export function buildWorkspaceItems(
           </p>
         </header>
 
-        {/* Bloco 1: Qual a pendência que precisa ser resolvida */}
         <section className="rounded-xl border border-status-pending-line bg-paper-surface p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-status-pending-soft px-2.5 py-0.5 text-xs font-bold text-status-pending-text">
@@ -352,7 +373,6 @@ export function buildWorkspaceItems(
           ) : null}
         </section>
 
-        {/* Bloco 2: Ação para fazer */}
         <section className="rounded-xl border border-paper-line-strong bg-paper p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-100)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-accent)]">
@@ -377,12 +397,12 @@ export function buildWorkspaceItems(
           {!draft && (
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-paper-line pt-3">
               {action}
-              {item.patientId && (
+              {item.patientId && !guideAction && (
                 <Link href={item.href} className={`btn ${action ? "btn-secondary" : "btn-primary"} no-underline`}>
                   {guidance.actionButtonText || (action ? "Abrir ficha" : "Abrir e resolver")} →
                 </Link>
               )}
-              {!action && !item.patientId && (
+              {!action && !item.patientId && !guideAction && (
                 <Link href={item.href} className="btn btn-primary no-underline">
                   {guidance.actionButtonText || "Abrir e resolver"} →
                 </Link>

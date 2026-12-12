@@ -1,0 +1,99 @@
+// Pendências da jornada do paciente (aba "Pendências" da Supervisão): lógica pura
+// (sem imports "@/") para ser testável com node:test (tests/journey-pending.test.ts).
+
+export type PendingStageKey =
+  | "autorizacao"
+  | "agendar_avaliacao"
+  | "avaliacao_pendente"
+  | "registrar_guia"
+  | "relatorio_anamnese"
+  | "ambiente_naturalistico"
+  | "criar_pts"
+  | "revisar_pts"
+  | "reuniao_devolutiva"
+  | "marcar_sessao"
+  | "evolucao";
+
+export type PendingOwner = "Recepção" | "Terapeuta avaliador" | "Terapeuta" | "Supervisão";
+
+/** Ordem = ordem da jornada. `minDays`: a partir de quantos dias parado vira pendência (ajustável aqui). */
+export const PENDING_STAGES: readonly { key: PendingStageKey; label: string; action: string; owner: PendingOwner; minDays: number }[] = [
+  { key: "autorizacao", label: "Autorização do plano", action: "Abrir pendências", owner: "Recepção", minDays: 3 },
+  { key: "agendar_avaliacao", label: "Agendar 1ª avaliação", action: "Agendar avaliação", owner: "Recepção", minDays: 3 },
+  { key: "avaliacao_pendente", label: "Avaliação sem conclusão", action: "Ver agenda de avaliações", owner: "Terapeuta avaliador", minDays: 1 },
+  { key: "registrar_guia", label: "Guia a registrar", action: "Registrar autorização", owner: "Recepção", minDays: 3 },
+  { key: "relatorio_anamnese", label: "Relatório de anamnese", action: "Abrir prontuário", owner: "Terapeuta avaliador", minDays: 3 },
+  { key: "ambiente_naturalistico", label: "Avaliação em ambiente naturalístico", action: "Abrir avaliação", owner: "Supervisão", minDays: 7 },
+  { key: "criar_pts", label: "PTS a criar", action: "Criar PTS", owner: "Terapeuta avaliador", minDays: 50 },
+  { key: "revisar_pts", label: "PTS a aprovar", action: "Revisar PTS", owner: "Supervisão", minDays: 3 },
+  { key: "reuniao_devolutiva", label: "Reunião de devolutiva", action: "Agendar devolutiva", owner: "Supervisão", minDays: 45 },
+  { key: "marcar_sessao", label: "Marcar sessões", action: "Marcar sessão", owner: "Recepção", minDays: 3 },
+  { key: "evolucao", label: "Evolução atrasada", action: "Cobrar evolução", owner: "Terapeuta", minDays: 1 },
+];
+
+/** Prazo da devolutiva à família: 60 dias da anamnese (intake_journey.sql). */
+export const DEVOLUTIVA_DEADLINE_DAYS = 60;
+
+/** Etapa do quadro "Próximo passo" → etapa do painel; null = nada a cobrar. */
+export function stageOfJourney(key: string): PendingStageKey | null {
+  switch (key) {
+    case "aguardando_envio_guia":
+    case "aguardando_autorizacao":
+      return "autorizacao";
+    case "agendar_avaliacao":
+      return "agendar_avaliacao";
+    case "avaliacao_agendada":
+      return "avaliacao_pendente";
+    case "registrar_guia":
+    case "criar_pts":
+    case "revisar_pts":
+    case "marcar_sessao":
+      return key;
+    default:
+      return null;
+  }
+}
+
+export type PendingCandidate = {
+  id: string;
+  /** null na evolução atrasada (a consulta só traz o nome do paciente). */
+  patientId: string | null;
+  patientName: string;
+  stage: PendingStageKey;
+  /** Desde quando está parado (ISO). */
+  since: string;
+  /** Pessoa responsável, quando se sabe (avaliador, terapeuta da evolução). */
+  ownerName?: string | null;
+  detail?: string | null;
+};
+
+export type PendingItem = PendingCandidate & {
+  stageLabel: string;
+  action: string;
+  owner: PendingOwner;
+  daysStuck: number;
+  /** Devolutiva além dos 60 dias; nas demais, vale sempre (já passou do mínimo). */
+  late: boolean;
+};
+
+const DAY_MS = 86_400_000;
+
+/** Filtra o que já passou do mínimo da etapa e ordena: etapa da jornada, depois mais parado primeiro. */
+export function buildJourneyPending(candidates: PendingCandidate[], now: number): PendingItem[] {
+  const order = new Map(PENDING_STAGES.map((s, i) => [s.key, i]));
+  const items: PendingItem[] = [];
+  for (const c of candidates) {
+    const stage = PENDING_STAGES[order.get(c.stage)!];
+    const daysStuck = Math.floor((now - new Date(c.since).getTime()) / DAY_MS);
+    if (daysStuck < stage.minDays) continue;
+    items.push({
+      ...c,
+      stageLabel: stage.label,
+      action: stage.action,
+      owner: stage.owner,
+      daysStuck,
+      late: c.stage === "reuniao_devolutiva" ? daysStuck > DEVOLUTIVA_DEADLINE_DAYS : true,
+    });
+  }
+  return items.sort((a, b) => order.get(a.stage)! - order.get(b.stage)! || b.daysStuck - a.daysStuck);
+}

@@ -1,4 +1,3 @@
-// lib/evaluation-offer-slots-pure.ts
 // Ordenação PURA dos horários que o bot oferece ao responsável para a 1ª
 // avaliação. Regra de negócio: completar turnos — acabar a manhã inteira,
 // depois a tarde, depois passar ao dia seguinte — para a agenda das
@@ -7,13 +6,7 @@
 // (tests/evaluation-offer-slots-pure.test.ts). Quem chama injeta a conversão
 // de fuso (`toUtcMs`), então nada aqui depende de `@/lib/timezone`.
 
-import {
-  closedReason,
-  timeToMinutes,
-  weekdayOf,
-  type BusinessHourRow,
-  type ClinicClosure,
-} from "./clinic-calendar-pure.ts";
+import { closedReason, weekdayOf, type BusinessHourRow, type ClinicClosure } from "./clinic-calendar-pure.ts";
 
 export type Shift = "manha" | "tarde";
 
@@ -100,6 +93,52 @@ export function pickOfferPage(
 }
 
 /**
+ * Blocos de `size` horários SEGUIDOS (mesma avaliadora, mesmo dia, cada um começando quando o anterior
+ * termina) para irmãos atendidos em sequência. Blocos da mesma avaliadora não se sobrepõem (08:00-08:50-09:40
+ * não gera também um bloco começando às 08:50). Cada bloco é a lista dos candidatos, o primeiro é o da criança 1.
+ */
+export function buildConsecutiveBlocks(candidates: OfferCandidate[], size: number): OfferCandidate[][] {
+  if (size <= 1) return candidates.map((c) => [c]);
+  const byTherapistDay = new Map<string, OfferCandidate[]>();
+  for (const c of candidates) {
+    const key = `${c.therapistId}|${c.date}`;
+    byTherapistDay.set(key, [...(byTherapistDay.get(key) ?? []), c]);
+  }
+  const blocks: OfferCandidate[][] = [];
+  for (const list of byTherapistDay.values()) {
+    list.sort((a, b) => a.startMin - b.startMin);
+    let i = 0;
+    while (i < list.length) {
+      const block = [list[i]];
+      while (block.length < size) {
+        const next = list.find((c) => c.startMin === block[block.length - 1].endMin);
+        if (!next) break;
+        block.push(next);
+      }
+      if (block.length === size) {
+        blocks.push(block);
+        i = list.indexOf(block[size - 1]) + 1;
+      } else {
+        i++;
+      }
+    }
+  }
+  return blocks;
+}
+
+/** Como `pickOfferPage`, mas devolve blocos de horários seguidos (ordenados pelo horário da criança 1). */
+export function pickOfferBlockPage(
+  candidates: OfferCandidate[],
+  occupancy: ShiftOccupancy,
+  page: number,
+  groupSize: number,
+): OfferCandidate[][] {
+  const blocks = buildConsecutiveBlocks(candidates, groupSize);
+  const byFirst = new Map(blocks.map((b) => [b[0], b]));
+  return pickOfferPage(blocks.map((b) => b[0]), occupancy, page).map((c) => byFirst.get(c)!);
+}
+
+/**
  * Piso da agenda de 1ª avaliação: a clínica só começa a agendar a partir desta
  * data, para TODOS os fluxos (bot, onda, agendamento do acolhimento). Nada
  * anterior é oferecido. Dia 06 sem encaixe → o dia útil seguinte (09, 10…),
@@ -110,6 +149,29 @@ export const FIRST_EVALUATION_EARLIEST_DATE = "2026-11-06";
 /** Primeiro dia varrido: hoje, ou o piso se ele for mais tarde ("YYYY-MM-DD" compara como texto). */
 export function firstOfferDay(today: string, floor: string = FIRST_EVALUATION_EARLIEST_DATE): string {
   return floor > today ? floor : today;
+}
+
+/** Máximo de "Nenhum serve" atendidos após a 1ª lista (depois disso, atendente). */
+export const MAX_OFFER_RESUGGESTIONS = 3;
+/** Nenhum horário oferecido pode passar de (data do 1º horário da 1ª lista) + 7 dias. */
+export const OFFER_WINDOW_DAYS = 7;
+
+/** `page` = quantas re-sugestões já foram enviadas; true se ainda cabe mais uma. */
+export function canResuggest(page: number): boolean {
+  return page < MAX_OFFER_RESUGGESTIONS;
+}
+
+/** Último dia (inclusive) da janela de oferta, "YYYY-MM-DD". Usa data civil, sem fuso. */
+export function offerWindowEnd(anchorDate: string, days: number = OFFER_WINDOW_DAYS): string {
+  const [y, m, d] = anchorDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Descarta candidatos depois do fim da janela. Sem âncora, não restringe. */
+export function filterByWindow<T extends { date: string }>(candidates: T[], anchorDate: string | null | undefined): T[] {
+  if (!anchorDate) return candidates;
+  const end = offerWindowEnd(anchorDate);
+  return candidates.filter((c) => c.date <= end);
 }
 
 export const EVALUATION_DURATION_MIN = 50;

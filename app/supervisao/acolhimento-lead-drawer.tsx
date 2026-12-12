@@ -1,31 +1,16 @@
 "use client";
 
+import { useLockOff } from "@/components/use-lock-off";
 import { useState, useTransition } from "react";
-import {
-  updateIntakeLeadFields,
-  approveIntakeLeadsAndStartContact,
-  reviewIntakeLeadFile,
-  approveIntakeLeadDocuments,
-  rejectIntakeLeadDocuments,
-  resendIntakeSlots,
-  confirmIntakeLeadAppointment,
-  rejectIntakeLeadAppointment,
-  cancelIntakeLead,
-  retryIntakeLead,
-  reprocessLaudoExtraction,
-} from "./acolhimento-actions";
+import { updateIntakeLeadFields, approveIntakeLeadsAndStartContact, cancelIntakeLead, retryIntakeLead } from "./acolhimento/lead-actions";
+import { reviewIntakeLeadFile, reprocessLaudoExtraction } from "./acolhimento/lead-file-actions";
+import { approveIntakeLeadDocuments, rejectIntakeLeadDocuments } from "./acolhimento/document-review-actions";
+import { resendIntakeSlots, confirmIntakeLeadAppointment, rejectIntakeLeadAppointment } from "./acolhimento/appointment-actions";
 import { getValidityBadge } from "@/lib/document-categories";
 import type { LaudoExtraction } from "@/lib/laudo-extraction";
+import { REJECT_REASON_OPTIONS } from "@/lib/intake-reject-reasons";
 
 const CONFIDENCE_THRESHOLD = 0.7;
-
-const REJECT_REASONS = [
-  { value: "ilegivel", label: "Ilegível" },
-  { value: "incompleto", label: "Incompleto" },
-  { value: "vencido", label: "Vencido" },
-  { value: "documento_errado", label: "Documento errado" },
-  { value: "outro", label: "Outro" },
-];
 
 export type LeadFileRow = {
   id: string;
@@ -187,6 +172,7 @@ export function AcolhimentoLeadDrawer({
   onClose: () => void;
 }) {
   const [isPending, startTransition] = useTransition();
+  const documentLockOff = useLockOff("documento_acolhimento");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [rejectReason, setRejectReason] = useState<string | null>(null);
   const [therapistId, setTherapistId] = useState(therapists[0]?.id ?? "");
@@ -287,7 +273,7 @@ export function AcolhimentoLeadDrawer({
     });
   }
 
-  const approvedFiles = lead.files.filter((f) => f.review_status === "approved");
+  const missingDocument = !documentLockOff && lead.files.every((f) => f.review_status !== "approved");
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
@@ -462,17 +448,17 @@ export function AcolhimentoLeadDrawer({
             )}
             <button
               type="button"
-              disabled={isPending || approvedFiles.length === 0}
+              disabled={isPending || missingDocument}
               onClick={handleApproveDocs}
               className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50"
-              title={approvedFiles.length === 0 ? "Aprove ao menos um arquivo antes" : undefined}
+              title={missingDocument ? "Aprove ao menos um arquivo antes" : undefined}
             >
               Aprovar documentos e enviar horários
             </button>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-paper-line pt-3">
               <span className="text-xs text-ink-soft">Pedir reenvio:</span>
-              {REJECT_REASONS.map((r) => (
+              {REJECT_REASON_OPTIONS.map((r) => (
                 <button
                   key={r.value}
                   type="button"

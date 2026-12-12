@@ -77,7 +77,7 @@ export async function closePayouts(competenceMonthInput: string): Promise<CloseR
     .filter((p) => p.status !== "aberto")
     .map((p) => nameById.get(p.therapist_id) ?? "terapeuta");
 
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/faturamento/repasses");
   return { success: true, closedCount, skipped };
 }
@@ -95,7 +95,7 @@ export async function markPayoutPaid(payoutId: string): Promise<MarkPaidResult> 
   const { error } = await supabase.from("payouts").update({ status: "pago" }).eq("id", payoutId);
   if (error) return { success: false, error: "Não foi possível marcar o repasse como pago. Tente de novo." };
 
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/faturamento/repasses");
   revalidatePath("/terapeuta/repasse");
   return { success: true };

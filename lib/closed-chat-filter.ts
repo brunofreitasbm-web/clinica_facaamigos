@@ -1,4 +1,3 @@
-// lib/closed-chat-filter.ts
 // Cruza a fila de Autorizações com o chat: tira o lead cuja conversa já foi encerrada
 // e que não tem guia andando (regra em lib/closed-chat-filter-pure.ts). Usado pela
 // página Autorizações e pelo contador do menu, para os dois baterem.

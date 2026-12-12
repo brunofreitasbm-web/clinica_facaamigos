@@ -1,5 +1,8 @@
 "use server";
 
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
+import { findGuideSharedWith } from "@/lib/guide-sharing";
+import { saveGuideDocument } from "@/lib/guide-document";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { CLINIC_TIMEZONE, STANDARD_SESSION_DURATION_MINUTES } from "@/lib/constants";
@@ -16,7 +19,7 @@ type ActionResult = { success: true; /** Agendou, mas o responsável não foi av
 export async function getInsurersList(): Promise<{ id: string; name: string }[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("insurers").select("id, name").order("name");
-  return data ?? [];
+  return (data ?? []).filter((i) => !isParticularInsurerName(i.name));
 }
 
 
@@ -115,6 +118,9 @@ export async function markEvaluationDone(patientId: string): Promise<ActionResul
     .eq("id", evalAppointment.id);
 
   if (apptError) {
+    if (apptError.message?.includes("checkin_at")) {
+      return { success: false, error: "Falta o check-in: registre a chegada na agenda e marque de novo." };
+    }
     return { success: false, error: "Não foi possível marcar a avaliação como realizada." };
   }
 
@@ -172,6 +178,18 @@ export async function registerAuthorization(
 
   const supabase = await createClient();
 
+  // Guia não é compartilhada entre pacientes: avisa e só grava com confirmação
+  // explícita (ex.: guia familiar de fato).
+  if (guideNumber && formData.get("confirm_shared_guide") !== "on") {
+    const sharedWith = await findGuideSharedWith(supabase, { insurerId, guideNumber, patientId });
+    if (sharedWith.length > 0) {
+      return {
+        success: false,
+        error: `A guia ${guideNumber} já está registrada para ${sharedWith.map((s) => s.patientName).join(", ")}. Confira o número; se a guia for mesmo compartilhada, marque "Guia compartilhada — confirmo" e salve de novo.`,
+      };
+    }
+  }
+
   // Reaproveita o vínculo patient_insurance já existente para esse
   // paciente+convênio em vez de duplicar a linha a cada nova guia — uma
   // única (patient_id, insurer_id) pode ter várias autorizações ao longo
@@ -202,8 +220,13 @@ export async function registerAuthorization(
     patientInsuranceId = patientInsurance.id;
   }
 
+  const pdf = formData.get("guide_pdf");
+  const userId = pdf ? (await supabase.auth.getUser()).data.user?.id : undefined;
+  const documentId = pdf && userId ? await saveGuideDocument(supabase, patientId, pdf, userId) : null;
+
   const { error: authError } = await supabase.from("authorizations").insert(
     procedures.map((p) => ({
+      ...(documentId ? { document_id: documentId } : {}),
       patient_insurance_id: patientInsuranceId,
       guide_number: guideNumber || null,
       procedure_code: p.code,
@@ -265,53 +288,16 @@ export async function setEmergencyContact(patientId: string, guardianId: string)
   return { success: true };
 }
 
-/**
- * Etapas do checklist de entrada (Módulo 3 MAAIS) sem trigger automático —
- * dependem de uma confirmação manual da recepção/supervisão porque não têm
- * uma coluna/evento próprio no banco para disparar (ex.: "grupo de WhatsApp"
- * é uma ação fora do sistema; "contrato enviado" é um e-mail/mensagem, não um
- * upload). As etapas com trigger (ex.: contrato_assinado ao subir o
- * documento, anamnese_realizada ao salvar a anamnese) não usam esta função —
- * ver supabase/migrations/20260906000001_intake_journey.sql.
- */
-export async function completeIntakeStep(patientId: string, stepKey: string): Promise<ActionResult> {
+export async function markPatientActiveDirectly(patientId: string): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const { error } = await supabase
-    .from("intake_steps")
-    .update({ status: "concluida", completed_at: new Date().toISOString(), completed_by: user.id })
-    .eq("patient_id", patientId)
-    .eq("step_key", stepKey)
-    .eq("status", "pendente");
+    .from("patients")
+    .update({ status: "ativo" })
+    .eq("id", patientId);
 
-  if (error) return { success: false, error: "Não foi possível concluir a etapa." };
-
-  // Atalhos que também gravam a coluna correspondente em `patients`, pra que
-  // o checklist e o cabeçalho do prontuário nunca divirjam.
-  if (stepKey === "grupo_whatsapp") {
-    await supabase
-      .from("patients")
-      .update({ whatsapp_group_added_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("whatsapp_group_added_at", null);
-  }
-  if (stepKey === "contrato_enviado") {
-    await supabase
-      .from("patients")
-      .update({ contract_sent_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("contract_sent_at", null);
-  }
-  if (stepKey === "pagamento_confirmado") {
-    await supabase
-      .from("patients")
-      .update({ payment_confirmed_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("payment_confirmed_at", null);
+  if (error) {
+    return { success: false, error: "Não foi possível ativar o paciente." };
   }
 
   revalidatePath(`/recepcao/pacientes/${patientId}`);

@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { upsertMonthlyEntry, upsertBalanceEntry } from "@/lib/finance-hub/repo";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 function num(formData: FormData, key: string): number {
   const raw = formData.get(key);
@@ -55,7 +54,6 @@ export async function saveMonthlyEntry(formData: FormData): Promise<ActionResult
   return { success: true };
 }
 
-/** Salva um saldo de conta do Balanço Patrimonial para uma unidade/mês. */
 export async function saveBalanceEntry(formData: FormData): Promise<ActionResult> {
   const accountId = String(formData.get("accountId") ?? "");
   const unitId = String(formData.get("unitId") ?? "");

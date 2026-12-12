@@ -1,5 +1,6 @@
 "use client";
 
+import { useLockOff } from "@/components/use-lock-off";
 import { useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -8,7 +9,7 @@ import { fmtDateTime } from "@/lib/format";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import type { PendingRegistrationDraft, DraftAuthorizedGuide } from "@/lib/reception-queue";
 import { HelpHint } from "@/components/ui/help-hint";
-import { visiblePills } from "@/lib/lead-pendencies";
+import { holdingPills } from "@/lib/lead-pendencies";
 import { buildPlanAuthorizedMessage, buildWhatsappLink } from "@/lib/whatsapp-message";
 import {
   disableDraftScheduling,
@@ -19,7 +20,9 @@ import {
   undoDraftAuthorization,
   undoGuideSent,
   waiveDraftAuthorization,
-} from "./draft-pipeline-actions";
+} from "../../rascunhos/draft-pipeline-actions";
+import { PortalRobotPanel } from "./portal-robot-panel";
+import { PIPELINE_STEP_TITLES, pipelineStepStates, type PipelineStepState } from "@/lib/draft-pipeline-steps-pure";
 
 /**
  * Linha do tempo de um contato da fila de pendências, do recebimento dos
@@ -34,27 +37,11 @@ import {
  * deixar marcar (lib/evaluation-agenda.ts).
  */
 
-type StepState = "done" | "current" | "locked";
+type StepState = PipelineStepState;
 
-function stepStates(pipeline: PendingRegistrationDraft["pipeline"]): [StepState, StepState, StepState, StepState] {
-  const waived = pipeline.authorization === "dispensada";
-  const sentDone = waived || pipeline.authorization !== "pendente";
-  const authDone = waived || pipeline.authorization === "autorizada";
-  const enabled = Boolean(pipeline.schedulingEnabledAt);
-  return [
-    "done",
-    sentDone ? "done" : "current",
-    authDone ? "done" : sentDone ? "current" : "locked",
-    enabled ? "done" : authDone ? "current" : "locked",
-  ];
-}
-
-const STEP_TITLE = [
-  "Documentos recebidos",
-  "Guia enviada ao plano",
-  "Plano autorizou",
-  "Habilitado p/ agendamento",
-] as const;
+// Regra da trilha em lib/draft-pipeline-steps-pure.ts (testada), compartilhada com a tela de Chat.
+const stepStates = pipelineStepStates;
+const STEP_TITLE = PIPELINE_STEP_TITLES;
 
 const STATE_STYLE: Record<StepState, string> = {
   // Etapa vencida em "penumbra" (volta ao normal no hover/foco, para o Desfazer continuar à mão);
@@ -241,24 +228,47 @@ function StepButton({
   );
 }
 
-type GuideValues = { guideNumber: string; validTo: string; procedures: { code: string; description: string; quantity: string }[] };
+export type GuideValues = {
+  guideNumber: string;
+  validTo: string;
+  procedures: { code: string; description: string; quantity: string }[];
+  validFrom?: string | null;
+  password?: string | null;
+  /** PDF escolhido, guardado no prontuário ao salvar. */
+  file?: File | null;
+};
 
 const EMPTY_PROCEDURE = { code: "", description: "", quantity: "" };
 
+/** Argumentos de registerAuthorizedGuide a partir do formulário (usado também pela Fila). */
+export function guideActionArgs(values: GuideValues): [Parameters<typeof registerAuthorizedGuide>[1], FormData | undefined] {
+  let upload: FormData | undefined;
+  if (values.file) {
+    upload = new FormData();
+    upload.set("file", values.file);
+  }
+  return [
+    {
+      guideNumber: values.guideNumber,
+      validTo: values.validTo,
+      validFrom: values.validFrom,
+      password: values.password,
+      procedures: values.procedures.map((p) => ({ code: p.code, description: p.description, quantity: Number(p.quantity) })),
+    },
+    upload,
+  ];
+}
+
+// Só o que se sabe: campo desconhecido abre vazio.
 function defaultGuideValues(suggested?: DraftAuthorizedGuide | null): GuideValues {
-  const defaultValidTo = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   const procedures = suggested?.procedures?.length
     ? suggested.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) }))
-    : [
-        {
-          code: suggested?.procedure_code || "AVAL",
-          description: "1ª Avaliação Global",
-          quantity: String(suggested?.sessions_authorized || "1"),
-        },
-      ];
+    : [{ code: suggested?.procedure_code ?? "", description: "", quantity: String(suggested?.sessions_authorized ?? "") }];
   return {
-    guideNumber: suggested?.guide_number || "",
-    validTo: suggested?.valid_to || defaultValidTo,
+    guideNumber: suggested?.guide_number ?? "",
+    validTo: suggested?.valid_to ?? "",
+    validFrom: suggested?.valid_from,
+    password: suggested?.authorization_password,
     procedures,
   };
 }
@@ -269,20 +279,23 @@ function defaultGuideValues(suggested?: DraftAuthorizedGuide | null): GuideValue
  * tabela de procedimentos (código, descrição, quantidade). Tudo continua
  * editável — a leitura é só preenchimento.
  */
-function AuthorizedGuideDialog({
+export function AuthorizedGuideDialog({
   suggestedGuide,
   pending,
   error,
   onClose,
   onConfirm,
+  initialValues,
 }: {
   suggestedGuide?: DraftAuthorizedGuide | null;
+  /** Valores já digitados (ex.: reabrir para corrigir depois de um erro). Sem eles, parte da guia sugerida. */
+  initialValues?: GuideValues;
   pending: boolean;
   error: string | null;
   onClose: () => void;
   onConfirm: (values: GuideValues) => void;
 }) {
-  const [values, setValues] = useState<GuideValues>(() => defaultGuideValues(suggestedGuide));
+  const [values, setValues] = useState<GuideValues>(() => initialValues ?? defaultGuideValues(suggestedGuide));
   const [reading, startReading] = useTransition();
   const [readNote, setReadNote] = useState<{ tone: "error" | "note"; text: string } | null>(null);
 
@@ -299,6 +312,9 @@ function AuthorizedGuideDialog({
       }
       const { guide } = result;
       setValues({
+        file,
+        validFrom: guide.authorizedOn,
+        password: guide.password,
         guideNumber: guide.guideNumber ?? "",
         validTo: guide.validUntil ?? "",
         procedures: guide.procedures.map((p) => ({ code: p.code, description: p.description, quantity: String(p.quantity) })),
@@ -317,6 +333,11 @@ function AuthorizedGuideDialog({
     setValues((v) => ({ ...v, procedures: v.procedures.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
 
   const canSubmit = !pending && !reading;
+  const missing = [
+    !values.guideNumber.trim() && "nº da guia",
+    !values.validTo && "validade",
+    !values.procedures.some((p) => p.code.trim() && Number(p.quantity) > 0) && "procedimento e sessões",
+  ].filter(Boolean);
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" role="presentation">
@@ -418,6 +439,12 @@ function AuthorizedGuideDialog({
           </p>
         )}
 
+        {missing.length > 0 && (
+          <p role="status" className="m-0 text-sm text-status-pending-text">
+            Falta {missing.join(", ")}. Anexe o PDF da guia ou salve assim e complete depois.
+          </p>
+        )}
+
         <div className="flex flex-wrap justify-end gap-2">
           <StepButton onClick={onClose} disabled={pending}>
             Cancelar
@@ -443,13 +470,12 @@ export function DraftPipelineColumns({
   const router = useRouter();
   const { pipeline } = draft;
   const [docState, sentState, authState, schedState] = stepStates(pipeline);
+  const planLockOff = useLockOff("resposta_do_plano");
   const [showGuideDialog, setShowGuideDialog] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "error" | "note"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const missingLabels = visiblePills(draft.pendencies)
-    .filter((p) => p.state === "faltando")
-    .map((p) => p.label);
+  const missingLabels = holdingPills(draft.pendencies, pipeline.authorization).map((p) => p.label);
 
   const handleMarkGuideSent = () => {
     if (missingLabels.length > 0 && !window.confirm(`Ainda falta: ${missingLabels.join(", ")}. Marcar como enviada mesmo assim?`)) {
@@ -498,19 +524,10 @@ export function DraftPipelineColumns({
   // O link wa.me da recepção deixou de abrir sozinho: continua no botão
   // "Avisar responsável no WhatsApp" para o caso de a oferta automática falhar.
   const confirmAuthorized = (values: GuideValues) => {
-    const procedures = values.procedures.map((p) => ({
-      code: p.code,
-      description: p.description,
-      quantity: Number(p.quantity),
-    }));
     setDialogError(null);
     setFeedback(null);
     startTransition(async () => {
-      const saved = await registerAuthorizedGuide(draft.id, {
-        guideNumber: values.guideNumber,
-        validTo: values.validTo,
-        procedures,
-      });
+      const saved = await registerAuthorizedGuide(draft.id, ...guideActionArgs(values));
       if (!saved.success) {
         setDialogError(saved.error);
         return;
@@ -589,15 +606,20 @@ export function DraftPipelineColumns({
                 </StepButton>
               )}
             </div>
+            {/* Envio pelo robô (agente local que preenche o portal do plano) — docs/portal-robot.md */}
+            {draft.pendencies.hasPlan && <PortalRobotPanel target={{ kind: "draft", id: draft.id }} canRequest />}
           </>
         )}
 
         {pipeline.authorization === "enviada" && (
-          <div>
-            <StepButton onClick={() => run(() => undoGuideSent(draft.id))} disabled={isPending}>
-              Desfazer
-            </StepButton>
-          </div>
+          <>
+            <div>
+              <StepButton onClick={() => run(() => undoGuideSent(draft.id))} disabled={isPending}>
+                Desfazer
+              </StepButton>
+            </div>
+            <PortalRobotPanel target={{ kind: "draft", id: draft.id }} canRequest={false} />
+          </>
         )}
 
         {(pipeline.authorization === "autorizada" || pipeline.authorization === "dispensada") && (
@@ -712,6 +734,12 @@ export function DraftPipelineColumns({
               />
             </p>
           </>
+        )}
+
+        {schedState === "locked" && planLockOff && (
+          <button type="button" className="quest-cta" onClick={() => run(() => enableDraftScheduling(draft.id))} disabled={isPending}>
+            {isPending ? "Salvando…" : "Habilitar sem esperar o plano"}
+          </button>
         )}
 
         {schedState === "current" && (

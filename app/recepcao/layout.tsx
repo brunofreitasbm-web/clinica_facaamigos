@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
@@ -14,7 +15,23 @@ export const dynamic = "force-dynamic";
  * Layout do módulo Recepção — monta o cabeçalho (RecepcaoNav) em toda tela
  * do módulo. Cada página sob app/recepcao só entrega o conteúdo daquela tela.
  */
-export default async function RecepcaoLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+export default function RecepcaoLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Os selos custam a fila inteira: a barra aparece na hora e eles preenchem depois. */}
+      <Suspense fallback={<RecepcaoNav />}>
+        <RecepcaoNavComSelos />
+      </Suspense>
+      {children}
+      {modal}
+      <BonusFloatingWidget />
+      <DoorListAutoPrint />
+      <ParticularSaleAlert />
+    </div>
+  );
+}
+
+async function RecepcaoNavComSelos() {
   const supabase = await createClient();
   const today = todayInTimeZone(CLINIC_TIMEZONE);
 
@@ -33,15 +50,5 @@ export default async function RecepcaoLayout({ children, modal }: { children: Re
 
   const toAuthorizeCount = (await dropLeadsWithClosedChat(supabase, queue.filter(isAuthorizationQueueItem))).visible.length;
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <RecepcaoNav chegadasCount={chegadasCount ?? 0} toAuthorizeCount={toAuthorizeCount} />
-      {children}
-      {modal}
-      <BonusFloatingWidget />
-      <DoorListAutoPrint />
-      <ParticularSaleAlert />
-    </div>
-  );
+  return <RecepcaoNav chegadasCount={chegadasCount ?? 0} toAuthorizeCount={toAuthorizeCount} />;
 }
-

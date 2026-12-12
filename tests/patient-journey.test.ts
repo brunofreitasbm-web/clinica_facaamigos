@@ -4,7 +4,7 @@
 // plano autorizado vem antes da avaliação; avaliação cancelada não conta.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeJourney, type JourneyInput } from "../lib/patient-journey-pure.ts";
+import { computeJourney, JOURNEY_STEPS, type JourneyInput } from "../lib/patient-journey-pure.ts";
 
 const base: JourneyInput = {
   patient: { status: "avaliacao", evaluated_at: null, first_session_at: null },
@@ -50,7 +50,17 @@ test("avaliada e particular (dispensa): vai direto para a grade", () => {
     authorizationWaived: true,
     patient: { ...base.patient, evaluated_at: "2026-11-10" },
   });
-  assert.equal(j.key, "montar_grade");
+  assert.equal(j.key, "criar_pts");
+});
+
+test("etapa 5 segue o PTS e a próxima sessão", () => {
+  const done = { ...base, authorizationWaived: true, patient: { ...base.patient, evaluated_at: "2026-11-10" } };
+  assert.equal(computeJourney({ ...done, planStatus: "nenhum" }).key, "criar_pts");
+  assert.equal(computeJourney({ ...done, planStatus: "rascunho" }).key, "revisar_pts");
+  assert.equal(computeJourney({ ...done, planStatus: "aprovado" }).key, "marcar_sessao");
+  const waiting = computeJourney({ ...done, planStatus: "aprovado", nextSessionAt: "2026-11-20T13:00:00Z" });
+  assert.equal(waiting.key, "aguardando_sessao");
+  assert.match(waiting.detail ?? "", /2026-11-20/);
 });
 
 test("interessado sem autorização: etapa 1, distingue guia enviada", () => {
@@ -63,4 +73,9 @@ test("ativo ou com 1ª sessão: sem ação", () => {
   const j = computeJourney({ ...base, patient: { ...base.patient, first_session_at: "2026-11-20" } });
   assert.equal(j.key, "ativo");
   assert.equal(j.ctaLabel, null);
+});
+
+test("etapa 3 da jornada só diz o que o ✓ comprova", () => {
+  const step3 = JOURNEY_STEPS.find((s) => s.n === 3);
+  assert.equal(step3?.label, "Avaliação realizada");
 });

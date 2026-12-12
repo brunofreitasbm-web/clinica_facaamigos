@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { markInbound, INBOUND_MAX_ATTEMPTS } from "@/lib/twilio-inbound-queue";
 import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
@@ -18,13 +19,7 @@ const BATCH = 10;
  * (supabase/functions/twilio-inbound-fallback) gravou enquanto o app estava fora.
  * Chamado pelo pg_cron a cada minuto (mesmo padrão de /api/twilio/absence/trigger).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const now = Date.now();
@@ -64,4 +59,4 @@ export async function POST(req: NextRequest) {
     }
   }
   return NextResponse.json({ done, failed, expired });
-}
+});

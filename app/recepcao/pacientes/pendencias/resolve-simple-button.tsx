@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Botão genérico "marcar como concluído" pra pendências que só têm um

@@ -1,11 +1,10 @@
-// app/api/arquivos/documento/[id]/route.ts
-//
 // Abre um documento do prontuário (tabela `documents`) — mesma regra de
 // getDocumentUrl (app/recepcao/pacientes/[id]/documents-actions.ts), mas como
 // GET + 302 para funcionar num <a target="_blank"> (ver lib/file-access-server.ts).
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUuid, notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;

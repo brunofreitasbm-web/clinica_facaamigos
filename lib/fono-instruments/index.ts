@@ -10,7 +10,6 @@ export * from "./adl2";
 export * from "./adl2-fonologia";
 export * from "./proc";
 export * from "./scoring";
-export * from "./norms";
 
 export const FONO_INSTRUMENT_LABEL: Record<FonoInstrument, string> = {
   adl: ADL_LABEL,

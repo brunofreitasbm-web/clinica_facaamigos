@@ -1,4 +1,5 @@
 import { createPosAdminClient } from "./pos-client";
+import { monthRange } from "@/lib/period";
 
 /**
  * Leitura ao vivo do projeto Supabase do PDV (fa_kiosk_*) pra alimentar o
@@ -16,7 +17,7 @@ import { createPosAdminClient } from "./pos-client";
  */
 const PLAYGROUND_UNIT_ID = "11111111-1111-1111-1111-111111111111";
 
-export type PosUnitMonthlyFigures = {
+type PosUnitMonthlyFigures = {
   /** Receita reconhecida no mês (pedidos PAGA no business_date do mês), em reais. */
   receitaBruta: number;
   /** Entrada de caixa no mês (pagamentos recebidos, cash basis), em reais — pode diferir da receita por sessões pré-pagas. */
@@ -25,15 +26,7 @@ export type PosUnitMonthlyFigures = {
   disponivel: true;
 };
 
-export type PosMonthlyUnavailable = { disponivel: false; motivo: string };
-
-function monthRange(competenceMonth: string): { start: string; end: string } {
-  const [y, m] = competenceMonth.split("-").map(Number);
-  const start = `${y}-${String(m).padStart(2, "0")}-01`;
-  const endDate = new Date(Date.UTC(y, m, 1)); // primeiro dia do mês seguinte
-  const end = endDate.toISOString().slice(0, 10);
-  return { start, end };
-}
+type PosMonthlyUnavailable = { disponivel: false; motivo: string };
 
 /**
  * @param unit "playground" | "circuito"

@@ -1,13 +1,15 @@
 "use server";
 
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/lib/action-result";
+import { BOOKED_APPOINTMENT_STATUSES } from "@/lib/status-sets";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Recepção/supervisão/gestão decide um chamado 'em_analise' (sem anexo e
@@ -20,6 +22,8 @@ export async function resolveAbsenceReport(
   reportId: string,
   decision: "aprovado" | "rejeitado",
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: report } = await supabase
@@ -57,7 +61,7 @@ export async function resolveAbsenceReport(
         cancelled_at: new Date().toISOString(),
       })
       .eq("id", report.appointment_id)
-      .in("status", ["agendada", "confirmada"]);
+      .in("status", BOOKED_APPOINTMENT_STATUSES);
 
     const { data: apt } = await supabase.from("appointments").select("room_id, therapist_id").eq("id", report.appointment_id).single();
     const { data: guardian } = await supabase.from("guardians").select("id, phone").eq("patient_id", patientId).eq("is_financial", true).maybeSingle();
@@ -85,6 +89,8 @@ export async function resolveAbsenceReport(
  * absence-attachments (isolado de clinic-documents, ver 20260904000023).
  */
 export async function getAbsenceAttachmentUrl(reportId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   const { data: report } = await supabase

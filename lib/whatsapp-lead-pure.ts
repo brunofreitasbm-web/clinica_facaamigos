@@ -1,4 +1,3 @@
-// lib/whatsapp-lead-pure.ts
 // Funções PURAS do "cadastro automático de lead a partir de documentos
 // enviados por WhatsApp" (lib/whatsapp-lead.ts). Ficam num arquivo à parte,
 // sem nenhum import com alias `@/`, para que `node --test

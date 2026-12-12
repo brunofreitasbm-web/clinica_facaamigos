@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HelpHint } from "@/components/ui/help-hint";
-import { WEEKDAY_LABEL, KIND_STYLE, type AppointmentKind } from "./grade-data";
-import { publishGradeAction, swapAppointmentPatientsAction } from "./grade-actions";
+import { KIND_STYLE, type AppointmentKind } from "@/lib/appointment-status-style";
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
+import { WEEKDAY_LABEL } from "./grade-data";
+import { swapAppointmentPatientsAction } from "./grade-actions";
 
 export type GradeAppointment = {
   id: string;
@@ -21,8 +24,6 @@ export type GradeAppointment = {
   /** Só "agendada"/"confirmada" podem entrar numa permuta manual (modo Edição). */
   status: string;
 };
-
-const SWAPPABLE_STATUSES = new Set(["agendada", "confirmada"]);
 
 export type PendingNote = {
   appointmentId: string;
@@ -75,7 +76,7 @@ function AppointmentChip({
 }) {
   const style = KIND_STYLE[appt.kind];
   const { displayName, isInvalid } = sanitizePatientName(appt.patientName);
-  const swappable = SWAPPABLE_STATUSES.has(appt.status);
+  const swappable = isBookedAppointmentStatus(appt.status);
   const disabledInEditMode = editMode && !swappable;
 
   return (
@@ -166,7 +167,6 @@ export function GradePanel({
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [notification, setNotification] = useState<string | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
-  const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [selectedAppt, setSelectedAppt] = useState<GradeAppointment | null>(null);
   // Modo Edição — permuta manual de pacientes entre 2 ou 3 agendamentos,
   // pra casos de exceção (ex.: reorganizar horários na revisão de PTS de 6
@@ -215,7 +215,6 @@ export function GradePanel({
     }
   }
 
-  // Extrai lista única de disciplinas para filtro
   const disciplines = useMemo(() => {
     const set = new Set<string>();
     appointments.forEach((a) => {
@@ -313,42 +312,6 @@ export function GradePanel({
     }));
   }, [mode, therapists, rooms, filteredAppointments]);
 
-  // Tratamento contra múltiplos cliques e timeout de 15s com AbortController
-  async function handlePublishGrade() {
-    if (isPublishing) return;
-    setIsPublishing(true);
-    setToastError(null);
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      const result = await Promise.race([
-        publishGradeAction(weekNumber),
-        new Promise<never>((_, reject) => {
-          controller.signal.addEventListener("abort", () => {
-            reject(new Error("O servidor demorou a responder, tente novamente."));
-          });
-        }),
-      ]);
-
-      clearTimeout(timeoutId);
-
-      if (result.success) {
-        setNotification("Grade semanal publicada e sincronizada com sucesso!");
-        setTimeout(() => setNotification(null), 4000);
-      } else {
-        setToastError(`Falha ao publicar. ${result.error}`);
-      }
-    } catch (err) {
-      clearTimeout(timeoutId);
-      const message = err instanceof Error ? err.message : "Ocorreu um erro inesperado ao publicar.";
-      setToastError(`Falha ao publicar. ${message}`);
-    } finally {
-      setIsPublishing(false);
-    }
-  }
-
   return (
     <section>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
@@ -418,25 +381,6 @@ export function GradePanel({
             onClick={() => (editMode ? exitEditMode() : setEditMode(true))}
           >
             {editMode ? "Sair da edição" : "Editar"}
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-primary flex items-center justify-center gap-2 min-w-[130px] disabled:opacity-60 disabled:cursor-not-allowed"
-            disabled={isPublishing || editMode}
-            onClick={handlePublishGrade}
-          >
-            {isPublishing ? (
-              <>
-                <svg className="animate-spin h-3.5 w-3.5 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span>Publicando...</span>
-              </>
-            ) : (
-              "Publicar grade"
-            )}
           </button>
         </div>
       </div>
@@ -541,7 +485,6 @@ export function GradePanel({
         </div>
       </div>
 
-      {/* Legenda com correspondência visual 1:1 com os cards no grid */}
       <div className="mt-6 rounded-lg border border-divider/60 bg-paper/50 p-3.5 shadow-xs">
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-soft">
           Legenda de Horários na Grade
@@ -571,7 +514,6 @@ export function GradePanel({
         </div>
       </div>
 
-      {/* Modal de Inspeção de Agendamento */}
       {selectedAppt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -630,17 +572,6 @@ export function GradePanel({
               >
                 Fechar
               </button>
-              <button
-                type="button"
-                className="btn btn-primary text-xs"
-                onClick={() => {
-                  setNotification(`Visualização de PTS acionada para ${sanitizePatientName(selectedAppt.patientName).displayName}`);
-                  setSelectedAppt(null);
-                  setTimeout(() => setNotification(null), 4000);
-                }}
-              >
-                Ver PTS do Paciente
-              </button>
             </div>
           </div>
         </div>
@@ -671,16 +602,6 @@ export function GradePanel({
                       <span className="tabular-figure" style={{ color: "var(--status-falta)" }}>
                         {p.hoursOverdue} h atrasada
                       </span>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={() => {
-                          setNotification(`Lembrete de evolução pendente enviado para ${p.therapistName}`);
-                          setTimeout(() => setNotification(null), 4000);
-                        }}
-                      >
-                        Lembrar
-                      </button>
                     </div>
                   </div>
                 );
@@ -709,7 +630,6 @@ export function GradePanel({
               <div className="text-xs text-ink-soft">Provisórias · sem guia</div>
             </div>
             
-            {/* KPI Evolução em 24h com cores semânticas e tooltip educativo */}
             <div>
               <div
                 className="tabular-figure text-3xl font-semibold flex items-center gap-1 transition-colors"
@@ -758,16 +678,9 @@ export function GradePanel({
                     <span className="tabular-figure" style={{ color: "var(--status-falta)" }}>
                       {p.daysOverdue} dia(s) atrasado
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => {
-                        setNotification(`Lembrete de PTS pendente enviado para a equipe de ${displayName}`);
-                        setTimeout(() => setNotification(null), 4000);
-                      }}
-                    >
-                      Lembrar
-                    </button>
+                    <Link href={`/supervisao/prontuario-unificado?p=${p.patientId}`} className="btn btn-ghost no-underline">
+                      Abrir prontuário
+                    </Link>
                   </div>
                 </div>
               );

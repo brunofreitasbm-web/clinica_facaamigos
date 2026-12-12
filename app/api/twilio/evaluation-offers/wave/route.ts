@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { runEvaluationOfferWave } from "@/lib/evaluation-offer-wave";
 
 export const maxDuration = 60;
@@ -9,13 +10,7 @@ export const maxDuration = 60;
  * só age com a chave ligada, em dia útil, das 08h às 18h. `?dry=1` lista quem receberia,
  * sem enviar nada (conferência manual, com o header x-cron-secret).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async (req) => {
   try {
     const dry = new URL(req.url).searchParams.get("dry") === "1";
     const result = await runEvaluationOfferWave({ dryRun: dry });
@@ -28,4 +23,4 @@ export async function POST(req: NextRequest) {
     console.error("[Evaluation Wave Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
-}
+});

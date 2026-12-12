@@ -1,4 +1,3 @@
-// lib/insurance-intake-python-import.ts
 // Caminho complementar ao de lib/insurance-intake-extraction.ts: converte o
 // JSON gerado offline por scripts/extract_convenio_patients.py (parser em
 // tabela via pdfplumber — mais preciso que o texto linearizado que o

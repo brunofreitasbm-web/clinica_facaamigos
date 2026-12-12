@@ -6,8 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLES, type Role } from "@/lib/roles";
 import { isPasswordStrong } from "@/lib/password";
 import { banDurationFor } from "@/lib/profile-access";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 async function requireCallerIsGestor() {
   const session = await createClient();
@@ -53,6 +52,7 @@ export async function createStaff(formData: FormData): Promise<ActionResult> {
   const councilType = String(formData.get("council_type") ?? "").trim() || null;
   const isEvaluator = formData.get("is_evaluator") === "on";
   const isAtProfessional = formData.get("is_at_professional") === "on";
+  const canCreatePts = role === "terapeuta" && formData.get("can_create_pts") === "on";
   const birthDate = parseDateInput(formData.get("birth_date"));
 
   if (!fullName || cpfDigits.length !== 11 || !password || !ROLES.includes(role)) {
@@ -120,6 +120,7 @@ export async function createStaff(formData: FormData): Promise<ActionResult> {
       council_type: councilType,
       is_evaluator: isEvaluator,
       is_at_professional: isAtProfessional,
+      can_create_pts: canCreatePts,
       email,
       birth_date: birthDate,
       unit_id: unitId,
@@ -161,6 +162,7 @@ export async function updateStaffProfile(
     councilType?: string | null;
     isEvaluator?: boolean;
     isAtProfessional?: boolean;
+    canCreatePts?: boolean;
     googleCalendarOptIn?: boolean;
     birthDate?: string | null;
   },
@@ -177,6 +179,11 @@ export async function updateStaffProfile(
   const caller = await requireCallerIsGestor();
   if (!caller.ok) return { success: false, error: caller.error };
 
+  // Rebaixar o próprio usuário tranca o gestor para fora (o guard de papel o manda para outra home).
+  if (profileId === caller.actorId && data.role !== "gestor") {
+    return { success: false, error: "Você não pode tirar o seu próprio papel de gestor. Peça a outro gestor." };
+  }
+
   const session = await createClient();
   const unitId = await getDefaultUnitId(session);
   const { error } = await session
@@ -188,6 +195,7 @@ export async function updateStaffProfile(
       council_type: data.councilType?.trim() || null,
       is_evaluator: data.isEvaluator ?? false,
       is_at_professional: data.isAtProfessional ?? false,
+      can_create_pts: data.role === "terapeuta" && (data.canCreatePts ?? false),
       google_calendar_opt_in: data.googleCalendarOptIn ?? false,
       birth_date: data.birthDate?.trim() || null,
       unit_id: unitId,
@@ -203,6 +211,31 @@ export async function updateStaffProfile(
         : "Não foi possível atualizar o colaborador.",
     };
   }
+
+  revalidatePath("/gestor/cadastros/colaboradores");
+  return { success: true };
+}
+
+/** Troca só o papel, direto da linha da tabela (sem abrir o formulário de edição). */
+export async function changeStaffRole(profileId: string, role: Role): Promise<ActionResult> {
+  if (!ROLES.includes(role)) return { success: false, error: "Papel inválido." };
+
+  const caller = await requireCallerIsGestor();
+  if (!caller.ok) return { success: false, error: caller.error };
+
+  if (profileId === caller.actorId && role !== "gestor") {
+    return { success: false, error: "Você não pode tirar o seu próprio papel de gestor. Peça a outro gestor." };
+  }
+
+  const session = await createClient();
+  const { data, error } = await session
+    .from("profiles")
+    .update({ role, ...(role !== "terapeuta" ? { can_create_pts: false } : {}) })
+    .eq("id", profileId)
+    .eq("clinic_id", caller.clinicId)
+    .select("id");
+
+  if (error || !data?.length) return { success: false, error: "Não foi possível trocar o papel do colaborador." };
 
   revalidatePath("/gestor/cadastros/colaboradores");
   return { success: true };
@@ -269,6 +302,29 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
     };
   }
 
+  // O admin client ignora RLS: confirma que o alvo é da clínica do gestor antes de qualquer escrita.
+  const { data: target } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", profileId)
+    .eq("clinic_id", caller.clinicId)
+    .maybeSingle();
+  if (!target) return { success: false, error: "Colaborador não encontrado." };
+
+  // Vínculos de acesso a pacientes (terapeuta/supervisor) bloqueiam a exclusão por FK:
+  // remove os do colaborador e preserva os concedidos por ele (granted_by vira nulo).
+  const { error: accessError } = await admin.from("patient_access").delete().eq("profile_id", profileId);
+  if (accessError) {
+    return { success: false, error: `Não foi possível remover os vínculos do colaborador: ${accessError.message}` };
+  }
+  const { error: grantedByError } = await admin
+    .from("patient_access")
+    .update({ granted_by: null })
+    .eq("granted_by", profileId);
+  if (grantedByError) {
+    return { success: false, error: `Não foi possível remover os vínculos do colaborador: ${grantedByError.message}` };
+  }
+
   const { error: profileError } = await admin
     .from("profiles")
     .delete()
@@ -289,9 +345,6 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
   return { success: true };
 }
 
-// ---------------------------------------------------------------------------
-// Reset de credenciais (senha de login e PIN de assinatura)
-// ---------------------------------------------------------------------------
 
 // Alfabeto sem caracteres ambíguos (0/O, 1/l/I): a senha temporária é lida em
 // voz alta ou digitada à mão pela recepção antes do primeiro login.

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/session-profile";
 import { type Role } from "@/lib/roles";
 import { signOut } from "@/app/login/actions";
 import { isNextError } from "@/lib/next-utils";
@@ -10,24 +10,14 @@ const MODULE_LINKS = [
   { label: "🩺 Terapeuta", href: "/terapeuta", role: "terapeuta" },
   { label: "🔍 Supervisão", href: "/supervisao", role: "supervisor" },
   { label: "💰 Faturamento", href: "/faturamento", role: "faturamento" },
+  { label: "💵 Financeiro", href: "/financeiro", role: "gestor" },
   { label: "👨‍👩‍👧 Família", href: "/familia", role: "responsavel" },
 ] as const;
 
 export async function AuthStatus() {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const { user, profile } = await getSessionProfile();
     if (!user) return null;
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", user.id)
-      .maybeSingle();
 
     const currentRole = profile?.role as Role | undefined;
     const userDisplayName = profile?.full_name ?? user.email ?? "Usuário";
@@ -35,7 +25,7 @@ export async function AuthStatus() {
     if (currentRole !== "gestor") return null;
 
     return (
-      <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-slate-900 px-6 py-2 text-xs text-slate-200 sm:px-10">
+      <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-slate-900 px-6 py-1 text-xs text-slate-200 sm:px-10">
         <RoleSwitcherMenu links={MODULE_LINKS} />
 
         <span className="flex items-center gap-1.5">

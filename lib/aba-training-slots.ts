@@ -1,5 +1,3 @@
-// lib/aba-training-slots.ts
-//
 // Vagas de Treino ABA pra oferecer ao responsável no bot de WhatsApp
 // (lib/twilio-intake-bot.ts). É o equivalente de lib/available-slots.ts pra
 // esse tipo de atendimento — mas a lógica é outra: aqui não se procura
@@ -10,6 +8,7 @@
 // `appointments`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { todayInTimeZone, nextCalendarDay, zonedDateTimeToUtc } from "@/lib/timezone";
 import { WEEKDAY_LABELS, toHourMinute } from "@/lib/aba-training";
 
@@ -76,7 +75,7 @@ export async function computeAbaTrainingSlots(
     .not("aba_class_id", "is", null)
     .gte("starts_at", rangeStart)
     .lt("starts_at", rangeEnd)
-    .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)");
+    .not("status", "in", NON_OCCURRED_IN_FILTER);
 
   const occupancy = new Map<string, number>();
   for (const row of (booked ?? []) as { aba_class_id: string; starts_at: string }[]) {

@@ -1,10 +1,11 @@
-// lib/appointment-ui-state.ts
 /**
  * Estado de UI derivado de status + checkin_at + attendance_started_at +
  * checkout_at — não são novos valores de `appointments.status` no banco
  * (ver design doc). checkin_at = recepção registrou chegada (Na Recepção);
  * attendance_started_at = terapeuta iniciou o atendimento (Em Atendimento).
  */
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
+
 export type AppointmentUiState =
   | "aguardando"
   | "na_recepcao"
@@ -27,7 +28,7 @@ export function computeAppointmentUiState(appointment: {
   checkoutAt: string | null;
 }): AppointmentUiState {
   if (appointment.status === "realizada") return "realizada";
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return "terminal_negativo";
   }
   if (appointment.checkinAt && !appointment.checkoutAt) {

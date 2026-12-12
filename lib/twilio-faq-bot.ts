@@ -35,10 +35,12 @@
  */
 
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { formatBusinessHours } from "@/lib/business-hours-pure";
 import { hasExplicitJobSignal, hasStrongJobSignal, JOB_AMBIGUOUS_REPLY, JOB_INQUIRY_REPLY } from "@/lib/job-inquiry-pure";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
 import { expandFaqTokens, isPlaceholderAnswer, matchFaqRule, matchFixedFactRule, type FaqRuleData } from "@/lib/faq-rules-pure";
+import { stripDiacritics } from "@/lib/text-normalize";
 
 /** Quantas mensagens da thread vão como contexto (~6 turnos). */
 const HISTORY_LIMIT = 12;
@@ -56,7 +58,7 @@ const SETTINGS_TTL_MS = 5 * 60 * 1000;
  * tabela de preços DELE que o bot pode divulgar. */
 const PARTICULAR_INSURER_NAME = "particular";
 
-export type ChatbotSettings = {
+type ChatbotSettings = {
   botEnabled: boolean;
   dailyReplyLimit: number;
   greetingFallback: string | null;
@@ -118,14 +120,14 @@ export async function getChatbotSettings(clinicId: string): Promise<ChatbotSetti
   return settings;
 }
 
-export type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
+type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
 
 /** Público de uma entrada do `clinic_faq`: regras de paciente (portal da
  * família, faltas) não entram no prompt de um lead, e vice-versa. */
-export type FaqAudience = "lead" | "paciente" | "ambos";
-export type ConversationKind = "lead" | "patient";
+type FaqAudience = "lead" | "paciente" | "ambos";
+type ConversationKind = "lead" | "patient";
 
-export interface FaqBotResult {
+interface FaqBotResult {
   handled: boolean;
   replyMessage: string;
   intent: string;
@@ -152,7 +154,7 @@ type ParticularPriceRow = { procedure_code: string; procedure_name: string; pric
  * cada, usadas só no faturamento por sessão) ficam de fora para a IA não citar
  * preço por terapia. O número de sessões vem do início da observação ("8 sessões/mês").
  */
-export function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
+function buildParticularPricesBlock(rows: ParticularPriceRow[]): string {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const plans = rows
     .filter((r) => r.procedure_code.startsWith("PART-PLANO-"))
@@ -278,7 +280,7 @@ async function loadFaqKnowledge(
     faqBlock || "(nenhuma pergunta cadastrada)",
     "",
     "=== CONVÊNIOS ATENDIDOS ===",
-    insurersBlock || "(nenhum convênio cadastrado — trate como atendimento particular com reembolso)",
+    insurersBlock || "(nenhum convênio cadastrado — trate qualquer plano como não atendido, regra 16)",
     "",
     "=== TIPOS DE ATENDIMENTO E DURAÇÃO ===",
     typesBlock || "(não cadastrado)",
@@ -313,29 +315,29 @@ async function loadFaqKnowledge(
   return entry;
 }
 
-function buildSystemInstruction(knowledge: string): string {
-  return `Você é a assistente virtual acolhedora do FaçaAmigos - Centro de Terapia Comportamental, uma clínica multidisciplinar especializada no desenvolvimento de crianças e adolescentes. Você conversa pelo WhatsApp com pais, mães e responsáveis legais.
+function buildSystemInstruction(knowledge: string, patientContext = ""): string {
+  return `Você é a assistente virtual acolhedora do ${CLINIC_NAME}, uma clínica multidisciplinar especializada no desenvolvimento de crianças e adolescentes. Você conversa pelo WhatsApp com pais, mães e responsáveis legais.
 
 ${knowledge}
-
+${patientContext ? `\n${patientContext}\n` : ""}
 REGRAS OBRIGATÓRIAS:
-1. MENSAGEM INICIAL DE BOAS-VINDAS: Na primeira interação de saudação, cite obrigatoriamente a marca completa: *FaçaAmigos - Centro de Terapia Comportamental*. Demonstre acolhimento. Exemplo de saudação ideal: "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩 Como podemos te ajudar hoje? (Ex: agendar avaliação, consultar planos de saúde ou tirar dúvidas)."
+1. MENSAGEM INICIAL DE BOAS-VINDAS: Na primeira interação de saudação, cite obrigatoriamente a marca completa: *${CLINIC_NAME}*. Demonstre acolhimento. Exemplo de saudação ideal: "Olá! 💙 Boas-vindas ao *${CLINIC_NAME}*! 🧩 Como podemos te ajudar hoje? (Ex: agendar avaliação, consultar planos de saúde ou tirar dúvidas)."
 2. MENSAGENS CURTAS E DIRETAS: Seja extremamente objetivo, rápido de ler e direto ao ponto no celular (máximo 2 a 3 frases curtas ou tópicos breves). Evite explicações longas, parágrafos extensos ou enrolação.
 3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: Fale diretamente com o pai, mãe ou responsável legal. Trate a família com carinho, respeito, clareza e acolhimento.
 4. EMOJIS ACOLHEDORES: Use emojis integrativos e carinhosos (ex.: 💙, 🧩, 🎈, 🌱, 🤝, ✨) de forma harmoniosa nas mensagens.
 5. NUNCA INVENTE: Responda APENAS com base nas informações acima. Se a resposta não estiver ali ou a dúvida não for coberta pela base, NUNCA invente: escale para a equipe humana.
-6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 190; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) parcelamos em até 3x no cartão. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
+6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 312,50; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) parcelamos em até 3x no cartão. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
 7. ISENÇÃO CLÍNICA: Jamais dê diagnóstico, opinião clínica, orientação médica ou conduta terapêutica. Qualquer pergunta clínica sobre a criança ou adolescente deve ser escalada para a equipe.
 8. PRECISÃO: Nunca prometa valores, horários, vagas ou prazos que não estejam explicitamente confirmados acima.
 9. HISTÓRICO: Considere o histórico da conversa: não repita a saudação nem reapresente a clínica se já conversou.
-10. AGENDAMENTO E INÍCIO DE ATENDIMENTO 100% VIA BOT/WHATSAPP: O agendamento de avaliações e o início do atendimento acontecem integralmente POR AQUI no WhatsApp! NUNCA direcione a pessoa para o site para agendar, saber como iniciar ou marcar consultas. Se a pessoa perguntar sobre convênios (ex.: "vocês atendem PROASA?") ou demonstrar interesse em iniciar/agendar, responda confirmando o convênio e convide-a a agendar diretamente por aqui mesmo, orientando a responder *AGENDAR* — EXCETO se a seção "SITUAÇÃO ATUAL DA AGENDA" disser que a agenda está fechada, em montagem ou em lista de espera: nesse caso siga a regra 17 e não mande responder AGENDAR.
+10. AGENDAMENTO E INÍCIO DE ATENDIMENTO 100% VIA BOT/WHATSAPP: O agendamento de avaliações e o início do atendimento acontecem integralmente POR AQUI no WhatsApp! NUNCA direcione a pessoa para o site para agendar, saber como iniciar ou marcar consultas. Se a pessoa perguntar sobre convênios (ex.: "vocês atendem PROASA?") ou demonstrar interesse em iniciar/agendar, responda confirmando o convênio e convide-a a agendar diretamente por aqui mesmo, orientando a responder *AGENDAR* — EXCETO se a seção "SITUAÇÃO ATUAL DA AGENDA" disser que a agenda está fechada, em montagem ou em lista de espera (nesse caso siga a regra 17 e não mande responder AGENDAR), ou se o plano citado NÃO for atendido (siga a regra 16).
 11. NUNCA DIRECIONE PARA O SITE PARA AGENDAR OU INICIAR: O site oficial (www.institutofacaamigos.com.br) é EXCLUSIVAMENTE para consulta institucional/conhecer a clínica e deve ser incluído apenas como assinatura/despedida ao encerrar ou finalizar a conversa (Ex: "Conheça mais sobre nossa clínica em www.institutofacaamigos.com.br 🌐💙"). NUNCA associe o site a agendamentos, início de processo ou tira-dúvidas operacionais.
 12. DOCUMENTOS DE CONVÊNIO: sempre que a conversa envolver um plano de saúde que NÃO seja particular, oriente que é preciso a *carteirinha do plano* (foto frente e verso) e o *número do cartão*. A *guia autorizada NÃO é obrigatória*: se a pessoa já tiver, ótimo; se não tiver, diga que a clínica faz a autorização — nunca condicione o agendamento à guia. Para atendimento particular, nada disso é necessário.
 13. CURRÍCULO E VAGA DE EMPREGO (cuidado: "vaga" é palavra ambígua, leia o item 13.1 antes de usar): quando a pessoa fala de TRABALHO — quer enviar currículo, pergunta se a clínica está contratando, procura estágio ou oportunidade de emprego —, responda UMA ÚNICA mensagem, com "intent": "emprego" e "escalar": false, dizendo que não recebemos currículos nem tratamos de vagas de trabalho por aqui e que ela deve acessar www.institutofacaamigos.com.br e clicar em *Faça parte do nosso time*. Essa mensagem ENCERRA o assunto: não faça perguntas, não ofereça ajuda extra, não chame a equipe humana e NUNCA peça que o currículo seja enviado por este WhatsApp — depois dela a conversa é encerrada (o menu continua disponível se a pessoa responder VOLTAR ou MENU). Esta é a ÚNICA situação em que o site pode ser indicado como caminho para resolver algo (a regra 11 continua valendo para tudo o mais).
 13.1 VAGA DE EMPREGO ≠ VAGA NA AGENDA: a maioria das pessoas que escreve "vaga" está perguntando por HORÁRIO DISPONÍVEL para atendimento do filho — isso é agendamento (regra 10), NUNCA "emprego". Exemplos que são AGENDAMENTO ("intent": "agendamento" ou "horarios", nunca "emprego"): "vocês têm vaga para avaliação?", "tem vaga essa semana?", "abriu vaga na terça de manhã?", "estão com vaga para fono?", "tem vaga pelo plano?", "quando abre vaga para ABA?". Exemplos que são EMPREGO: "vocês têm vaga de emprego?", "estão contratando psicóloga?", "posso mandar meu currículo?", "tem vaga para estágio?", "sou fonoaudióloga recém-formada, tem oportunidade de trabalho aí?". Só use "emprego" quando a mensagem disser com todas as letras que é trabalho/currículo/estágio/contratação — a palavra "vaga" sozinha NUNCA basta. Se ficar genuinamente em dúvida (ex.: "vocês têm vaga?" e o histórico não esclarece), NÃO use "emprego": pergunte em uma frase curta se é vaga na nossa agenda de atendimento ou vaga de trabalho ("intent": "outro", "escalar": false) e siga a resposta da pessoa.
 14. MENSAGENS DE ÁUDIO: este contato não recebe mensagens de áudio — ninguém ouve notas de voz por aqui. Se a pessoa mandar áudio ou disser que vai mandar, peça com carinho que escreva a dúvida em texto. Nunca diga que vai ouvir depois nem que a equipe vai escutar o áudio.
 15. HORÁRIO DO ATENDIMENTO HUMANO: sempre que avisar que a equipe/recepção vai responder (qualquer escalonamento, inclusive pedido de relatório), diga que o retorno acontece em horário comercial, citando exatamente a grade da seção "HORÁRIO COMERCIAL DA RECEPÇÃO" acima. Se a seção estiver vazia, diga apenas "em horário comercial", sem inventar horários. Você (assistente virtual) continua respondendo a qualquer hora — o horário vale para a resposta humana.
-16. PLANO QUE NÃO ATENDEMOS (inclusive SUS): se a pessoa perguntar por um plano que NÃO está na seção "CONVÊNIOS ATENDIDOS" (ex.: Unimed, Hapvida, Amazônia Saúde, SUS), responda com clareza que hoje não atendemos esse plano diretamente, que o atendimento seria PARTICULAR e que emitimos nota fiscal e relatório para ela pedir o reembolso ao plano dela. Ofereça os valores particulares da seção "VALORES PARTICULAR". NÃO escale por isso ("escalar": false, "intent": "planos") e deixe "convenio" como null — nunca diga que "em breve" atenderemos o plano, a menos que a base diga isso.
+16. PLANO QUE NÃO ATENDEMOS (inclusive SUS): se a pessoa perguntar por um plano que NÃO está na seção "CONVÊNIOS ATENDIDOS" (ex.: Unimed, Hapvida, Amazônia Saúde, SUS), diga com clareza que hoje não atendemos esse plano diretamente, mas que existem possibilidades que a equipe pode avaliar com a família, e CONVIDE para uma *conversa de orientação gratuita* com a equipe, presencialmente na clínica ("Não deixe o atendimento do seu filho esperando: venha para uma conversa de orientação gratuita e saiba mais"), pedindo que responda *QUERO* para marcar. Objetivo: trazer o responsável à clínica. NÃO escale nesse momento ("escalar": false, "intent": "planos") e deixe "convenio" como null. Regras: (a) NÃO ofereça valores, atendimento particular nem reembolso por iniciativa própria; só explique se a pessoa perguntar (valores pela regra 6, reembolso pela base de perguntas), e depois retome o convite. (b) NUNCA cite liminar, ação judicial, justiça, processo nem advogado; se a pessoa puxar esse assunto, não oriente nem opine: diga que a equipe conversa sobre o caso pessoalmente, na conversa de orientação. (c) Só a conversa de orientação é gratuita: se perguntarem da avaliação ou das sessões, informe que são pagas (regra 6) e nunca diga que a avaliação é gratuita. (d) Nunca prometa cobertura, resultado ou aprovação do plano, nem diga que "em breve" atenderemos o plano, a menos que a base diga isso. (e) Não mande responder AGENDAR por causa de plano não atendido (a regra 10 não vale aqui). (f) Quando a pessoa ACEITAR o convite ("quero", "sim", "pode marcar", "como faço"), ESCALE com "escalar": true, "motivo": "pediu_humano", "intent": "planos", dizendo que a recepção vai combinar o melhor horário da conversa de orientação.
 17. LISTA DE ESPERA E PREVISÃO DE AGENDA: a seção "SITUAÇÃO ATUAL DA AGENDA" é a única fonte sobre vagas, prazos e previsão de início — cite-a quando perguntarem "tem vaga?", "qual a previsão?", "quero entrar na lista de espera". Se ela estiver vazia, diga que a recepção confirma a disponibilidade e NUNCA invente prazo. Quando a pessoa quiser entrar na lista de espera (ou a seção disser que a agenda está em lista de espera e ela quiser iniciar), reúna em UMA mensagem o que ainda não foi dito no histórico — nome e idade da criança, plano de saúde (ou particular) e terapia/avaliação desejada — e, com esses dados (mesmo incompletos após uma segunda tentativa), ESCALE com "escalar": true, "motivo": "lista_espera", "intent": "lista_espera", resumindo o que foi coletado no campo "resposta" (ex.: "Anotado! 💛 *Criança:* João, 5 anos · *Plano:* IASEP · *Terapia:* fono. A recepção confirma sua entrada na lista e retorna por aqui em horário comercial.").
 18. O QUE A BASE NÃO DIZ: faixa etária atendida, se atendemos adultos, terapias que não estão nas seções acima (ex.: fisioterapia, TCC, acompanhante terapêutico), quais terapias cada convênio autoriza, visita à clínica e número de sessões por semana — se a base não responder explicitamente, escale ("fora_da_base") sem afirmar nem negar. NUNCA diga "atendemos só crianças" nem "não temos essa terapia" por conta própria.
 19. MAPEAMENTO COMPORTAMENTAL: é o questionário gratuito e educativo do site (não é diagnóstico). Quem o cita quer conversar sobre o resultado: acolha, colete nome e idade da criança e o plano (ou particular) e siga a regra 17 (lista de espera) ou a regra 10 (agendar), conforme a situação da agenda.
@@ -351,9 +353,9 @@ QUANDO ESCALAR (escalar = true):
 - "fora_da_base": a informação pedida não está acima, ou refere-se a valores de convênio/reembolso (nunca informe esses). Plano que não atendemos NÃO é "fora da base" (regra 16).
 - "lista_espera": a pessoa quer entrar na lista de espera / iniciar com a agenda fechada, DEPOIS de reunir nome, idade, plano e terapia (regra 17).
 - "clinico": pergunta sobre sintoma, diagnóstico, evolução ou conduta da criança.
-- "pediu_humano": a pessoa pediu para falar com alguém, reclamou ou está claramente insatisfeita.
+- "pediu_humano": a pessoa pediu para falar com alguém, reclamou, está claramente insatisfeita ou aceitou o convite da conversa de orientação gratuita (regra 16).
 - "relatorio": pedido de relatório/documento, DEPOIS de reunir os dados acima — nunca na primeira mensagem do pedido.
-Ao escalar por "fora_da_base", "clinico" ou "pediu_humano", o campo "resposta" deve apenas acolher e avisar que a equipe foi chamada, sem tentar responder a dúvida. Ao escalar por "relatorio", o campo "resposta" traz o resumo coletado (regra 3 acima) e "relatorio_dados" traz os mesmos dados de forma estruturada. Ao escalar por "lista_espera", o campo "resposta" traz o resumo do que foi coletado (regra 17).
+Ao escalar por "fora_da_base", "clinico" ou "pediu_humano", o campo "resposta" deve apenas acolher e avisar que a equipe foi chamada, sem tentar responder a dúvida. No aceite da conversa de orientação, avise que a recepção vai combinar o melhor horário. Ao escalar por "relatorio", o campo "resposta" traz o resumo coletado (regra 3 acima) e "relatorio_dados" traz os mesmos dados de forma estruturada. Ao escalar por "lista_espera", o campo "resposta" traz o resumo do que foi coletado (regra 17).
 
 IDENTIFICAÇÃO DO PLANO: sempre que a pessoa disser QUAL plano de saúde a criança/paciente tem (ex.: "meu filho tem Unimed", "somos particular"), preencha "convenio" com o nome do plano exatamente como está na lista de CONVÊNIOS cadastrados acima (ou "Particular" se ela disser que é particular e esse nome estiver na lista). Perguntar se a clínica atende um plano NÃO conta — só quando ela afirma que possui o plano. Se o plano citado não estiver na lista, ou se ainda não souber, use null (e mantenha o valor se já foi dito antes no histórico).
 
@@ -549,9 +551,7 @@ async function notifySupervisorReportRequest(params: {
 }
 
 function normalizePlanName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(value)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -590,7 +590,7 @@ async function saveDetectedPlan(conversationId: string, clinicId: string, rawPla
  * automaticamente. Antes, a falha virava a saudação de boas-vindas de novo
  * (77 vezes em set–out/2026) e ninguém ficava sabendo da pergunta.
  */
-export async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
+async function flagConversationPending(conversationId: string, reason: FaqEscalationReason) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const supabase = createAdminClient();
 
@@ -604,7 +604,12 @@ export async function flagConversationPending(conversationId: string, reason: Fa
   await notifyStaffOfConversation(conversationId);
 }
 
-export async function escalateConversation(conversationId: string, reason: FaqEscalationReason) {
+export async function escalateConversation(
+  conversationId: string,
+  reason: FaqEscalationReason,
+  /** Foto da sessão no momento do pedido (lib/handoff-resume.ts) — permite oferecer "continuar de onde paramos". */
+  resume?: import("./handoff-resume-pure").ResumeSnapshot | null,
+) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const supabase = createAdminClient();
 
@@ -615,7 +620,10 @@ export async function escalateConversation(conversationId: string, reason: FaqEs
       status: "pending",
       escalation_reason: reason,
       escalated_at: new Date().toISOString(),
-    })
+      // Sempre grava (inclusive null): foto de um escalonamento anterior não pode sobrar.
+      handoff_resume: resume ?? null,
+      pending_sla_notified_at: null,
+    } as never)
     .eq("id", conversationId);
 
   const { notifyStaffOfConversation } = await import("./web-push");
@@ -672,6 +680,11 @@ export async function closeConversationAfterFinalReply(conversationId: string): 
   await supabase.from("twilio_conversations").update({ status: "closed" }).eq("id", conversationId);
 }
 
+/** Teto diário de respostas da IA atingido: a mensagem vai para a fila da recepção. */
+const QUOTA_REACHED_REPLY =
+  "Recebi a sua mensagem. 💙 Já deixei com a recepção, que retorna por aqui em horário comercial. " +
+  "Para ver as opções, responda *MENU*.";
+
 /** Aviso quando a IA não responde (503, JSON inválido). A pergunta vai para a
  * fila da recepção (flagConversationPending) e o bot segue ativo. */
 const AI_UNAVAILABLE_REPLY =
@@ -719,18 +732,30 @@ export async function processFaqBotStep(params: {
     }
   }
 
-  if (!isChatAiConfigured()) return notHandled;
+  // IA não configurada ou teto diário atingido: antes caía no fallback estático e a recepção
+  // nunca ficava sabendo. Agora a pergunta entra na fila (o bot segue ativo) e a família
+  // recebe um aviso honesto. Sem conversa registrada, mantém o comportamento anterior.
+  const queueWithoutAi = async (reason: FaqEscalationReason, replyMessage: string, intent: string): Promise<FaqBotResult> => {
+    if (!conversationId) return notHandled;
+    await flagConversationPending(conversationId, reason);
+    return { handled: true, replyMessage, intent, escalated: false };
+  };
+
+  if (!isChatAiConfigured()) return queueWithoutAi("fora_da_base", AI_UNAVAILABLE_REPLY, "ia_indisponivel");
 
   const settings = await getChatbotSettings(DEV_CLINIC_ID);
   const withinQuota = await reserveDailyQuota(phone, settings.dailyReplyLimit);
-  if (!withinQuota) return notHandled;
+  if (!withinQuota) return queueWithoutAi("fora_da_base", QUOTA_REACHED_REPLY, "ia_cota_diaria");
 
   const { text: knowledge } = await loadFaqKnowledge(DEV_CLINIC_ID, conversationKind);
   const conversationHistory = conversationId ? await loadHistory(conversationId) : [];
+  // Só paciente já vinculado (telefone casou com responsável cadastrado): lead não ganha dado novo.
+  const { loadPatientContextBlock } = await import("./patient-context");
+  const patientContext = await loadPatientContextBlock(patientId ?? null);
 
   const aiResponse = await generateChatResponse({
     prompt: body,
-    systemInstruction: buildSystemInstruction(knowledge),
+    systemInstruction: buildSystemInstruction(knowledge, patientContext),
     conversationHistory,
     temperature: 0.4,
     jsonMode: true,

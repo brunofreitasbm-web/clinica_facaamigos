@@ -1,4 +1,3 @@
-// lib/insurance-intake-extraction.ts
 // Extração de "acolhimentos oriundos de plano de saúde": um único PDF do
 // convênio pode listar dezenas de pacientes encaminhados — diferente de
 // lib/document-extraction.ts (um cadastro por chamada), aqui uma chamada ao
@@ -218,9 +217,6 @@ function nauToIntakeExtraction(parsed: NauParseResult, insurerNames: string[]): 
   };
 }
 
-/**
- * Tenta extrair nativamente via texto e Regex os beneficiários do PDF digital da Unimed.
- */
 async function tryNativePdfRegexExtraction(
   base64: string,
   insurerNames: string[]
@@ -241,7 +237,6 @@ async function tryNativePdfRegexExtraction(
     const rows: IntakeRow[] = [];
     const lines = fullText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-    // Expressões regulares para padrões de relatórios Unimed / Guias TISS
     const cardRegex = /\b(0\s*\d{3}\s*\d{8,12}\s*\d|\d{13,17})\b/;
     const cpfRegex = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
     const phoneRegex = /\(?\d{2}\)?\s*9?\d{4}-?\d{4}/g;
@@ -263,20 +258,17 @@ async function tryNativePdfRegexExtraction(
     ];
     const leadingTherapyRegex = new RegExp(`^\\s*(${therapyNames.join("|")})\\b\\s*[-.)]?\\s*`, "i");
 
-    // Procura o nome do convênio no texto
     let detectedInsurer: string | null = null;
     if (/unimed/i.test(fullText)) {
       detectedInsurer = insurerNames.find((i) => /unimed/i.test(i)) ?? "Unimed";
     }
 
-    // Bloca linhas ou agrupamentos por paciente
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const cardMatch = line.match(cardRegex);
       const cpfMatch = line.match(cpfRegex);
 
       if (cardMatch || cpfMatch) {
-        // Encontrou um registro de paciente
         const phones = line.match(phoneRegex) || [];
         const dates = line.match(dateRegex) || [];
 

@@ -1,5 +1,3 @@
-// lib/lead-pendencies.ts
-//
 // Motor único do "o que falta" de um contato do WhatsApp na fila de Pendências
 // da recepção. Lógica pura (sem imports "@/") para ser testável com node:test
 // (tests/lead-pendencies.test.ts).
@@ -13,10 +11,10 @@
 // Resposta digitada vence a leitura da IA (OCR erra; quem digitou sabe).
 
 export type PillState = "ok" | "faltando" | "aviso" | "nao_se_aplica" | "analisando";
-export type PillGroup = "dado" | "documento";
+type PillGroup = "dado" | "documento";
 
 /** Chaves de `MISSING_DOCUMENT_TEMPLATES` (lib/document-request-templates.ts) — literais porque aquele módulo importa "@/". */
-export type ChaseKey = "laudo_medico" | "pedido_medico" | "carteirinha" | "documento_responsavel";
+type ChaseKey = "laudo_medico" | "pedido_medico" | "carteirinha" | "documento_responsavel";
 
 export type LeadPill = {
   key: string;
@@ -27,6 +25,8 @@ export type LeadPill = {
   detail?: string;
   /** Modelo de cobrança do documento, quando faz sentido cobrar da família. */
   chaseKey?: ChaseKey;
+  /** Documento que o plano exige: sem ele a autorização não anda. */
+  blocksAuthorization?: boolean;
 };
 
 export type LeadPendenciesInput = {
@@ -53,6 +53,8 @@ export type LeadPendencies = {
   pills: LeadPill[];
   /** Há plano de saúde identificado: a recepção não pode tratar o contato como particular. */
   hasPlan: boolean;
+  /** Há documento do plano ainda em leitura, ou é particular: `holdingPills` não filtra. */
+  authorizationUnknown: boolean;
   /** Só `faltando` — aviso, "analisando" e "não se aplica" não contam. */
   missingCount: number;
   summary: string;
@@ -308,25 +310,16 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
     chaseKey,
   });
 
-  // Processo de autorização: ou Laudo Médico OU Pedido Médico sana a pendência médica
-  const hasEitherMedicalDoc = hasLaudo || hasPedido;
-
+  // O plano exige os três: carteirinha (frente e verso), laudo e pedido médico com CID.
+  // RG/certidão são só do cadastro da clínica e não seguram a autorização.
+  const required = { blocksAuthorization: true };
   if (isPrivate) {
     pills.push(optional("Laudo", "laudo", hasLaudo, "laudo_medico"));
-  } else if (hasLaudo) {
-    pills.push(doc("laudo", "Laudo", true, "laudo_medico"));
-  } else if (hasPedido) {
-    pills.push({
-      key: "laudo",
-      label: "Laudo",
-      group: "documento",
-      state: "aviso",
-      detail: "sanado pelo pedido médico anexado",
-    });
   } else {
     pills.push(
-      doc("laudo", "Laudo", false, "laudo_medico", {
-        detail: bot?.has_laudo === false ? "a família disse que ainda não tem" : "necessário laudo ou pedido médico",
+      doc("laudo", "Laudo", hasLaudo, "laudo_medico", {
+        ...required,
+        detail: !hasLaudo && bot?.has_laudo === false ? "a família disse que ainda não tem" : undefined,
       }),
     );
   }
@@ -335,7 +328,15 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
     pills.push({ key: "carteirinha", label: "Carteirinha", group: "documento", state: "nao_se_aplica", detail: "atendimento particular" });
     pills.push({ key: "guia", label: "Guia", group: "documento", state: "nao_se_aplica", detail: "atendimento particular" });
   } else {
-    pills.push(doc("carteirinha", "Carteirinha", hasCarteirinha, "carteirinha"));
+    // A leitura não distingue frente de verso: com um arquivo só, avisa para conferir (não bloqueia).
+    const cardFiles = [...input.fileTypes, ...input.patientDocCategories].filter((t) => t === "carteirinha").length;
+    const oneSide = hasCarteirinha && cardFiles < 2 && asText(bot?.carteirinha_verso_url) === null;
+    pills.push(
+      doc("carteirinha", "Carteirinha", hasCarteirinha, "carteirinha", {
+        ...required,
+        ...(oneSide ? { state: "aviso" as const, detail: "confira se veio frente e verso" } : {}),
+      }),
+    );
     pills.push(
       input.authorizationWaived && !hasGuia
         ? { key: "guia", label: "Guia", group: "documento", state: "nao_se_aplica", detail: "dispensada pela recepção" }
@@ -344,7 +345,7 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
             label: hasGuia ? "Guia" : "Guia: clínica autoriza",
             group: "documento",
             state: hasGuia ? "ok" : "aviso",
-            detail: hasGuia ? undefined : "a guia é opcional — a clínica envia a autorização ao plano (etapas 2 e 3)",
+            detail: hasGuia ? undefined : "a família não precisa enviar a guia — a clínica pede a autorização ao plano (etapas 2 e 3)",
           },
     );
   }
@@ -353,20 +354,13 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
 
   if (isPrivate) {
     pills.push(optional("Pedido médico", "pedido_medico", hasPedido, "pedido_medico"));
-  } else if (hasPedido) {
-    pills.push(doc("pedido_medico", "Pedido médico", true, "pedido_medico"));
-  } else if (hasLaudo) {
-    pills.push({
-      key: "pedido_medico",
-      label: "Pedido médico",
-      group: "documento",
-      state: "aviso",
-      detail: "sanado pelo laudo anexado",
-    });
   } else {
+    // CID vem da leitura da IA, que erra: sem ele só avisa.
+    const noCid = hasPedido && asText(patient?.cid) === null;
     pills.push(
-      doc("pedido_medico", "Pedido médico", false, "pedido_medico", {
-        detail: "necessário laudo ou pedido médico",
+      doc("pedido_medico", "Pedido médico", hasPedido, "pedido_medico", {
+        ...required,
+        ...(noCid ? { state: "aviso" as const, detail: "confira se o pedido tem o CID" } : {}),
       }),
     );
   }
@@ -399,6 +393,7 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
   return {
     pills: ordered,
     hasPlan,
+    authorizationUnknown: isPrivate || ordered.some((p) => p.blocksAuthorization && p.state === "analisando"),
     missingCount: missing.length,
     summary: missing.length === 0 ? "Dados e documentos completos" : `Faltam ${missing.length}: ${missing.map((p) => p.label).join(", ")}`,
   };
@@ -407,6 +402,16 @@ export function computeLeadPendencies(input: LeadPendenciesInput): LeadPendencie
 /** Só as pílulas que aparecem na linha recolhida (sem "não se aplica"). */
 export function visiblePills(result: LeadPendencies): LeadPill[] {
   return result.pills.filter((p) => p.state !== "nao_se_aplica");
+}
+
+/**
+ * O que segura o próximo passo. Enquanto a guia está pendente ou enviada, só os documentos que o
+ * plano exige; no resto (particular, já autorizado, leitura em andamento), tudo o que falta.
+ */
+export function holdingPills(result: LeadPendencies, authorization: string): LeadPill[] {
+  const missing = result.pills.filter((p) => p.state === "faltando");
+  const waitingPlan = authorization === "pendente" || authorization === "enviada";
+  return waitingPlan && !result.authorizationUnknown ? missing.filter((p) => p.blocksAuthorization) : missing;
 }
 
 /** Chaves de cobrança dos documentos que de fato faltam (estado `faltando`), sem repetir. */

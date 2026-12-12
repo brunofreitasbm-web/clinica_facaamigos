@@ -36,10 +36,6 @@ function getMessageValidationError(text: string): string | null {
   return null;
 }
 
-/**
- * "Fale com a Coordenação" — formulário modal com validação rigorosa de input
- * para impedir envio de "lixo" e caracteres repetidos.
- */
 export function ContactCoordination({
   patientId,
   guardianId,

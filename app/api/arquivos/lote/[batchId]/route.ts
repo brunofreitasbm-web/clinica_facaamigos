@@ -1,11 +1,10 @@
-// app/api/arquivos/lote/[batchId]/route.ts
-//
 // PDF original de um lote de acolhimento (`insurance_intake_batches`) — mesma
-// regra de getIntakeBatchPdfUrl (app/supervisao/acolhimento-actions.ts), como
+// regra de getIntakeBatchPdfUrl (app/supervisao/acolhimento/batch-actions.ts), como
 // GET + 302.
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUuid, notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 export async function GET(_request: NextRequest, ctx: { params: Promise<{ batchId: string }> }) {
   const { batchId } = await ctx.params;

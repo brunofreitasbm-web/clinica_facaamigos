@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { currentMonthRange } from "@/app/gestor/data";
 import type { PayoutStatementData, PayoutItemRow } from "@/components/payout-statement";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 function monthLabel(competenceMonth: string): string {
   const [year, month] = competenceMonth.split("-").map(Number);
@@ -62,7 +59,7 @@ export type PayoutHistoryRow = {
  * entregue (cláusula 6ª): linhas já fechadas em `payouts` (RLS já restringe
  * a `therapist_id = auth.uid()`, ver migration 20260904000010) mais o mês
  * corrente calculado ao vivo via `compute_assistance_modules` quando ainda
- * não foi fechado — mesma regra usada em `app/gestor/financeiro/data.ts`,
+ * não foi fechado — mesma regra usada em `app/financeiro/data.ts`,
  * só que do ponto de vista do próprio PJ.
  */
 export async function getMyPayoutHistory(

@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Registra um novo contrato de Honorário por Módulo Assistencial pro
@@ -92,7 +91,7 @@ export async function setTherapistContract(profileId: string, formData: FormData
 
   revalidatePath("/gestor/configuracoes/profissionais");
   revalidatePath("/terapeuta/repasse");
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/gestor/bonificacao");
   return { success: true };
 }

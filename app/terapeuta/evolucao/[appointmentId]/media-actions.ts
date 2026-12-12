@@ -1,18 +1,16 @@
-// app/terapeuta/evolucao/[appointmentId]/media-actions.ts
 "use server";
 
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { sanitizeFileName } from "@/lib/file-name";
 import { IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 
 type UploadResult = { success: true; mediaId: string } | { success: false; error: string };
-type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto do bucket `session-note-media` (25MB).
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Anexo de foto/vídeo à evolução (PRD §9.4 item "anexar foto/vídeo curto").
@@ -27,6 +25,10 @@ export async function uploadSessionNoteMedia(
   patientId: string,
   formData: FormData,
 ): Promise<UploadResult> {
+  // Só o terapeuta anexa (a RLS do INSERT exige ser o dono da sessão).
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!appointmentId || !patientId) {
     return { success: false, error: "Sessão inválida." };
   }
@@ -57,13 +59,6 @@ export async function uploadSessionNoteMedia(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
 
   const mediaId = randomUUID();
   const storagePath = `${patientId}/${appointmentId}/${mediaId}/${fileName}`;
@@ -79,7 +74,7 @@ export async function uploadSessionNoteMedia(
       id: mediaId,
       appointment_id: appointmentId,
       patient_id: patientId,
-      uploaded_by: user.id,
+      uploaded_by: gate.userId,
       storage_path: storagePath,
       mime_type: contentType,
     })
@@ -123,49 +118,4 @@ export async function uploadSessionNoteMedia(
   }
 
   return { success: true, mediaId };
-}
-
-export async function getSessionNoteMediaUrl(mediaId: string): Promise<UrlResult> {
-  if (!mediaId) return { success: false, error: "Anexo inválido." };
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
-
-  // SELECT com o client de sessão — a RLS (session_note_media_read) é o
-  // portão real; vazio cobre tanto "não existe" quanto "sem acesso".
-  const { data: media } = await supabase
-    .from("session_note_media")
-    .select("id, storage_path")
-    .eq("id", mediaId)
-    .maybeSingle();
-
-  if (!media) {
-    return { success: false, error: "Anexo não encontrado." };
-  }
-
-  let admin;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return {
-      success: false,
-      error: "Servidor sem SUPABASE_SERVICE_ROLE_KEY configurada — avise o time técnico.",
-    };
-  }
-
-  const { data: signed, error: signedError } = await admin.storage
-    .from("session-note-media")
-    .createSignedUrl(media.storage_path, SIGNED_URL_TTL_SECONDS);
-
-  if (signedError || !signed) {
-    return { success: false, error: "Não foi possível gerar o link do anexo. Tente de novo." };
-  }
-
-  return { success: true, url: signed.signedUrl };
 }

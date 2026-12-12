@@ -1,4 +1,3 @@
-// lib/clinic-calendar-pure.ts
 // Calendário de funcionamento da clínica, PURO: feriados nacionais (fixos e
 // móveis, calculados a partir da Páscoa), fechamentos cadastrados à mão e a
 // grade de `clinic_business_hours`. É a mesma regra que a função SQL
@@ -8,6 +7,8 @@
 // (tests/clinic-calendar-pure.test.ts). Datas civis são "YYYY-MM-DD" e
 // horários são minutos desde 00:00, sem fuso: quem chama já converteu pra
 // CLINIC_TIMEZONE.
+
+import { addCalendarDays } from "./period.ts";
 
 export type BusinessHourRow = {
   /** 0 = domingo (extract(dow) do Postgres). */
@@ -39,13 +40,6 @@ function pad(n: number): string {
 
 function ymd(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
-}
-
-/** Soma `days` a uma data civil sem passar por fuso (UTC puro). */
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d + days));
-  return ymd(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
 
 /** 0 = domingo .. 6 = sábado, de uma data civil. */
@@ -82,12 +76,12 @@ export function brazilHolidays(year: number): ClinicHoliday[] {
   const easter = easterSunday(year);
   return [
     { date: ymd(year, 1, 1), name: "Confraternização Universal" },
-    { date: addDays(easter, -48), name: "Carnaval (segunda-feira)" },
-    { date: addDays(easter, -47), name: "Carnaval (terça-feira)" },
-    { date: addDays(easter, -2), name: "Sexta-feira Santa" },
+    { date: addCalendarDays(easter, -48), name: "Carnaval (segunda-feira)" },
+    { date: addCalendarDays(easter, -47), name: "Carnaval (terça-feira)" },
+    { date: addCalendarDays(easter, -2), name: "Sexta-feira Santa" },
     { date: ymd(year, 4, 21), name: "Tiradentes" },
     { date: ymd(year, 5, 1), name: "Dia do Trabalho" },
-    { date: addDays(easter, 60), name: "Corpus Christi" },
+    { date: addCalendarDays(easter, 60), name: "Corpus Christi" },
     { date: ymd(year, 9, 7), name: "Independência do Brasil" },
     { date: ymd(year, 10, 12), name: "Nossa Senhora Aparecida" },
     { date: ymd(year, 11, 2), name: "Finados" },

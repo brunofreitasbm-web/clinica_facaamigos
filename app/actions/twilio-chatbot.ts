@@ -1,6 +1,6 @@
 "use server";
 
-import { handleTwilioIncomingMessage, getAcceptedInsurersFormatted } from "@/lib/twilio";
+import { handleTwilioIncomingMessage } from "@/lib/twilio-router";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ChatbotTestResult {
@@ -79,10 +79,4 @@ export async function testTwilioChatbotResponseAction(
       error: error instanceof Error ? error.message : "Erro ao processar mensagem do chatbot",
     };
   }
-}
-
-export async function getTwilioChatbotInsurersAction(): Promise<string> {
-  const authError = await assertCanManageChatbot();
-  if (authError) throw new Error(authError);
-  return await getAcceptedInsurersFormatted();
 }

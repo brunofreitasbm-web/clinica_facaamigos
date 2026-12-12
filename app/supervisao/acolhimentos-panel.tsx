@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { HelpHint } from "@/components/ui/help-hint";
-import { uploadIntakeBatch, uploadIntakeExtractedBatch, reprocessIntakeBatch, approveIntakeLeadsAndStartContact, cancelIntakeLead, deleteIntakeBatch } from "./acolhimento-actions";
+import { uploadIntakeBatch, uploadIntakeExtractedBatch, reprocessIntakeBatch, deleteIntakeBatch } from "./acolhimento/batch-actions";
+import { approveIntakeLeadsAndStartContact, cancelIntakeLead } from "./acolhimento/lead-actions";
 import { AcolhimentoLeadDrawer, type LeadRow } from "./acolhimento-lead-drawer";
 import { IntakeProfileDialog } from "./intake-profile-dialog";
 import { parseIntakeProfile } from "@/lib/insurance-intake-profile";

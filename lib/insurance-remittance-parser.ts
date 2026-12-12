@@ -1,6 +1,5 @@
-// lib/insurance-remittance-parser.ts
 // Reconhecimento das "notas" (demonstrativos de pagamento) que os planos de
-// saúde mandam, para o painel de recebíveis da DRE (/gestor/financeiro/dre).
+// saúde mandam, para o painel de recebíveis da DRE (/financeiro/dre).
 //
 // Por que reconhecimento por COORDENADA e não por texto corrido: demonstrativo
 // é tabela numérica de colunas fixas (apresentado / glosado / liberado). Lido
@@ -18,7 +17,7 @@ import { inflateRawSync } from "node:zlib";
 import { extractTextItems } from "unpdf";
 
 export const REMITTANCE_MAX_FILE_BYTES = 15 * 1024 * 1024;
-export const REMITTANCE_ACCEPTED_EXTENSIONS = [".pdf", ".csv", ".txt", ".xlsx", ".xlsm"] as const;
+const REMITTANCE_ACCEPTED_EXTENSIONS = [".pdf", ".csv", ".txt", ".xlsx", ".xlsm"] as const;
 
 export type RemittanceLine = {
   guideNumber: string | null;

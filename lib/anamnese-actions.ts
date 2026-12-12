@@ -4,10 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { canConductFirstAssessment } from "@/lib/anamnese-access";
 import type { Database } from "@/lib/database.types";
+import type { ActionResult } from "@/lib/action-result";
 
 type PatientUpdate = Database["public"]["Tables"]["patients"]["Update"];
-
-type ActionResult = { success: true } | { success: false; error: string };
 
 export async function saveAnamnese(patientId: string, formData: FormData): Promise<ActionResult> {
   // Seção: Diagnóstico e Dados Clínicos
@@ -146,6 +145,7 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
   revalidatePath(`/supervisao/pacientes/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}`);
+  revalidatePath("/supervisao/prontuario-unificado");
   revalidatePath("/supervisao");
   return { success: true };
 }

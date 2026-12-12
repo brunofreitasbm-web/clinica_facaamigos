@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from "react";
 import { useHotkeys } from "@/src/hooks/useHotkeys";
 import { InteressadoRapidoDialog } from "@/app/recepcao/interessado-rapido-dialog";
-import type { ConversationRow } from "@/app/recepcao/atendimento/atendimento-shell";
+import type { ConversationRow } from "@/lib/atendimento/types";
 
 interface ChatLayoutProps {
   conversations: ConversationRow[];
@@ -22,7 +22,6 @@ export function ChatLayout({
 }: ChatLayoutProps) {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
-  // Atalho Alt + Up / Alt + Down para navegar entre conversas da fila
   const handleNavigateQueue = useCallback(
     (direction: "up" | "down") => {
       if (conversations.length === 0) return;
@@ -42,7 +41,6 @@ export function ChatLayout({
     [conversations, selectedId, onSelectConversation],
   );
 
-  // Mapeamento dos atalhos globais de teclado
   useHotkeys([
     {
       key: "a",

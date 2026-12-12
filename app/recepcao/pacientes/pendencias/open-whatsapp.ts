@@ -1,5 +1,3 @@
-// app/recepcao/pacientes/pendencias/open-whatsapp.ts
-//
 // Abre o WhatsApp (wa.me) depois de uma server action. O navegador só deixa
 // `window.open` abrir aba quando é chamado dentro do clique: depois de um
 // `await` o Safari/iOS (e às vezes o Chrome) bloqueia como pop-up. Por isso a

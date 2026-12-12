@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Conclui um pedido de remarcação da família (PRD §3.4) — a RLS
@@ -89,6 +88,8 @@ export async function reassignQueueItem(itemId: string, assigneeId: string): Pro
   }
 
   revalidatePath("/recepcao/pacientes/pendencias");
+  // Fila de entrada e Autorizações mostram o dono no painel: sem isto o nome ficava velho até recarregar.
+  revalidatePath("/recepcao/fila");
   return { success: true };
 }
 
@@ -105,7 +106,6 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
 
   const supabase = await createClient();
 
-  // Busca o maior due_at atual entre as pendências da clínica
   const { data: latest } = await supabase
     .from("pending_queue_assignments")
     .select("due_at")
@@ -143,6 +143,8 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
       ? "guia_vencendo"
       : itemId.startsWith("falta-auto-")
       ? "falta_sem_motivo"
+      : itemId.startsWith("sem-guia-")
+      ? "sessao_sem_guia"
       : itemId.startsWith("remarcacao-")
       ? "remarcacao_solicitada"
       : itemId.startsWith("renovacao-")
@@ -165,14 +167,11 @@ export async function moveQueueItemToEnd(itemId: string): Promise<ActionResult> 
     return { success: false, error: "Não foi possível mover para o fim da fila." };
   }
 
-  revalidatePath("/recepcao/a-autorizar");
+  revalidatePath("/recepcao/fila");
   revalidatePath("/recepcao/pacientes/pendencias");
   return { success: true };
 }
 
-/**
- * Restaura o item para o topo da fila (define due_at para agora).
- */
 export async function restoreQueueItemToTop(itemId: string): Promise<ActionResult> {
   if (!itemId) return { success: false, error: "Item inválido." };
   const supabase = await createClient();
@@ -189,7 +188,7 @@ export async function restoreQueueItemToTop(itemId: string): Promise<ActionResul
 
   if (error) return { success: false, error: "Não foi possível priorizar o item." };
 
-  revalidatePath("/recepcao/a-autorizar");
+  revalidatePath("/recepcao/fila");
   revalidatePath("/recepcao/pacientes/pendencias");
   return { success: true };
 }

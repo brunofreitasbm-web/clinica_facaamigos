@@ -1,7 +1,6 @@
-// lib/pts-slots.ts
 // Utilitário de fatiamento de disponibilidade do paciente em sessões de 40 minutos
 
-export type ShiftType = "MANHA" | "TARDE" | "NOITE";
+type ShiftType = "MANHA" | "TARDE" | "NOITE";
 
 /**
  * Converte um turno (Manhã: 08-12h, Tarde: 13-17h, Noite: 17-21h)

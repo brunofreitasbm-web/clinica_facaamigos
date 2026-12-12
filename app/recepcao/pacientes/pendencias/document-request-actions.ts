@@ -13,7 +13,7 @@ import {
   templateKeyFor,
 } from "@/lib/document-request-templates";
 
-export type DocumentRequestResult =
+type DocumentRequestResult =
   | { success: true; sentAt: string; warning?: string }
   | { success: false; error: string };
 
@@ -220,7 +220,7 @@ export async function openDocumentConversation(draftId: string): Promise<Documen
     .eq("id", conversation.id);
 
   revalidatePath("/recepcao/pacientes/pendencias");
-  revalidatePath("/recepcao/a-autorizar");
+  revalidatePath("/recepcao/fila");
   revalidatePath("/recepcao/atendimento");
 
   return { success: true, sentAt };

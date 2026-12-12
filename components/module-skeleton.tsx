@@ -27,7 +27,6 @@ export function ModuleSkeleton({
         (fill ? "min-h-screen" : "min-h-0 flex-1") + " flex flex-col bg-[var(--color-bg)]"
       }
     >
-      {/* Top Header Placeholder if needed */}
       <Inner className="flex-1 p-8 space-y-6 max-w-[1400px] w-full mx-auto animate-fade-in">
         {/* Título real, não shimmer — é o único texto que o usuário lê
             durante a navegação, e é ele que diz "isto ainda é Configurações"
@@ -37,7 +36,6 @@ export function ModuleSkeleton({
           <p className="text-sm text-ink-soft m-0">{subtitle}</p>
         </div>
 
-        {/* Stat Cards */}
         {showCards && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
@@ -56,7 +54,6 @@ export function ModuleSkeleton({
           </div>
         )}
 
-        {/* Main Content Card / Table Skeleton */}
         <div className="p-6 rounded-2xl bg-[var(--color-surface)] shadow-sm border border-[var(--color-neutral-200)] space-y-4">
           <div className="flex justify-between items-center pb-4 border-b border-[var(--color-neutral-200)]">
             <div className="h-6 w-48 rounded skeleton-shimmer" />

@@ -8,6 +8,7 @@ import {
   replicateDayToWeekdays,
 } from "./actions";
 import { HelpHint } from "@/components/ui/help-hint";
+import { stripDiacritics } from "@/lib/text-normalize";
 
 export type TherapistOption = { id: string; full_name: string };
 export type AvailabilityBlock = {
@@ -44,10 +45,7 @@ function formatDuration(totalMinutes: number) {
 }
 
 function normalize(value: string) {
-  return value
-    .toLocaleLowerCase("pt-BR")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  return stripDiacritics(value.toLocaleLowerCase("pt-BR"));
 }
 
 type Filter = "todos" | "sem" | "com";
@@ -152,7 +150,7 @@ export function AvailabilityManager({
             </button>
           ))}
         </div>
-        <HelpHint text="Terapeuta sem nenhuma janela cadastrada não é bloqueado por horário — o agendamento só passa a ser barrado depois do primeiro bloco." />
+        <HelpHint text="Terapeuta sem nenhuma janela cadastrada não recebe horário sugerido nem pode ser agendado. Cadastre ao menos um bloco por terapeuta ativo." />
       </div>
 
       {error && (

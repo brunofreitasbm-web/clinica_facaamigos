@@ -2,9 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import { lockOn } from "@/lib/locks-server";
+import type { ActionResult } from "@/lib/action-result";
 
 function mapAuthorizationGuardError(message: string): string {
   if (message.includes("exige authorization_id")) {
@@ -35,6 +36,9 @@ function mapAuthorizationGuardError(message: string): string {
  * a `therapist_id = auth.uid()` (ou recepcao/supervisor/gestor).
  */
 export async function startAttendance(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
 
   const { data: appointment } = await supabase
@@ -46,7 +50,7 @@ export async function startAttendance(appointmentId: string): Promise<ActionResu
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Aguarde o check-in na recepção." };
   }
   if (appointment.checkout_at) {
@@ -79,47 +83,29 @@ export async function startAttendance(appointmentId: string): Promise<ActionResu
  * devemos) contornar com admin client aqui.
  */
 export async function checkOut(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireStaff(["terapeuta"]);
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, patient_id, checkin_at, checkout_at, is_evaluation, is_provisional, therapist_id")
+    .select("id, patient_id, checkin_at, checkout_at, is_evaluation")
     .eq("id", appointmentId)
     .maybeSingle();
 
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.therapist_id !== user.id) {
-    return { success: false, error: "Esta sessão não pertence a este terapeuta." };
-  }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Aguarde o check-in na recepção." };
   }
   if (appointment.checkout_at) {
     return { success: false, error: "Check-out já registrado." };
   }
-
-  // is_provisional é decidido pela recepção no momento do agendamento (ex.:
-  // guia do convênio ainda não chegou, ou sessão de avaliação sem autorização)
-  // e não deve ser sobrescrito aqui — preservamos o valor já existente, igual
-  // ao check-out da recepção (app/recepcao/agenda/session-actions.ts).
-  const { error } = await supabase
-    .from("appointments")
-    .update({
-      checkout_at: new Date().toISOString(),
-      status: "realizada",
-      is_provisional: appointment.is_provisional === true,
-    })
-    .eq("id", appointmentId);
+  // Regra de permissão e autoria (checkout_by) na função do banco: qualquer
+  // terapeuta da clínica encerra, sem admin client. is_provisional não é tocado.
+  const { error } = await supabase.rpc("therapist_checkout", { p_appointment_id: appointmentId });
 
   if (error) {
     return { success: false, error: mapAuthorizationGuardError(error.message ?? "") };

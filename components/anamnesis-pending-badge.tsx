@@ -1,25 +1,39 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
-import { getPendingAnamnesisRequestsAction } from "@/app/actions/anamnesis-chatbot";
+import { requireStaff } from "@/lib/require-staff";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/** A RLS da tabela só libera service_role, por isso o portão de equipe antes do client admin. */
+async function countPendingAnamnesis(): Promise<number | null> {
+  try {
+    if (!(await requireStaff()).ok) return null;
+    const { count } = await createAdminClient()
+      .from("anamnesis_scheduling_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pendente_supervisor");
+    return count;
+  } catch (err) {
+    console.error("[AnamnesisPendingBadge]", err);
+    return null;
+  }
+}
 
 /**
  * Aprovar/rejeitar laudo de anamnese é decisão clínica — fica só no painel
- * de Triagens da Supervisão (AnamnesisValidationPanel). Aqui a recepção só
+ * de Triagens da Supervisão. Aqui a recepção só
  * vê quantas solicitações estão esperando, sem poder decidir.
  */
 export function AnamnesisPendingBadge() {
-  const [count, setCount] = useState<number | null>(null);
+  return (
+    <Suspense fallback={null}>
+      <PendingBadge />
+    </Suspense>
+  );
+}
 
-  useEffect(() => {
-    getPendingAnamnesisRequestsAction().then((res) => {
-      if (res.success && res.requests) {
-        setCount(res.requests.filter((r) => r.status === "pendente_supervisor").length);
-      }
-    });
-  }, []);
+async function PendingBadge() {
+  const count = await countPendingAnamnesis();
 
   if (count === null || count === 0) return null;
 

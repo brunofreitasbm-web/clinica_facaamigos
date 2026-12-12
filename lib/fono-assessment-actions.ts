@@ -10,7 +10,6 @@ import {
   computeAdlResults,
   computeFonologiaResults,
   computeProcResults,
-  classifyLanguage,
   PROC_CATALOG,
   FONOLOGIA_WORDS,
   FONOLOGIA_BANDS,
@@ -240,7 +239,3 @@ export async function saveFonoAssessment(
   revalidatePath(`/terapeuta/paciente/${patientId}/fono`);
   return { success: true, id: inserted.id };
 }
-
-// Reexportado para as telas de resultado calcularem a classificação a
-// partir do EP global digitado sem duplicar a tabela de faixas.
-export { classifyLanguage };

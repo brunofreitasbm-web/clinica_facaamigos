@@ -2,19 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 
-export type ProgramTrend = {
+type ProgramTrend = {
   programId: string;
   programName: string;
   weeks: { weekStart: string; pctCorrect: number | null; trials: number }[];
 };
 
-export type DomainAverage = {
+type DomainAverage = {
   domain: string;
   pctCorrect: number;
   trials: number;
 };
 
-export type DomainGoalCounts = {
+type DomainGoalCounts = {
   domain: string;
   ativa: number;
   atingida: number;
@@ -145,7 +145,7 @@ export async function getPatientProgramTrends(
   return { trends, domainAverages };
 }
 
-export type AbaSessionPoint = {
+type AbaSessionPoint = {
   date: string;
   totalTrials: number;
   correctIndependent: number;
@@ -153,7 +153,7 @@ export type AbaSessionPoint = {
   incorrect: number;
 };
 
-export type ProgramLearningCurve = {
+type ProgramLearningCurve = {
   id: string;
   programName: string;
   domain: string;

@@ -1,8 +1,3 @@
-/**
- * Módulo de Integração com Google Gemini AI API
- * Suporta modelos de texto e visão/multimodal via REST API oficial (gemini-1.5-flash / gemini-2.0-flash)
- */
-
 import { BEHAVIOR_INTENSITIES, FAMILY_GUIDANCE_OPTIONS } from "@/lib/session-note-fields";
 import { logAiUsage, type AiFeature } from "@/lib/ai-usage";
 
@@ -44,9 +39,6 @@ export interface SessionNoteVoiceSuggestion {
   error?: string;
 }
 
-/**
-  * Verifica se a chave de API do Gemini está configurada no ambiente.
-  */
 export function isGeminiConfigured(): boolean {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(key && key.trim().length > 5);
@@ -55,21 +47,16 @@ export function isGeminiConfigured(): boolean {
 /**
  * Endpoint padrão da API Gemini (REST API v1beta)
  *
- * NOTA (validado nesta entrega com chamadas reais à API, ver relatório):
- * "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
- * na chave de API real do projeto — mesmo destino de "gemini-2.5-flash" e
+ * NOTA: "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
+ * na chave de API do projeto, assim como "gemini-2.5-flash" e
  * "gemini-2.5-flash-lite" ("no longer available to new users"). O alias
- * "gemini-flash-latest" existe e aceita a chamada, mas devolveu 503 (alta
- * demanda) em todas as tentativas durante os testes desta entrega — não é
- * confiável como padrão agora. "gemini-3.5-flash-lite" foi testado de
- * verdade (texto e multimodal com áudio, ver relatório) e respondeu 200
- * de forma rápida e estável, então é o modelo fixado aqui. Isso corrige
- * TODAS as funções deste módulo, não só a nova de voz — as existentes
- * (chat, classificação de intenção, análise de documento) estavam
- * quebradas em produção com o nome antigo.
+ * "gemini-flash-latest" aceita a chamada, mas devolveu 503 (alta demanda) em
+ * todas as tentativas, então não serve de padrão. "gemini-3.5-flash-lite"
+ * (texto e multimodal com áudio) respondeu 200, rápido e estável, e por isso
+ * é o modelo fixado.
  */
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 interface GeminiUsageMetadata {
   promptTokenCount?: number;
@@ -142,9 +129,6 @@ export async function geminiFetch(
   return res;
 }
 
-/**
- * Gera uma resposta de chat inteligente usando o Google Gemini AI.
- */
 export async function generateGeminiChatResponse(options: GeminiChatOptions): Promise<GeminiResponse> {
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -158,7 +142,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
   try {
     const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
 
-    // Adicionar histórico de conversa caso exista
     if (options.conversationHistory && options.conversationHistory.length > 0) {
       for (const msg of options.conversationHistory) {
         contents.push({
@@ -168,7 +151,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       }
     }
 
-    // Adicionar mensagem atual do usuário
     contents.push({
       role: "user",
       parts: [{ text: options.prompt }],
@@ -183,7 +165,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       },
     };
 
-    // Adicionar instrução de sistema (persona)
     if (options.systemInstruction) {
       payload["systemInstruction"] = {
         parts: [{ text: options.systemInstruction }],
@@ -384,5 +365,61 @@ Regras importantes:
       success: false,
       error: errMsg,
     };
+  }
+}
+
+
+/**
+ * Evolução do playground: transcreve um áudio curto (até ~1 min) e devolve só
+ * um texto de evolução, para o terapeuta revisar. Nunca grava nada; o áudio
+ * é descartado. Falha explícita (sem sucesso inventado) como em
+ * transcribeAndStructureSessionNote.
+ */
+export async function transcribeToEvolutionText(
+  audioBase64: string,
+  mimeType: string,
+): Promise<{ success: true; text: string } | { success: false; error: string }> {
+  if (!isGeminiConfigured()) {
+    return { success: false, error: "Transcrição indisponível: chave da IA não configurada." };
+  }
+  if (!audioBase64 || !audioBase64.trim()) {
+    return { success: false, error: "Áudio vazio, nada para transcrever." };
+  }
+
+  const prompt = `Você ajuda terapeutas de desenvolvimento infantil a registrar a evolução de uma avaliação.
+Ouça o áudio anexo, um relato falado de até 1 minuto sobre o comportamento da criança durante a atividade,
+e devolva JSON estrito com exatamente uma chave:
+
+{ "free_text": "<texto de evolução em português, 2 a 5 frases, fiel ao que foi dito>" }
+
+Regras:
+- Use somente o que foi dito no áudio. Não invente observações, diagnósticos nem recomendações.
+- Se o áudio estiver inaudível, vazio ou não for sobre a criança, devolva {"free_text": ""}.
+- Responda APENAS o JSON, sem markdown.`;
+
+  try {
+    const res = await geminiFetch("evolucao_playground", {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }, { inlineData: { mimeType: mimeType || "audio/webm", data: audioBase64 } }],
+        },
+      ],
+      generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+    });
+    if (!res.ok) {
+      console.error(`[Gemini Playground Evolução Error ${res.status}]:`, await res.text());
+      return { success: false, error: `Erro na transcrição (HTTP ${res.status}).` };
+    }
+    const data = await res.json();
+    const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!jsonText) return { success: false, error: "A IA não devolveu texto." };
+    const parsed = JSON.parse(jsonText) as { free_text?: unknown };
+    const text = typeof parsed.free_text === "string" ? parsed.free_text.trim() : "";
+    if (!text) return { success: false, error: "Não entendi o áudio: grave de novo ou digite." };
+    return { success: true, text };
+  } catch (err) {
+    console.error("[Gemini Playground Evolução]", err);
+    return { success: false, error: "Falha ao transcrever o áudio." };
   }
 }

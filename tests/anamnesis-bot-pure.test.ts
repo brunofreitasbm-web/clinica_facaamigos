@@ -10,6 +10,7 @@ import {
   canonicalAnamnesisStep,
   decideGuardianEmailStep,
   isAgendarIntent,
+  isOrientationAccept,
   isBareAgendarCommand,
   isDoneAnswer,
   isNoDocumentAnswer,
@@ -83,6 +84,13 @@ test("parseFullNameAnswer: recusa dígitos e e-mail", () => {
   assert.equal(parseName("Maria 123"), null);
   assert.equal(parseName("maria@x.com"), null);
   assert.equal(parseName(null), null);
+});
+
+test("parseFullNameAnswer: recusa frase de chat no lugar do nome", () => {
+  for (const raw of ["Qual o endereço da clínica", "Onde fica a clínica?", "Bom dia, gostaria de informações", "Quero agendar uma avaliação"]) {
+    assert.equal(parseName(raw), null, raw);
+  }
+  assert.equal(parseName("Ana Paula de Souza Lima"), "Ana Paula de Souza Lima");
 });
 
 // ---------------------------------------------------------------------
@@ -258,4 +266,13 @@ test("assignDocumentSlots respeita a categoria da IA e usa a ordem só para o qu
   assert.deepEqual(mixed, { laudo: "p/x", carteirinha_frente: "p/cart.pdf", carteirinha_verso: "p/cart.pdf" });
 
   assert.deepEqual(assignDocumentSlots([]), {});
+});
+
+test("isOrientationAccept: aceite do convite sim, 'não quero' e nome de plano não", () => {
+  for (const ok of ["QUERO", "Quero!", "sim", "Sim, quero", "pode marcar", "quero sim", "quero marcar", "claro"]) {
+    assert.equal(isOrientationAccept(ok), true, ok);
+  }
+  for (const no of ["não quero", "nao", "Unimed", "quero saber o valor", "", "Bradesco Saúde"]) {
+    assert.equal(isOrientationAccept(no), false, no);
+  }
 });

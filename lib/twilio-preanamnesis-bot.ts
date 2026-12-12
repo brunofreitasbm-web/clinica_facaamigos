@@ -1,16 +1,14 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
 import { CLINIC_MAPS_URL, CLINIC_NAME, getClinicIdentity } from "@/lib/clinic-identity";
 import { PRE_ANAMNESIS_QUESTIONS as QUESTIONS, PREANAM_BUTTON_NO } from "@/lib/pre-anamnesis-questions";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
 // As perguntas moram em lib/pre-anamnesis-questions.ts (puro, também usado pelas telas de 1ª avaliação).
 
 function normalize(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**
@@ -61,10 +59,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -106,10 +101,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -139,16 +131,12 @@ export async function processPreAnamnesisStep(params: {
       return { handled: true, replyMessage: nextQuestion.prompt };
     }
 
-    // Última pergunta respondida: grava e encerra o fluxo.
     await Promise.all([
       db
         .from("anamnesis_prefill_requests")
         .update({ status: "respondido", structured: answers, responded_at: new Date().toISOString() })
         .eq("id", requestId),
-      db
-        .from("chatbot_sessions")
-        .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-        .eq("phone_number", phone),
+      resetChatbotSession(db, phone, "keepFlow"),
     ]);
 
     // Endereço vem do cadastro da clínica do paciente; sem endereço, a

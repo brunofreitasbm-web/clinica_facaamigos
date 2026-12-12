@@ -1,11 +1,10 @@
-// app/api/arquivos/acolhimento/[fileId]/route.ts
-//
 // Arquivo de um lead de acolhimento (`insurance_intake_lead_files`) — mesma
-// regra de getIntakeFileUrl (app/supervisao/acolhimento-actions.ts), como
+// regra de getIntakeFileUrl (app/supervisao/acolhimento/lead-file-actions.ts), como
 // GET + 302. A RLS da tabela (recepção/supervisão/gestor da clínica) decide.
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUuid, notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { notFoundPage, requireSession, respondWithSignedFile } from "@/lib/file-access-server";
+import { isUuid } from "@/lib/uuid";
 
 export async function GET(_request: NextRequest, ctx: { params: Promise<{ fileId: string }> }) {
   const { fileId } = await ctx.params;

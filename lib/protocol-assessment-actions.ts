@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getProtocolScale } from "@/lib/protocol-assessments";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 // Compartilhada entre /terapeuta/paciente/[patientId]/avaliacao (única rota
 // que consome hoje) — vive em lib/ em vez de colocada na rota porque é

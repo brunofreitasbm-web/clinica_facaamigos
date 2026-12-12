@@ -1,17 +1,20 @@
-// lib/evaluation-offer-slots.ts
 // Monta, a partir do banco, os horários que o bot oferece ao responsável para
 // a 1ª avaliação. A regra (preenchimento de turno, avaliadoras, feriados) mora
 // em lib/evaluation-offer-slots-pure.ts; aqui só carregamos os dados e
 // formatamos os rótulos.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
-import { civilDateInTimeZone, nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { civilDateInTimeZone, minuteOfDayInTimeZone, nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { WEEKDAY_SHORT_SUN_FIRST } from "@/lib/weekday-labels";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
 import { minutesToHHMM, timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
 import {
   buildOccupancy,
+  filterByWindow,
   firstOfferDay,
   generateEvaluationCandidates,
+  pickOfferBlockPage,
   pickOfferPage,
   type BusyRange,
   type OfferTherapist,
@@ -20,7 +23,7 @@ import {
 /** Quantos dias à frente o bot enxerga. */
 const HORIZON_DAYS = 21;
 
-const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAY_SHORT = WEEKDAY_SHORT_SUN_FIRST;
 
 export type EvaluationOfferSlot = {
   index: number;
@@ -30,20 +33,9 @@ export type EvaluationOfferSlot = {
   ends_at: string;
   therapist_id: string;
   room_id: string;
+  /** Irmãos atendidos logo depois, na ordem (criança 2, 3). Ausente = oferta individual. */
+  companions?: { starts_at: string; ends_at: string; therapist_id: string; room_id: string }[];
 };
-
-/** Minuto-do-dia de um instante, no fuso da clínica. */
-function minuteOfDayInClinic(instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: CLINIC_TIMEZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(instant);
-  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
-  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-  return h * 60 + m;
-}
 
 export function formatOfferSlotLabel(date: string, startMin: number): string {
   return `${WEEKDAY_SHORT[weekdayOf(date)]} ${date.slice(8)}/${date.slice(5, 7)} às ${minutesToHHMM(startMin)}`;
@@ -57,7 +49,7 @@ export async function computeEvaluationOfferSlots(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any>,
   clinicId: string,
-  opts: { page?: number; nowMs?: number } = {},
+  opts: { page?: number; nowMs?: number; anchorDate?: string | null; groupSize?: number } = {},
 ): Promise<EvaluationOfferSlot[]> {
   const page = opts.page ?? 0;
   const nowMs = opts.nowMs ?? Date.now();
@@ -92,7 +84,7 @@ export async function computeEvaluationOfferSlots(
       .select("therapist_id, room_id, starts_at, ends_at")
       .gte("starts_at", rangeStart)
       .lt("starts_at", rangeEnd)
-      .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada)")
+      .not("status", "in", NON_OCCURRED_IN_FILTER)
       .or(`therapist_id.in.(${therapistIds.join(",")}),room_id.in.(${roomIds.join(",")})`),
     loadClinicCalendar(admin, days[0], days[days.length - 1], clinicId),
   ]);
@@ -119,7 +111,7 @@ export async function computeEvaluationOfferSlots(
       startMs: start.getTime(),
       endMs: new Date(b.ends_at).getTime(),
       date: civilDateInTimeZone(start, CLINIC_TIMEZONE),
-      startMin: minuteOfDayInClinic(start),
+      startMin: minuteOfDayInTimeZone(start, CLINIC_TIMEZONE),
     };
   });
 
@@ -134,7 +126,24 @@ export async function computeEvaluationOfferSlots(
     toUtcMs: (date, minutes) => zonedDateTimeToUtc(date, minutesToHHMM(minutes), CLINIC_TIMEZONE).getTime(),
   });
 
-  return pickOfferPage(candidates, buildOccupancy(busy), page).map((c, i) => ({
+  const windowed = filterByWindow(candidates, opts.anchorDate);
+  const groupSize = opts.groupSize ?? 1;
+  if (groupSize > 1) {
+    return pickOfferBlockPage(windowed, buildOccupancy(busy), page, groupSize).map((block, i) => ({
+      index: i + 1,
+      label: `${formatOfferSlotLabel(block[0].date, block[0].startMin)} e ${block
+        .slice(1)
+        .map((c) => minutesToHHMM(c.startMin))
+        .join(" e ")}`,
+      starts_at: block[0].startsAtIso,
+      ends_at: block[0].endsAtIso,
+      therapist_id: block[0].therapistId,
+      room_id: block[0].roomId,
+      companions: block.slice(1).map((c) => ({ starts_at: c.startsAtIso, ends_at: c.endsAtIso, therapist_id: c.therapistId, room_id: c.roomId })),
+    }));
+  }
+
+  return pickOfferPage(windowed, buildOccupancy(busy), page).map((c, i) => ({
     index: i + 1,
     label: formatOfferSlotLabel(c.date, c.startMin),
     starts_at: c.startsAtIso,

@@ -7,7 +7,6 @@ export function useDraftMessage(chatId: string | null | undefined, type: "chat" 
   const [draft, setDraftState] = useState<string>("");
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Carrega do sessionStorage ao mudar de conversa ou tipo
   useEffect(() => {
     if (!key || typeof window === "undefined") {
       setDraftState("");
@@ -21,7 +20,6 @@ export function useDraftMessage(chatId: string | null | undefined, type: "chat" 
     }
   }, [key]);
 
-  // Atualiza estado local e agenda salvamento no sessionStorage com debounce de 300ms
   const setDraft = useCallback(
     (value: string) => {
       setDraftState(value);
@@ -46,7 +44,6 @@ export function useDraftMessage(chatId: string | null | undefined, type: "chat" 
     [key],
   );
 
-  // Limpa o rascunho (após envio com sucesso)
   const clearDraft = useCallback(() => {
     setDraftState("");
     if (timeoutRef.current) {
@@ -56,7 +53,7 @@ export function useDraftMessage(chatId: string | null | undefined, type: "chat" 
       try {
         sessionStorage.removeItem(key);
       } catch {
-        // Ignora erro
+        // sessionStorage indisponível: ignora
       }
     }
   }, [key]);

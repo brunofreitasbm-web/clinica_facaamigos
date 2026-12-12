@@ -19,7 +19,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const ROLE_HOME: Record<Role, string> = {
-  gestor: "/gestor",
+  gestor: "/gestor/inteligencia",
   supervisor: "/supervisao",
   terapeuta: "/terapeuta",
   recepcao: "/recepcao",
@@ -43,7 +43,7 @@ export const ROLE_HOME: Record<Role, string> = {
  */
 export const ROLE_ALLOWED_PREFIXES: Record<Role, string[]> = {
   gestor: [],
-  // A aba Fluxos da Supervisão (app/supervisao/fluxos-panel.tsx) é uma
+  // A aba Fluxos da Supervisão é uma
   // trilha de atalhos deliberada por cima de quase todo o dia a dia da
   // Recepção (agenda, ficha do paciente, fila de WhatsApp, documentos,
   // pendências) e dos relatórios do Terapeuta — por isso o acesso é ao
@@ -52,6 +52,7 @@ export const ROLE_ALLOWED_PREFIXES: Record<Role, string[]> = {
     "/supervisao",
     "/recepcao",
     "/terapeuta/paciente",
+    "/terapeuta/avaliacao-naturalistica",
     "/gestor/cadastros/salas",
     "/gestor/cadastros/comportamentos",
     // Acompanha o Acompanhamento Terapêutico (AT) do mesmo jeito que já
@@ -72,3 +73,15 @@ export const ROLE_ALLOWED_PREFIXES: Record<Role, string[]> = {
   faturamento: ["/faturamento", "/gestor/cadastros/convenios", "/recepcao/pacientes"],
   responsavel: ["/familia"],
 };
+
+/**
+ * Regra do guard de papel em `lib/supabase/middleware.ts`: libera a home do papel e os prefixos de
+ * `ROLE_ALLOWED_PREFIXES`; `gestor` (ou papel desconhecido/ausente) não passa pelo guard. Pura, para testar
+ * que uma rota nova (ex.: o GET do detalhe da Fila) não é redirecionada para a home.
+ */
+export function isPathAllowedForRole(role: Role | undefined, pathname: string): boolean {
+  if (!role || role === "gestor") return true;
+  const home = ROLE_HOME[role];
+  if (!home) return true;
+  return [home, ...ROLE_ALLOWED_PREFIXES[role]].some((prefix) => pathname.startsWith(prefix));
+}

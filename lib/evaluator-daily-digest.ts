@@ -1,5 +1,6 @@
 import { CLINIC_TIMEZONE } from "@/lib/constants";
-import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { escapeHtmlDoubleQuotes as escapeHtml } from "@/lib/html-escape";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -13,8 +14,6 @@ export type EvaluatorDigestResult = {
   skippedNoEvaluations: string[];
 };
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** "YYYY-MM-DD" do dia civil de `now` no fuso da clínica. */
 function civilDate(now: Date): string {
@@ -80,7 +79,7 @@ export async function sendEvaluatorDailyDigest(now: Date = new Date()): Promise<
     .in("therapist_id", ids)
     .gte("starts_at", dayStart)
     .lt("starts_at", dayEnd)
-    .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
+    .not("status", "in", NON_OCCURRED_IN_FILTER)
     .order("starts_at", { ascending: true });
   if (apErr) throw new Error(`appointments: ${apErr.message}`);
 

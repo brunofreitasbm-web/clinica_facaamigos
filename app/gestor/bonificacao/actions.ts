@@ -7,9 +7,6 @@ import { getBonusRows, getTierProgression, getClosedMetricHistory, type BonusRow
 
 export type { BonusRow, TierRow, ClosedMetricRow };
 
-/**
- * Métricas de bonificação e apuração de PLR/Faixas do gestor.
- */
 export async function getBonificacaoData(): Promise<{
   bonusRows: BonusRow[];
   tierRows: TierRow[];
@@ -75,7 +72,7 @@ export async function approveTherapistTierChange(
 
   revalidatePath("/gestor/bonificacao");
   revalidatePath("/gestor");
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/terapeuta/repasse");
   return { success: true };
 }
@@ -93,7 +90,6 @@ export async function rejectTherapistTierChange(
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
 
-  // Registra decisão no audit_log
   const { error } = await supabase.from("audit_log").insert({
     clinic_id: DEV_CLINIC_ID,
     actor_id: userData.user?.id ?? null,

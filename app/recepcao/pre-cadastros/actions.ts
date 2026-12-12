@@ -1,9 +1,10 @@
-// app/recepcao/pre-cadastros/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { claimAndProcessDrafts } from "@/lib/registration-drafts-process";
@@ -19,8 +20,6 @@ type ActionResult = { success: true; patientId: string; warnings: string[] } | {
 type SimpleResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
-const SIGNED_URL_TTL_SECONDS = 900;
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -37,6 +36,8 @@ function str(formData: FormData, key: string): string {
  * sozinha.
  */
 export async function validateRegistrationDraft(draftId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -53,7 +54,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
   const warnings: string[] = [];
   const linkPatientId = str(formData, "link_patient_id") || draft.patient_id || null;
 
-  // --- Paciente -----------------------------------------------------
   let patientId = linkPatientId;
   if (formData.get("apply_patient") === "on") {
     const fullName = str(formData, "patient_full_name");
@@ -132,7 +132,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     if (error) warnings.push("Não foi possível salvar o endereço.");
   }
 
-  // --- Responsável ----------------------------------------------------
   let guardianId = draft.guardian_id;
   if (formData.get("apply_guardian") === "on") {
     const fullName = str(formData, "guardian_full_name");
@@ -181,7 +180,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     }
   }
 
-  // --- Convênio ---------------------------------------------------------
   let authorizationId: string | null = null;
   const insurerId = str(formData, "insurer_id");
   if (formData.get("apply_insurance") === "on" && insurerId) {
@@ -226,7 +224,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
         .eq("id", patientInsuranceId);
     }
 
-    // --- Guia de autorização ---------------------------------------
     if (formData.get("apply_authorization") === "on" && patientInsuranceId) {
       const procedureCode = str(formData, "authorization_procedure_code");
       const sessionsAuthorized = Number(str(formData, "authorization_sessions_authorized") || "0");
@@ -405,6 +402,8 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
  * document_id) permanecem como estavam.
  */
 export async function rejectRegistrationDraft(draftId: string, reason: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -456,6 +455,8 @@ export async function rejectRegistrationDraft(draftId: string, reason: string): 
 
 /** Reprocessa um rascunho específico (botão "Reprocessar com IA" da tela de revisão). */
 export async function reprocessRegistrationDraft(draftId: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { data: draft } = await supabase.from("registration_drafts").select("id").eq("id", draftId).maybeSingle();
   if (!draft) return { success: false, error: "Rascunho não encontrado." };
@@ -472,6 +473,8 @@ export async function reprocessRegistrationDraft(draftId: string): Promise<Simpl
 
 /** Link assinado de um arquivo do rascunho — mesmo padrão de getDocumentUrl. */
 export async function getDraftFileUrl(fileId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },

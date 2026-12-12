@@ -58,7 +58,6 @@ export function SectionSidebar({
           <Link
             key={item.key}
             href={item.href}
-            prefetch={true}
             aria-current={activeKey === item.key ? "page" : undefined}
             className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-[14px] no-underline transition-all duration-150 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             style={{

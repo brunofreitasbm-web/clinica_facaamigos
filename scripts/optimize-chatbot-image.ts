@@ -1,5 +1,3 @@
-// scripts/optimize-chatbot-image.ts
-//
 // Otimiza a arte enviada no WhatsApp (valores particulares): imagem de mensagem
 // do WhatsApp só aceita JPEG ou PNG, e quanto menor o arquivo, mais rápido ela
 // chega no celular da família. Gera um JPEG progressivo (mozjpeg, sRGB, sem

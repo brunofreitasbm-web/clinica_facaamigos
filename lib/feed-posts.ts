@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 
 export type FeedPostView = {
   id: string;
@@ -9,9 +10,6 @@ export type FeedPostView = {
   authorName: string;
   media: { id: string; url: string; mimeType: string }[];
 };
-
-// Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Lê o mural (feed_posts + feed_media) de um paciente e já resolve signed

@@ -10,6 +10,8 @@
  * pra cada instante.
  */
 
+import { addCalendarDays } from "./period.ts";
+
 function timeZoneOffsetMinutes(instant: Date, timeZone: string): number {
   const dtf = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -76,18 +78,12 @@ export function todayInTimeZone(timeZone: string): string {
 
 /** `YYYY-MM-DD` do dia civil seguinte, sem passar por fuso — aritmética de calendário pura. */
 export function nextCalendarDay(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
-  return next.toISOString().slice(0, 10);
+  return dateStr ? addCalendarDays(dateStr, 1) : "";
 }
 
 /** `YYYY-MM-DD` do dia civil anterior, sem passar por fuso — aritmética de calendário pura. */
 export function previousCalendarDay(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const prev = new Date(Date.UTC(year, month - 1, day - 1));
-  return prev.toISOString().slice(0, 10);
+  return dateStr ? addCalendarDays(dateStr, -1) : "";
 }
 
 /** Hora:minuto civil (`HH:mm`) de um instante ISO, no fuso `timeZone`. */
@@ -132,4 +128,10 @@ export function hourInTimeZone(isoInstant: string, timeZone: string): number {
   } catch {
     return 0;
   }
+}
+
+/** Minuto do dia (0-1439) de um instante, no fuso `timeZone`. */
+export function minuteOfDayInTimeZone(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(instant);
+  return (Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24) * 60 + Number(parts.find((p) => p.type === "minute")?.value ?? 0);
 }

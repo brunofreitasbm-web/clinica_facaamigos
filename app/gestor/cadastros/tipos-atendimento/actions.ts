@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { invalidateKnowledgeCache } from "@/lib/twilio-faq-bot";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const MODALITIES = ["presencial", "remoto"] as const;
 const RECURRENCES = ["unica", "semanal", "quinzenal", "mensal"] as const;
@@ -99,25 +98,6 @@ export async function updateAppointmentType(id: string, formData: FormData): Pro
       success: false,
       error: error.code === "23505" ? "Já existe um tipo de atendimento com esse nome." : "Não foi possível salvar o tipo de atendimento. Tente de novo.",
     };
-  }
-
-  invalidateKnowledgeCache(DEV_CLINIC_ID);
-  revalidatePath("/gestor/cadastros/tipos-atendimento");
-  return { success: true };
-}
-
-export async function toggleAppointmentTypeActive(id: string, active: boolean): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("appointment_types")
-    .update({
-      active,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) {
-    return { success: false, error: "Não foi possível alterar o status do tipo de atendimento." };
   }
 
   invalidateKnowledgeCache(DEV_CLINIC_ID);

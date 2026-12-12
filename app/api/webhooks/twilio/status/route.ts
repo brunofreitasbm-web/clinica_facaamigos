@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readTwilioForm } from "@/lib/twilio-form";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidTwilioSignature } from "@/lib/twilio";
 
@@ -31,13 +32,11 @@ export async function POST(req: NextRequest) {
     let signatureParams: Record<string, string> = {};
 
     if (contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await req.formData();
+      const { form: formData, params } = await readTwilioForm(req);
       messageSid = formData.get("MessageSid")?.toString() || formData.get("SmsSid")?.toString() || "";
       messageStatus = formData.get("MessageStatus")?.toString() || "";
       errorCode = formData.get("ErrorCode")?.toString() || "";
-      for (const [key, value] of formData.entries()) {
-        signatureParams[key] = value.toString();
-      }
+      signatureParams = params;
     } else {
       // A Twilio sempre manda callbacks de status como x-www-form-urlencoded;
       // este ramo cobre só reenvios manuais/teste como texto puro.
@@ -60,7 +59,6 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Twilio Status Webhook] SID: ${messageSid} | Status: ${messageStatus} | ErrorCode: ${errorCode}`);
 
-    // Mapear status Twilio para o padrão interno de delivery_status
     let dbStatus = messageStatus;
     if (messageStatus === "undelivered" || messageStatus === "failed") {
       dbStatus = "failed";

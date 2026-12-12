@@ -41,3 +41,10 @@ test("texto sem guia devolve avisos em vez de palpite", () => {
   assert.equal(r.procedures.length, 0);
   assert.equal(r.warnings.length, 3);
 });
+
+test("lê senha (campo 5) e data da autorização (campo 4)", () => {
+  const g = parseAuthorizedGuideText("29/09/2026 17432111\n174321112 21/12/2026");
+  assert.equal(g.password, "174321112");
+  assert.equal(g.authorizedOn, "2026-09-29");
+  assert.equal(g.validUntil, "2026-12-21");
+});

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Check, Link2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { JOURNEY_STEPS, type Journey } from "@/lib/patient-journey-pure";
 
 /**
@@ -13,56 +12,41 @@ import { JOURNEY_STEPS, type Journey } from "@/lib/patient-journey-pure";
  * - Von Restorff Effect: destaca a etapa corrente com contraste e anel de foco.
  *
  * Somente leitura: o status real vem de `computeJourney`; `actionHref` é o
- * destino do botão (null quando o perfil de quem vê não pode agir) e
- * `shareHref` é o caminho que "Copiar link" entrega a outra pessoa.
+ * destino do botão (null quando o perfil de quem vê não pode agir, ou quando
+ * o formulário da etapa já está na própria tela).
  */
 export function StageChecklist({
   journey,
   actionHref,
-  shareHref,
+  waiting,
+  hideStatus,
 }: {
   journey: Journey;
   actionHref?: string | null;
-  shareHref?: string | null;
+  /** Quem está olhando não age nesta etapa: diz de quem se espera. */
+  waiting?: string | null;
+  /** O passo ao lado já traz o próprio título e botão. */
+  hideStatus?: boolean;
 }) {
   const { step } = journey;
   const total = JOURNEY_STEPS.length;
-  const percentComplete = Math.round(((step - 1) / (total - 1)) * 100);
-  const [copied, setCopied] = useState(false);
-
-  async function copyLink() {
-    if (!shareHref) return;
-    try {
-      await navigator.clipboard.writeText(new URL(shareHref, window.location.origin).toString());
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Sem permissão de clipboard: o link continua na barra de endereço.
-    }
-  }
+  const percentComplete = Math.round(((step - 1) / total) * 100);
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Status real do paciente */}
-      <div className="rounded-lg border border-accent-100 bg-accent-100 p-3" role="status">
-        <p className="text-sm font-bold text-ink">{journey.label}</p>
-        {journey.detail && <p className="mt-0.5 text-xs text-ink-soft">{journey.detail}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+      {!hideStatus && (
+        <div className="rounded-lg border border-accent-100 bg-accent-100 p-3" role="status">
+          <p className="text-sm font-bold text-ink">{journey.label}</p>
+          {journey.detail && <p className="mt-0.5 text-xs text-ink-soft">{journey.detail}</p>}
+          {waiting && <p className="mt-0.5 text-xs text-ink-soft">{waiting}</p>}
           {journey.ctaLabel && actionHref && (
-            <Link href={actionHref} className="btn btn-primary text-xs no-underline">
+            <Link href={actionHref} className="btn btn-primary mt-2 min-h-11 no-underline">
               {journey.ctaLabel}
             </Link>
           )}
-          {shareHref && (
-            <button type="button" onClick={copyLink} className="btn text-xs">
-              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {copied ? "Link copiado" : "Copiar link do status"}
-            </button>
-          )}
         </div>
-      </div>
+      )}
 
-      {/* Goal-Gradient header */}
       <div className="flex items-center justify-between text-xs">
         <span className="font-bold text-ink">Jornada do Paciente</span>
         <span className="font-semibold text-accent tabular-nums">
@@ -85,7 +69,6 @@ export function StageChecklist({
 
           return (
             <li key={s.n} className="relative flex items-center gap-3 text-sm">
-              {/* Linha vertical conectora (Law of Uniform Connectedness) */}
               {!isLast && (
                 <div
                   className={`absolute left-3.5 top-7 bottom--3 w-0.5 -translate-x-1/2 transition-colors ${

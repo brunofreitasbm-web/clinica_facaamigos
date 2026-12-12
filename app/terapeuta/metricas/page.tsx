@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyTherapistMetrics, type TherapistMetricRow } from "@/lib/therapist-metrics";
 import { getMyBonusProgress } from "@/lib/bonus-progress";
 import { BonusProgressCard } from "@/components/bonus-progress-card";
+import { ResumoIncentivo } from "@/components/incentivo/resumo-bonificacao";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { BackToTodayShortcut } from "./back-shortcut";
 
@@ -75,6 +76,9 @@ export default async function TerapeutaMetricasPage() {
       </header>
 
       <div className="mx-auto w-full max-w-[640px] p-5 pb-0 sm:p-10 sm:pb-0 md:max-w-[900px]">
+        <div className="mb-3 empty:hidden">
+          <ResumoIncentivo profileId={profile.id} href="/terapeuta/incentivo" />
+        </div>
         <BonusProgressCard progress={bonusProgress} />
       </div>
 

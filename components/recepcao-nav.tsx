@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, ShieldCheck, MessageSquare, FileText, DoorOpen, Trophy } from "lucide-react";
+import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -14,7 +14,12 @@ const NAV_ITEMS = [
   { key: "agenda", label: "Agenda do dia", href: "/recepcao", match: ["/recepcao", "/recepcao/agenda"], icon: CalendarDays },
   { key: "chegadas", label: "Chegadas", href: "/recepcao/chegadas", icon: DoorOpen },
   { key: "pacientes", label: "Pacientes", href: "/recepcao/pacientes", icon: Users },
-  { key: "a-autorizar", label: "Autorizações", href: "/recepcao/a-autorizar", icon: ShieldCheck },
+  // Fila de entrada é a tela principal do lead do WhatsApp (11/2026): mesmas famílias e mesmas ações de
+  // Autorizações, com um único próximo passo por vez. O selo de contagem e o pré-cadastro moram nela.
+  { key: "fila", label: "Fila de entrada", href: "/recepcao/fila", match: ["/recepcao/fila", "/recepcao/pre-cadastros"], icon: ListChecks },
+  // Autorizações (12/2026): guias dos pacientes do plano que o robô do portal atende — situação de cada
+  // terapia, renovação e envio pelo robô. Contato novo (1ª guia) continua na Fila de entrada.
+  { key: "autorizacoes", label: "Autorizações", href: "/recepcao/autorizacoes", icon: ShieldCheck },
   { key: "atendimento", label: "Chat", href: "/recepcao/atendimento", icon: MessageSquare },
   { key: "documentos", label: "Documentos", href: "/recepcao/documentos", icon: FileText },
   // "Cadastro IA" (/recepcao/pre-cadastros) saiu da navegação em 20/09/2026:
@@ -23,21 +28,20 @@ const NAV_ITEMS = [
   // agora entram em Autorizações. A tela "Pendências" também saiu da navegação
   // (04/11/2026): as pendências viraram pílulas na lista de Pacientes. A tela de
   // validação individual continua em /recepcao/pre-cadastros/[draftId].
-  { key: "metricas", label: "Minha bonificação", href: "/recepcao/metricas", icon: Trophy },
 ] as const;
 
 export function RecepcaoNav({
   chegadasCount,
   toAuthorizeCount,
 }: {
-  /** Leads do WhatsApp aguardando autorização do plano — ver app/recepcao/a-autorizar. */
+  /** Famílias novas do WhatsApp na Fila de entrada (mesma conta de Autorizações) — ver app/recepcao/fila. */
   toAuthorizeCount?: number;
   /** Chegadas declaradas pelo QR ainda não confirmadas — ver app/recepcao/chegadas. */
   chegadasCount?: number;
 }) {
   const items: ModuleNavItem[] = NAV_ITEMS.map((item) => ({
     ...item,
-    badge: item.key === "chegadas" ? chegadasCount : item.key === "a-autorizar" ? toAuthorizeCount : undefined,
+    badge: item.key === "chegadas" ? chegadasCount : item.key === "fila" ? toAuthorizeCount : undefined,
   }));
 
   return (
@@ -46,23 +50,6 @@ export function RecepcaoNav({
       homeHref="/recepcao"
       navLabel="Seções da recepção"
       items={items}
-      actions={
-        <span
-          aria-hidden
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            background: "var(--color-accent-2)",
-            color: "var(--color-accent)",
-            display: "grid",
-            placeItems: "center",
-            fontWeight: 600,
-          }}
-        >
-          R
-        </span>
-      }
     />
   );
 }

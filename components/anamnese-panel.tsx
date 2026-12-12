@@ -65,18 +65,30 @@ export async function AnamnesePanel({
 
   if (!existing) {
     return (
-      <div className="space-y-6">
-        <PreAnamnesisCard row={prefill} />
-        <AnamneseForm
-          patientId={patientId}
-          returnHref={returnHref}
-          tcleHref={tcleHref}
-          defaultCid={patient?.cid ?? ""}
-          defaultSupportLevel={patient?.support_level ?? ""}
-          defaultMedication={patient?.medication ?? ""}
-          defaultAllergies={patient?.allergies ?? ""}
-          defaultComorbidities={patient?.comorbidities ?? ""}
-        />
+      <div
+        className={
+          prefill
+            ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start xl:grid-cols-[minmax(0,1fr)_420px]"
+            : "max-w-4xl space-y-6"
+        }
+      >
+        <div className="order-2 min-w-0 lg:order-1">
+          <AnamneseForm
+            patientId={patientId}
+            returnHref={returnHref}
+            tcleHref={tcleHref}
+            defaultCid={patient?.cid ?? ""}
+            defaultSupportLevel={patient?.support_level ?? ""}
+            defaultMedication={patient?.medication ?? ""}
+            defaultAllergies={patient?.allergies ?? ""}
+            defaultComorbidities={patient?.comorbidities ?? ""}
+          />
+        </div>
+        {prefill && (
+          <aside className="order-1 lg:order-2 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+            <PreAnamnesisCard row={prefill} />
+          </aside>
+        )}
       </div>
     );
   }
@@ -84,28 +96,33 @@ export async function AnamnesePanel({
   const s = (existing.structured as Record<string, string | null>) || {};
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <PreAnamnesisCard row={prefill} />
-      <div className="card">
-        <div className="card-kicker">Já registrada</div>
-        <p className="text-sm text-ink-soft">
-          Conduzida por {conductedByName ?? "—"} em {fmtDateTime(existing.conducted_at)}.
-        </p>
+    <div className="w-full space-y-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="card">
+          <div className="card-kicker">Já registrada</div>
+          <p className="text-sm text-ink-soft">
+            Conduzida por {conductedByName ?? "—"} em {fmtDateTime(existing.conducted_at)}.
+          </p>
+        </div>
+
+        {/* Último passo do acolhimento: o TCLE impresso, assinado pelo
+            responsável e arquivado em papel no prontuário da clínica. */}
+        <div className="card">
+          <div className="card-kicker">Último passo</div>
+          <h3 className="text-sm font-semibold text-ink">Termo de Consentimento Livre e Esclarecido (TCLE)</h3>
+          <p className="mt-1 text-sm text-ink-soft">
+            Sai no timbre da clínica já preenchido com os dados da criança e do responsável. Imprima em 2 vias, colha a
+            assinatura do responsável ainda no acolhimento e arquive uma via no prontuário físico.
+          </p>
+          <Link href={tcleHref} className="btn btn-primary mt-3 inline-flex self-start no-underline">
+            Abrir e imprimir o TCLE
+          </Link>
+        </div>
       </div>
 
-      {/* Último passo do acolhimento: o TCLE impresso, assinado pelo
-          responsável e arquivado em papel no prontuário da clínica. */}
-      <div className="card">
-        <div className="card-kicker">Último passo</div>
-        <h3 className="text-sm font-semibold text-ink">Termo de Consentimento Livre e Esclarecido (TCLE)</h3>
-        <p className="mt-1 text-sm text-ink-soft">
-          Sai no timbre da clínica já preenchido com os dados da criança e do responsável. Imprima em 2 vias, colha a
-          assinatura do responsável ainda no acolhimento e arquive uma via no prontuário físico.
-        </p>
-        <Link href={tcleHref} className="btn btn-primary mt-3 inline-flex self-start no-underline">
-          Abrir e imprimir o TCLE
-        </Link>
-      </div>
+      <PreAnamnesisCard row={prefill} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
       {/* Diagnóstico e Dados Clínicos — vivem na ficha do paciente (patients),
           não em anamneses.structured, porque são atualizáveis depois da 1ª
@@ -150,7 +167,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Queixa e História Atual */}
       {(s.chief_complaint || s.complaint_history) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Queixa e História Atual</h3>
@@ -169,7 +185,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico do Desenvolvimento */}
       {(s.gestational_history || s.motor_development || s.language_development || s.cognitive_development) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico do Desenvolvimento</h3>
@@ -200,7 +215,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico Médico e Saúde */}
       {(s.allergies || s.medications || s.medical_history) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico Médico e Saúde</h3>
@@ -225,7 +239,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Histórico de Tratamentos Anteriores */}
       {(s.previous_treatments || s.treatment_outcomes) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Histórico de Tratamentos Anteriores</h3>
@@ -244,7 +257,6 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Contexto Familiar e Escolar */}
       {(s.family_composition || s.routine || s.school) && (
         <div className="card">
           <h3 className="text-sm font-semibold text-ink">Contexto Familiar e Escolar</h3>
@@ -269,13 +281,13 @@ export async function AnamnesePanel({
         </div>
       )}
 
-      {/* Prioridades da Família */}
       {s.family_priorities && (
-        <div className="card">
+        <div className="card lg:col-span-2">
           <h3 className="text-sm font-semibold text-ink">Prioridades da Família</h3>
           <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{s.family_priorities}</p>
         </div>
       )}
+      </div>
     </div>
   );
 }

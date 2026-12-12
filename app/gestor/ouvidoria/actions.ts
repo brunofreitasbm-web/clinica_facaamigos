@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const KINDS = ["reclamacao", "evento_adverso", "nao_conformidade"] as const;
 const SEVERITIES = ["baixa", "media", "alta", "critica"] as const;

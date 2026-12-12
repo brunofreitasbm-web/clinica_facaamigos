@@ -68,17 +68,46 @@ export default async function TerapeutaFichaPacientePage({
     .maybeSingle();
   if (!patient) notFound();
 
-  await logRecordAccess(supabase, patientId, "prontuario_terapeuta");
-  const journey = await getPatientJourney(supabase, patient);
-
-  const [dossier, { insurance, emergencyContact }, behaviorCatalog, contacts, enabledInstruments, enabledProtocols, hasPendingPtsNotice] = await Promise.all([
+  // Tudo daqui pra baixo só roda depois do portão de RLS acima (notFound).
+  const [
+    ,
+    journey,
+    dossier,
+    { insurance, emergencyContact, guardians },
+    behaviorCatalog,
+    enabledInstruments,
+    enabledProtocols,
+    hasPendingPtsNotice,
+    canDoFirstAssessment,
+    { count: playgroundSeriesCount },
+    pendingAppts,
+  ] = await Promise.all([
+    logRecordAccess(supabase, patientId, "prontuario_terapeuta", user.id),
+    getPatientJourney(supabase, patient),
     getPatientDossier(supabase, patientId, { includeBilling: false }),
     getPatientIdentitySummary(supabase, patientId),
     getBehaviorCatalog(supabase, { activeOnly: false }),
-    supabase.rpc("patient_contact_summary", { p_patient_id: patientId }),
     getEnabledInstrumentKeys(supabase, patient.clinic_id),
     getEnabledProtocolsForClinic(supabase, patient.clinic_id),
     checkHasPendingPtsNotice(patientId),
+    canConductFirstAssessment(supabase, user.id, patientId),
+    // Card "Playground" só aparece quando a criança tem avaliação do playground.
+    supabase
+      .from("playground_series")
+      .select("id", { count: "exact", head: true })
+      .eq("patient_id", patient.id)
+      .in("status", ["liberada", "concluida"]),
+    profile.role === "terapeuta"
+      ? supabase
+          .from("appointments")
+          .select("id, starts_at, discipline, session_notes(id)")
+          .eq("patient_id", patientId)
+          .eq("therapist_id", user.id)
+          .eq("status", "realizada")
+          .order("starts_at", { ascending: false })
+          .limit(20)
+          .then((r) => r.data)
+      : null,
   ]);
 
   // Atalhos de instrumento só aparecem se a clínica os mantém ativos
@@ -87,10 +116,15 @@ export default async function TerapeutaFichaPacientePage({
   // Atalho para a 1ª avaliação (anamnese ampliada) só para quem pode
   // conduzi-la — avaliador ou terapeuta escalado na avaliação deste
   // paciente (lib/anamnese-access.ts).
-  const canDoFirstAssessment = await canConductFirstAssessment(supabase, user.id, patientId);
-
   const showFono = ["adl", "adl2", "proc"].some((key) => enabledInstruments.has(key as NativeInstrumentKey));
   const showSociallySavvy = enabledInstruments.has("socially_savvy");
+  const showPlayground = (playgroundSeriesCount ?? 0) > 0;
+  // Card "Jogos" só aparece quando o participante já tem participações registradas pela plataforma de jogos.
+  const { count: gameRecordsCount } = await supabase
+    .from("game_activity_records")
+    .select("id", { count: "exact", head: true })
+    .eq("patient_id", patient.id);
+  const showJogos = (gameRecordsCount ?? 0) > 0;
 
   const allMetaGoalIds = Array.from(
     new Set(dossier.notes.flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id))),
@@ -112,27 +146,9 @@ export default async function TerapeutaFichaPacientePage({
   // agenda do dia — só sessões já realizadas do próprio terapeuta e ainda
   // sem nota, pois session_notes exige um appointment_id real (é a sessão
   // que ancora a evolução, não um registro solto).
-  let pendingEvolutions: { id: string; date: string; discipline: string }[] = [];
-  if (profile.role === "terapeuta") {
-    const { data: pendingAppts } = await supabase
-      .from("appointments")
-      .select("id, starts_at, discipline")
-      .eq("patient_id", patientId)
-      .eq("therapist_id", user.id)
-      .eq("status", "realizada")
-      .order("starts_at", { ascending: false })
-      .limit(20);
-
-    const pendingApptIds = (pendingAppts ?? []).map((a) => a.id);
-    const { data: notesForPending } = pendingApptIds.length
-      ? await supabase.from("session_notes").select("appointment_id").in("appointment_id", pendingApptIds)
-      : { data: null };
-    const notedSet = new Set((notesForPending ?? []).map((n) => n.appointment_id));
-
-    pendingEvolutions = (pendingAppts ?? [])
-      .filter((a) => !notedSet.has(a.id))
-      .map((a) => ({ id: a.id, date: fmtDateTime(a.starts_at, CLINIC_TIMEZONE), discipline: a.discipline }));
-  }
+  const pendingEvolutions = (pendingAppts ?? [])
+    .filter((a) => a.session_notes.length === 0)
+    .map((a) => ({ id: a.id, date: fmtDateTime(a.starts_at, CLINIC_TIMEZONE), discipline: a.discipline }));
 
   const clinicalDocuments = dossier.documents.filter((d) => THERAPIST_DOCUMENT_CATEGORIES.includes(d.category));
 
@@ -166,9 +182,9 @@ export default async function TerapeutaFichaPacientePage({
   );
 
   const guardianText =
-    (contacts.data ?? []).length > 0 ? (
+    guardians.length > 0 ? (
       <div className="flex flex-col gap-2">
-        {(contacts.data ?? []).map((g) => (
+        {guardians.map((g) => (
           <span key={g.guardian_id}>
             {g.guardian_name}
             {g.is_emergency_contact && <span className="tag-status st-agendada ml-2">Emergência</span>}
@@ -196,10 +212,10 @@ export default async function TerapeutaFichaPacientePage({
 
       <div className="mx-auto w-full max-w-[1720px] px-4 py-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* Coluna Lateral Sticky: Identidade + Atalhos Rápidos */}
           <aside className="md:col-span-4 xl:col-span-3">
             <div className="space-y-4 md:sticky md:top-4">
               <PatientIdentityBar
+                patientId={patientId}
                 patientName={patient.full_name}
                 insurance={insurance}
                 emergencyContact={emergencyContact}
@@ -241,6 +257,24 @@ export default async function TerapeutaFichaPacientePage({
                       <span className="text-sm font-semibold leading-tight text-ink">Fono</span>
                     </Link>
                   )}
+                  {showPlayground && (
+                    <Link
+                      href={`/terapeuta/paciente/${patient.id}/playground`}
+                      className="flex items-center gap-2 rounded-lg border border-paper-line p-2 text-left no-underline transition hover:border-accent-1 hover:bg-paper-surface"
+                    >
+                      <span className="text-2xl">🛝</span>
+                      <span className="text-sm font-semibold leading-tight text-ink">Ambiente Naturalístico</span>
+                    </Link>
+                  )}
+                  {showJogos && (
+                    <Link
+                      href={`/terapeuta/paciente/${patient.id}/jogos`}
+                      className="flex items-center gap-2 rounded-lg border border-paper-line p-2 text-left no-underline transition hover:border-accent-1 hover:bg-paper-surface"
+                    >
+                      <span className="text-2xl">🎮</span>
+                      <span className="text-sm font-semibold leading-tight text-ink">Jogos</span>
+                    </Link>
+                  )}
                   {showSociallySavvy && (
                     <Link
                       href={`/terapeuta/paciente/${patient.id}/socially-savvy`}
@@ -255,7 +289,6 @@ export default async function TerapeutaFichaPacientePage({
             </div>
           </aside>
 
-          {/* Painel Conteúdo Principal */}
           <div className="md:col-span-8 xl:col-span-9">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-paper-line pb-4">
               <h2 className="text-lg font-bold text-ink">Prontuário & Atividades</h2>
@@ -296,6 +329,7 @@ export default async function TerapeutaFichaPacientePage({
                 )
               }
               notes={notesWithLinks}
+              anamneses={dossier.anamneses}
               pendingEvolutions={pendingEvolutions}
               documentsContent={documentsContent}
               abaPrograms={dossier.abaPrograms}

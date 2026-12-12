@@ -1,13 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import {
   NATIVE_INSTRUMENTS,
   isNativeInstrumentKey,
   type NativeInstrument,
   type NativeInstrumentKey,
 } from "@/lib/native-instruments";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type ClinicInstrument = NativeInstrument & {
   enabled: boolean;

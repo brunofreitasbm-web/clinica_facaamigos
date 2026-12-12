@@ -2,8 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import { DISCIPLINES } from "./planos/novo/disciplines";
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Mapeamento de status usado nas ações abaixo — `plan_goals.status` só tem
@@ -26,7 +26,6 @@ const RETURNED_GOAL_STATUS = "suspensa";
 // aqui para quem for mexer depois.
 const VALIDATED_GOAL_STATUS = "atingida";
 
-/** Valida uma meta individual: fica `atingida`, com quem validou e quando. */
 export async function validateGoal(planId: string, goalId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const {
@@ -49,8 +48,7 @@ export async function validateGoal(planId: string, goalId: string): Promise<Acti
 /**
  * Devolve uma meta individual: vira `suspensa` (ver mapeamento acima).
  * `notes` grava em `plan_goals.supervisor_notes` (migration
- * 20260906000003_pdi_completo.sql) — antes não existia coluna pra isso e a
- * observação do supervisor era descartada silenciosamente.
+ * 20260906000003_pdi_completo.sql).
  */
 export async function returnGoal(planId: string, goalId: string, notes?: string): Promise<ActionResult> {
   const supabase = await createClient();
@@ -75,7 +73,7 @@ export async function returnGoal(planId: string, goalId: string, notes?: string)
  * "Devolver com notas" (botão no nível do plano): devolve em lote todas as
  * metas ainda `ativa` do plano, gravando a mesma observação em
  * `supervisor_notes` de cada uma — desde a migration 20260906000003 o schema
- * tem onde persistir esse texto (antes era descartado, ver git history).
+ * tem onde persistir esse texto.
  */
 export async function returnAllPendingGoals(planId: string, notes?: string): Promise<ActionResult> {
   const supabase = await createClient();
@@ -127,6 +125,140 @@ export async function approvePlan(planId: string): Promise<ActionResult> {
     .eq("status", "rascunho");
 
   if (error) return { success: false, error: "Não foi possível aprovar o plano." };
+
+  revalidatePath("/supervisao");
+  return { success: true };
+}
+
+const HORIZONS = ["curto", "medio", "longo"] as const;
+const METHODOLOGIES = ["dtt", "naturalistico", "misto", "outra"] as const;
+
+export type PlanContentInput = {
+  generalObjective: string;
+  familyPriorities: string;
+};
+
+const GOAL_STATUSES = ["ativa", "atingida", "suspensa"] as const;
+
+export type PlanGoalEditInput = {
+  discipline: string;
+  description: string;
+  domain: string;
+  criterion: string;
+  horizon: string;
+  strategy: string;
+  methodology: string;
+  status: string;
+};
+
+function optionalText(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Edita o conteúdo do PTS (objetivo geral e prioridades da família). Vale para
+ * rascunho e para PTS vigente: a supervisão pode corrigir o plano depois de
+ * publicado. Não altera `status`, `version` nem metas — isso segue nas ações
+ * próprias. RLS (`treatment_plans_approve_supervisor`) limita a supervisor/gestor.
+ */
+export async function updatePlanContent(planId: string, input: PlanContentInput): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
+
+  // Decisão: editar um PTS já `aprovado` é in-place. Não cria nova versão
+  // (version/status/previous_plan_id ficam como estão); o histórico entregue à
+  // família fica registrado pela auditoria de `treatment_plans`/`plan_goals`.
+
+  const { error } = await supabase
+    .from("treatment_plans")
+    .update({
+      general_objective: optionalText(input.generalObjective),
+      family_priorities: optionalText(input.familyPriorities),
+    })
+    .eq("id", planId);
+
+  if (error) return { success: false, error: "Não foi possível salvar o objetivo geral do PTS." };
+
+  revalidatePath("/supervisao");
+  return { success: true };
+}
+
+/**
+ * Edita uma meta do PTS. Disciplina e status não são editáveis aqui: a
+ * disciplina define o programa/agenda e o status segue o fluxo de
+ * validação/devolução. `domain` é obrigatório (mesma regra da criação).
+ */
+export async function updatePlanGoal(
+  planId: string,
+  goalId: string,
+  input: PlanGoalEditInput,
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
+
+  const discipline = input.discipline.trim();
+  const description = input.description.trim();
+  const domain = input.domain.trim();
+  if (!discipline || !description || !domain) {
+    return { success: false, error: "Toda meta precisa de disciplina, domínio e descrição." };
+  }
+  if (!DISCIPLINES.some((d) => d.value === discipline)) {
+    return { success: false, error: "Disciplina da meta inválida." };
+  }
+  if (!(GOAL_STATUSES as readonly string[]).includes(input.status)) {
+    return { success: false, error: "Status da meta inválido." };
+  }
+  if (input.horizon && !(HORIZONS as readonly string[]).includes(input.horizon)) {
+    return { success: false, error: "Prazo da meta inválido." };
+  }
+  if (input.methodology && !(METHODOLOGIES as readonly string[]).includes(input.methodology)) {
+    return { success: false, error: "Metodologia da meta inválida." };
+  }
+
+  // Status editado direto aqui não passa pelo fluxo de validação/devolução;
+  // por isso registramos quem mexeu (validated_by) e quando a meta foi atingida,
+  // do mesmo jeito que validateGoal/returnGoal já fazem. O vínculo com o
+  // catálogo de domínios fica em `programs`, não em `plan_goals`.
+  const { data: current, error: readError } = await supabase
+    .from("plan_goals")
+    .select("status")
+    .eq("id", goalId)
+    .eq("treatment_plan_id", planId)
+    .single();
+  if (readError || !current) return { success: false, error: "Meta não encontrada neste PTS." };
+
+  const statusFields =
+    input.status !== current.status
+      ? {
+          status: input.status,
+          validated_by: input.status === "ativa" ? null : user.id,
+          achieved_at: input.status === "atingida" ? new Date().toISOString() : null,
+        }
+      : {};
+
+  const { error } = await supabase
+    .from("plan_goals")
+    .update({
+      discipline,
+      description,
+      domain,
+      criterion: optionalText(input.criterion),
+      horizon: input.horizon || null,
+      strategy: optionalText(input.strategy),
+      methodology: input.methodology || null,
+      ...statusFields,
+    })
+    .eq("id", goalId)
+    .eq("treatment_plan_id", planId);
+
+  if (error) return { success: false, error: "Não foi possível salvar a meta." };
 
   revalidatePath("/supervisao");
   return { success: true };

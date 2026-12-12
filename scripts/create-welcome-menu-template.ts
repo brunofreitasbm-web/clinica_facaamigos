@@ -1,5 +1,3 @@
-// scripts/create-welcome-menu-template.ts
-//
 // Cria na Twilio (Content API) os conteúdos do menu inicial do WhatsApp
 // (lib/welcome-menu.ts). Todos são mensagens de SESSÃO: a família escreve
 // primeiro, então não passam pela aprovação da Meta.

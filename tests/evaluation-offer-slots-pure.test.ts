@@ -6,6 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   pickOfferPage,
+  buildConsecutiveBlocks,
+  pickOfferBlockPage,
   occupancyKey,
   generateEvaluationCandidates,
   buildOccupancy,
@@ -156,4 +158,49 @@ test("piso da 1ª avaliação: nada antes de 06/11/2026", async () => {
   assert.equal(firstOfferDay("2026-11-05"), "2026-11-06");
   assert.equal(firstOfferDay("2026-11-06"), "2026-11-06");
   assert.equal(firstOfferDay("2026-11-09"), "2026-11-09");
+});
+
+import { canResuggest, filterByWindow, offerWindowEnd } from "../lib/evaluation-offer-slots-pure.ts";
+
+test("offerWindowEnd soma 7 dias e vira mês/ano", () => {
+  assert.equal(offerWindowEnd("2026-11-12"), "2026-11-19");
+  assert.equal(offerWindowEnd("2026-11-28"), "2026-12-05");
+  assert.equal(offerWindowEnd("2026-12-29"), "2027-01-05");
+});
+
+test("filterByWindow: âncora+7 entra, âncora+8 sai, sem âncora não restringe", () => {
+  const cs = [{ date: "2026-11-12" }, { date: "2026-11-19" }, { date: "2026-11-20" }];
+  assert.deepEqual(filterByWindow(cs, "2026-11-12").map((c) => c.date), ["2026-11-12", "2026-11-19"]);
+  assert.equal(filterByWindow(cs, null).length, 3);
+});
+
+test("canResuggest: no máximo 3 re-sugestões após a 1ª lista", () => {
+  assert.equal(canResuggest(0), true);
+  assert.equal(canResuggest(2), true);
+  assert.equal(canResuggest(3), false);
+});
+
+test("blocos seguidos: irmãos ficam em horários encostados, da mesma avaliadora e dia, sem blocos sobrepostos", () => {
+  const list = [cand("2026-12-14", "08:00"), cand("2026-12-14", "08:50"), cand("2026-12-14", "09:40"), cand("2026-12-14", "10:30")];
+  const blocks = buildConsecutiveBlocks(list, 2).map((b) => b.map((c) => c.startMin));
+  assert.deepEqual(blocks, [[480, 530].map((m) => m), [580, 630]].map((b) => b));
+});
+
+test("blocos seguidos: horário com buraco no meio ou de outra avaliadora não forma bloco", () => {
+  const gap = [cand("2026-12-14", "08:00"), cand("2026-12-14", "09:40")];
+  assert.equal(buildConsecutiveBlocks(gap, 2).length, 0);
+  const other = [cand("2026-12-14", "08:00", "A"), cand("2026-12-14", "08:50", "B")];
+  assert.equal(buildConsecutiveBlocks(other, 2).length, 0);
+});
+
+test("blocos seguidos: 3 irmãos exigem 3 horários encostados; o 1º bloco da página 0 é o mais cedo", () => {
+  const list = [cand("2026-12-15", "08:00"), cand("2026-12-15", "08:50"), cand("2026-12-14", "08:00"), cand("2026-12-14", "08:50"), cand("2026-12-14", "09:40")];
+  const page = pickOfferBlockPage(list, new Map(), 0, 3);
+  assert.equal(page.length, 1);
+  assert.deepEqual(page[0].map((c) => c.startMin), [480, 530, 580]);
+  assert.equal(page[0][0].date, "2026-12-14");
+});
+
+test("blocos seguidos: tamanho 1 devolve cada horário como bloco de um", () => {
+  assert.equal(buildConsecutiveBlocks([cand("2026-12-14", "08:00"), cand("2026-12-14", "08:50")], 1).length, 2);
 });

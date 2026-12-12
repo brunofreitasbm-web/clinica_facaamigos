@@ -10,14 +10,14 @@ import {
   saveDraftAdjustment,
   splitSiblingFromDraft,
   type DraftAdjustData,
-} from "./draft-adjust-actions";
+} from "../../rascunhos/draft-adjust-actions";
 
 /**
  * "Ajustar cadastro" do cartão de Autorizações / Fila de pendências: a recepção
  * e a supervisão corrigem dados do contato sem sair da tela e, quando duas
  * crianças chegaram juntas no mesmo contato, criam o irmão como cadastro
- * separado (cada criança precisa do próprio paciente e rascunho para aparecer
- * na Agenda de 1ª Avaliação).
+ * separado (cada criança tem o próprio paciente e rascunho e segue o próprio
+ * fluxo na Fila de entrada: documentos, guia, autorização e agendamento).
  */
 
 const LABEL = "text-xs font-medium uppercase tracking-wide text-ink-soft";
@@ -57,7 +57,19 @@ function Field({
   );
 }
 
-export function DraftAdjustButton({ draftId, label = "Ajustar cadastro" }: { draftId: string; label?: string }) {
+export function DraftAdjustButton({
+  draftId,
+  memberDraftIds,
+  onSaved,
+  label = "Ajustar cadastro",
+}: {
+  draftId: string;
+  /** Rascunhos mesclados na mesma família (o aberto inclusive): a correção vale para todos. */
+  memberDraftIds?: string[];
+  /** Depois de salvar: quem mostra os dados (ex.: o detalhe da Fila) busca de novo. */
+  onSaved?: () => void;
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -65,12 +77,22 @@ export function DraftAdjustButton({ draftId, label = "Ajustar cadastro" }: { dra
         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         {label}
       </button>
-      {open && <DraftAdjustDialog draftId={draftId} onClose={() => setOpen(false)} />}
+      {open && <DraftAdjustDialog draftId={draftId} memberDraftIds={memberDraftIds} onSaved={onSaved} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function DraftAdjustDialog({ draftId, onClose }: { draftId: string; onClose: () => void }) {
+function DraftAdjustDialog({
+  draftId,
+  memberDraftIds,
+  onSaved,
+  onClose,
+}: {
+  draftId: string;
+  memberDraftIds?: string[];
+  onSaved?: () => void;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [data, setData] = useState<DraftAdjustData | null>(null);
@@ -109,6 +131,7 @@ function DraftAdjustDialog({ draftId, onClose }: { draftId: string; onClose: () 
       }
       toast(res.note ?? successText, "success");
       router.refresh();
+      onSaved?.();
       onClose();
     });
   };
@@ -146,13 +169,16 @@ function DraftAdjustDialog({ draftId, onClose }: { draftId: string; onClose: () 
             <button
               key={key}
               type="button"
+              // Sem prontuário da primeira criança o servidor recusa o irmão: melhor explicar do que deixar preencher.
+              disabled={key === "irmao" && data !== null && !data.patient.id}
+              title={key === "irmao" && data !== null && !data.patient.id ? "Cadastre a primeira criança (Conferir e cadastrar) antes de adicionar o irmão." : undefined}
               onClick={() => {
                 setTab(key);
                 setError(null);
               }}
               className={`rounded-t-md px-3 py-1.5 text-sm font-medium ${
                 tab === key ? "border-b-2 border-[var(--color-accent)] text-ink" : "text-ink-soft hover:text-ink"
-              }`}
+              } disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {text}
             </button>
@@ -168,6 +194,7 @@ function DraftAdjustDialog({ draftId, onClose }: { draftId: string; onClose: () 
               className="flex flex-col gap-4"
               action={(formData) => run(() => saveDraftAdjustment(draftId, formData), "Cadastro atualizado.")}
             >
+              <input type="hidden" name="member_ids" value={(memberDraftIds ?? []).join(",")} />
               <input type="hidden" name="guardian_id" value={data.guardian.id ?? ""} />
               <input type="hidden" name="insurance_id" value={data.insurance.id ?? ""} />
               <fieldset className="grid grid-cols-2 gap-3 border-0 p-0">
@@ -222,7 +249,7 @@ function DraftAdjustDialog({ draftId, onClose }: { draftId: string; onClose: () 
                 Dados do irmão
                 <HelpHint
                   label="Ajuda: separar irmão"
-                  text="Use quando duas crianças vieram no mesmo contato e só uma aparece. O irmão é criado como paciente próprio, com o mesmo responsável e convênio, e entra na fila com a autorização já liberada para o contato de origem."
+                  text="Use quando duas crianças vieram no mesmo contato e só uma aparece. O irmão é criado como cadastro próprio, com o mesmo responsável e convênio, e entra na Fila de entrada para pedir os documentos e enviar a guia dele. A autorização do plano é por criança: ele não herda a do irmão."
                 />
               </p>
               <div className="grid grid-cols-2 gap-3">

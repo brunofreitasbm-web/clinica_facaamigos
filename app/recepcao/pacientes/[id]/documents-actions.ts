@@ -1,21 +1,21 @@
-// app/recepcao/pacientes/[id]/documents-actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
 import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo limite do bucket `clinic-documents` (25MB, já configurado no Storage).
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 // Teto do PRD §11 — nunca aumentar.
-const SIGNED_URL_TTL_SECONDS = 900;
 
 /**
  * Remove a linha de `documents` criada nesta mesma requisição quando o
@@ -40,6 +40,8 @@ export async function uploadDocument(
   patientId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!patientId) return { success: false, error: "Paciente inválido." };
 
   const file = formData.get("file");
@@ -116,7 +118,7 @@ export async function uploadDocument(
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
       contentType: sniffed.mime,
       upsert: false,
@@ -136,6 +138,8 @@ export async function uploadDocument(
 }
 
 export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();
@@ -171,7 +175,7 @@ export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {

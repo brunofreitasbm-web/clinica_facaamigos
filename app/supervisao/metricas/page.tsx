@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { HelpHint } from "@/components/ui/help-hint";
 import { BonusProgressCard } from "@/components/bonus-progress-card";
+import { ResumoIncentivo } from "@/components/incentivo/resumo-bonificacao";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { getMyBonusProgress } from "@/lib/bonus-progress";
@@ -42,6 +43,7 @@ export default async function SupervisaoMetricasPage() {
             <HelpHint text="Progresso do mês corrente nas métricas de bonificação definidas pelo gestor para a Coordenação clínica. Atualiza a cada carregamento; o valor oficial é fechado no dia 1." />
           </h1>
         </div>
+        <ResumoIncentivo profileId={profile.id} href="/supervisao/incentivo" />
         <BonusProgressCard progress={progress} />
       </PageContainer>
     </div>

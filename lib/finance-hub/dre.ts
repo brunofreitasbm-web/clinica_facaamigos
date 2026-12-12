@@ -1,14 +1,11 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { listFinUnits, getMonthlyEntries } from "./repo";
 import { getPosUnitMonthlyFigures } from "./pos-data";
 import { getClinicaMonthlyFigures } from "./clinica-data";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { FinUnit, FinMonthlyEntry } from "./types";
+import type { Supa } from "@/lib/supa";
 
-type Supa = SupabaseClient<Database>;
-
-export type UnitDreRow = {
+type UnitDreRow = {
   unit: FinUnit;
   disponivel: boolean;
   motivoIndisponivel?: string;
@@ -101,7 +98,6 @@ export async function getConsolidatedFinancials(supabase: Supa, competenceMonth:
         });
       }
 
-      // clinica
       const clinica = await getClinicaMonthlyFigures(supabase, DEV_CLINIC_ID, competenceMonth);
       const receitaOperacional = clinica.receitaConvenio + clinica.receitaParticular;
       const custosDiretos = clinica.repasseTerapeutas + manual.custos_diretos_manuais;

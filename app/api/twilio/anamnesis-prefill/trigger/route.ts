@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 
 /**
  * Lembrete de anamnese pré-consulta (pg_cron, a cada 30min — ver
@@ -8,11 +9,6 @@ import { NextRequest, NextResponse } from "next/server";
  * trazia os botões "Sim, vamos começar" / "Preencher na clínica". A rota continua
  * respondendo (o cron não quebra), mas não envia nada.
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+export const POST = cronRoute(async () => {
   return NextResponse.json({ sent: 0, failed: 0, disabled: true });
-}
+});
