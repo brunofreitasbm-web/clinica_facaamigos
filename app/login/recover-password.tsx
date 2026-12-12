@@ -60,7 +60,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
   if (step === "done") {
     return (
       <div className="flex flex-col gap-4">
-        <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800 border border-emerald-200">
+        <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">
           ✓ Senha alterada. Entre com a nova senha.
         </div>
         <button
@@ -100,7 +100,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           {info && (
-            <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800 border border-emerald-200">{info}</div>
+            <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">{info}</div>
           )}
           <div>
             <label className={labelClass} htmlFor="recover-code">
@@ -149,13 +149,13 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
               className={inputClass}
             />
             {confirm.length > 0 && confirm !== password && (
-              <span className="mt-1 block text-[11px] text-red-700">As senhas não conferem.</span>
+              <span className="mt-1 block text-[11px] text-status-negative-text">As senhas não conferem.</span>
             )}
           </div>
         </>
       )}
 
-      {error && <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">{error}</div>}
+      {error && <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative">{error}</div>}
 
       <button
         type="submit"

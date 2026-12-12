@@ -60,7 +60,7 @@ export function ChangePasswordForm() {
           className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
         />
         {confirmPassword.length > 0 && !passwordsMatch && (
-          <span className="mt-1 block text-[11px] text-red-600">As senhas não conferem.</span>
+          <span className="mt-1 block text-[11px] text-status-negative-text">As senhas não conferem.</span>
         )}
       </div>
       <button
@@ -72,7 +72,7 @@ export function ChangePasswordForm() {
       </button>
 
       {error && (
-        <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">
+        <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative">
           {error}
         </div>
       )}

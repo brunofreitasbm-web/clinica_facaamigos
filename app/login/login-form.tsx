@@ -225,7 +225,7 @@ export function LoginForm() {
           </button>
 
           {error && (
-            <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200 text-left">
+            <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative text-left">
               {error}
             </div>
           )}
@@ -266,7 +266,7 @@ export function LoginForm() {
               </button>
 
               {error && (
-                <div className="rounded bg-amber-50 p-3 text-xs text-amber-900 border border-amber-200 leading-relaxed">
+                <div className="rounded bg-status-pending-soft p-3 text-xs text-status-pending-text border border-status-pending leading-relaxed">
                   ⚠️ {error}
                 </div>
               )}
@@ -317,13 +317,13 @@ export function LoginForm() {
               )}
 
               {successMsg && (
-                <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800 border border-emerald-200">
+                <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">
                   ✓ {successMsg}
                 </div>
               )}
 
               {error && (
-                <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">
+                <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative">
                   ⚠️ {error}
                 </div>
               )}

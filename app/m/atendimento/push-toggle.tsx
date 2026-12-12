@@ -83,7 +83,7 @@ export function PushToggle() {
         {active ? <BellOff size={14} /> : <Bell size={14} />}
         {active ? "Desativar avisos neste aparelho" : "Ativar avisos de mensagem nova"}
       </button>
-      {message && <p className="mt-1 text-[11px] text-red-600">{message}</p>}
+      {message && <p className="mt-1 text-[11px] text-status-negative-text">{message}</p>}
     </div>
   );
 }

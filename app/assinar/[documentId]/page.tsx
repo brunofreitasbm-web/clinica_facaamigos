@@ -160,23 +160,23 @@ export default function DocumentSignaturePage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6">
-        <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-4" />
-        <p className="text-slate-300 font-medium text-lg">Carregando documento da clínica...</p>
+      <div className="min-h-screen bg-neutral-900 text-white flex flex-col items-center justify-center p-6">
+        <Loader2 className="w-10 h-10 text-status-positive-text animate-spin mb-4" />
+        <p className="text-ink-faint font-medium text-lg">Carregando documento da clínica...</p>
       </div>
     );
   }
 
   if (error || !docData) {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6">
-        <div className="bg-slate-800/80 border border-rose-500/30 p-8 rounded-2xl max-w-md text-center shadow-2xl">
-          <AlertCircle className="w-14 h-14 text-rose-400 mx-auto mb-4" />
+      <div className="min-h-screen bg-neutral-900 text-white flex flex-col items-center justify-center p-6">
+        <div className="bg-neutral-800/80 border border-status-negative/30 p-8 rounded-2xl max-w-md text-center shadow-2xl">
+          <AlertCircle className="w-14 h-14 text-status-negative-text mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2 text-rose-200">Documento Indisponível</h2>
-          <p className="text-slate-300 mb-6">{error || "Não foi possível localizar o termo solicitado."}</p>
+          <p className="text-ink-faint mb-6">{error || "Não foi possível localizar o termo solicitado."}</p>
           <a
             href="/"
-            className="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-medium px-5 py-2.5 rounded-xl transition"
+            className="inline-flex items-center gap-2 bg-neutral-700 hover:bg-neutral-600 text-white font-medium px-5 py-2.5 rounded-xl transition"
           >
             Voltar ao Início
           </a>
@@ -186,24 +186,24 @@ export default function DocumentSignaturePage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 pb-16">
-      <header className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border-b border-emerald-900/40 sticky top-0 z-30 backdrop-blur-md bg-opacity-90">
+    <div className="min-h-screen bg-neutral-900 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-ink pb-16">
+      <header className="bg-gradient-to-r from-neutral-900 via-status-positive to-neutral-900 border-b border-status-positive/40 sticky top-0 z-30 backdrop-blur-md bg-opacity-90">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50">
-              <ShieldCheck className="w-6 h-6 text-slate-950 stroke-[2.5]" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-status-positive to-teal-600 flex items-center justify-center shadow-lg shadow-status-positive/50">
+              <ShieldCheck className="w-6 h-6 text-ink stroke-[2.5]" />
             </div>
             <div>
               <h1 className="font-extrabold text-lg text-white tracking-tight flex items-center gap-2">
                 Clínica Faça Amigos
-                <span className="bg-emerald-500/20 text-emerald-300 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 font-semibold">
+                <span className="bg-emerald-500/20 text-emerald-300 text-xs px-2 py-0.5 rounded-full border border-status-positive/30 font-semibold">
                   Portal Seguro
                 </span>
               </h1>
-              <p className="text-xs text-slate-400">Assinatura Eletrônica de Documentos Terapêuticos</p>
+              <p className="text-xs text-ink-faint">Assinatura Eletrônica de Documentos Terapêuticos</p>
             </div>
           </div>
-          <div className="hidden sm:flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-3 py-1.5 rounded-lg">
+          <div className="hidden sm:flex items-center gap-2 text-xs text-status-positive-text bg-status-positive-text/60 border border-status-positive/40 px-3 py-1.5 rounded-lg">
             <Lock className="w-3.5 h-3.5" />
             <span>Autenticação OTP SMS/WhatsApp</span>
           </div>
@@ -211,7 +211,7 @@ export default function DocumentSignaturePage({
       </header>
 
       <main className="max-w-4xl mx-auto px-4 pt-8">
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 mb-6 shadow-xl backdrop-blur">
+        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 mb-6 shadow-xl backdrop-blur">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="inline-block bg-teal-500/10 text-teal-300 text-xs font-semibold px-3 py-1 rounded-md border border-teal-500/20 uppercase tracking-wider mb-2">
@@ -220,12 +220,12 @@ export default function DocumentSignaturePage({
               <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
                 {docData.title}
               </h2>
-              <p className="text-slate-400 text-sm mt-1">
+              <p className="text-ink-faint text-sm mt-1">
                 Paciente: <strong className="text-slate-200">{docData.patientName}</strong>
               </p>
             </div>
-            <div className="text-left sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-800">
-              <p className="text-xs text-slate-400">Data de Emissão</p>
+            <div className="text-left sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-neutral-800">
+              <p className="text-xs text-ink-faint">Data de Emissão</p>
               <p className="text-sm font-semibold text-slate-200">
                 {new Date(docData.uploadedAt).toLocaleDateString("pt-BR")}
               </p>
@@ -233,48 +233,48 @@ export default function DocumentSignaturePage({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden mb-8">
-          <div className="bg-slate-800/60 border-b border-slate-800 px-6 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-slate-300 font-semibold text-sm">
-              <FileText className="w-4 h-4 text-emerald-400" />
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl shadow-xl overflow-hidden mb-8">
+          <div className="bg-neutral-800/60 border-b border-neutral-800 px-6 py-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-ink-faint font-semibold text-sm">
+              <FileText className="w-4 h-4 text-status-positive-text" />
               <span>Conteúdo do Termo de Consentimento</span>
             </div>
-            <span className="text-xs text-slate-400">Role para ler na íntegra</span>
+            <span className="text-xs text-ink-faint">Role para ler na íntegra</span>
           </div>
 
-          <div className="p-6 max-h-[380px] overflow-y-auto font-mono text-sm leading-relaxed text-slate-300 whitespace-pre-wrap selection:bg-emerald-500/30 selection:text-emerald-200">
+          <div className="p-6 max-h-[380px] overflow-y-auto font-mono text-sm leading-relaxed text-ink-faint whitespace-pre-wrap selection:bg-emerald-500/30 selection:text-emerald-200">
             {docData.content}
           </div>
         </div>
 
-        <div className="bg-gradient-to-b from-slate-900 to-slate-900/95 border border-emerald-900/50 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div className="bg-gradient-to-b from-neutral-900 to-neutral-900/95 border border-status-positive/50 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
           <div className="absolute -top-24 -right-24 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
           {/* CASO 1: AINDA NÃO ASSINADO - PREENCHIMENTO E OTP */}
           {otpStep !== "confirmed" && (
             <div>
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-status-positive/20 flex items-center justify-center text-status-positive-text">
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white">Assinar Eletronicamente</h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-ink-faint">
                     Insira os dados do responsável legal para receber o código de confirmação no celular.
                   </p>
                 </div>
               </div>
 
               {otpError && (
-                <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm p-4 rounded-xl mb-6 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div className="bg-rose-500/10 border border-status-negative/30 text-rose-300 text-sm p-4 rounded-xl mb-6 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-status-negative-text shrink-0 mt-0.5" />
                   <div>{otpError}</div>
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-faint mb-1.5">
                     Nome Completo do Responsável *
                   </label>
                   <input
@@ -283,12 +283,12 @@ export default function DocumentSignaturePage({
                     onChange={(e) => setSignerName(e.target.value)}
                     placeholder="Ex: Maria da Silva"
                     disabled={otpStep === "sent"}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition"
+                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-status-positive rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-faint mb-1.5">
                     CPF do Responsável *
                   </label>
                   <input
@@ -299,12 +299,12 @@ export default function DocumentSignaturePage({
                     onChange={(e) => setSignerCpf(e.target.value)}
                     placeholder="000.000.000-00"
                     disabled={otpStep === "sent"}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition"
+                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-status-positive rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-faint mb-1.5">
                     Celular (SMS / WhatsApp) *
                   </label>
                   <input
@@ -315,7 +315,7 @@ export default function DocumentSignaturePage({
                     onChange={(e) => setSignerPhone(e.target.value)}
                     placeholder="(11) 99999-8888"
                     disabled={otpStep === "sent"}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition"
+                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-status-positive rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 outline-none transition"
                   />
                 </div>
               </div>
@@ -325,7 +325,7 @@ export default function DocumentSignaturePage({
                   type="button"
                   onClick={handleRequestOtp}
                   disabled={otpLoading}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-status-positive to-teal-600 hover:from-status-positive hover:to-teal-500 text-ink font-bold px-6 py-3 rounded-xl shadow-lg shadow-status-positive/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {otpLoading ? (
                     <>
@@ -342,10 +342,10 @@ export default function DocumentSignaturePage({
               )}
 
               {otpStep === "sent" && (
-                <div className="bg-slate-950 border border-emerald-800/40 p-6 rounded-2xl">
+                <div className="bg-neutral-900 border border-status-positive/40 p-6 rounded-2xl">
                   {otpMessage && (
-                    <p className="text-xs text-emerald-300 mb-4 bg-emerald-950/60 border border-emerald-800/40 p-3 rounded-lg flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <p className="text-xs text-emerald-300 mb-4 bg-status-positive-text/60 border border-status-positive/40 p-3 rounded-lg flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-status-positive-text shrink-0" />
                       {otpMessage}
                     </p>
                   )}
@@ -361,14 +361,14 @@ export default function DocumentSignaturePage({
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                       placeholder="123456"
-                      className="w-full sm:w-48 bg-slate-900 border border-emerald-500 text-center font-mono text-2xl font-bold tracking-[0.3em] px-4 py-3 rounded-xl text-emerald-300 outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full sm:w-48 bg-neutral-900 border border-status-positive text-center font-mono text-2xl font-bold tracking-[0.3em] px-4 py-3 rounded-xl text-emerald-300 outline-none focus:ring-2 focus:ring-status-positive/40"
                     />
 
                     <button
                       type="button"
                       onClick={handleConfirmSignature}
                       disabled={otpLoading || otpCode.length !== 6}
-                      className="w-full sm:flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full sm:flex-1 bg-emerald-500 hover:bg-emerald-400 text-ink font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-status-positive/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {otpLoading ? (
                         <>
@@ -384,11 +384,11 @@ export default function DocumentSignaturePage({
                     </button>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-4 flex items-center justify-between text-xs text-ink-faint">
                     <button
                       type="button"
                       onClick={() => setOtpStep("initial")}
-                      className="text-slate-400 hover:text-slate-200 underline cursor-pointer"
+                      className="text-ink-faint hover:text-slate-200 underline cursor-pointer"
                     >
                       Alterar dados ou telefone
                     </button>
@@ -402,44 +402,44 @@ export default function DocumentSignaturePage({
           {/* CASO 2: ASSINATURA CONFIRMADA COM SUCESSO - SELO E OPÇÃO DE E-MAIL */}
           {otpStep === "confirmed" && signatureResult && (
             <div>
-              <div className="bg-emerald-950/40 border border-emerald-500/30 p-6 rounded-2xl mb-8 relative">
+              <div className="bg-status-positive-text/40 border border-status-positive/30 p-6 rounded-2xl mb-8 relative">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-950">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-status-positive/40 flex items-center justify-center text-status-positive-text shadow-lg shadow-status-positive">
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
                   <div>
                     <h3 className="text-xl font-bold text-emerald-200">
                       Documento Assinado com Sucesso!
                     </h3>
-                    <p className="text-xs text-emerald-400/80">
+                    <p className="text-xs text-status-positive-text/80">
                       Autenticação válida registrada no Prontuário Único Unificado.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono bg-slate-950/70 p-4 rounded-xl border border-emerald-900/40">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono bg-neutral-900/70 p-4 rounded-xl border border-status-positive/40">
                   <div>
-                    <span className="text-slate-400 block">Assinado por:</span>
+                    <span className="text-ink-faint block">Assinado por:</span>
                     <strong className="text-slate-200 text-sm font-sans">{signerName}</strong>
-                    <span className="text-slate-400 block mt-1">CPF: {maskCpf(signerCpf)}</span>
+                    <span className="text-ink-faint block mt-1">CPF: {maskCpf(signerCpf)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Data e Hora exatas:</span>
+                    <span className="text-ink-faint block">Data e Hora exatas:</span>
                     <strong className="text-slate-200 text-sm font-sans">
                       {new Date(signatureResult.signedAt).toLocaleString("pt-BR")}
                     </strong>
-                    <span className="text-slate-400 block mt-1">
+                    <span className="text-ink-faint block mt-1">
                       Código: {signatureResult.validationCode}
                     </span>
                   </div>
-                  <div className="sm:col-span-2 border-t border-slate-800 pt-2 text-[11px] text-slate-400 break-all">
+                  <div className="sm:col-span-2 border-t border-neutral-800 pt-2 text-[11px] text-ink-faint break-all">
                     <span>Hash SHA-256 da Assinatura: </span>
                     <span className="text-emerald-300">{signatureResult.documentHash}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl">
+              <div className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl">
                 <div className="flex items-center gap-3 mb-3">
                   <Mail className="w-5 h-5 text-teal-400" />
                   <h4 className="text-base font-bold text-white">
@@ -447,26 +447,26 @@ export default function DocumentSignaturePage({
                   </h4>
                 </div>
 
-                <p className="text-xs text-slate-400 mb-4">
-                  Digite seu e-mail abaixo e pressione <kbd className="bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded text-[10px]">Enter</kbd> para receber o comprovante em PDF imediatamente.
+                <p className="text-xs text-ink-faint mb-4">
+                  Digite seu e-mail abaixo e pressione <kbd className="bg-neutral-800 text-slate-200 px-1.5 py-0.5 rounded text-[10px]">Enter</kbd> para receber o comprovante em PDF imediatamente.
                 </p>
 
                 {emailSuccess && (
-                  <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-3.5 rounded-xl mb-4 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div className="bg-emerald-500/10 border border-status-positive/30 text-emerald-300 text-xs p-3.5 rounded-xl mb-4 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-status-positive-text shrink-0" />
                     <span>{emailSuccess}</span>
                   </div>
                 )}
 
                 {emailError && (
-                  <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs p-3.5 rounded-xl mb-4 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <div className="bg-rose-500/10 border border-status-negative/30 text-rose-300 text-xs p-3.5 rounded-xl mb-4 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-status-negative-text shrink-0" />
                     <span>{emailError}</span>
                   </div>
                 )}
 
                 <form onSubmit={handleSendEmail} className="flex flex-col sm:flex-row items-center gap-3">
-                  <p className="w-full sm:flex-1 text-sm text-slate-400">
+                  <p className="w-full sm:flex-1 text-sm text-ink-faint">
                     A cópia vai para o e-mail cadastrado na clínica.
                   </p>
                   <button
