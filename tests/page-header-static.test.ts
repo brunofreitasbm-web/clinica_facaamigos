@@ -11,7 +11,8 @@ const MODULES = ["gestor", "recepcao", "supervisao", "faturamento", "financeiro"
 
 // Telas em que o h1 é a identidade do registro ou de um fluxo próprio (ficha, mobile, assinatura).
 const ALLOWED = new Set([
-  "app/recepcao/pacientes/[id]/edit-registration-button.tsx",
+  "app/recepcao/pacientes/[id]/registration-section.tsx",
+  "app/recepcao/pacientes/[id]/registration-section.tsx",
   "app/recepcao/pacientes/[id]/gestao/patient-header-panel.tsx",
   "app/gestor/pacientes/[id]/layout.tsx",
   // Layout próprio: painel com várias ações, cartaz de impressão, home e fluxos mobile do terapeuta.

@@ -149,13 +149,13 @@ test("toFilaDetail: hasPlan vem das pendências e é falso quando a informação
 });
 
 test("rota: sessão antes do id, 401 JSON sem cache, consolidado sem persistir, nunca o avulso como primeira fonte", () => {
-  const route = readFileSync("app/recepcao/fila/detalhe/[draftId]/route.ts", "utf8").replace(/\/\/.*$/gm, "");
+  const route = readFileSync("app/recepcao/fila/detalhe/[draftId]/route.ts", "utf8").replace(/\r\n/g, "\n").replace(/\/\/.*$/gm, "");
   assert.ok(route.indexOf("getUser()") < route.indexOf("isUuid(draftId)"));
   assert.match(route, /\{ error: "unauthenticated" \}, \{ status: 401, headers: NO_STORE \}/);
   assert.match(route, /"Cache-Control": "private, no-store"/);
   assert.match(route, /getConsolidatedRegistrationDraft\(/);
   assert.doesNotMatch(route, /getSingleRegistrationDraft/);
-  const lib = readFileSync("lib/reception-queue/consolidated-draft.ts", "utf8");
+  const lib = readFileSync("lib/reception-queue/consolidated-draft.ts", "utf8").replace(/\r\n/g, "\n");
   const fn = /export async function getConsolidatedRegistrationDraft[\s\S]*?\n}\n/.exec(lib)?.[0] ?? "";
   assert.match(fn, /persistMerge: false/);
   assert.match(fn, /onlyIds: memberIds/);
@@ -166,7 +166,7 @@ test("a tela não usa mais a server action de detalhe", () => {
   assert.equal(existsSync("app/recepcao/fila/fila-detail-action.ts"), false);
   assert.equal(existsSync("app/api/recepcao/fila-de-entrada"), false);
   assert.equal(existsSync("app/api/recepcao/fila"), false);
-  const panel = readFileSync("app/recepcao/fila/fila-detail.tsx", "utf8");
+  const panel = readFileSync("app/recepcao/fila/fila-detail.tsx", "utf8").replace(/\r\n/g, "\n");
   assert.match(panel, /filaDetailUrl\(item\.draftId, item\.memberDraftIds\)/);
   assert.match(panel, /redirect: "manual"/);
   assert.match(panel, /classifyDetailResponse\(/);
@@ -176,7 +176,7 @@ test("a tela não usa mais a server action de detalhe", () => {
   assert.match(panel, /Tentar de novo/);
   assert.match(panel, /Atualizando…/);
   assert.match(panel, /locked=\{isDetailLocked\(load\)\}/);
-  const step = readFileSync("app/recepcao/fila/fila-next-step.tsx", "utf8");
+  const step = readFileSync("app/recepcao/fila/fila-next-step.tsx", "utf8").replace(/\r\n/g, "\n");
   assert.doesNotMatch(step, /const locked = false/);
   assert.match(step, /locked: boolean/);
 });
@@ -201,7 +201,7 @@ test("isPathAllowedForRole: mesma regra do middleware (home + prefixos; gestor i
   assert.equal(isPathAllowedForRole("recepcao", "/m/atendimento"), true);
   assert.equal(isPathAllowedForRole("responsavel", "/familia/x"), true);
   assert.equal(isPathAllowedForRole("gestor", "/qualquer"), true);
-  const mw = readFileSync("lib/supabase/middleware.ts", "utf8");
+  const mw = readFileSync("lib/supabase/middleware.ts", "utf8").replace(/\r\n/g, "\n");
   assert.match(mw, /isPathAllowedForRole\(role, pathname\)/);
 });
 
@@ -220,7 +220,7 @@ test("classifyDetailResponse: redirecionamento ou HTML é sessão expirada; 404 
 test("leitura por ids não filtra rejeitados nem só ativos (a lista já decidiu quem é do caso)", () => {
   assert.deepEqual(draftReadFilters(), { ids: null, activeOnly: true });
   assert.deepEqual(draftReadFilters(["a", "b"]), { ids: ["a", "b"], activeOnly: false });
-  const lib = readFileSync("lib/reception-queue/pending-drafts.ts", "utf8");
+  const lib = readFileSync("lib/reception-queue/pending-drafts.ts", "utf8").replace(/\r\n/g, "\n");
   const fn = /async function getPendingRegistrationDrafts[\s\S]*?\n}\n/.exec(lib)?.[0] ?? "";
   assert.equal((fn.match(/applyDraftReadFilters\(/g) ?? []).length, 1, "a leitura usa o filtro");
   assert.doesNotMatch(fn, /\.neq\("status", "rejected"\)/, "o filtro de ativos mora em applyDraftReadFilters");

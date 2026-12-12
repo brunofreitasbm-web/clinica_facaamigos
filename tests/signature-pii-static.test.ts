@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { maskCpf, maskPhone, maskPersonName, signatureValidationCode } from "../lib/pii-mask.ts";
 
-const ACTIONS = readFileSync("app/assinar/[documentId]/signature-actions.ts", "utf8");
-const PAGE = readFileSync("app/assinar/[documentId]/page.tsx", "utf8");
+const ACTIONS = readFileSync("app/assinar/[documentId]/signature-actions.ts", "utf8").replace(/\r\n/g, "\n");
+const PAGE = readFileSync("app/assinar/[documentId]/page.tsx", "utf8").replace(/\r\n/g, "\n");
 
 function sliceFn(src: string, startMarker: string, endMarker: string): string {
   const a = src.indexOf(startMarker);

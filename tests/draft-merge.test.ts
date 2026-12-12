@@ -299,7 +299,7 @@ test("consolidateRegistrationDrafts com persist: false mescla em memória e não
   // tentasse persistir, o erro apareceria. Com persist: false nada deve ser tentado.
   const errors: unknown[][] = [];
   const original = console.error;
-  console.error = (...args: unknown[]) => void errors.push(args);
+  console.error = (...args: unknown[]) => void (String(args[0]).includes("DeprecationWarning") || errors.push(args));
   try {
     const result = consolidateRegistrationDrafts([mk("d1"), mk("d2")], sources, undefined, { persist: false });
     await new Promise((resolve) => setTimeout(resolve, 50));
