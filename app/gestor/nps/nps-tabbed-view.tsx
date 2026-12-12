@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { NpsMetricsCards, type ScoreDistribution } from "./nps-metrics-cards";
+import { NpsMetricsCards, type NpsPrevious, type ScoreDistribution } from "./nps-metrics-cards";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 import { FamilyFeedbackPanel, type FamilyFeedbackRow } from "./family-feedback-panel";
 import Link from "next/link";
 
@@ -13,6 +15,8 @@ export function NpsTabbedView({
   combinedResponseCount,
   monthlyAvgScore,
   monthlyResponseCount,
+  satisfiedPct,
+  previous,
   pendingAlertsCount,
   familyFeedback,
 }: {
@@ -23,6 +27,8 @@ export function NpsTabbedView({
   combinedResponseCount: number;
   monthlyAvgScore: number | null;
   monthlyResponseCount: number;
+  satisfiedPct: number | null;
+  previous: NpsPrevious;
   pendingAlertsCount: number;
   familyFeedback: FamilyFeedbackRow[];
 }) {
@@ -121,6 +127,8 @@ export function NpsTabbedView({
             combinedResponseCount={combinedResponseCount}
             monthlyAvgScore={monthlyAvgScore}
             monthlyResponseCount={monthlyResponseCount}
+            satisfiedPct={satisfiedPct}
+            previous={previous}
           />
 
           {pendingAlertsCount > 0 && (
@@ -211,29 +219,28 @@ export function NpsTabbedView({
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <div className="card min-w-[220px]">
-              <span className="card-kicker">NPS Interno do Mês (0-10)</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                8.9
-              </span>
-              <span className="text-xs text-ink-faint">78% de participação da equipe</span>
-            </div>
-
-            <div className="card min-w-[180px]">
-              <span className="card-kicker">Clima Organizacional</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                4.7 ★
-              </span>
-              <span className="text-xs text-ink-faint">Média da equipe</span>
-            </div>
-
-            <div className="card min-w-[180px]">
-              <span className="card-kicker">Suporte da Gestão</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                4.5 ★
-              </span>
-              <span className="text-xs text-ink-faint">Média da equipe</span>
-            </div>
+            {/* Valores de exemplo fixos (a pesquisa interna ainda não grava respostas): sem histórico, sem base. */}
+            <KpiCard
+              className="min-w-[220px]"
+              label="NPS Interno do Mês (0-10)"
+              value="8.9"
+              caption="78% de participação da equipe"
+              comparison={computeVariation(null, null)}
+            />
+            <KpiCard
+              className="min-w-[180px]"
+              label="Clima Organizacional"
+              value="4.7 ★"
+              caption="Média da equipe"
+              comparison={computeVariation(null, null)}
+            />
+            <KpiCard
+              className="min-w-[180px]"
+              label="Suporte da Gestão"
+              value="4.5 ★"
+              caption="Média da equipe"
+              comparison={computeVariation(null, null)}
+            />
 
             <div className="card min-w-[200px] flex-1">
               <span className="card-kicker">Próximo Disparo Agendado</span>
