@@ -272,6 +272,29 @@ export async function deleteStaff(profileId: string): Promise<ActionResult> {
     };
   }
 
+  // O admin client ignora RLS: confirma que o alvo é da clínica do gestor antes de qualquer escrita.
+  const { data: target } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", profileId)
+    .eq("clinic_id", caller.clinicId)
+    .maybeSingle();
+  if (!target) return { success: false, error: "Colaborador não encontrado." };
+
+  // Vínculos de acesso a pacientes (terapeuta/supervisor) bloqueiam a exclusão por FK:
+  // remove os do colaborador e preserva os concedidos por ele (granted_by vira nulo).
+  const { error: accessError } = await admin.from("patient_access").delete().eq("profile_id", profileId);
+  if (accessError) {
+    return { success: false, error: `Não foi possível remover os vínculos do colaborador: ${accessError.message}` };
+  }
+  const { error: grantedByError } = await admin
+    .from("patient_access")
+    .update({ granted_by: null })
+    .eq("granted_by", profileId);
+  if (grantedByError) {
+    return { success: false, error: `Não foi possível remover os vínculos do colaborador: ${grantedByError.message}` };
+  }
+
   const { error: profileError } = await admin
     .from("profiles")
     .delete()
