@@ -1,6 +1,7 @@
 import { SupervisaoTabProvider } from "./supervisao-tab-context";
 import { SupervisaoHeader } from "@/components/supervisao-header";
 import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
+import { ParticularSaleAlert } from "@/components/particular-sale-alert";
 import { FamiliaFab } from "@/components/familia-fab";
 import { getSessionProfile } from "@/lib/session-profile";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
@@ -27,6 +28,7 @@ export default async function SupervisaoLayout({ children }: { children: React.R
         {children}
         <BonusFloatingWidget />
         <FamiliaFab />
+        <ParticularSaleAlert />
       </div>
     </SupervisaoTabProvider>
   );

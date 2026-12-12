@@ -2,7 +2,9 @@
 
 import { useState, useTransition, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Check, FileText, ImageIcon, Paperclip, Pencil, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, FileText, ImageIcon, Paperclip, Pencil, Loader2, CalendarCheck } from "lucide-react";
+import { markConversationParticularAndSchedule } from "../rascunhos/draft-pipeline-actions";
 import { getLeadDraftByConversationId, updateConversationContactName, extractLeadInfoFromChat, type LeadDraftInfo } from "./actions";
 import { CaseSummary } from "./case-summary";
 import { formatConversationPhone } from "./format-phone";
@@ -88,6 +90,7 @@ export function LeadContextPanel({
   conversation: ConversationRow;
   onPatch: (patch: ConversationPatch) => void;
 }) {
+  const router = useRouter();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(conversation.contactName ?? "");
   const [isExtracting, setIsExtracting] = useState(false);
@@ -168,6 +171,20 @@ export function LeadContextPanel({
     });
   };
 
+  const handleMarkParticular = () => {
+    if (!window.confirm("Marcar como particular? O contato pula as Autorizações e vai direto para o agendamento da 1ª avaliação.")) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await markConversationParticularAndSchedule(conversation.id);
+      if (!res.success) {
+        setError(res.error);
+        return;
+      }
+      onPatch({ escalationReason: null });
+      router.push(`/recepcao/pre-cadastros/${res.draftId}`);
+    });
+  };
+
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-5">
       <CaseSummary
@@ -242,6 +259,16 @@ export function LeadContextPanel({
       )}
 
       <DraftAttachments draft={draft} />
+
+      <button
+        type="button"
+        disabled={isPending}
+        className="btn w-full justify-center gap-1.5 text-sm"
+        onClick={handleMarkParticular}
+      >
+        <CalendarCheck size={14} />
+        Particular: agendar direto
+      </button>
 
       {error && <p className="text-xs text-red-600">⚠️ {error}</p>}
 

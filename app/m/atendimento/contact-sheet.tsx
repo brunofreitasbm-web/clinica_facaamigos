@@ -3,6 +3,8 @@
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarCheck } from "lucide-react";
+import { markConversationParticularAndSchedule } from "@/app/recepcao/rascunhos/draft-pipeline-actions";
 import { createClient } from "@/lib/supabase/client";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { openLeadPendency } from "@/app/recepcao/atendimento/actions";
@@ -78,6 +80,20 @@ export function ContactSheet({
     router.push(`/recepcao/pacientes/pendencias?lead=${result.draftId}`);
   };
 
+  const handleMarkParticular = async () => {
+    if (!window.confirm("Marcar como particular? O contato pula as Autorizações e vai direto para o agendamento da 1ª avaliação.")) return;
+    setError(null);
+    setIsPending(true);
+    const result = await markConversationParticularAndSchedule(conversation.id);
+    setIsPending(false);
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    onPatch({ escalationReason: null });
+    router.push(`/recepcao/pre-cadastros/${result.draftId}`);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end"
@@ -138,6 +154,18 @@ export function ContactSheet({
               </ul>
             )}
           </div>
+        )}
+
+        {!hasPatientRecord(conversation) && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleMarkParticular}
+            className="btn btn-secondary w-full justify-center gap-1.5"
+          >
+            <CalendarCheck size={16} />
+            Particular: agendar direto
+          </button>
         )}
       </div>
     </div>
