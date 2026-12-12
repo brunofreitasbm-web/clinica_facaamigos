@@ -44,23 +44,24 @@ const html = (el: ReactElement) => renderToStaticMarkup(el);
 test("AuditoriaSubnav: quatro abas, a ativa leva aria-current e o destaque", () => {
   assert.equal(
     html(createElement(AuditoriaSubnav, { activeTab: "sessoes" })),
-    expected("Subseções de Auditoria", [
-      { href: "/gestor/auditoria", text: "Acesso a Prontuários (LGPD)" },
+    expected("Subseções de Qualidade", [
+      { href: "/gestor/auditoria", text: "Quem acessou prontuários" },
       { href: "/gestor/auditoria/sessoes", text: "Sessões canceladas", current: true },
-      { href: "/gestor/ouvidoria", text: "Ouvidoria &amp; Incidentes" },
+      { href: "/gestor/ouvidoria", text: "Ouvidoria e incidentes" },
       { href: "/gestor/facilidade-de-uso", text: "Facilidade de uso" },
     ]),
   );
 });
 
-test("EquipeSubnav: quatro abas, a ativa leva aria-current e o destaque", () => {
+test("EquipeSubnav: cinco abas, a ativa leva aria-current e o destaque", () => {
   assert.equal(
     html(createElement(EquipeSubnav, { activeTab: "faixas" })),
-    expected("Subseções de Equipe &amp; Desempenho", [
-      { href: "/gestor/bonificacao", text: "PLR &amp; Desempenho" },
-      { href: "/gestor/bonificacao/config", text: "Configurar &amp; Simular" },
+    expected("Subseções de Equipe", [
+      { href: "/gestor/bonificacao", text: "PLR e desempenho" },
+      { href: "/gestor/bonificacao/config", text: "Configurar e simular" },
       { href: "/gestor/metas", text: "Metas por Cargo" },
-      { href: "/gestor/configuracoes/profissionais", text: "Contratos &amp; Valor por módulo", current: true },
+      { href: "/gestor/incentivo", text: "Incentivo" },
+      { href: "/gestor/configuracoes/profissionais", text: "Contratos e valores", current: true },
     ]),
   );
 });
