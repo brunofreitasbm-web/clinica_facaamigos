@@ -110,7 +110,7 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
       out.push({ ...base, id: `relatorio_anamnese-${p.id}`, stage: "relatorio_anamnese", since: evaluatedAt, ownerName: evaluator, detail: "Avaliação feita, relatório de anamnese não registrado" });
     }
     if (anamneseAt && !withDevolutiva.has(p.id)) {
-      out.push({ ...base, id: `reuniao_devolutiva-${p.id}`, stage: "reuniao_devolutiva", since: anamneseAt, detail: "Devolutiva à família não registrada (prazo: 60 dias da anamnese)" });
+      out.push({ ...base, id: `reuniao_devolutiva-${p.id}`, stage: "reuniao_devolutiva", since: anamneseAt, detail: "Devolutiva à família não registrada" });
     }
   }
 
@@ -133,7 +133,7 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
       stage: "evolucao",
       since: n.startsAt,
       ownerName: n.therapistName,
-      detail: `Sessão realizada sem evolução (${n.hoursOverdue} h além do prazo)`,
+      detail: "Sessão realizada sem evolução",
     });
   }
 
