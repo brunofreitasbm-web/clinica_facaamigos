@@ -49,7 +49,7 @@ export function GlosaRowActions({
           type="button"
           onClick={handleMarkAppealed}
           disabled={isPending}
-          className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink hover:border-chart disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           {isPending ? "Marcando…" : "Marcar como recursado"}
         </button>
@@ -68,7 +68,7 @@ export function GlosaRowActions({
         <button
           type="button"
           onClick={() => setShowRecoveryForm(true)}
-          className="self-start rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink hover:border-chart"
+          className="btn btn-secondary btn-sm self-start"
         >
           Registrar recuperação
         </button>
@@ -102,14 +102,14 @@ export function GlosaRowActions({
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md bg-chart px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {isPending ? "Salvando…" : "Salvar"}
           </button>
           <button
             type="button"
             onClick={() => setShowRecoveryForm(false)}
-            className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink"
+            className="btn btn-secondary btn-sm"
           >
             Cancelar
           </button>

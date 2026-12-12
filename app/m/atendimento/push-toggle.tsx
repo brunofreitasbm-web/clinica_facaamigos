@@ -78,7 +78,7 @@ export function PushToggle() {
         type="button"
         onClick={toggle}
         disabled={busy}
-        className="flex items-center gap-1.5 text-[12px] font-semibold text-[#065264] disabled:opacity-50"
+        className="btn btn-link disabled:opacity-50"
       >
         {active ? <BellOff size={14} /> : <Bell size={14} />}
         {active ? "Desativar avisos neste aparelho" : "Ativar avisos de mensagem nova"}

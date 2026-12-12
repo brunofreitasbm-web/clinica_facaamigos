@@ -209,7 +209,7 @@ function BatchCard({ batch, open, onToggleOpen }: { batch: RemittanceBatchRow; o
           </label>
           <button
             type="button"
-            className="text-xs text-status-negative-text"
+            className="btn btn-link text-status-negative-text"
             disabled={isPending}
             onClick={() => run(() => deleteRemittanceBatch(batch.id))}
             aria-label="Excluir nota"

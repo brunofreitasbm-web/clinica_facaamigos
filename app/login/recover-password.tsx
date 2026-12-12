@@ -66,7 +66,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper"
+          className="btn btn-primary btn-sm"
         >
           Ir para o login
         </button>
@@ -165,13 +165,13 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
             ? identifier.trim().length < 5
             : code.length !== 6 || !isPasswordStrong(password) || password !== confirm)
         }
-        className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+        className="btn btn-primary btn-sm disabled:opacity-50"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {step === "ask" ? (isPending ? "Enviando…" : "Enviar código") : isPending ? "Salvando…" : "Salvar nova senha"}
       </button>
 
-      <button type="button" onClick={onBack} className="text-xs text-ink-soft hover:text-ink underline">
+      <button type="button" onClick={onBack} className="btn btn-link">
         Voltar ao login
       </button>
     </form>

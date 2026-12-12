@@ -207,7 +207,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {isPending ? "Entrando…" : "Entrar"}
@@ -219,7 +219,7 @@ export function LoginForm() {
               setError(null);
               setRecovering(true);
             }}
-            className="text-xs text-ink-soft hover:text-ink underline"
+            className="btn btn-link"
           >
             Esqueci minha senha / Primeiro acesso
           </button>
@@ -259,7 +259,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={isPending || phone.replace(/\D/g, "").length < 10}
-                className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+                className="btn btn-primary btn-sm disabled:opacity-50"
               >
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isPending ? "Verificando cadastro…" : "Receber Código de Acesso"}
@@ -331,7 +331,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={isPending || otpCode.length !== 6 || (requiresCpf && cpf.replace(/\D/g, "").length !== 11)}
-                className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+                className="btn btn-primary btn-sm disabled:opacity-50"
               >
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isPending ? "Validando…" : "Confirmar e Entrar"}
@@ -342,7 +342,7 @@ export function LoginForm() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={resendTimer > 0 || isPending}
-                  className="text-ink-soft hover:text-ink disabled:opacity-50 underline"
+                  className="btn btn-link disabled:opacity-50"
                 >
                   {resendTimer > 0 ? `Reenviar código em ${resendTimer}s` : "Reenviar código"}
                 </button>
@@ -357,7 +357,7 @@ export function LoginForm() {
                     setError(null);
                     setSuccessMsg(null);
                   }}
-                  className="text-ink-soft hover:text-ink underline"
+                  className="btn btn-link"
                 >
                   Alterar telefone
                 </button>

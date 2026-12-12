@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#065264",
+  themeColor: "#065264", // ui-exempt: themeColor do navegador não lê var CSS; é o petróleo da marca
   viewportFit: "cover",
   width: "device-width",
   initialScale: 1,

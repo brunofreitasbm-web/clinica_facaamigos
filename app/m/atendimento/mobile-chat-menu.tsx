@@ -53,7 +53,7 @@ export function MobileChatMenu({
         }}
       >
         {!isClosed && (
-          <button
+          <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
             type="button"
             role="menuitem"
             className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
@@ -68,7 +68,7 @@ export function MobileChatMenu({
           </button>
         )}
 
-        <button
+        <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
           type="button"
           role="menuitem"
           className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
@@ -89,7 +89,7 @@ export function MobileChatMenu({
         </button>
 
         {!isClosed && (
-          <button
+          <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
             type="button"
             role="menuitem"
             className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
@@ -115,7 +115,7 @@ export function MobileChatMenu({
           </button>
         )}
 
-        <button
+        <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
           type="button"
           role="menuitem"
           className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
@@ -129,7 +129,7 @@ export function MobileChatMenu({
         <div style={{ height: 1, margin: "4px 8px", background: "var(--color-paper-line)" }} />
 
         {isClosed ? (
-          <button
+          <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
             type="button"
             role="menuitem"
             className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
@@ -140,7 +140,7 @@ export function MobileChatMenu({
             Reabrir conversa
           </button>
         ) : (
-          <button
+          <button /* ui-exempt: item de menu em folha inferior, não é botão de ação */
             type="button"
             role="menuitem"
             className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"

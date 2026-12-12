@@ -66,7 +66,7 @@ export function ChangePasswordForm() {
       <button
         type="submit"
         disabled={isPending || !canSubmit}
-        className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity"
+        className="btn btn-primary btn-sm disabled:opacity-50"
       >
         {isPending ? "Salvando…" : "Salvar nova senha"}
       </button>
