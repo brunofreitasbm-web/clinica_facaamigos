@@ -211,8 +211,10 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
     return { success: false, error: "Não foi possível salvar o PDF gerado. Tente de novo." };
   }
   // Log de quem emitiu e com qual função; falhar aqui não desfaz o PDF já salvo.
-  const { data: issuer } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
-  const { error: logError } = await supabase.from("report_emissions").insert({
+  const { data: issuer } = await admin.from("profiles").select("full_name, clinic_id").eq("id", userId).maybeSingle();
+  const { error: logError } = await admin.from("report_emissions").insert({
+    // service_role não tem sessão: a clínica vem do perfil de quem emitiu, nunca do cliente.
+    clinic_id: issuer?.clinic_id,
     patient_id: data.patientId,
     document_id: documentId,
     issued_by: userId,

@@ -15,5 +15,8 @@ alter table report_emissions enable row level security;
 
 create policy report_emissions_read on report_emissions for select
   using (clinic_id = (select current_clinic_id()) and (select app_current_role()) in ('gestor','supervisor'));
-create policy report_emissions_insert on report_emissions for insert
-  with check (issued_by = (select auth.uid()) and clinic_id = (select current_clinic_id()));
+-- Sem política de INSERT e sem grant de escrita: o registro é gravado só pela server action
+-- (service_role), depois da checagem de papel, com nome e função tirados do perfil no servidor.
+-- Assim nenhum usuário logado forja a auditoria de quem emitiu um relatório.
+revoke all on report_emissions from anon;
+revoke insert, update, delete, truncate on report_emissions from authenticated;
