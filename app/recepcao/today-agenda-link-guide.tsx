@@ -28,7 +28,7 @@ export function TodayAgendaLinkGuide({
 
   if (!showLinkGuide) {
     return (
-      <button type="button" onClick={openLinkGuide} className="mt-1 text-[11px] text-chart underline">
+      <button type="button" onClick={openLinkGuide} className="btn btn-link mt-1">
         Vincular guia
       </button>
     );

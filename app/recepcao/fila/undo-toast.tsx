@@ -109,7 +109,7 @@ export function useUndoToast(seconds: number = UNDO_SECONDS, onUndone?: (draftId
 
 export function UndoToast({ toast, onUndo, onDismiss }: { toast: ToastState; onUndo: () => void; onDismiss: () => void }) {
   if (!toast) return null;
-  const tone = toast.phase === "error" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-slate-700 bg-slate-900 text-white";
+  const tone = toast.phase === "error" ? "border-status-negative bg-status-negative-soft text-status-negative-text" : "border-neutral-700 bg-neutral-900 text-white";
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4">
       <div
@@ -119,16 +119,16 @@ export function UndoToast({ toast, onUndo, onDismiss }: { toast: ToastState; onU
       >
         <span className="min-w-0 flex-1">{toast.message}</span>
         {(toast.phase === "open" || toast.phase === "undoing") && (
-          <button
+          <button /* ui-exempt: botão sobre o fundo escuro do aviso */
             type="button"
             onClick={onUndo}
             disabled={toast.phase === "undoing"}
-            className="inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-60"
+            className="inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-sm font-semibold text-ink hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-60"
           >
             {toast.phase === "undoing" ? "Desfazendo…" : "Desfazer"}
           </button>
         )}
-        <button
+        <button /* ui-exempt: botão sobre o fundo escuro do aviso */
           type="button"
           onClick={onDismiss}
           aria-label="Fechar aviso"

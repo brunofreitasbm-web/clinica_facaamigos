@@ -254,7 +254,7 @@ export function PortalRobotPanel({
             type="button"
             onClick={() => setShowForm(true)}
             disabled={isPending}
-            className="inline-flex min-h-10 items-center font-semibold text-[var(--color-accent)] underline disabled:opacity-50"
+            className="btn btn-link disabled:opacity-50"
           >
             {job && (job.status === "erro" || job.status === "simulado") ? "Enviar pelo robô do portal de novo" : "Enviar pelo robô do portal"}
           </button>
@@ -465,7 +465,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
               {defaults?.patientName ?? "Contato"} · o robô preenche o portal e envia ao plano sozinho.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="border-0 bg-transparent text-xl text-ink-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-icon" aria-label="Fechar">
             ×
           </button>
         </header>
@@ -565,7 +565,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                                   setTypedRows((t) => t.map((v, j) => (j === i ? false : v)));
                                   setProc(i, { code: "" });
                                 }}
-                                className="w-fit border-0 bg-transparent p-0 text-[12px] font-semibold text-ink underline-offset-2 hover:underline"
+                                className="btn btn-link w-fit"
                               >
                                 Escolher da lista
                               </button>
@@ -619,7 +619,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                       setProcs((rows) => rows.filter((_, j) => j !== i));
                       setTypedRows((t) => t.filter((_, j) => j !== i));
                     }}
-                    className="mb-1 border-0 bg-transparent text-lg text-ink-soft"
+                    className="btn btn-ghost btn-icon mb-1"
                     aria-label="Remover terapia"
                   >
                     ×
@@ -688,7 +688,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                     type="button"
                     onClick={() => setExtraIds((ids) => ids.filter((_, j) => j !== i))}
                     aria-label="Tirar este anexo"
-                    className="px-1 text-lg text-ink-soft hover:text-ink"
+                    className="btn btn-ghost btn-icon"
                   >
                     ×
                   </button>
@@ -698,7 +698,7 @@ export function PortalRobotRequestDialog({ target, onClose, onSent }: { target: 
                 <button
                   type="button"
                   onClick={() => setExtraIds((ids) => [...ids, ""])}
-                  className="mt-1 w-fit text-[13px] font-semibold text-ink underline-offset-2 hover:underline"
+                  className="btn btn-link mt-1 w-fit"
                 >
                   + Outro anexo
                 </button>

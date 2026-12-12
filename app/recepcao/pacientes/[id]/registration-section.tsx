@@ -49,7 +49,7 @@ function Item({ label, value, gap, wide }: { label: string; value: string | null
 
 function Card({ title, gapCount, children }: { title: string; gapCount: number; children: ReactNode }) {
   return (
-    <div className={`rounded-xl border bg-paper p-4 shadow-2xs ${gapCount ? "border-rose-300" : "border-paper-line-strong"}`}>
+    <div className={`rounded-xl border bg-paper p-4 shadow-2xs ${gapCount ? "border-status-negative" : "border-paper-line-strong"}`}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-ink-soft">{title}</h3>
         {gapCount > 0 && (

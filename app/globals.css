@@ -455,6 +455,9 @@ a {
 .btn-danger { background: var(--color-status-negative-text); color: var(--color-on-accent); }
 .btn-danger:hover { background: color-mix(in srgb, var(--color-status-negative-text) 85%, #000); }
 .btn-danger:active { background: color-mix(in srgb, var(--color-status-negative-text) 70%, #000); }
+.btn.btn-link { background: none; color: var(--color-accent); text-decoration: underline; font-weight: 600; font-size: inherit; padding: 2px 4px; min-height: 0; border-radius: var(--radius-sm); }
+.btn.btn-link:hover { background: none; transform: none; color: var(--color-accent-600); }
+.btn.btn-link:active { transform: none; }
 
 .field > label {
   display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px;

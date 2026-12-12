@@ -61,3 +61,11 @@ test("o rosa não existe mais nos tokens", () => {
   assert.doesNotMatch(css, /--color-pink\s*:/);
   assert.doesNotMatch(css, /--shadow-pink\s*:/);
 });
+
+test(".btn-link é botão em forma de link: sublinhado, sem fundo, cor da ação, sem hex", () => {
+  const body = ruleBody(".btn.btn-link");
+  assert.match(body, /text-decoration:\s*underline/);
+  assert.match(body, /background:\s*none/);
+  assert.match(body, /color:\s*var\(--color-accent\)/);
+  assert.doesNotMatch(body, /#[0-9a-fA-F]{3,6}\b/);
+});

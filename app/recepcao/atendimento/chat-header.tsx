@@ -110,32 +110,32 @@ export function ChatHeader({
   };
 
   return (
-    <div className="border-b border-paper-line-strong px-5 py-3 bg-white dark:bg-slate-900">
+    <div className="border-b border-paper-line-strong px-5 py-3 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             {hasPatientRecord(conversation) ? (
               <Link
                 href={`/recepcao/pacientes/${conversation.patientId}`}
-                className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100 hover:underline"
+                className="truncate text-sm font-semibold text-ink hover:underline"
               >
                 {conversation.displayName}
               </Link>
             ) : (
-              <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <span className="truncate text-sm font-semibold text-ink">
                 {conversation.displayName}
               </span>
             )}
             {isWhatsappWindowClosed(conversation) && (
               <span
-                className="shrink-0 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-bold uppercase text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                className="shrink-0 rounded-full border border-status-pending bg-status-pending-soft px-2.5 py-1 text-xs font-bold uppercase text-status-pending-text"
                 title="Mais de 24h desde a última mensagem do contato — mensagem livre não é entregue pela Twilio."
               >
                 Janela fechada
               </span>
             )}
           </div>
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="truncate text-xs text-ink-faint">
             {conversation.guardianName
               ? `${conversation.guardianName} · ${formatConversationPhone(conversation.phoneNumber)}`
               : formatConversationPhone(conversation.phoneNumber)}
@@ -158,7 +158,7 @@ export function ChatHeader({
           windowClosed={isWhatsappWindowClosed(conversation)}
         />
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">⚠️ {error}</p>}
+      {error && <p className="mt-2 text-xs text-status-negative-text">⚠️ {error}</p>}
     </div>
   );
 }

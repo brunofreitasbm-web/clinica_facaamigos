@@ -93,7 +93,7 @@ export function ChegadaAvaliacaoModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-faint hover:bg-paper-line-strong hover:text-ink transition-colors"
+            className="btn btn-ghost btn-icon"
           >
             <X className="h-5 w-5" />
           </button>
@@ -118,14 +118,14 @@ export function ChegadaAvaliacaoModal({
             </h4>
 
             {laudoError && (
-              <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
+              <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-status-negative-soft p-3 text-xs font-medium text-status-negative-text border border-status-negative">
+                <AlertCircle className="h-4 w-4 shrink-0 text-status-negative-text" />
                 <span>{laudoError}</span>
               </div>
             )}
             {laudoSuccess && (
-              <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+              <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-status-positive-soft p-3 text-xs font-medium text-status-positive-text border border-status-positive">
+                <Check className="h-4 w-4 shrink-0 text-status-positive-text" />
                 <span>Laudo anexado com sucesso!</span>
               </div>
             )}

@@ -95,14 +95,14 @@ export function GuiaSection({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
+        <div className="flex items-center gap-2 rounded-lg bg-status-negative-soft p-3 text-xs font-medium text-status-negative-text border border-status-negative">
+          <AlertCircle className="h-4 w-4 shrink-0 text-status-negative-text" />
           <span>{error}</span>
         </div>
       )}
       {successMsg && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+        <div className="flex items-center gap-2 rounded-lg bg-status-positive-soft p-3 text-xs font-medium text-status-positive-text border border-status-positive">
+          <Check className="h-4 w-4 shrink-0 text-status-positive-text" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -117,7 +117,7 @@ export function GuiaSection({
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-chart hover:underline bg-chart/10 px-2.5 py-1 rounded-md transition-colors"
+              className="btn btn-primary btn-sm"
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar Mais Uma Guia
             </button>
@@ -186,7 +186,7 @@ export function GuiaSection({
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="text-xs text-ink-faint hover:text-ink underline"
+                className="btn btn-link"
               >
                 Ocultar Formulário
               </button>
@@ -341,7 +341,7 @@ function GuideChecklist({ guide }: { guide: PatientAuthorizationOption }) {
         Autorização anexada
       </label>
       {reportDue && (
-        <button
+        <button /* ui-exempt: selo clicável compacto */
           type="button"
           onClick={() => {
             startTransition(() => {
@@ -392,7 +392,7 @@ export function GuiaQuickActionModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-faint hover:bg-paper-line-strong hover:text-ink transition-colors"
+            className="btn btn-ghost btn-icon"
           >
             <X className="h-5 w-5" />
           </button>

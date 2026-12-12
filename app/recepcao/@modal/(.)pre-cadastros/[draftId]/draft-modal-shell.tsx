@@ -41,7 +41,7 @@ export function DraftModalShell({ title, description, children }: { title: strin
           <button
             type="button"
             onClick={() => router.back()}
-            className="border-0 bg-transparent text-2xl leading-none text-ink-soft"
+            className="btn btn-ghost btn-icon"
             aria-label="Fechar"
           >
             ×

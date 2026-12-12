@@ -352,7 +352,7 @@ export function AuthorizedGuideDialog({
             <h2 className="m-0 text-base font-semibold text-ink">Plano autorizou</h2>
             <p className="m-0 text-sm text-ink-faint">Suba o PDF da guia autorizada. Os campos abaixo são preenchidos sozinhos.</p>
           </div>
-          <button type="button" onClick={onClose} className="border-0 bg-transparent text-lg text-ink-soft" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-icon" aria-label="Fechar">
             ×
           </button>
         </header>
@@ -419,7 +419,7 @@ export function AuthorizedGuideDialog({
               <button
                 type="button"
                 onClick={() => setValues((v) => ({ ...v, procedures: v.procedures.filter((_, i) => i !== index) }))}
-                className="mb-1 border-0 bg-transparent text-lg text-ink-soft"
+                className="btn btn-ghost btn-icon mb-1"
                 aria-label="Remover procedimento"
               >
                 ×
@@ -737,7 +737,7 @@ export function DraftPipelineColumns({
         )}
 
         {schedState === "locked" && planLockOff && (
-          <button type="button" className="quest-cta" onClick={() => run(() => enableDraftScheduling(draft.id))} disabled={isPending}>
+          <button /* ui-exempt: CTA da missão (classe quest-cta da marca) */ type="button" className="quest-cta" onClick={() => run(() => enableDraftScheduling(draft.id))} disabled={isPending}>
             {isPending ? "Salvando…" : "Habilitar sem esperar o plano"}
           </button>
         )}
@@ -747,7 +747,7 @@ export function DraftPipelineColumns({
             <p className="m-0 text-sm text-ink">
               Falta só este passo: a Supervisão passa a ver o “ok” na agenda.
             </p>
-            <button
+            <button /* ui-exempt: CTA da missão (classe quest-cta da marca) */
               type="button"
               className="quest-cta"
               onClick={() => run(() => enableDraftScheduling(draft.id))}

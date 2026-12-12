@@ -52,7 +52,7 @@ export function FeedPostForm({ patientId }: { patientId: string }) {
         name="body"
         rows={3}
         placeholder="Escreva um recado para a família…"
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm"
+        className="input"
       />
       <input
         type="file"
@@ -65,7 +65,7 @@ export function FeedPostForm({ patientId }: { patientId: string }) {
         <button
           type="submit"
           disabled={isPending || isCompressing}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50"
+          className="btn btn-primary btn-sm disabled:opacity-50"
         >
           {isCompressing ? "Preparando fotos…" : isPending ? "Publicando…" : "Publicar no mural"}
         </button>

@@ -337,7 +337,9 @@ export function DocumentosManager({
             margin: 0 !important;
             padding: 20mm !important;
             box-shadow: none !important;
+            /* ui-exempt: folha de impressão, branco e preto literais */
             background: #ffffff !important;
+            /* ui-exempt: folha de impressão, preto literal */
             color: #000000 !important;
             border: none !important;
             border-radius: 0 !important;
@@ -361,15 +363,15 @@ export function DocumentosManager({
             <button
               onClick={handleCopyText}
               disabled={!canGenerateDocument}
-              className="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white"
+              className="btn btn-secondary btn-sm disabled:opacity-50"
             >
-              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="h-4 w-4 text-status-positive-text" /> : <Copy className="h-4 w-4" />}
               <span>{copied ? "Copiado!" : "Copiar Texto"}</span>
             </button>
             <button
               onClick={handlePrint}
               disabled={!canGenerateDocument}
-              className="px-5 py-2.5 rounded-xl bg-chart hover:bg-chart-strong text-white text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-chart-soft active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:bg-chart"
+              className="btn btn-primary btn-sm disabled:opacity-50"
             >
               <Printer className="h-4 w-4" />
               <span>Imprimir Documento (A4)</span>
@@ -380,7 +382,7 @@ export function DocumentosManager({
         </div>
 
         {!canGenerateDocument && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 print:hidden">
+          <div className="rounded-xl border border-status-negative bg-status-negative-soft px-4 py-3 text-sm font-medium text-status-negative-text print:hidden">
             Preencha os campos obrigatórios (
             {patientNameMissing && "Nome do Paciente"}
             {patientNameMissing && (guardianNameMissing || guardianCpfMissing) && ", "}
@@ -395,7 +397,7 @@ export function DocumentosManager({
           <div className="lg:col-span-5 flex flex-col gap-6 print:hidden">
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                <h2 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-chart" />
                   1. Modelo de Documento
                 </h2>
@@ -415,13 +417,13 @@ export function DocumentosManager({
                       className={`text-left p-3.5 rounded-xl transition-all cursor-pointer border ${
                         isSelected
                           ? "border-chart bg-chart-soft/60 shadow-xs"
-                          : "border-gray-100 hover:border-gray-200 hover:bg-gray-50/70"
+                          : "border-neutral-100 hover:border-neutral-200 hover:bg-neutral-100/70"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2 font-semibold text-sm text-gray-900">
+                        <div className="flex items-center gap-2 font-semibold text-sm text-ink">
                           <IconComp
-                            className={`h-4 w-4 ${isSelected ? "text-chart" : "text-gray-400"}`}
+                            className={`h-4 w-4 ${isSelected ? "text-chart" : "text-ink-faint"}`}
                           />
                           <span>{tmpl.title}</span>
                         </div>
@@ -429,13 +431,13 @@ export function DocumentosManager({
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                             isSelected
                               ? "bg-chart text-white"
-                              : "bg-gray-100 text-gray-600"
+                              : "bg-neutral-100 text-ink-soft"
                           }`}
                         >
                           {tmpl.badge}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 leading-relaxed line-clamp-2">
+                      <p className="text-xs text-ink-faint leading-relaxed line-clamp-2">
                         {tmpl.description}
                       </p>
                     </button>
@@ -445,14 +447,14 @@ export function DocumentosManager({
             </div>
 
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+              <h2 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
                 <User className="h-4 w-4 text-chart" />
                 2. Paciente & Dados da Emissão
               </h2>
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-1">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Selecionar Paciente Cadastrado
                   </label>
                   <HelpHint text="Ou preencha os dados manualmente abaixo para um paciente avulso." />
@@ -465,9 +467,9 @@ export function DocumentosManager({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-gray-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-neutral-100">
                 <div className="flex flex-col gap-1 sm:col-span-2">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Nome Completo do Paciente
                   </label>
                   <input
@@ -475,12 +477,12 @@ export function DocumentosManager({
                     value={customPatientName}
                     onChange={(e) => setCustomPatientName(e.target.value)}
                     placeholder="Ex: Gabriel Santos Silva"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1 sm:col-span-2">
-                  <label className="text-xs font-semibold text-gray-700 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-ink-soft flex items-center justify-between">
                     <span>Data de Nascimento do Paciente</span>
                     {isMinor && (
                       <span className="text-[10px] font-semibold text-chart bg-chart-soft px-2 py-0.5 rounded-md">
@@ -492,7 +494,7 @@ export function DocumentosManager({
                     type="date"
                     value={patientBirthDate}
                     onChange={(e) => setPatientBirthDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -502,7 +504,7 @@ export function DocumentosManager({
                   selectedTemplateId === "declaracao_fiscal") && (
                   <>
                     <div className="flex flex-col gap-1 sm:col-span-2">
-                      <label className="text-xs font-semibold text-gray-700">
+                      <label className="text-xs font-semibold text-ink-soft">
                         Nome do Responsável Legal {isMinor && <span className="text-chart font-bold">*</span>}
                       </label>
                       <input
@@ -510,11 +512,11 @@ export function DocumentosManager({
                         value={customGuardianName}
                         onChange={(e) => setCustomGuardianName(e.target.value)}
                         placeholder="Ex: Maria das Graças Silva"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1 sm:col-span-2">
-                      <label className="text-xs font-semibold text-gray-700">
+                      <label className="text-xs font-semibold text-ink-soft">
                         CPF do Responsável <span className="text-chart font-bold">*</span>
                       </label>
                       <input
@@ -523,14 +525,14 @@ export function DocumentosManager({
                         onChange={(e) => setGuardianCpf(e.target.value)}
                         placeholder="Ex: 123.456.789-00"
                         aria-invalid={guardianCpfMissing}
-                        className={`w-full rounded-xl border px-3 py-2 text-sm text-gray-800 focus:outline-none ${
+                        className={`w-full rounded-xl border px-3 py-2 text-sm text-ink focus:outline-none ${
                           guardianCpfMissing
-                            ? "border-red-300 focus:border-red-500"
-                            : "border-gray-200 focus:border-chart"
+                            ? "border-status-negative focus:border-status-negative"
+                            : "border-neutral-200 focus:border-chart"
                         }`}
                       />
                       {guardianCpfMissing && (
-                        <p className="text-xs font-medium" style={{ color: "#D32F2F" }}>
+                        <p className="text-xs font-medium" style={{ color: "var(--color-status-negative-text)" }}>
                           O CPF do responsável é obrigatório para este modelo de documento.
                         </p>
                       )}
@@ -541,7 +543,7 @@ export function DocumentosManager({
                 {selectedTemplateId === "autorizacao_retirada" && (
                   <>
                     <div className="flex flex-col gap-1 sm:col-span-2">
-                      <label className="text-xs font-semibold text-gray-700">
+                      <label className="text-xs font-semibold text-ink-soft">
                         Nome da Pessoa Autorizada a Retirar
                       </label>
                       <input
@@ -549,11 +551,11 @@ export function DocumentosManager({
                         value={authorizedThirdPerson}
                         onChange={(e) => setAuthorizedThirdPerson(e.target.value)}
                         placeholder="Ex: Ana Paula Ferreira (Avó)"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-gray-700">
+                      <label className="text-xs font-semibold text-ink-soft">
                         Documento (RG/CPF) da Pessoa Autorizada
                       </label>
                       <input
@@ -561,31 +563,31 @@ export function DocumentosManager({
                         value={authorizedThirdDocument}
                         onChange={(e) => setAuthorizedThirdDocument(e.target.value)}
                         placeholder="Ex: RG 12.345.678-9 / SP"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
                 )}
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Data do Atendimento / Evento
                   </label>
                   <input
                     type="date"
                     value={attendanceDate}
                     onChange={(e) => setAttendanceDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">Data de Emissão</label>
+                  <label className="text-xs font-semibold text-ink-soft">Data de Emissão</label>
                   <input
                     type="date"
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -594,21 +596,21 @@ export function DocumentosManager({
                   selectedTemplateId === "atestado_atendimento") && (
                   <>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-gray-700">Horário Inicial</label>
+                      <label className="text-xs font-semibold text-ink-soft">Horário Inicial</label>
                       <input
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-gray-700">Horário Final</label>
+                      <label className="text-xs font-semibold text-ink-soft">Horário Final</label>
                       <input
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
@@ -617,23 +619,23 @@ export function DocumentosManager({
                 {selectedTemplateId === "frequencia_mensal" && (
                   <>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-gray-700">Mês de Referência</label>
+                      <label className="text-xs font-semibold text-ink-soft">Mês de Referência</label>
                       <input
                         type="text"
                         value={referenceMonth}
                         onChange={(e) => setReferenceMonth(e.target.value)}
                         placeholder="Ex: Setembro / 2026"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-gray-700">Total de Sessões</label>
+                      <label className="text-xs font-semibold text-ink-soft">Total de Sessões</label>
                       <input
                         type="text"
                         value={monthlySessionsCount}
                         onChange={(e) => setMonthlySessionsCount(e.target.value)}
                         placeholder="Ex: 16 sessões presenciais"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
@@ -641,7 +643,7 @@ export function DocumentosManager({
 
                 {selectedTemplateId === "vinculo_terapeutico" && (
                   <div className="flex flex-col gap-1 sm:col-span-2">
-                    <label className="text-xs font-semibold text-gray-700">
+                    <label className="text-xs font-semibold text-ink-soft">
                       Disciplinas / Especialidades Ativas
                     </label>
                     <input
@@ -649,13 +651,13 @@ export function DocumentosManager({
                       value={disciplinesText}
                       onChange={(e) => setDisciplinesText(e.target.value)}
                       placeholder="Ex: Psicologia ABA, Terapia Ocupacional, Fonoaudiologia"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                      className="input"
                     />
                   </div>
                 )}
 
                 <div className="flex flex-col gap-1 sm:col-span-2">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Finalidade do Documento
                   </label>
                   <input
@@ -663,12 +665,12 @@ export function DocumentosManager({
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     placeholder="Ex: Comprovação escolar ou empresarial"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Emitente / Recepcionista
                   </label>
                   <input
@@ -676,12 +678,12 @@ export function DocumentosManager({
                     value={receptionistName}
                     onChange={(e) => setReceptionistName(e.target.value)}
                     placeholder="Nome do recepcionista"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Validade do Documento
                   </label>
                   <input
@@ -689,12 +691,12 @@ export function DocumentosManager({
                     value={validity}
                     onChange={(e) => setValidity(e.target.value)}
                     placeholder="Ex: 30 dias / Válido na data"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1 sm:col-span-2">
-                  <label className="text-xs font-semibold text-gray-700">
+                  <label className="text-xs font-semibold text-ink-soft">
                     Observações / Informações Adicionais (Opcional)
                   </label>
                   <textarea
@@ -702,7 +704,7 @@ export function DocumentosManager({
                     value={observations}
                     onChange={(e) => setObservations(e.target.value)}
                     placeholder="Ex: Paciente esteve acompanhado pelo responsável durante todo o período."
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none resize-none"
+                    className="input resize-none"
                   />
                 </div>
               </div>
@@ -712,7 +714,7 @@ export function DocumentosManager({
           <div className="lg:col-span-7 flex flex-col items-center">
             <div
               id="printable-document"
-              className="w-full max-w-[794px] min-h-[1050px] bg-white rounded-2xl p-10 sm:p-14 shadow-xl border border-gray-200/80 flex flex-col justify-between text-gray-900 transition-all font-sans relative"
+              className="w-full max-w-[794px] min-h-[1050px] bg-white rounded-2xl p-10 sm:p-14 shadow-xl border border-neutral-200/80 flex flex-col justify-between text-ink transition-all font-sans relative"
               style={{ fontFamily: "'Inter', sans-serif" }}
             >
               {/* Marca d'água discreta de impressão (apenas na tela) */}
@@ -730,16 +732,16 @@ export function DocumentosManager({
                     <Logo variant="horizontal" height={48} className="shrink-0" />
                     <div>
                       {clinicInfo.razaoSocial && clinicInfo.razaoSocial !== clinicInfo.nomeFantasia && (
-                        <p className="text-xs text-gray-500 mt-0.5">{clinicInfo.razaoSocial}</p>
+                        <p className="text-xs text-ink-faint mt-0.5">{clinicInfo.razaoSocial}</p>
                       )}
                       {clinicInfo.cnpj && (
-                        <p className="text-xs text-gray-500 mt-0.5">CNPJ: {clinicInfo.cnpj}</p>
+                        <p className="text-xs text-ink-faint mt-0.5">CNPJ: {clinicInfo.cnpj}</p>
                       )}
                     </div>
                   </div>
-                  <div className="text-right text-xs text-gray-600 leading-relaxed font-medium">
+                  <div className="text-right text-xs text-ink-soft leading-relaxed font-medium">
                     {clinicInfo.endereco && (
-                      <p className="font-semibold text-gray-800">{clinicInfo.endereco}</p>
+                      <p className="font-semibold text-ink">{clinicInfo.endereco}</p>
                     )}
                     {clinicInfo.telefone && <p>Tel: {clinicInfo.telefone}</p>}
                     {clinicInfo.email && <p>E-mail: {clinicInfo.email}</p>}
@@ -747,21 +749,21 @@ export function DocumentosManager({
                 </div>
 
                 <div className="my-10 text-center">
-                  <h2 className="text-xl font-bold uppercase tracking-widest text-gray-900 border-b border-gray-200 pb-3 inline-block px-6">
+                  <h2 className="text-xl font-bold uppercase tracking-widest text-ink border-b border-neutral-200 pb-3 inline-block px-6">
                     {activeTemplate.title}
                   </h2>
                 </div>
 
-                <div className="space-y-6 text-base text-gray-800 leading-loose text-justify font-normal px-2">
-                  <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-200/80 text-sm space-y-1 font-sans">
+                <div className="space-y-6 text-base text-ink leading-loose text-justify font-normal px-2">
+                  <div className="bg-neutral-100/70 p-4 rounded-xl border border-neutral-200/80 text-sm space-y-1 font-sans">
                     <p>
-                      <strong className="font-bold text-gray-950">Paciente:</strong>{" "}
+                      <strong className="font-bold text-ink">Paciente:</strong>{" "}
                       {patientNameDisplay}
                       {patientBirthDate && (
                         <span>
                           {" "}
                           (nascido(a) em:{" "}
-                          <strong className="font-bold text-gray-950">
+                          <strong className="font-bold text-ink">
                             {fmtDisplayDate(patientBirthDate)}
                           </strong>
                           )
@@ -770,10 +772,10 @@ export function DocumentosManager({
                     </p>
                     {isMinor && (
                       <p>
-                        <strong className="font-bold text-gray-950">Responsável Legal:</strong>{" "}
+                        <strong className="font-bold text-ink">Responsável Legal:</strong>{" "}
                         {guardianNameDisplay}{" "}
-                        <span className="text-gray-600">|</span>{" "}
-                        <strong className="font-bold text-gray-950">CPF do Responsável:</strong>{" "}
+                        <span className="text-ink-soft">|</span>{" "}
+                        <strong className="font-bold text-ink">CPF do Responsável:</strong>{" "}
                         {guardianCpf || "[CPF não informado]"}
                       </p>
                     )}
@@ -782,41 +784,41 @@ export function DocumentosManager({
                   {selectedTemplateId === "comparecimento_paciente" && (
                     <p>
                       Declaramos para os devidos fins de direito e comprovação que o(a) paciente{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && (
                         <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>
                       )}
                       {isMinor && (
                         <span>
                           , representado(a)/acompanhado(a) por seu responsável legal{" "}
-                          <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                          <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                           {guardianCpf && <span> (CPF: {guardianCpf})</span>}
                         </span>
                       )}
                       , compareceu a esta unidade de atendimento no dia{" "}
-                      <strong className="font-bold text-gray-950">{fmtDisplayDate(attendanceDate)}</strong>
+                      <strong className="font-bold text-ink">{fmtDisplayDate(attendanceDate)}</strong>
                       , no período compreendido das{" "}
-                      <strong className="font-bold text-gray-950">{startTime}</strong> às{" "}
-                      <strong className="font-bold text-gray-950">{endTime}</strong>, para a realização de sessões de acompanhamento terapêutico e multidisciplinar.
+                      <strong className="font-bold text-ink">{startTime}</strong> às{" "}
+                      <strong className="font-bold text-ink">{endTime}</strong>, para a realização de sessões de acompanhamento terapêutico e multidisciplinar.
                     </p>
                   )}
 
                   {selectedTemplateId === "acompanhamento_responsavel" && (
                     <p>
                       Declaramos para os devidos fins de abono de horas e comprovação que o(a) Sr.(a){" "}
-                      <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                       {guardianCpf && (
                         <span>
                           , inscrito(a) no CPF nº{" "}
-                          <strong className="font-bold text-gray-950">{guardianCpf}</strong>
+                          <strong className="font-bold text-ink">{guardianCpf}</strong>
                         </span>
                       )}
                       , esteve presente nesta instituição no dia{" "}
-                      <strong className="font-bold text-gray-950">{fmtDisplayDate(attendanceDate)}</strong>
+                      <strong className="font-bold text-ink">{fmtDisplayDate(attendanceDate)}</strong>
                       , no horário das{" "}
-                      <strong className="font-bold text-gray-950">{startTime}</strong> às{" "}
-                      <strong className="font-bold text-gray-950">{endTime}</strong>, acompanhando o(a) paciente menor sob sua responsabilidade,{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{startTime}</strong> às{" "}
+                      <strong className="font-bold text-ink">{endTime}</strong>, acompanhando o(a) paciente menor sob sua responsabilidade,{" "}
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>}
                       , em consulta e plano de intervenção terapêutica.
                     </p>
@@ -825,74 +827,74 @@ export function DocumentosManager({
                   {selectedTemplateId === "vinculo_terapeutico" && (
                     <p>
                       Atestamos e declaramos para os devidos fins de direito que o(a) paciente{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>}
                       {isMinor && (
                         <span>
                           , sob responsabilidade legal de{" "}
-                          <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                          <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                           {guardianCpf && <span> (CPF: {guardianCpf})</span>}
                         </span>
                       )}
                       , mantém vínculo terapêutico ativo com a{" "}
-                      <strong className="font-bold text-gray-950">{clinicInfo.nomeFantasia}</strong>, encontrando-se regularly em acompanhamento multidisciplinar especializado nas áreas de{" "}
-                      <strong className="font-bold text-gray-950">{disciplinesText}</strong>, em regime contínuo de intervenção.
+                      <strong className="font-bold text-ink">{clinicInfo.nomeFantasia}</strong>, encontrando-se regularly em acompanhamento multidisciplinar especializado nas áreas de{" "}
+                      <strong className="font-bold text-ink">{disciplinesText}</strong>, em regime contínuo de intervenção.
                     </p>
                   )}
 
                   {selectedTemplateId === "frequencia_mensal" && (
                     <p>
                       Declaramos que o(a) paciente{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>}
                       {isMinor && (
                         <span>
                           , sob responsabilidade legal de{" "}
-                          <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                          <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                           {guardianCpf && <span> (CPF: {guardianCpf})</span>}
                         </span>
                       )}
                       , teve frequência regular e assiduidade confirmada referente ao mês de{" "}
-                      <strong className="font-bold text-gray-950">{referenceMonth}</strong>, cumprindo o total de{" "}
-                      <strong className="font-bold text-gray-950">{monthlySessionsCount}</strong> pré-agendadas em seu plano terapêutico individualizado.
+                      <strong className="font-bold text-ink">{referenceMonth}</strong>, cumprindo o total de{" "}
+                      <strong className="font-bold text-ink">{monthlySessionsCount}</strong> pré-agendadas em seu plano terapêutico individualizado.
                     </p>
                   )}
 
                   {selectedTemplateId === "atestado_atendimento" && (
                     <p>
                       Atestamos para os devidos fins que o(a) paciente{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>}
                       {isMinor && (
                         <span>
                           , sob responsabilidade legal de{" "}
-                          <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                          <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                           {guardianCpf && <span> (CPF: {guardianCpf})</span>}
                         </span>
                       )}
                       , esteve em atendimento especializado nesta clínica no dia{" "}
-                      <strong className="font-bold text-gray-950">{fmtDisplayDate(attendanceDate)}</strong>
-                      , das <strong className="font-bold text-gray-950">{startTime}</strong> às{" "}
-                      <strong className="font-bold text-gray-950">{endTime}</strong>, devendo ser dispensado(a) de suas atividades habituais durante o referido período.
+                      <strong className="font-bold text-ink">{fmtDisplayDate(attendanceDate)}</strong>
+                      , das <strong className="font-bold text-ink">{startTime}</strong> às{" "}
+                      <strong className="font-bold text-ink">{endTime}</strong>, devendo ser dispensado(a) de suas atividades habituais durante o referido período.
                     </p>
                   )}
 
                   {selectedTemplateId === "autorizacao_retirada" && (
                     <p>
                       Por meio deste termo de autorização, o(a) responsável legal{" "}
-                      <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                       {guardianCpf && <span> (CPF: {guardianCpf})</span>} autoriza expressamente o(a) Sr.(a){" "}
-                      <strong className="font-bold text-gray-950">
+                      <strong className="font-bold text-ink">
                         {authorizedThirdPerson || "[Nome da Pessoa Autorizada]"}
                       </strong>
                       {authorizedThirdDocument && (
                         <span>
                           , portador(a) do documento nº{" "}
-                          <strong className="font-bold text-gray-950">{authorizedThirdDocument}</strong>
+                          <strong className="font-bold text-ink">{authorizedThirdDocument}</strong>
                         </span>
                       )}
                       , a retirar o(a) paciente menor{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>} nas dependências desta clínica após o encerramento de suas sessões.
                     </p>
                   )}
@@ -900,33 +902,33 @@ export function DocumentosManager({
                   {selectedTemplateId === "declaracao_fiscal" && (
                     <p>
                       Declaramos para fins de comprovação junto à Receita Federal (Imposto de Renda) que o(a) Sr.(a){" "}
-                      <strong className="font-bold text-gray-950">{guardianNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{guardianNameDisplay}</strong>
                       {guardianCpf && <span> (CPF: {guardianCpf})</span>} realizou o pagamento dos serviços de atendimento em saúde e terapia prestados ao paciente menor{" "}
-                      <strong className="font-bold text-gray-950">{patientNameDisplay}</strong>
+                      <strong className="font-bold text-ink">{patientNameDisplay}</strong>
                       {patientBirthDate && <span> (nascido(a) em: {fmtDisplayDate(patientBirthDate)})</span>}, no âmbito deste estabelecimento de saúde.
                     </p>
                   )}
 
                   {purpose && (
-                    <p className="text-sm text-gray-700 bg-gray-50/80 p-3 rounded-lg border border-gray-200/60">
-                      <strong className="font-semibold text-gray-900">Finalidade da Emissão:</strong> {purpose}.
+                    <p className="text-sm text-ink-soft bg-neutral-100/80 p-3 rounded-lg border border-neutral-200/60">
+                      <strong className="font-semibold text-ink">Finalidade da Emissão:</strong> {purpose}.
                     </p>
                   )}
 
                   {observations && (
-                    <p className="text-sm text-gray-700 bg-gray-50/80 p-3 rounded-lg border border-gray-200/60">
-                      <strong className="font-semibold text-gray-900">Observações:</strong> {observations}
+                    <p className="text-sm text-ink-soft bg-neutral-100/80 p-3 rounded-lg border border-neutral-200/60">
+                      <strong className="font-semibold text-ink">Observações:</strong> {observations}
                     </p>
                   )}
 
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-ink-soft">
                     Por ser verdade, firmamos o presente documento para que produza seus efeitos legais.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-16 pt-8 border-t border-gray-200">
-                <div className="text-right text-sm font-semibold text-gray-800 mb-12">
+              <div className="mt-16 pt-8 border-t border-neutral-200">
+                <div className="text-right text-sm font-semibold text-ink mb-12">
                   Belém/PA, {fmtExtensoDate(issueDate)}.
                 </div>
 
@@ -941,9 +943,9 @@ export function DocumentosManager({
                     ) : (
                       <div className="h-[72px]" />
                     )}
-                    <div className="w-full border-b border-gray-900 mb-2"></div>
-                    <span className="text-sm font-bold text-gray-900">{receptionistName}</span>
-                    <span className="text-xs text-gray-600 font-medium">Administrativo {CLINIC_BRAND}</span>
+                    <div className="w-full border-b border-neutral-900 mb-2"></div>
+                    <span className="text-sm font-bold text-ink">{receptionistName}</span>
+                    <span className="text-xs text-ink-soft font-medium">Administrativo {CLINIC_BRAND}</span>
                     {currentProfile && (
                       <div className="mt-2 flex flex-col items-center gap-1 print:hidden">
                         <div className="flex items-center gap-3 text-[11px]">
@@ -951,17 +953,17 @@ export function DocumentosManager({
                             type="button"
                             disabled={signaturePending}
                             onClick={() => signatureInput.current?.click()}
-                            className="font-semibold text-chart-strong underline-offset-2 hover:underline disabled:opacity-50"
+                            className="btn btn-link disabled:opacity-50"
                           >
                             {signaturePending ? "Salvando…" : signatureUrl ? "Trocar minha assinatura" : "Adicionar minha assinatura"}
                           </button>
                           {signatureUrl && !signaturePending && (
-                            <button type="button" onClick={dropSignature} className="text-gray-500 underline-offset-2 hover:underline">
+                            <button type="button" onClick={dropSignature} className="btn btn-link">
                               Remover
                             </button>
                           )}
                         </div>
-                        {signatureError && <span className="text-[11px] text-red-700">{signatureError}</span>}
+                        {signatureError && <span className="text-[11px] text-status-negative-text">{signatureError}</span>}
                         <input
                           ref={signatureInput}
                           type="file"
@@ -987,28 +989,28 @@ export function DocumentosManager({
                       <span>CNPJ: {clinicInfo.cnpj}</span>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-4 min-h-[110px] text-center">
-                      <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                    <div className="flex flex-col items-center justify-center border-2 border-dashed border-neutral-300 rounded-xl p-4 min-h-[110px] text-center">
+                      <span className="text-[11px] font-bold text-ink-faint uppercase tracking-wider">
                         Espaço Reservado para Carimbo
                       </span>
-                      <span className="text-[10px] text-gray-400 mt-1">
+                      <span className="text-[10px] text-ink-faint mt-1">
                         (Assinatura física / Carimbo com CNPJ da clínica)
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-8 p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-[11px] text-amber-900 leading-relaxed font-sans">
-                  <p className="font-bold uppercase tracking-wider text-[10px] text-amber-950 mb-0.5 flex items-center gap-1">
+                <div className="mt-8 p-3 rounded-lg border border-status-pending bg-status-pending-soft/60 text-[11px] text-status-pending-text leading-relaxed font-sans">
+                  <p className="font-bold uppercase tracking-wider text-[10px] text-status-pending-text mb-0.5 flex items-center gap-1">
                     <span>⚠️ Nota Explicativa / Aviso Legal:</span>
                   </p>
                   <p>
                     Este documento possui caráter exclusivamente administrativo e declaratório (comprovação de comparecimento, assiduidade ou vínculo terapêutico nas dependências desta clínica). 
-                    <strong className="font-semibold text-amber-950"> Não possui validade ou efeito de Atestado Médico de Afastamento ou Incapacidade Laboral/Escolar</strong> (nos termos da Resolução CFM nº 2.381/2024). O abono de faltas ou justificativa de ausência no trabalho/escola fica sujeito à aceitação e normas internas da instituição destinatária.
+                    <strong className="font-semibold text-status-pending-text"> Não possui validade ou efeito de Atestado Médico de Afastamento ou Incapacidade Laboral/Escolar</strong> (nos termos da Resolução CFM nº 2.381/2024). O abono de faltas ou justificativa de ausência no trabalho/escola fica sujeito à aceitação e normas internas da instituição destinatária.
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+                <div className="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between text-[11px] text-ink-faint">
                   <span>Documento gerado pelo Sistema de Gestão {CLINIC_NAME}</span>
                   <span>Validade: {validity}</span>
                 </div>

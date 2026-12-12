@@ -455,7 +455,7 @@ function AutoRegisteredNote({ jobId, at }: { jobId: string; at: string }) {
     <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
       <span>Registrado pelo robô em {when(at)}, com o que ele leu no portal.</span>
       {!confirming ? (
-        <button type="button" onClick={() => setConfirming(true)} className="min-h-11 font-bold text-ink underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setConfirming(true)} className="btn btn-link">
           Desfazer
         </button>
       ) : (
@@ -464,7 +464,7 @@ function AutoRegisteredNote({ jobId, at }: { jobId: string; at: string }) {
           <button type="button" onClick={undo} disabled={isPending} className="btn btn-secondary">
             {isPending ? "Desfazendo…" : "Sim, desfazer"}
           </button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={isPending} className="min-h-11 font-bold text-ink underline-offset-2 hover:underline">
+          <button type="button" onClick={() => setConfirming(false)} disabled={isPending} className="btn btn-link">
             Voltar
           </button>
         </>
@@ -492,7 +492,7 @@ function OpenGuideButton({ documentId }: { documentId: string }) {
   };
   return (
     <span className="flex items-center gap-2">
-      <button type="button" onClick={open} disabled={opening} className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline">
+      <button type="button" onClick={open} disabled={opening} className="btn btn-link">
         {opening ? "Abrindo…" : "Guia TISS (PDF)"}
       </button>
       {error && (
@@ -598,7 +598,7 @@ function OrderEntryRow({
                 onPin();
                 setRemoving(true);
               }}
-              className="min-h-11 w-fit text-sm font-bold text-ink underline-offset-2 hover:underline"
+              className="btn btn-link w-fit"
             >
               Não pedir mais
             </button>
@@ -615,7 +615,7 @@ function OrderEntryRow({
                   setRemoveError(null);
                 }}
                 disabled={isRemoving}
-                className="min-h-11 text-sm font-bold text-ink underline-offset-2 hover:underline"
+                className="btn btn-link"
               >
                 Voltar
               </button>

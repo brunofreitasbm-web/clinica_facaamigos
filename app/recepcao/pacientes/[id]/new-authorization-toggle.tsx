@@ -37,7 +37,7 @@ export function NewAuthorizationToggle({
       >
         <AuthorizationFormFields insurers={insurers} />
       </StageActionForm>
-      <button type="button" className="self-start text-xs text-ink-faint underline" onClick={() => setOpen(false)}>
+      <button type="button" className="btn btn-link self-start" onClick={() => setOpen(false)}>
         Cancelar
       </button>
     </div>
