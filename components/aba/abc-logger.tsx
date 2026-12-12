@@ -57,11 +57,11 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+    <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-lg">📊</span>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="text-base font-bold text-ink">
             Registro Funcional ABC (Antecedente - Comportamento - Consequência)
           </h3>
         </div>
@@ -69,7 +69,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 transition"
+          className="btn btn-primary btn-sm"
         >
           <span>{isOpen ? "✕" : "＋"}</span>
           {isOpen ? "Fechar Form" : "Registrar Ocorrência ABC"}
@@ -77,13 +77,13 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
       </div>
 
       {isOpen && (
-        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-100 p-3.5">
+          <p className="text-xs font-semibold text-ink-soft">
             Nova Ocorrência Comportamental na Sessão
           </p>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-ink-soft mb-1">
               Antecedente (A) — O que aconteceu logo antes?
             </label>
             <input
@@ -92,15 +92,15 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setAntecedent(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Pedido de transição da massinha para a mesa"
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input"
             />
             <div className="flex flex-wrap gap-1 mt-1">
               {QUICK_ANTECEDENTS.map((item) => (
-                <button
+                <button /* ui-exempt: chip de sugestão */
                   key={item}
                   type="button"
                   onClick={() => setAntecedent(item)}
-                  className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-300"
+                  className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] font-medium text-ink-soft hover:bg-neutral-300"
                 >
                   + {item}
                 </button>
@@ -109,7 +109,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-ink-soft mb-1">
               Comportamento (B) — Descrição objetiva da ação observada
             </label>
             <input
@@ -118,12 +118,12 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setBehavior(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Gritou e jogou objeto no chão por 30 segundos"
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-ink-soft mb-1">
               Consequência (C) — O que ocorreu imediatamente após?
             </label>
             <input
@@ -132,15 +132,15 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setConsequence(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Oferecido suporte com ajuda tátil e redirecionamento"
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="input"
             />
             <div className="flex flex-wrap gap-1 mt-1">
               {QUICK_CONSEQUENCES.map((item) => (
-                <button
+                <button /* ui-exempt: chip de sugestão */
                   key={item}
                   type="button"
                   onClick={() => setConsequence(item)}
-                  className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-300"
+                  className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] font-medium text-ink-soft hover:bg-neutral-300"
                 >
                   + {item}
                 </button>
@@ -149,7 +149,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-ink-soft mb-1">
               Intensidade da Ocorrência
             </label>
             <div className="flex gap-2">
@@ -161,11 +161,11 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
                   className={`flex-1 rounded-md py-1.5 text-xs font-bold capitalize transition ${
                     intensity === level
                       ? level === "leve"
-                        ? "bg-amber-500 text-white"
+                        ? "bg-status-pending-text text-white"
                         : level === "moderada"
-                        ? "bg-orange-500 text-white"
-                        : "bg-rose-600 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                        ? "bg-status-negative-text/80 text-white"
+                        : "bg-status-negative-text text-white"
+                      : "bg-neutral-100 text-ink-soft hover:bg-neutral-200"
                   }`}
                 >
                   {level}
@@ -174,13 +174,13 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
             </div>
           </div>
 
-          {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
+          {error && <p className="text-xs font-semibold text-status-negative-text">{error}</p>}
 
           <button
             type="button"
             onClick={() => handleSubmit()}
             disabled={isPending}
-            className="w-full rounded-lg bg-emerald-700 py-2 text-xs font-bold text-white shadow hover:bg-emerald-800 disabled:opacity-50 transition"
+            className="btn btn-primary btn-sm w-full"
           >
             {isPending ? "Gravando..." : "Salvar Registro ABC"}
           </button>
@@ -192,34 +192,34 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
           {logs.map((log, index) => (
             <div
               key={log.id || index}
-              className="flex flex-col gap-1 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"
+              className="flex flex-col gap-1 rounded-lg border border-neutral-100 bg-neutral-100 p-2.5 text-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-800 dark:text-slate-200">
+                <span className="font-bold text-ink">
                   Ocorrência #{index + 1}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 font-bold uppercase text-[10px] ${
                     log.intensity === "grave"
-                      ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                      ? "bg-status-negative-soft text-status-negative-text"
                       : log.intensity === "moderada"
-                      ? "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300"
-                      : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                      ? "bg-status-pending-soft text-status-pending-text"
+                      : "bg-status-pending-soft text-status-pending-text"
                   }`}
                 >
                   {log.intensity || "leve"}
                 </span>
               </div>
-              <p className="text-slate-600 dark:text-slate-300">
-                <strong className="text-slate-800 dark:text-slate-100">A:</strong> {log.antecedent} →{" "}
-                <strong className="text-slate-800 dark:text-slate-100">B:</strong> {log.behavior_description} →{" "}
-                <strong className="text-slate-800 dark:text-slate-100">C:</strong> {log.consequence}
+              <p className="text-ink-soft">
+                <strong className="text-ink">A:</strong> {log.antecedent} →{" "}
+                <strong className="text-ink">B:</strong> {log.behavior_description} →{" "}
+                <strong className="text-ink">C:</strong> {log.consequence}
               </p>
             </div>
           ))}
         </div>
       ) : (
-        <p className="text-xs text-slate-500 dark:text-slate-400 italic">
+        <p className="text-xs text-ink-faint italic">
           Nenhuma ocorrência funcional ABC registrada nesta sessão.
         </p>
       )}

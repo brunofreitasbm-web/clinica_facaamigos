@@ -48,7 +48,7 @@ export function NavGroupDropdown({ label, icon: Icon, links }: { label: string; 
 
   return (
     <div ref={rootRef} className="relative">
-      <button
+      <button /* ui-exempt: item de navegação; menu será redesenhado na Onda 6 */
         type="button"
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}

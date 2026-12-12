@@ -52,7 +52,7 @@ export async function sendPendingOkDigest(): Promise<PendingDigestResult> {
 
   if (oks.length === 0 || emails.length === 0) return { ...base, sent: false };
 
-  const rows = oks
+  const rows = oks // ui-exempt: e-mail não lê variável CSS (hex exigido)
     .map((o) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #e8eaec;">${escapeHtml(o.name)}</td><td style="padding:8px 12px;border-bottom:1px solid #e8eaec;white-space:nowrap;font-weight:800;">${escapeHtml(o.when)}</td></tr>`)
     .join("");
   const html = renderBrandEmailHtml({

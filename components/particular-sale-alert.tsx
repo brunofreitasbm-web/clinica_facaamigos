@@ -122,10 +122,10 @@ export function ParticularSaleAlert({
       {items.map((c) => (
         <div
           key={c.id}
-          className="animate-pulse rounded-lg border-2 border-red-500 bg-white p-3 shadow-xl"
+          className="animate-pulse rounded-lg border-2 border-status-negative bg-white p-3 shadow-xl"
           style={{ animationDuration: "2s" }}
         >
-          <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-red-700">
+          <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-status-negative-text">
             <BellRing size={16} aria-hidden />
             Venda particular — agendar avaliação
           </div>
@@ -142,7 +142,7 @@ export function ParticularSaleAlert({
           </div>
         </div>
       ))}
-      {error && <p className="rounded bg-white p-2 text-xs text-red-600 shadow">⚠️ {error}</p>}
+      {error && <p className="rounded bg-white p-2 text-xs text-status-negative-text shadow">⚠️ {error}</p>}
     </div>
   );
 }

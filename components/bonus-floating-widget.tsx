@@ -11,12 +11,12 @@ const STORAGE_KEY = "bonus-widget-last-pct";
 type Trend = "up" | "down" | "flat" | null;
 
 const LEVEL_COLOR: Record<BonusWidgetSummary["level"], string> = {
-  eliminado: "#ef4444",
-  abaixo_esperado: "#ef4444",
-  em_desenvolvimento: "#dcae4e",
-  no_caminho_certo: "#dcae4e",
-  quase_la: "#dcae4e",
-  bonificado: "#28c880",
+  eliminado: "var(--color-status-negative)",
+  abaixo_esperado: "var(--color-status-negative)",
+  em_desenvolvimento: "var(--color-status-pending)",
+  no_caminho_certo: "var(--color-status-pending)",
+  quase_la: "var(--color-status-pending)",
+  bonificado: "var(--color-status-positive)",
 };
 
 const TREND_LABEL: Record<Exclude<Trend, null>, string> = {

@@ -43,7 +43,7 @@ export function NotPatientButton({
           Não é paciente · {markedReason}
         </span>
         {phone && (
-          <button
+          <button /* ui-exempt: link textual discreto */
             type="button"
             disabled={pending}
             className="inline-flex items-center gap-1 text-[13px] text-ink-soft underline-offset-2 hover:underline disabled:opacity-50"
@@ -139,7 +139,7 @@ function NotPatientDialog({
       <div className="flex w-[min(480px,96vw)] flex-col rounded-xl border border-paper-line bg-paper shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-paper-line px-5 py-3">
           <h3 className="m-0 text-base font-semibold text-ink">Não é paciente</h3>
-          <button
+          <button /* ui-exempt: ícone de fechar */
             type="button"
             onClick={onClose}
             aria-label="Fechar"

@@ -94,7 +94,7 @@ export function FamiliaPainel({ onClose, onChanged }: { onClose: () => void; onC
                   <p className="text-sm text-ink-faint">Nenhuma mensagem da família. Busque uma criança para enviar um recado.</p>
                 )}
                 {shown.map((t) => (
-                  <button
+                  <button /* ui-exempt: item de lista */
                     key={t.patientId}
                     type="button"
                     onClick={() => setOpen({ id: t.patientId, name: t.patientName })}
@@ -110,7 +110,7 @@ export function FamiliaPainel({ onClose, onChanged }: { onClose: () => void; onC
                   </button>
                 ))}
                 {extra.map((h) => (
-                  <button
+                  <button /* ui-exempt: item de lista */
                     key={h.id}
                     type="button"
                     onClick={() => setOpen({ id: h.id, name: h.name })}
@@ -176,7 +176,7 @@ function Conversa({ patient }: { patient: { id: string; name: string } }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 px-4 py-3">
         <h3 className="m-0 text-sm font-bold">{patient.name}</h3>
-        <button type="button" className="text-xs underline" onClick={resolve} disabled={pending}>
+        <button type="button" className="btn btn-link" onClick={resolve} disabled={pending}>
           Marcar como resolvido
         </button>
       </div>
@@ -208,7 +208,7 @@ function Conversa({ patient }: { patient: { id: string; name: string } }) {
         {mural ? (
           <>
             <FeedPostForm patientId={patient.id} />
-            <button type="button" className="text-xs underline self-start" onClick={() => setMural(false)}>
+            <button type="button" className="btn btn-link self-start" onClick={() => setMural(false)}>
               Voltar para mensagem
             </button>
           </>
@@ -225,7 +225,7 @@ function Conversa({ patient }: { patient: { id: string; name: string } }) {
               }}
             />
             <div className="flex items-center justify-between gap-2">
-              <button type="button" className="text-xs underline" onClick={() => setMural(true)}>
+              <button type="button" className="btn btn-link" onClick={() => setMural(true)}>
                 Publicar no Mural
               </button>
               <button type="button" className="btn btn-primary" disabled={pending || !reply.trim()} onClick={send}>

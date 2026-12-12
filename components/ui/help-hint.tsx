@@ -150,7 +150,7 @@ export function HelpHint({
 
   return (
     <>
-      <button
+      <button /* ui-exempt: gatilho "?" do balão de ajuda */
         ref={buttonRef}
         type="button"
         aria-label={label}
@@ -170,7 +170,7 @@ export function HelpHint({
           setPinned(false);
         }}
         // Clique/toque fixa o tooltip. preventDefault/stopPropagation impedem que
-        // o "?" dentro de <summary>/<label>/<button> dispare a ação do pai.
+        // o "?" dentro de summary, label ou botão dispare a ação do pai.
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();

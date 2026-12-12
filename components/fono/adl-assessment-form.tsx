@@ -136,7 +136,7 @@ export function AdlAssessmentForm({
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 scroll-smooth">
           <span className="whitespace-nowrap text-[11px] font-semibold text-ink-faint">Faixas etárias:</span>
           {bands.map((band) => (
-            <button
+            <button /* ui-exempt: chip de atalho de seção */
               key={band.key}
               type="button"
               onClick={() => {
@@ -149,7 +149,7 @@ export function AdlAssessmentForm({
             </button>
           ))}
           {instrument === "adl2" && (
-            <button
+            <button /* ui-exempt: chip de atalho de seção */
               type="button"
               onClick={() => {
                 const el = document.getElementById("band-fonologia");

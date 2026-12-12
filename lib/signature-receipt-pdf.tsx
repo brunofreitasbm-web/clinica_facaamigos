@@ -10,6 +10,7 @@ import type { ClinicIdentity } from "@/lib/clinic-identity";
  * anexado a `documents`.
  */
 
+// ui-exempt-start: react-pdf não lê variável CSS, o hex é exigido
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1a1a1a" },
   title: { fontSize: 12, fontWeight: 700, marginTop: 8, marginBottom: 12 },
@@ -23,6 +24,7 @@ const styles = StyleSheet.create({
   hash: { fontSize: 8, color: "#555", marginTop: 6 },
   content: { marginTop: 16, fontSize: 9, lineHeight: 1.5, whiteSpace: "pre-wrap" },
 });
+// ui-exempt-end
 
 type SignatureReceiptProps = {
   clinic: ClinicIdentity;

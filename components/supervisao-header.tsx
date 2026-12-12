@@ -116,7 +116,7 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
           <HeaderLink link={PLAYGROUND_LINK} />
           <HeaderLink link={PARTICULARES_LINK} also={["/supervisao/contratos"]} />
           <NavGroupDropdown label="Escala e rotina" icon={CalendarRange} links={GESTAO_LINKS} />
-          <button
+          <button /* ui-exempt: item do cabeçalho; navegação será redesenhada na Onda 6 */
             type="button"
             onClick={() => {
               if (!onRoot) router.push("/supervisao");

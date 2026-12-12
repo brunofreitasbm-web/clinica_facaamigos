@@ -152,7 +152,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
 
   return (
     <div ref={rootRef} className="relative">
-      <button
+      <button /* ui-exempt: gatilho de menu; navegação será redesenhada na Onda 6 */
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -192,7 +192,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
                 setOpen(false);
                 setDialog("profile");
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold hover:bg-paper-line cursor-pointer"
+              className="btn btn-secondary btn-sm mt-2"
               style={{ borderColor: "var(--color-neutral-200)" }}
             >
               <UserRound size={13} aria-hidden />
@@ -216,7 +216,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
             );
           })}
 
-          <button
+          <button /* ui-exempt: item de menu */
             type="button"
             role="menuitem"
             onClick={() => {
@@ -228,7 +228,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
             <Camera size={15} aria-hidden />
             Foto de perfil
           </button>
-          <button
+          <button /* ui-exempt: item de menu */
             type="button"
             role="menuitem"
             onClick={() => {
@@ -244,7 +244,7 @@ export function UserMenu({ user, personalLinks = [] }: { user: CurrentUserMenu; 
           <div className="my-1 border-t" style={{ borderColor: "var(--color-neutral-200)" }} />
 
           <form action={signOut}>
-            <button
+            <button /* ui-exempt: item de menu */
               type="submit"
               role="menuitem"
               className="flex w-full items-center gap-2 px-3 py-2 text-left text-status-negative-text hover:bg-paper-line cursor-pointer"

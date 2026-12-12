@@ -55,4 +55,4 @@ export function registrationGaps(i: GapsInput): Set<GapKey> {
 }
 
 /** Classe do destaque vermelho claro (contraste AA: rose-900 sobre rose-50). */
-export const GAP_CLASS = "border-rose-300 bg-rose-50 text-rose-900";
+export const GAP_CLASS = "border-status-negative bg-status-negative-soft text-status-negative-text";
