@@ -17,10 +17,8 @@ const PREFIXES = "bg|text|border|ring|divide|outline|fill|stroke|decoration|from
 const SHADES = "50|100|200|300|400|500|600|700|800|900|950";
 
 // neutral, teal, accent e status-* ficam de fora de propósito: já são da marca.
-const RAW_COLOR = new RegExp(
-  `(?<![\\w-])(?:[a-z0-9\\[\\]-]+:)*(?:${PREFIXES})-(?:${FAMILIES})-(?:${SHADES})(?:/\\d+)?(?![\\w-])`,
-  "g",
-);
+export const RAW_COLOR_SOURCE = `(?<![\\w-])(?:[a-z0-9\\[\\]-]+:)*(?:${PREFIXES})-(?:${FAMILIES})-(?:${SHADES})(?:/\\d+)?(?![\\w-])`;
+const RAW_COLOR = new RegExp(RAW_COLOR_SOURCE, "g");
 const HEX_COLOR = /#[0-9a-fA-F]{6}(?![0-9a-zA-Z])/g;
 const FORM_TAG = /<(button|input|select|textarea)(?=[\s/>])/g;
 const NON_TEXT_INPUT_TYPE = /\btype\s*=\s*["'](?:hidden|checkbox|radio|file|range)["']/;

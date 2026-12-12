@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import ./scripts/register-alias.mjs --experimental-strip-types --experimental-test-module-mocks --test tests/*.test.ts",
     "ui:audit": "node --import ./scripts/register-alias.mjs --experimental-strip-types scripts/ui-audit.mts",
-    "ui:baseline": "npm run ui:audit -- --write-baseline"
+    "ui:baseline": "npm run ui:audit -- --write-baseline",
+    "ui:migrate-colors": "node --import ./scripts/register-alias.mjs --experimental-strip-types scripts/ui-migrate-colors.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",
