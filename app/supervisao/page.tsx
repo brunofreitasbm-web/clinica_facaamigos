@@ -5,6 +5,8 @@ import { monthStartOf, nextMonthStartOf } from "@/lib/period";
 import { civilDateInTimeZone, civilTimeInTimeZone, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
+import { listJourneyPending } from "@/lib/journey-pending";
+import { PendenciasPanel } from "./pendencias-panel";
 import { ABSENCE_REASON_LABEL } from "@/lib/absence-reasons";
 import { computeIntakeStaleWarning } from "@/lib/insurance-intake-stale";
 import { currentWeek, weekBounds, dayIndexInWeek, timeLabel } from "./grade-data";
@@ -65,6 +67,7 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     { data: rawInsurers },
     evaluationPool,
     pendingConfirmationsRes,
+    journeyPending,
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -149,6 +152,7 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     supabase.from("insurers").select("id, name, intake_extraction_profile").eq("clinic_id", DEV_CLINIC_ID).order("name"),
     getEvaluationPool(supabase, DEV_CLINIC_ID),
     getPendingConfirmationsAction(),
+    listJourneyPending(supabase),
   ]);
 
   const nAgenda1a = evaluationPool.length;
@@ -477,6 +481,8 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       nAcolhimentos={nAcolhimentos}
       nAcolhimentosUrgent={nPendingValidation > 0}
       nAgenda1a={nAgenda1a}
+      nPendencias={journeyPending.length}
+      pendenciasTab={<PendenciasPanel items={journeyPending} />}
       agenda1aTab={
         <AgendaAvaliacoesPanel
           pool={evaluationPool}

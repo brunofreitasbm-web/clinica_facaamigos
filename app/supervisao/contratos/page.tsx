@@ -7,6 +7,7 @@ import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
 import { GenerateInvoiceButton, MarkInvoicePaidButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
+import { ParticularesTabs } from "../particulares/particulares-tabs";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { todayInTimeZone } from "@/lib/timezone";
 import { monthBounds, overdueInvoices, daysLate } from "@/lib/invoice-overdue-pure";
@@ -113,14 +114,10 @@ export default async function SupervisaoContratosPage() {
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Faturamento Particular
-            </h6>
-            <h1 className="m-0">Contratos Particulares</h1>
-          </div>
+          <h1 className="m-0">Particular</h1>
           <NewContractDialog patients={allPatients ?? []} plans={plans} />
         </div>
+        <ParticularesTabs active="contratos" />
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
@@ -159,6 +156,7 @@ export default async function SupervisaoContratosPage() {
           </div>
         </section>
 
+        <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-2">
         {overdue.length > 0 && (
           <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--status-falta)" }}>
             <h3 className="mb-1">Em atraso (meses anteriores)</h3>
@@ -214,6 +212,7 @@ export default async function SupervisaoContratosPage() {
             </ul>
           </section>
         )}
+        </div>
 
         <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
           <h3 className="mb-4">Lista de Contratos</h3>

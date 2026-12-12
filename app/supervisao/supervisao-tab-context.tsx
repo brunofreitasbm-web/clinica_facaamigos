@@ -18,7 +18,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
  * A grade semanal completa só abre pelo botão "Agenda Manual" do cabeçalho
  * (ver manualScheduleOpen abaixo).
  */
-export type SupervisaoTabKey = "agenda1a" | "planos" | "inbox";
+export type SupervisaoTabKey = "agenda1a" | "planos" | "inbox" | "pendencias";
 
 type Counts = Partial<Record<SupervisaoTabKey, number>>;
 /** Abas com pendência que precisa de olhos AGORA (ex.: laudo aguardando validação do supervisor) ganham o badge piscante em vez do pill neutro. */

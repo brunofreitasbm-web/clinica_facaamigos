@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, FileText, Wallet } from "lucide-react";
+import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
@@ -11,6 +11,7 @@ const TABS: { key: SupervisaoTabKey; label: string }[] = [
   { key: "agenda1a", label: "Agenda 1ª Avaliação" },
   { key: "planos", label: "PTS" },
   { key: "inbox", label: "Caixa de entrada" },
+  { key: "pendencias", label: "Pendências" },
 ];
 
 /**
@@ -25,9 +26,7 @@ const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unifi
 /** Menu próprio da Supervisão (rota e tabelas mantêm o nome antigo "playground"). */
 const PLAYGROUND_LINK = { key: "playground", label: "Avaliação em Ambiente Naturalístico", href: "/supervisao/playground", icon: Trees } as const;
 
-/** Emissão e gestão de contratos particulares (migrado da Gestão para Supervisão). */
-const CONTRATOS_LINK = { key: "contratos", label: "Contratos Particulares", href: "/supervisao/contratos", icon: FileText } as const;
-
+/** Contratos particulares vivem dentro de Particulares (aba "Contratos e cobranças"). */
 const PARTICULARES_LINK = { key: "particulares", label: "Particulares", href: "/supervisao/particulares", icon: Wallet } as const;
 
 const GESTAO_LINKS = [
@@ -47,10 +46,10 @@ const PESSOAL_LINKS = [
  * Link simples na barra (sem dropdown), com o mesmo visual de estado ativo
  * dos triggers de NavGroupDropdown, pra manter a barra consistente.
  */
-function HeaderLink({ link }: { link: { href: string; label: string; icon: typeof ShieldCheck } }) {
+function HeaderLink({ link, also = [] }: { link: { href: string; label: string; icon: typeof ShieldCheck }; also?: string[] }) {
   const pathname = usePathname();
   const Icon = link.icon;
-  const isActive = pathname === link.href || pathname?.startsWith(link.href + "/");
+  const isActive = [link.href, ...also].some((h) => pathname === h || pathname?.startsWith(h + "/"));
   return (
     <Link
       href={link.href}
@@ -115,8 +114,7 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
         <div className="flex items-center gap-1">
           <HeaderLink link={PRONTUARIO_LINK} />
           <HeaderLink link={PLAYGROUND_LINK} />
-          <HeaderLink link={PARTICULARES_LINK} />
-          <HeaderLink link={CONTRATOS_LINK} />
+          <HeaderLink link={PARTICULARES_LINK} also={["/supervisao/contratos"]} />
           <NavGroupDropdown label="Gestão e Escala" icon={CalendarRange} links={GESTAO_LINKS} />
           <button
             type="button"

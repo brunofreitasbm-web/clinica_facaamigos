@@ -23,10 +23,12 @@ export function SupervisaoShell({
   nAcolhimentos = 0,
   nAcolhimentosUrgent = false,
   nAgenda1a = 0,
+  nPendencias = 0,
   gradeTab,
   agenda1aTab,
   planosTab,
   inboxTab,
+  pendenciasTab,
   initialTab,
 }: {
   /** `?tab=` da URL: links de fora abrem direto na aba certa. */
@@ -37,6 +39,8 @@ export function SupervisaoShell({
   /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora). */
   nAcolhimentosUrgent?: boolean;
   nAgenda1a?: number;
+  nPendencias?: number;
+  pendenciasTab?: ReactNode;
   gradeTab: ReactNode;
   agenda1aTab?: ReactNode;
   planosTab: ReactNode;
@@ -45,12 +49,12 @@ export function SupervisaoShell({
   const { tab, setTab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
 
   useEffect(() => {
-    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "inbox") setTab(initialTab);
+    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "inbox" || initialTab === "pendencias") setTab(initialTab);
   }, [initialTab, setTab]);
 
   useEffect(() => {
-    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, inbox: nInbox });
-  }, [nAgenda1a, nAcolhimentos, nPlanos, nInbox, setCounts]);
+    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, inbox: nInbox, pendencias: nPendencias });
+  }, [nAgenda1a, nAcolhimentos, nPlanos, nInbox, nPendencias, setCounts]);
 
   useEffect(() => {
     setUrgent({ agenda1a: nAcolhimentosUrgent });
@@ -61,6 +65,7 @@ export function SupervisaoShell({
       {!manualScheduleOpen && tab === "agenda1a" ? <div key="tab-agenda1a">{agenda1aTab}</div> : null}
       {!manualScheduleOpen && tab === "planos" ? <div key="tab-planos">{planosTab}</div> : null}
       {!manualScheduleOpen && tab === "inbox" ? <div key="tab-inbox">{inboxTab}</div> : null}
+      {!manualScheduleOpen && tab === "pendencias" ? <div key="tab-pendencias">{pendenciasTab}</div> : null}
 
       {/* Agenda — grade semanal completa (todos terapeutas/salas/crianças da
        * semana) em tela cheia, acionada pelo botão do cabeçalho a partir de
