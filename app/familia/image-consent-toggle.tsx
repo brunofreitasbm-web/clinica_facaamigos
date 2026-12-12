@@ -38,7 +38,7 @@ export function ImageConsentToggle({ initialConsent }: { initialConsent: boolean
               : "Você revogou o consentimento — a equipe não pode mais enviar fotos/vídeos no mural."}
           </div>
         </div>
-        <button
+        <button /* ui-exempt: interruptor (role=switch), não é botão de ação */
           type="button"
           role="switch"
           aria-checked={consent}

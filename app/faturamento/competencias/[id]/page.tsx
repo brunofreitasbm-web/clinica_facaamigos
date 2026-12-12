@@ -149,7 +149,7 @@ export default async function CompetenceDetailPage({
                   </td>
                   <td className="text-ink-faint">{item.therapistName}</td>
                   <td>
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
+                    <span className="rounded bg-status-positive-soft px-2 py-0.5 text-xs font-medium text-status-positive-text border border-status-positive">
                       Evolução Assinada
                     </span>
                   </td>

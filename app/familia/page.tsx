@@ -648,7 +648,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between mb-2">
             <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0">Agenda & Próximas Sessões</h6>
             {(upcomingAppts ?? []).length > 0 && (
-              <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-ink-faint bg-neutral-100 px-2 py-0.5 rounded-full">
                 {(upcomingAppts ?? []).length} agendadas
               </span>
             )}
@@ -675,7 +675,7 @@ export default async function FamiliaPage({
                         </span>
                       </div>
                       {isAbsenceReported ? (
-                        <span className="tag-status st-falta font-semibold text-xs px-2 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                        <span className="tag-status st-falta font-semibold text-xs px-2 py-1 rounded bg-status-pending-soft text-status-pending-text border border-status-pending">
                           ⚠️ Ausência Informada
                         </span>
                       ) : isCancelled ? (
@@ -686,7 +686,7 @@ export default async function FamiliaPage({
                     </div>
 
                     {!isAbsenceReported && !isCancelled && (
-                      <div className="pt-1.5 border-t border-gray-100 flex justify-end">
+                      <div className="pt-1.5 border-t border-neutral-100 flex justify-end">
                         <ReportAbsence appointmentId={appt.id} sessionLabel={label} />
                       </div>
                     )}
@@ -771,7 +771,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between">
             <h6>O que estamos trabalhando (Progresso ABA)</h6>
             {(goalsRaw ?? []).length > 0 && (
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded-full">
                 {(goalsRaw ?? []).filter((g) => g.status === "atingida").length}/{(goalsRaw ?? []).length} metas conquistadas
               </span>
             )}
@@ -899,7 +899,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between">
             <h6>💬 Mensagens com a Coordenação</h6>
             {(familyMessages ?? []).some((m) => m.direction === "outbound") && (
-              <span className="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded-full">
                 ✓ Resposta Recebida
               </span>
             )}

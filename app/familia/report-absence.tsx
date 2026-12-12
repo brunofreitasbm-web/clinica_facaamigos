@@ -77,9 +77,9 @@ export function ReportAbsence({
 
             {sent ? (
               <>
-                <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 mb-4 text-emerald-900 text-sm">
+                <div className="p-4 rounded-md bg-status-positive-soft border border-status-positive mb-4 text-status-positive-text text-sm">
                   <p className="font-semibold mb-1">✓ Ausência Notificada com Sucesso!</p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-status-positive-text">
                     O agendamento foi atualizado automaticamente no sistema. A coordenação e o supervisor da clínica já foram notificados em seu quadro de avisos.
                   </p>
                 </div>
@@ -119,8 +119,8 @@ export function ReportAbsence({
                         key={c.value}
                         className={`flex items-center gap-2 p-2.5 rounded border text-xs cursor-pointer transition-all ${
                           reasonCategory === c.value
-                            ? "border-amber-600 bg-amber-50 font-semibold text-amber-900 shadow-sm"
-                            : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+                            ? "border-status-pending bg-status-pending-soft font-semibold text-status-pending-text shadow-sm"
+                            : "border-neutral-200 bg-white text-ink-soft hover:bg-neutral-100"
                         }`}
                       >
                         <input
@@ -129,7 +129,7 @@ export function ReportAbsence({
                           value={c.value}
                           checked={reasonCategory === c.value}
                           onChange={() => setReasonCategory(c.value)}
-                          className="accent-amber-600"
+                          className="accent-status-pending"
                         />
                         <span>
                           {c.value === "doenca" && "🩺 "}
@@ -160,7 +160,7 @@ export function ReportAbsence({
                   <label className="font-semibold text-xs text-ink-soft mb-1 block">
                     Documento Comprobatório / Atestado (opcional)
                   </label>
-                  <div className="relative border border-dashed border-gray-300 rounded-md p-3 text-center bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <div className="relative border border-dashed border-neutral-300 rounded-md p-3 text-center bg-neutral-100 hover:bg-neutral-100 transition-colors">
                     <input
                       type="file"
                       name="attachment"
@@ -172,22 +172,22 @@ export function ReportAbsence({
                         setSelectedFileName(file ? file.name : null);
                       }}
                     />
-                    <span className="text-xs text-gray-600 block">
+                    <span className="text-xs text-ink-soft block">
                       {selectedFileName ? (
-                        <span className="font-semibold text-amber-800">📄 {selectedFileName}</span>
+                        <span className="font-semibold text-status-pending-text">📄 {selectedFileName}</span>
                       ) : (
                         "📎 Clique ou arraste para anexar atestado (PDF, JPG, PNG)"
                       )}
                     </span>
                   </div>
-                  <span className="text-[11px] text-gray-500 mt-1 block">
+                  <span className="text-[11px] text-ink-faint mt-1 block">
                     Anexar comprovante ou selecionar doença aprova automaticamente a falta no sistema.
                   </span>
                 </div>
 
                 {error && <p style={{ fontSize: 12, color: "var(--status-falta)" }}>{error}</p>}
 
-                <div className="dialog-actions pt-2 border-t border-gray-100">
+                <div className="dialog-actions pt-2 border-t border-neutral-100">
                   <button type="button" className="btn btn-secondary" onClick={close} disabled={isPending}>
                     Cancelar
                   </button>

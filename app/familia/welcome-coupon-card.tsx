@@ -56,14 +56,14 @@ export function WelcomeCouponCard(
               placeholder="seu@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 rounded border px-3 py-2 text-sm"
+              className="input flex-1"
               aria-label="Seu e-mail"
             />
             <button type="submit" disabled={pending} className="btn">
               {pending ? "Liberando…" : "Liberar meu cupom"}
             </button>
           </form>
-          {error && <p role="alert" className="text-sm mt-2" style={{ color: "#b91c1c" }}>{error}</p>}
+          {error && <p role="alert" className="text-sm mt-2" style={{ color: "var(--color-status-negative-text)" }}>{error}</p>}
         </>
       )}
     </section>

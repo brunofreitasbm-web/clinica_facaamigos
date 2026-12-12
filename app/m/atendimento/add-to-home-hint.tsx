@@ -56,7 +56,7 @@ export function AddToHomeHint() {
       <span className="flex-1">
         Adicione à tela inicial: toque em Compartilhar e depois em &quot;Adicionar à Tela de Início&quot;.
       </span>
-      <button type="button" aria-label="Dispensar" onClick={dismiss} className="flex h-8 w-8 shrink-0 items-center justify-center">
+      <button /* ui-exempt: ícone de fechar de 32px, não é botão de ação */ type="button" aria-label="Dispensar" onClick={dismiss} className="flex h-8 w-8 shrink-0 items-center justify-center">
         <X size={16} />
       </button>
     </div>

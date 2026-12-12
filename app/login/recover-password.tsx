@@ -60,13 +60,13 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
   if (step === "done") {
     return (
       <div className="flex flex-col gap-4">
-        <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800 border border-emerald-200">
+        <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">
           ✓ Senha alterada. Entre com a nova senha.
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper"
+          className="btn btn-primary w-full"
         >
           Ir para o login
         </button>
@@ -100,7 +100,7 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           {info && (
-            <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800 border border-emerald-200">{info}</div>
+            <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">{info}</div>
           )}
           <div>
             <label className={labelClass} htmlFor="recover-code">
@@ -149,13 +149,13 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
               className={inputClass}
             />
             {confirm.length > 0 && confirm !== password && (
-              <span className="mt-1 block text-[11px] text-red-700">As senhas não conferem.</span>
+              <span className="mt-1 block text-[11px] text-status-negative-text">As senhas não conferem.</span>
             )}
           </div>
         </>
       )}
 
-      {error && <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">{error}</div>}
+      {error && <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative">{error}</div>}
 
       <button
         type="submit"
@@ -165,13 +165,13 @@ export function RecoverPassword({ onBack }: { onBack: () => void }) {
             ? identifier.trim().length < 5
             : code.length !== 6 || !isPasswordStrong(password) || password !== confirm)
         }
-        className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+        className="btn btn-primary w-full"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {step === "ask" ? (isPending ? "Enviando…" : "Enviar código") : isPending ? "Salvando…" : "Salvar nova senha"}
       </button>
 
-      <button type="button" onClick={onBack} className="text-xs text-ink-soft hover:text-ink underline">
+      <button type="button" onClick={onBack} className="btn btn-link">
         Voltar ao login
       </button>
     </form>

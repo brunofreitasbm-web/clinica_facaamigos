@@ -21,23 +21,24 @@ export default function Error({
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
       <div className="max-w-md w-full bg-paper rounded-xl shadow-lg border border-paper-line-strong p-6">
-        <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4 font-bold text-xl">
+        <div className="w-12 h-12 rounded-full bg-status-negative-soft text-status-negative-text flex items-center justify-center mx-auto mb-4 font-bold text-xl">
           !
         </div>
-        <h2 className="text-xl font-bold mb-2 text-ink">Ops! Ocorreu um erro</h2>
+        <h2 className="text-xl font-bold mb-2 text-ink">Não foi possível carregar esta tela</h2>
         <p className="text-sm text-ink-soft mb-6">
-          Não foi possível carregar esta página. Tente recarregar ou volte para a tela inicial.
+          Nada foi alterado. Tente de novo; se continuar, volte para o login.
         </p>
         <div className="flex gap-3 justify-center">
           <button
+            type="button"
             onClick={() => reset()}
-            className="px-4 py-2 bg-chart text-paper rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            className="btn btn-primary"
           >
-            Tentar novamente
+            Tentar de novo
           </button>
           <a
             href="/login"
-            className="px-4 py-2 bg-paper-darker text-ink rounded-lg text-sm font-medium border border-paper-line-strong hover:bg-paper-line transition-colors"
+            className="btn btn-secondary"
           >
             Voltar para Login
           </a>

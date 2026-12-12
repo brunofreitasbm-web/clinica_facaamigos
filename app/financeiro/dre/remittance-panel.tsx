@@ -171,7 +171,7 @@ function BatchCard({ batch, open, onToggleOpen }: { batch: RemittanceBatchRow; o
   return (
     <div className="rounded-lg border" style={{ borderColor: "var(--color-neutral-200)" }}>
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <button type="button" onClick={onToggleOpen} className="flex items-center gap-3 text-left">
+        <button /* ui-exempt: cabeçalho do lote (linha que expande), não é botão de ação */ type="button" onClick={onToggleOpen} className="flex items-center gap-3 text-left">
           <FileText size={18} className="text-ink-faint" />
           <span>
             <span className="block text-sm font-semibold">{batch.insurerName ?? "Plano de saúde não identificado"}</span>
@@ -209,7 +209,7 @@ function BatchCard({ batch, open, onToggleOpen }: { batch: RemittanceBatchRow; o
           </label>
           <button
             type="button"
-            className="text-xs text-status-negative-text"
+            className="btn btn-link text-status-negative-text"
             disabled={isPending}
             onClick={() => run(() => deleteRemittanceBatch(batch.id))}
             aria-label="Excluir nota"
