@@ -35,7 +35,6 @@ export function PatientManagementPanel({
   entrySource,
   address,
   isArchived,
-  whatsappHref,
   tags,
   photoUrl,
   convenios,
@@ -60,7 +59,6 @@ export function PatientManagementPanel({
   entrySource: string | null;
   address?: PatientAddress;
   isArchived: boolean;
-  whatsappHref: string | null;
   tags: PatientTagRow[];
   photoUrl?: string | null;
   convenios: ConvenioRow[];
@@ -90,7 +88,6 @@ export function PatientManagementPanel({
         entrySource={entrySource}
         address={address}
         isArchived={isArchived}
-        whatsappHref={whatsappHref}
         tags={tags}
         photoUrl={photoUrl}
       />

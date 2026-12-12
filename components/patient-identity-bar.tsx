@@ -20,7 +20,7 @@ export function PatientIdentityBar({
   patientName: string;
   insurance: { insurerName: string; cardNumber: string | null; badgeColor?: string | null; closed?: string[] } | null;
   emergencyContact: { name: string; phone: string } | null;
-  variant?: "bar" | "sidebar";
+  variant?: "bar" | "sidebar" | "plan";
   /** Sidebar: a página já tem o nome como título, então o cartão não o repete. */
   hideName?: boolean;
 }) {
@@ -38,6 +38,18 @@ export function PatientIdentityBar({
   const closed = insurance?.closed?.length ? (
     <span className="text-xs text-ink-soft">Fechou: {insurance.closed.join(" · ")}</span>
   ) : null;
+
+  // Só o plano (cartão "Saúde e plano" da ficha): o nome e a emergência já aparecem nos outros cartões.
+  if (variant === "plan") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <HealthPlanBadge name={planName} color={planColor} size="md" />
+        {insurance?.cardNumber && <span className="text-xs text-ink-soft">Cartão: {insurance.cardNumber}</span>}
+        {planControl}
+        {closed}
+      </div>
+    );
+  }
 
   if (variant === "sidebar") {
     const initials = patientName
