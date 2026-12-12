@@ -126,10 +126,10 @@
     "bare-field": 0
   },
   "supervisao": {
-    "raw-color": 286,
-    "hex-color": 24,
-    "bare-button": 70,
-    "bare-field": 18
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
   },
   "terapeuta": {
     "raw-color": 124,

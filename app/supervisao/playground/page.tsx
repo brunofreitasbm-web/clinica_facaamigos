@@ -40,7 +40,7 @@ const KIND_TEXT: Record<QueueKind, { title: string; hint: (i: QueueItem) => stri
     title: "Saída não confirmada",
     hint: () => "A saída da criança ainda não foi marcada.",
     action: null,
-    tone: "#b45309",
+    tone: "var(--color-status-pending-text)",
   },
   nao_feita: {
     title: "Visita sem avaliação",
@@ -52,7 +52,7 @@ const KIND_TEXT: Record<QueueKind, { title: string; hint: (i: QueueItem) => stri
     title: "Não compareceu",
     hint: (i) => `A criança não veio na visita ${i.visitNo ?? ""} de ${day(i.referenceStart)}. Remarque a visita.`,
     action: "reagendar",
-    tone: "#b45309",
+    tone: "var(--color-status-pending-text)",
   },
   rascunho: {
     title: "Aguardando o OK",

@@ -57,6 +57,7 @@ const HOUR_MARKS = Array.from({ length: GRID_END_HOUR - DAY_START_HOUR + 1 }, (_
 const EVALUATION_DURATION_MINUTES = 50;
 
 /** Cores da legenda de avaliadores — distintas entre si e fora do verde/vermelho/âmbar usados pelo status da grade. */
+// ui-exempt: paleta categórica, cada terapeuta precisa de uma matiz distinta (não cabe em token de status)
 const THERAPIST_COLORS = ["#2563eb", "#9333ea", "#a16207", "#0891b2", "#ea580c", "#4f46e5", "#0d9488", "#65a30d", "#7c3aed", "#475569"];
 
 function shortDateStr(dateStr: string): string {
@@ -359,7 +360,7 @@ function EditAppointmentDialog({
             </h3>
             <p className="text-xs font-semibold text-chart">{appointment.patientName}</p>
           </div>
-          <button
+          <button /* ui-exempt: ícone compacto dentro do cabeçalho do calendário */
             type="button"
             onClick={onClose}
             className="rounded p-1 text-ink-soft hover:bg-paper hover:text-ink"
@@ -482,7 +483,7 @@ function EditAppointmentDialog({
               type="button"
               onClick={() => setConfirmCancel(true)}
               disabled={pending}
-              className="text-xs font-semibold text-status-negative-text hover:underline disabled:opacity-50"
+              className="btn btn-link text-status-negative-text disabled:opacity-50"
             >
               Desmarcar / Voltar para fila
             </button>
@@ -676,7 +677,7 @@ export function EvaluationCalendar({
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
       .map((t, i) => ({ ...t, color: THERAPIST_COLORS[i % THERAPIST_COLORS.length] }));
   }, [therapists, appointments]);
-  const therapistColor = (id: string) => legendTherapists.find((t) => t.id === id)?.color ?? "#475569";
+  const therapistColor = (id: string) => legendTherapists.find((t) => t.id === id)?.color ?? "var(--color-neutral-600)";
 
   const readyPool = pool.filter((p) => p.ready);
   // Com oferta viva o responsável é quem agenda (WhatsApp): o card vira só acompanhamento
@@ -1185,14 +1186,14 @@ export function EvaluationCalendar({
                           }}
                           className={`grid-cell-focusable absolute left-1 right-1 cursor-pointer overflow-hidden rounded-[14px] p-2 text-xs shadow-xs hover:ring-2 active:cursor-grabbing transition-all hover:scale-[1.01] ${
                             aguardaConfirmacao(a)
-                              ? "border-2 border-status-pending bg-[#fff9eb] ring-2 ring-status-pending/50 hover:ring-status-pending shadow-md"
-                              : "border border-[#4a6358] bg-[#fdf6e9] hover:ring-chart/50"
+                              ? "border-2 border-status-pending bg-status-pending-soft ring-2 ring-status-pending/50 hover:ring-status-pending shadow-md"
+                              : "border border-neutral-600 bg-paper hover:ring-chart/50"
                           } ${flashIds.has(a.id) ? "animate-pulse ring-4 ring-status-pending" : ""}`}
                           style={{
                             top,
                             height,
-                            background: aguardaConfirmacao(a) ? "#fff9eb" : "#fdf6e9",
-                            borderColor: aguardaConfirmacao(a) ? "#f59e0b" : "#4a6358",
+                            background: aguardaConfirmacao(a) ? "var(--color-status-pending-soft)" : "var(--color-paper)",
+                            borderColor: aguardaConfirmacao(a) ? "var(--color-status-pending)" : "var(--color-neutral-600)",
                           }}
                           title={`${a.patientName} · ${timeLabel(a.startsAt, CLINIC_TIMEZONE)} · ${a.therapistName} · ${a.roomName}${
                             aguardaConfirmacao(a) ? " (⏳ Aguardando aprovação do supervisor — clique para confirmar e enviar WhatsApp)" : ""

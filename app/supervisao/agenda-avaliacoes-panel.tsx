@@ -64,7 +64,7 @@ function AnamneseSearch({ onPick }: { onPick: (date: string) => void }) {
           {!error && loading && !hits ? <p className="p-3 text-sm text-ink-soft">Buscando…</p> : null}
           {!error && hits?.length === 0 ? <p className="p-3 text-sm text-ink-soft">Nenhum agendamento encontrado para “{q.trim()}”.</p> : null}
           {hits?.map((h) => (
-            <button
+            <button /* ui-exempt: item de lista selecionável */
               key={h.id}
               type="button"
               onClick={() => {
@@ -139,7 +139,7 @@ export function AgendaAvaliacoesPanel({
           <PatientFeedbackButton />
           <nav className="flex gap-1 rounded-lg border border-paper-line-strong bg-white p-1">
             {SUB_TABS.map((t) => (
-              <button
+              <button /* ui-exempt: item de lista selecionável */
                 key={t.key}
                 type="button"
                 onClick={() => setSubTab(t.key)}

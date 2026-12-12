@@ -95,7 +95,7 @@ export function ClosuresManager({ holidays, closures }: { holidays: NationalHoli
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-chart px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {pending ? "Salvando…" : "Cadastrar fechamento"}
           </button>
@@ -121,7 +121,7 @@ export function ClosuresManager({ holidays, closures }: { holidays: NationalHoli
                   type="button"
                   disabled={pending}
                   onClick={() => remove(c.id)}
-                  className="rounded-md border border-paper-line-strong px-2.5 py-1 text-xs font-semibold text-ink-soft hover:border-status-negative hover:text-status-negative-text disabled:opacity-50"
+                  className="btn btn-secondary btn-sm disabled:opacity-50"
                 >
                   Remover
                 </button>

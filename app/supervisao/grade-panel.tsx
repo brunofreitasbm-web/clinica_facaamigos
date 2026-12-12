@@ -93,7 +93,7 @@ function AppointmentChip({
         border: selectionOrder
           ? "2px solid var(--color-accent)"
           : hasConflict
-            ? "2px solid #ef4444"
+            ? "2px solid var(--color-status-negative)"
             : `1px solid ${style.border}`,
         boxShadow: selectionOrder ? "0 0 0 2px var(--color-accent)" : undefined,
       }}
@@ -425,7 +425,7 @@ export function GradePanel({
       {toastError && (
         <div className="mb-4 flex items-center justify-between rounded-md bg-status-negative-soft border border-status-negative/30 p-3 text-xs font-semibold text-status-negative-text">
           <span>⚠️ {toastError}</span>
-          <button type="button" onClick={() => setToastError(null)} className="ml-2 font-bold hover:opacity-80">
+          <button type="button" onClick={() => setToastError(null)} className="btn btn-link ml-2">
             ✕
           </button>
         </div>
@@ -529,7 +529,7 @@ export function GradePanel({
               </div>
               <button
                 onClick={() => setSelectedAppt(null)}
-                className="text-ink-faint hover:text-ink-soft text-lg font-bold"
+                className="btn btn-ghost btn-icon"
               >
                 ✕
               </button>
@@ -637,10 +637,10 @@ export function GradePanel({
                     carteira.onTimePercent === null
                       ? "var(--color-ink-soft)"
                       : carteira.onTimePercent >= 90
-                      ? "#10b981" // Verde para excelente compliance (>= 90%)
+                      ? "var(--color-status-positive)" // Verde para excelente compliance (>= 90%)
                       : carteira.onTimePercent >= 75
-                      ? "#f59e0b" // Amarelo/Laranja para atenção (75-89%)
-                      : "#ef4444", // Vermelho para alerta (< 75%)
+                      ? "var(--color-status-pending)" // Amarelo/Laranja para atenção (75-89%)
+                      : "var(--color-status-negative)", // Vermelho para alerta (< 75%)
                 }}
               >
                 <span>{carteira.onTimePercent === null ? "—" : `${carteira.onTimePercent}%`}</span>

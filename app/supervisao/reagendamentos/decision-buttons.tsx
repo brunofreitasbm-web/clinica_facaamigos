@@ -51,7 +51,7 @@ export function DecisionButtons({ appointmentId }: { appointmentId: string }) {
           type="button"
           disabled={isPending}
           onClick={() => setConfirmingReject(true)}
-          className="rounded bg-status-negative-soft px-4 py-2 text-sm font-medium text-status-negative-text transition hover:bg-status-negative-soft disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           Recusar
         </button>

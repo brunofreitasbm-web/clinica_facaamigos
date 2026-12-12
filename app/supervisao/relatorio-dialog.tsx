@@ -66,13 +66,13 @@ export function RelatorioReavaliacaoDialog({ data }: { data: ReportPatientData }
               <div className="flex items-center gap-3">
                 <button
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-status-positive-text px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 transition-colors"
+                  className="btn btn-primary btn-sm"
                 >
                   🖨 Imprimir / Salvar em PDF
                 </button>
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md border border-paper-line-strong px-3 py-2 text-xs font-medium text-ink hover:bg-paper-line"
+                  className="btn btn-secondary btn-sm"
                 >
                   Fechar
                 </button>

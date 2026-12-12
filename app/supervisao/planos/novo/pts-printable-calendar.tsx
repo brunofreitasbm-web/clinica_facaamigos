@@ -183,7 +183,7 @@ export function PTSPrintableCalendar({
               <button
                 onClick={onClose}
                 type="button"
-                className="px-4 py-2 text-sm font-medium text-ink-faint bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors border border-neutral-700"
+                className="btn btn-secondary btn-sm"
               >
                 Fechar Visualização
               </button>
@@ -192,7 +192,7 @@ export function PTSPrintableCalendar({
               onClick={handlePrint}
               type="button"
               disabled={!canPrintSelected}
-              className="px-5 py-2 text-sm font-semibold text-white bg-chart hover:bg-chart-strong disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-lg shadow-chart/30 transition-all flex items-center gap-2"
+              className="btn btn-primary btn-sm disabled:opacity-50"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />

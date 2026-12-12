@@ -866,7 +866,7 @@ export function PlanForm({
                         type="button"
                         disabled={added}
                         onClick={() => addSuggestedGoal(s)}
-                        className="shrink-0 rounded-md border border-paper-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-chart hover:border-chart hover:bg-chart-soft/30 disabled:opacity-40 transition-all shadow-sm"
+                        className="btn btn-secondary btn-sm shrink-0"
                       >
                         {added ? "✓ Adicionada" : "+ Adicionar"}
                       </button>
@@ -890,7 +890,7 @@ export function PlanForm({
           <button
             type="button"
             onClick={addGridRow}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-chart bg-chart-soft hover:bg-chart-soft/80 rounded-md border border-chart/30 transition-all"
+            className="btn btn-secondary btn-sm self-start"
           >
             <span>+</span> Adicionar Mais uma Sessão
           </button>
@@ -940,7 +940,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => removeGridRow(row.id)}
-                    className="text-xs text-status-negative-text hover:underline font-medium"
+                    className="btn btn-link text-status-negative-text"
                   >
                     Remover Linha
                   </button>
@@ -955,7 +955,7 @@ export function PlanForm({
                   <select
                     value={row.discipline}
                     onChange={(e) => updateGridRow(row.id, "discipline", e.target.value)}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     {DISCIPLINES.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -975,7 +975,7 @@ export function PlanForm({
                     max={6}
                     value={row.sessionsPerWeek}
                     onChange={(e) => updateGridRow(row.id, "sessionsPerWeek", Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -986,7 +986,7 @@ export function PlanForm({
                   <select
                     value={row.shift}
                     onChange={(e) => updateGridRow(row.id, "shift", e.target.value as "MANHA" | "TARDE" | "NOITE")}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     {(!lockedAvailability || lockedAvailability.shifts.includes("MANHA")) && <option value="MANHA">Manhã (08:00 - 12:00 • 40min)</option>}
                     {(!lockedAvailability || lockedAvailability.shifts.includes("TARDE")) && <option value="TARDE">Tarde (13:00 - 17:00 • 40min)</option>}
@@ -1001,7 +1001,7 @@ export function PlanForm({
                   <select
                     value={row.therapistId}
                     onChange={(e) => updateGridRow(row.id, "therapistId", e.target.value)}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     <option value="">Sem direcionamento (requer ajuste manual depois)</option>
                     {therapists.map((t) => (
@@ -1085,14 +1085,14 @@ export function PlanForm({
               type="date"
               value={startDateStr}
               onChange={(e) => setStartDateStr(e.target.value)}
-              className="rounded-md border border-paper-line-strong bg-white px-3 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+              className="input"
             />
           </div>
 
           <button
             type="button"
             onClick={handleGenerateCalendar}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-status-positive hover:opacity-90 rounded-md shadow-sm transition-all"
+            className="btn btn-primary btn-sm w-full sm:w-auto"
           >
             <span className="text-sm">🗓️</span> Criar Calendário de Sessões (Mensal - 6 Meses)
           </button>
@@ -1158,7 +1158,7 @@ export function PlanForm({
           <button
             type="button"
             onClick={() => setGoals((prev) => [...prev, emptyGoal()])}
-            className="rounded-md border border-paper-line-strong bg-white px-3.5 py-1.5 text-xs font-bold text-chart hover:border-chart hover:bg-chart-soft/30 transition-all shadow-sm"
+            className="btn btn-secondary btn-sm"
           >
             + Adicionar meta
           </button>
@@ -1176,7 +1176,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => setActiveModalGoalKey(goal.key)}
-                    className="inline-flex items-center gap-1 rounded-md border border-chart/30 bg-chart-soft/40 px-2.5 py-1 text-[11px] font-bold text-chart hover:bg-chart-soft transition-all"
+                    className="btn btn-secondary btn-sm"
                   >
                     <span>💡</span> Usar Template
                   </button>
@@ -1184,7 +1184,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => handleSaveGoalAsTemplate(goal)}
-                    className="inline-flex items-center gap-1 rounded-md border border-status-pending bg-status-pending-soft px-2.5 py-1 text-[11px] font-bold text-status-pending-text hover:bg-status-pending-soft transition-all"
+                    className="btn btn-secondary btn-sm text-status-pending-text"
                     title="Salvar esta meta no banco de templates da clínica"
                   >
                     <span>⭐</span> Salvar no Banco
@@ -1194,7 +1194,7 @@ export function PlanForm({
                     type="button"
                     onClick={() => removeGoal(goal.key)}
                     disabled={goals.length === 1}
-                    className="text-xs text-status-negative-text hover:underline font-semibold disabled:opacity-40 ml-1"
+                    className="btn btn-link text-status-negative-text ml-1"
                   >
                     Remover
                   </button>
@@ -1310,7 +1310,7 @@ export function PlanForm({
                     <button
                       type="button"
                       onClick={() => addProgram(goal.key)}
-                      className="shrink-0 rounded-md border border-paper-line-strong bg-white px-2.5 py-1 text-xs font-semibold text-chart hover:border-chart transition-all"
+                      className="btn btn-secondary btn-sm shrink-0"
                     >
                       + Programa
                     </button>
@@ -1366,7 +1366,7 @@ export function PlanForm({
                         <button
                           type="button"
                           onClick={() => removeProgram(goal.key, program.key)}
-                          className="self-end text-xs text-status-negative-text font-semibold hover:underline sm:mb-2"
+                          className="btn btn-link self-end text-status-negative-text"
                         >
                           ✕
                         </button>
@@ -1416,7 +1416,7 @@ export function PlanForm({
           <button
             type="button"
             onClick={() => router.push(redirectTo)}
-            className="px-4 py-2 text-xs font-semibold text-ink-soft bg-paper hover:bg-paper-line-strong rounded-md border border-paper-line transition-all"
+            className="btn btn-secondary btn-sm"
           >
             Cancelar
           </button>
@@ -1424,7 +1424,7 @@ export function PlanForm({
             type="button"
             disabled={isPending}
             onClick={handleSubmit}
-            className="inline-flex items-center justify-center gap-2 px-6 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-md transition-all disabled:opacity-50"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {isPending ? "Salvando PTS…" : "💾 Salvar Plano em Rascunho"}
           </button>

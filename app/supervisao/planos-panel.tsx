@@ -223,7 +223,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por paciente ou disciplina..."
-            className="w-full rounded-md border border-paper-line bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-accent"
+            className="input"
           />
         </div>
 
@@ -403,7 +403,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                     value={contentDraft.generalObjective}
                     onChange={(e) => setContentDraft((d) => ({ ...d, generalObjective: e.target.value }))}
                     rows={2}
-                    className="w-full rounded-md border border-paper-line bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+                    className="input"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -412,7 +412,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                     value={contentDraft.familyPriorities}
                     onChange={(e) => setContentDraft((d) => ({ ...d, familyPriorities: e.target.value }))}
                     rows={2}
-                    className="w-full rounded-md border border-paper-line bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+                    className="input"
                   />
                 </label>
               </div>
@@ -441,7 +441,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                 onChange={(e) => setBulkNotes(e.target.value)}
                 placeholder="Observações do supervisor para devolução em lote (opcional)..."
                 rows={2}
-                className="w-full rounded-md border border-paper-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-accent"
+                className="input"
               />
             </div>
             )}

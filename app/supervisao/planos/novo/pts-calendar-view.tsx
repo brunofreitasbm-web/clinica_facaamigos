@@ -142,7 +142,7 @@ export function PTSCalendarView({
         <button
           onClick={onOpenPrintModal}
           type="button"
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-chart hover:bg-chart-strong rounded-md shadow-sm transition-all"
+          className="btn btn-primary btn-sm"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -222,7 +222,7 @@ export function PTSCalendarView({
                   <button
                     type="button"
                     onClick={() => setEditingSession(session)}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-chart bg-chart-soft hover:bg-chart-soft/80 rounded border border-chart/30 transition-all"
+                    className="btn btn-secondary btn-sm"
                   >
                     ✏️ Ajustar
                   </button>
@@ -242,7 +242,7 @@ export function PTSCalendarView({
               </h4>
               <button
                 onClick={() => setEditingSession(null)}
-                className="text-ink-faint hover:text-ink text-xs font-bold"
+                className="btn btn-link"
               >
                 ✕
               </button>
@@ -255,7 +255,7 @@ export function PTSCalendarView({
                   type="text"
                   disabled
                   value={editingSession.disciplineLabel}
-                  className="w-full rounded bg-paper border border-paper-line-strong px-3 py-1.5 text-ink-soft opacity-70"
+                  className="input"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export function PTSCalendarView({
                     const dayName = d.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase();
                     setEditingSession({ ...editingSession, date: newDate, dayOfWeek: dayName });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 />
               </div>
 
@@ -288,7 +288,7 @@ export function PTSCalendarView({
                         timeSlot: slotsForShift[0] || "",
                       });
                     }}
-                    className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                    className="input"
                   >
                     <option value="MANHA">Manhã</option>
                     <option value="TARDE">Tarde</option>
@@ -301,7 +301,7 @@ export function PTSCalendarView({
                   <select
                     value={editingSession.timeSlot}
                     onChange={(e) => setEditingSession({ ...editingSession, timeSlot: e.target.value })}
-                    className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                    className="input"
                   >
                     {!generate40MinSlotsForShift(editingSession.shift).includes(editingSession.timeSlot) &&
                       editingSession.timeSlot && (
@@ -328,7 +328,7 @@ export function PTSCalendarView({
                       therapistName: therapists.find((t) => t.id === id)?.full_name,
                     });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 >
                   <option value="">Sem direcionamento (não será salvo como sessão real)</option>
                   {therapists.map((t) => (
@@ -351,7 +351,7 @@ export function PTSCalendarView({
                       roomName: rooms.find((r) => r.id === id)?.name,
                     });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 >
                   <option value="">Sem sala definida (não será salvo como sessão real)</option>
                   {rooms.map((r) => (
