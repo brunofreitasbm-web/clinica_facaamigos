@@ -897,16 +897,16 @@ export function PlanForm({
         </div>
 
         {lockedAvailability && (
-          <div className="rounded-md border border-emerald-300 bg-emerald-50 p-4 space-y-3" role="status">
-            <p className="m-0 text-sm font-semibold text-emerald-900">
+          <div className="rounded-md border border-status-positive bg-status-positive-soft p-4 space-y-3" role="status">
+            <p className="m-0 text-sm font-semibold text-status-positive-text">
               🔒 Disponibilidade da família, colhida na devolutiva em{" "}
               {new Date(lockedAvailability.collectedAt).toLocaleDateString("pt-BR")} por {lockedAvailability.collectedByName}
             </p>
-            <p className="m-0 text-sm text-emerald-900">{describeAvailability(lockedAvailability)}</p>
+            <p className="m-0 text-sm text-status-positive-text">{describeAvailability(lockedAvailability)}</p>
             <AvailabilityPicker days={lockedAvailability.days} shifts={lockedAvailability.shifts} disabled />
             {canGenerateCalendar && (
               <details>
-                <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold text-emerald-900">
+                <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold text-status-positive-text">
                   A família mudou de rotina? Destravar
                 </summary>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -920,7 +920,7 @@ export function PlanForm({
                     {unlocking ? "Destravando…" : "Destravar"}
                   </button>
                 </div>
-                {unlockError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-red-700">{unlockError}</p>}
+                {unlockError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-status-negative-text">{unlockError}</p>}
               </details>
             )}
           </div>
@@ -1029,8 +1029,8 @@ export function PlanForm({
                         onClick={() => toggleDayOfWeek(row.id, day)}
                         className={`inline-flex items-center justify-center gap-1 min-w-[54px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all border disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-600/30"
-                            : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 hover:border-slate-400 hover:text-slate-900"
+                            ? "bg-chart text-white border-chart shadow-md ring-2 ring-chart/30"
+                            : "bg-neutral-100 text-ink-soft border-neutral-300 hover:bg-neutral-200 hover:border-neutral-400 hover:text-ink"
                         }`}
                       >
                         {selected && <span className="text-[10px] font-black leading-none">✓</span>}
@@ -1046,7 +1046,7 @@ export function PlanForm({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft flex items-center gap-1">
                     <span>⏱️</span> Horários Fatiados em Sessões de 40 Minutos ({row.shift === "MANHA" ? "Manhã" : row.shift === "TARDE" ? "Tarde" : "Noite"})
                   </span>
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                  <span className="text-[10px] text-status-positive-text bg-status-positive-soft border border-status-positive px-2 py-0.5 rounded font-bold">
                     Duração da Sessão: 40 minutos
                   </span>
                 </div>
@@ -1060,7 +1060,7 @@ export function PlanForm({
                         onClick={() => updateGridRow(row.id, "preferredSlot", isSelected ? undefined : slotStr)}
                         className={`text-[11px] px-2.5 py-1 rounded-md font-medium border transition-all ${
                           isSelected
-                            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm font-bold ring-2 ring-indigo-600/30"
+                            ? "bg-chart text-white border-chart shadow-sm font-bold ring-2 ring-chart/30"
                             : "bg-white text-ink-soft border-paper-line-strong hover:bg-paper hover:text-ink"
                         }`}
                         title={isSelected ? "Slot de 40min preferencial selecionado" : "Clique para fixar este slot de 40min como preferencial"}
@@ -1184,7 +1184,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => handleSaveGoalAsTemplate(goal)}
-                    className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-all"
+                    className="inline-flex items-center gap-1 rounded-md border border-status-pending bg-status-pending-soft px-2.5 py-1 text-[11px] font-bold text-status-pending-text hover:bg-status-pending-soft transition-all"
                     title="Salvar esta meta no banco de templates da clínica"
                   >
                     <span>⭐</span> Salvar no Banco

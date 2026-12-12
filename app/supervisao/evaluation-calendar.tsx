@@ -252,12 +252,12 @@ function ScheduleDialog({
               <span className="font-semibold">Aviso por WhatsApp:</span> {recipient.name ?? "Responsável"} · {recipient.phone}. Sai ao confirmar.
             </p>
           ) : (
-            <p role="alert" className="rounded-md border border-amber-400 bg-amber-100 px-2 py-1.5 text-[11px] font-semibold text-amber-900">
+            <p role="alert" className="rounded-md border border-status-pending bg-status-pending-soft px-2 py-1.5 text-[11px] font-semibold text-status-pending-text">
               Sem telefone do responsável: a confirmação não será enviada. Avise a família manualmente.
             </p>
           )}
           {liveOffer && (
-            <p role="alert" className="rounded-md border border-amber-400 bg-amber-100 px-2 py-1.5 text-[11px] font-semibold text-amber-900">
+            <p role="alert" className="rounded-md border border-status-pending bg-status-pending-soft px-2 py-1.5 text-[11px] font-semibold text-status-pending-text">
               O responsável está no fluxo automático do WhatsApp. Agendar manualmente cancela esse fluxo.
             </p>
           )}
@@ -414,14 +414,14 @@ function EditAppointmentDialog({
         </div>
 
         {aguardaConfirmacao(appointment) && onConfirmProvisional && (
-          <div className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50/90 p-3.5 shadow-xs">
-            <div className="flex items-center gap-2.5 text-amber-950">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-white shadow-xs">
+          <div className="mt-4 rounded-lg border-2 border-status-pending bg-status-pending-soft/90 p-3.5 shadow-xs">
+            <div className="flex items-center gap-2.5 text-status-pending-text">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-status-pending-text text-sm font-bold text-white shadow-xs">
                 ⚡
               </span>
               <div>
-                <p className="text-xs font-bold text-amber-950">Horário escolhido pela família via WhatsApp</p>
-                <p className="text-[11px] text-amber-800">Aguardando sua confirmação para finalizar o agendamento.</p>
+                <p className="text-xs font-bold text-status-pending-text">Horário escolhido pela família via WhatsApp</p>
+                <p className="text-[11px] text-status-pending-text">Aguardando sua confirmação para finalizar o agendamento.</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
@@ -440,7 +440,7 @@ function EditAppointmentDialog({
                 type="button"
                 onClick={onConfirmProvisional}
                 disabled={pending}
-                className="btn flex items-center gap-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-50 bg-emerald-600 hover:bg-emerald-700"
+                className="btn flex items-center gap-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-50 bg-status-positive-text hover:opacity-90"
               >
                 <CheckCircle className="h-4 w-4" />
                 {pending ? "Confirmando e enviando..." : "Confirmar e Enviar WhatsApp"}
@@ -967,25 +967,25 @@ export function EvaluationCalendar({
       )}
 
       {pendingConfirmations.length > 0 && (
-        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm animate-in fade-in">
+        <div className="rounded-xl border-2 border-status-pending bg-status-pending-soft p-4 shadow-sm animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-lg text-white shadow-xs animate-bounce">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-status-pending-text text-lg text-white shadow-xs animate-bounce">
                 ⚡
               </span>
               <div>
-                <h4 className="text-sm font-bold text-amber-950 flex items-center gap-2">
+                <h4 className="text-sm font-bold text-status-pending-text flex items-center gap-2">
                   {pendingConfirmations.length === 1
                     ? "1 agendamento escolhido pela família aguardando confirmação"
                     : `${pendingConfirmations.length} agendamentos escolhidos pela família aguardando confirmação`}
-                  <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 uppercase tracking-wider">
+                  <span className="rounded-full bg-status-pending-soft px-2 py-0.5 text-[10px] font-extrabold text-status-pending-text uppercase tracking-wider">
                     Ação Necessária
                   </span>
                 </h4>
               </div>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2.5 border-t border-amber-200">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2.5 border-t border-status-pending">
             {pendingConfirmations.map((p) => {
               const dt = new Date(p.startsAt);
               const dateFormatted = dt.toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE, weekday: "short", day: "2-digit", month: "2-digit" });
@@ -993,14 +993,14 @@ export function EvaluationCalendar({
               return (
                 <div
                   key={p.appointmentId}
-                  className="flex items-center justify-between gap-3 rounded-lg border-2 border-amber-300 bg-white p-3 shadow-xs hover:border-amber-500 hover:shadow-sm transition-all"
+                  className="flex items-center justify-between gap-3 rounded-lg border-2 border-status-pending bg-white p-3 shadow-xs hover:border-status-pending hover:shadow-sm transition-all"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900">{p.patientName}</p>
-                    <p className="text-[11px] font-semibold text-amber-900">
+                    <p className="truncate text-xs font-bold text-ink">{p.patientName}</p>
+                    <p className="text-[11px] font-semibold text-status-pending-text">
                       📅 {dateFormatted} às {timeFormatted}
                     </p>
-                    <p className="truncate text-[10px] text-slate-500">
+                    <p className="truncate text-[10px] text-ink-faint">
                       👤 {p.therapistName} · {p.roomName}
                     </p>
                   </div>
@@ -1022,7 +1022,7 @@ export function EvaluationCalendar({
                       }
                       await Promise.all([fetchWeek(), fetchPool()]);
                     }}
-                    className="btn shrink-0 flex items-center gap-1.5 text-xs font-bold text-white shadow-xs bg-amber-600 hover:bg-amber-700 disabled:opacity-50"
+                    className="btn shrink-0 flex items-center gap-1.5 text-xs font-bold text-white shadow-xs bg-status-pending-text hover:opacity-90 disabled:opacity-50"
                     title="Confirma o agendamento e envia as orientações por WhatsApp"
                   >
                     <CheckCircle className="h-4 w-4" />
@@ -1185,9 +1185,9 @@ export function EvaluationCalendar({
                           }}
                           className={`grid-cell-focusable absolute left-1 right-1 cursor-pointer overflow-hidden rounded-[14px] p-2 text-xs shadow-xs hover:ring-2 active:cursor-grabbing transition-all hover:scale-[1.01] ${
                             aguardaConfirmacao(a)
-                              ? "border-2 border-amber-500 bg-[#fff9eb] ring-2 ring-amber-400/50 hover:ring-amber-500 shadow-md"
+                              ? "border-2 border-status-pending bg-[#fff9eb] ring-2 ring-status-pending/50 hover:ring-status-pending shadow-md"
                               : "border border-[#4a6358] bg-[#fdf6e9] hover:ring-chart/50"
-                          } ${flashIds.has(a.id) ? "animate-pulse ring-4 ring-amber-500" : ""}`}
+                          } ${flashIds.has(a.id) ? "animate-pulse ring-4 ring-status-pending" : ""}`}
                           style={{
                             top,
                             height,
@@ -1199,7 +1199,7 @@ export function EvaluationCalendar({
                           } — clique para editar/confirmar/desmarcar`}
                         >
                           <div className="flex items-center justify-between gap-1 leading-snug">
-                            <p className="flex min-w-0 items-center gap-1.5 font-bold text-slate-900 text-[12px]">
+                            <p className="flex min-w-0 items-center gap-1.5 font-bold text-ink text-[12px]">
                               <span
                                 aria-label={`Avaliador: ${a.therapistName}`}
                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -1208,20 +1208,20 @@ export function EvaluationCalendar({
                               <span className="truncate">{a.patientName}</span>
                             </p>
                             {aguardaConfirmacao(a) && (
-                              <span className="shrink-0 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-xs animate-pulse">
+                              <span className="shrink-0 rounded bg-status-pending-text px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-xs animate-pulse">
                                 ⚡ PENDENTE
                               </span>
                             )}
                           </div>
-                          <p className="truncate text-slate-700 text-[11px] mt-0.5 font-medium">
+                          <p className="truncate text-ink-soft text-[11px] mt-0.5 font-medium">
                             {timeLabel(a.startsAt, CLINIC_TIMEZONE)}
                           </p>
                           {aguardaConfirmacao(a) && (
-                            <div className="mt-1 flex items-center justify-between gap-1 rounded bg-amber-200/90 px-1.5 py-0.5 text-[10px] font-bold text-amber-950 border border-amber-300">
+                            <div className="mt-1 flex items-center justify-between gap-1 rounded bg-status-pending-soft/90 px-1.5 py-0.5 text-[10px] font-bold text-status-pending-text border border-status-pending">
                               <span className="flex items-center gap-1 truncate">
                                 👉 Clique p/ confirmar
                               </span>
-                              <span className="shrink-0 text-[9px] text-amber-800">💬 WhatsApp</span>
+                              <span className="shrink-0 text-[9px] text-status-pending-text">💬 WhatsApp</span>
                             </div>
                           )}
                         </div>

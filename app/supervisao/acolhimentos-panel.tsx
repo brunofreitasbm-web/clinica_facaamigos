@@ -192,24 +192,24 @@ export function AcolhimentosPanel({
   return (
     <div className="flex flex-col gap-8">
       {presencialLeads.length > 0 && (
-        <section className="rounded-lg border border-amber-400 bg-amber-50 p-4 shadow-sm">
+        <section className="rounded-lg border border-status-pending bg-status-pending-soft p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl animate-bounce">🚨</span>
               <div>
-                <h2 className="text-sm font-bold text-amber-900">
+                <h2 className="text-sm font-bold text-status-pending-text">
                   {presencialLeads.length} Paciente(s) Presencial(is) na Recepção Aguardando Agendamento!
                 </h2>
               </div>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 pt-1 border-t border-amber-200">
+          <div className="mt-3 flex flex-wrap gap-2 pt-1 border-t border-status-pending">
             {presencialLeads.map((l) => (
               <button
                 key={l.id}
                 type="button"
                 onClick={() => setOpenLeadId(l.id)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-md bg-status-pending-text px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-90 transition-all"
               >
                 📍 {l.patient_full_name || "Paciente Presencial"} — Agendar 1ª Avaliação Agora
               </button>
@@ -389,7 +389,7 @@ export function AcolhimentosPanel({
                               <td className={`p-3 font-semibold ${hasLowConfidence ? "text-status-negative-text" : "text-ink"}`}>
                                 {lead.patient_full_name || "—"}
                                 {lead.extra?.is_presencial && (
-                                  <span className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white">
+                                  <span className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-status-pending-text text-white">
                                     📍 PRESENCIAL
                                   </span>
                                 )}

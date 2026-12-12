@@ -38,7 +38,7 @@ export default async function ReagendamentosPendentesPage() {
     .order("starts_at", { ascending: true });
 
   if (error) {
-    return <div className="p-8 text-red-500">Erro ao carregar fila: {error.message}</div>;
+    return <div className="p-8 text-status-negative-text">Erro ao carregar fila: {error.message}</div>;
   }
 
   return (
@@ -50,7 +50,7 @@ export default async function ReagendamentosPendentesPage() {
       />
 
       {(!pendentes || pendentes.length === 0) ? (
-        <div className="text-sm text-gray-500 p-8 border rounded flex items-center justify-center">
+        <div className="text-sm text-ink-faint p-8 border rounded flex items-center justify-center">
           Nenhum reagendamento pendente.
         </div>
       ) : (
@@ -59,7 +59,7 @@ export default async function ReagendamentosPendentesPage() {
             <div key={apt.id} className="border p-4 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="font-medium text-lg">Paciente: {apt.patient?.full_name}</div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-ink-soft">
                   Data: {formatDataHora(apt.starts_at)} <br/>
                   Terapeuta: {apt.therapist?.full_name}
                 </div>

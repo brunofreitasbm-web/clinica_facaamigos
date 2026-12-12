@@ -263,11 +263,11 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                   <div className="flex items-center justify-between text-[11px] text-ink-faint pt-1 border-t border-paper-line/50">
                     <span>{plan.goals.length} meta(s)</span>
                     {plan.status === "aprovado" ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">Aprovado</span>
+                      <span className="text-status-positive-text font-medium">Aprovado</span>
                     ) : pCount > 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400 font-medium">{pCount} pendente(s)</span>
+                      <span className="text-status-pending-text font-medium">{pCount} pendente(s)</span>
                     ) : (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">Pronto</span>
+                      <span className="text-status-positive-text font-medium">Pronto</span>
                     )}
                   </div>
                 </button>
@@ -358,7 +358,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                       onClick={() => runPlanAction(() => returnAllPendingGoals(selected.id, bulkNotes))}
                       title="Devolve em lote todas as metas ainda pendentes deste plano"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                      <RotateCcw className="h-3.5 w-3.5 text-status-pending-text" />
                       <span>Devolver Pendentes</span>
                     </button>
                     <button
@@ -381,15 +381,15 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
             <div className="mb-4 grid grid-cols-3 gap-3 rounded-lg border border-paper-line bg-paper p-3 text-xs">
               <div className="flex flex-col">
                 <span className="text-ink-faint">Pendentes de validação</span>
-                <span className="text-base font-bold text-amber-600 dark:text-amber-400">{pendingCount}</span>
+                <span className="text-base font-bold text-status-pending-text">{pendingCount}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-ink-faint">Metas Validadas</span>
-                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">{validatedCount}</span>
+                <span className="text-base font-bold text-status-positive-text">{validatedCount}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-ink-faint">Devolvidas para ajuste</span>
-                <span className="text-base font-bold text-rose-600 dark:text-rose-400">{returnedCount}</span>
+                <span className="text-base font-bold text-status-negative-text">{returnedCount}</span>
               </div>
             </div>
             )}
@@ -447,7 +447,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
             )}
 
             {error && (
-              <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+              <div className="mb-4 rounded-md border border-status-negative bg-status-negative-soft p-2.5 text-xs text-status-negative-text">
                 {error}
               </div>
             )}
@@ -595,7 +595,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                       )}
 
                       {goal.supervisorNotes && (
-                        <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                        <div className="rounded border border-status-pending bg-status-pending-soft p-2 text-xs text-status-pending-text">
                           <span className="font-semibold">Observação do Supervisor: </span>
                           {goal.supervisorNotes}
                         </div>
@@ -616,7 +616,7 @@ export function PlanosPanel({ plans }: { plans: PlanRow[] }) {
                               runGoalAction(goal.id, () => returnGoal(selected.id, goal.id, notes));
                             }}
                           >
-                            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5 text-amber-600" />}
+                            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5 text-status-pending-text" />}
                             <span>{busy ? "..." : "Devolver"}</span>
                           </button>
                           <button

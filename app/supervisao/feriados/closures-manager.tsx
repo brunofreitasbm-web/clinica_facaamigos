@@ -58,7 +58,7 @@ export function ClosuresManager({ holidays, closures }: { holidays: NationalHoli
     message?.tone === "error"
       ? "border-status-negative text-status-negative-text"
       : message?.tone === "warn"
-        ? "border-amber-400 text-ink"
+        ? "border-status-pending text-ink"
         : "border-paper-line-strong text-ink-soft";
 
   return (

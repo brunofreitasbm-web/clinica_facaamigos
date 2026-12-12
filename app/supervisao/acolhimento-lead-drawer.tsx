@@ -282,7 +282,7 @@ export function AcolhimentoLeadDrawer({
           <div>
             <h3 className="text-sm font-bold text-ink">{lead.patient_full_name || "Acolhimento"}</h3>
             {lead.extra?.is_presencial && (
-              <span className="inline-block mt-1 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+              <span className="inline-block mt-1 rounded bg-status-pending-text px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
                 📍 Paciente na Clínica (Prioridade Alta)
               </span>
             )}

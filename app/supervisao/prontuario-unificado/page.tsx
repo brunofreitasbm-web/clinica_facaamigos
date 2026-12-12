@@ -295,7 +295,7 @@ export async function ProntuarioUnificadoView({
                     <div className="flex items-center justify-between gap-2">
                       <span>{pt.full_name}</span>
                       {!pt.cpf && (
-                        <span title="Cadastro incompleto: CPF não informado" className="text-amber-600">
+                        <span title="Cadastro incompleto: CPF não informado" className="text-status-pending-text">
                           ⚠
                         </span>
                       )}
@@ -316,10 +316,10 @@ export async function ProntuarioUnificadoView({
               <>
                 <div className="rounded-xl border p-5 bg-white shadow-sm w-fit">
                   <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
-                    <ShieldCheck size={16} className="text-emerald-600" /> Evoluções Assinadas
+                    <ShieldCheck size={16} className="text-status-positive-text" /> Evoluções Assinadas
                     <HelpHint label="Sobre Evoluções Assinadas" text="Últimas evoluções clínicas registradas." />
                   </div>
-                  <div className="text-lg font-bold text-emerald-700">
+                  <div className="text-lg font-bold text-status-positive-text">
                     {signedNotesCount} de {totalNotesCount}
                   </div>
                 </div>
