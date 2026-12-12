@@ -50,7 +50,7 @@ function TherapistContractRow({ therapist }: { therapist: TherapistRow }) {
       </td>
       <td className="align-top text-right">
         {!open ? (
-          <button type="button" onClick={() => setOpen(true)} className="text-xs text-chart">
+          <button type="button" onClick={() => setOpen(true)} className="btn btn-link">
             {therapist.current ? "Alterar faixa" : "Cadastrar faixa"}
           </button>
         ) : (

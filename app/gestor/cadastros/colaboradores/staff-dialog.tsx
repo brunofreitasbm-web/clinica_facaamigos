@@ -69,7 +69,7 @@ export function StaffDialog({ isOpen, onClose, staffToEdit }: StaffDialogProps) 
           <h2 className="m-0 text-lg font-semibold text-ink-strong">
             {staffToEdit ? `Editar colaborador: ${staffToEdit.fullName}` : "Novo colaborador"}
           </h2>
-          <button onClick={onClose} className="text-ink-faint hover:text-ink-strong text-xl font-bold px-2 py-1 leading-none rounded">
+          <button onClick={onClose} className="btn btn-ghost btn-icon">
             &times;
           </button>
         </div>

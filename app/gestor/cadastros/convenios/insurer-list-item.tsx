@@ -16,6 +16,7 @@ interface InsurerItemProps {
   };
 }
 
+// ui-exempt-start: paleta de dados: a cor escolhida é gravada no cadastro do convênio
 const COLOR_OPTIONS = [
   { value: "emerald", label: "Verde", hex: "#10b981" },
   { value: "sky", label: "Azul", hex: "#0ea5e9" },
@@ -26,6 +27,7 @@ const COLOR_OPTIONS = [
   { value: "indigo", label: "Índigo", hex: "#6366f1" },
   { value: "slate", label: "Cinza", hex: "#64748b" },
 ];
+// ui-exempt-end
 
 export function InsurerListItem({ insurer }: InsurerItemProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -84,7 +86,7 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
           type="button"
           onClick={() => setIsEditing(true)}
           title="Editar plano de saúde"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-paper-line text-ink-soft hover:bg-neutral-100 hover:text-accent transition-colors"
+          className="btn btn-secondary btn-sm"
         >
           <Pencil size={14} />
           <span>Editar</span>
@@ -94,7 +96,7 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
           type="button"
           onClick={() => setIsDeleting(true)}
           title="Excluir plano de saúde"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-status-negative text-status-negative-text hover:bg-status-negative-soft transition-colors"
+          className="btn btn-secondary btn-sm text-status-negative-text"
         >
           <Trash2 size={14} />
           <span>Excluir</span>

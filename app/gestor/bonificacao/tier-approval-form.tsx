@@ -22,14 +22,14 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
         <button
           type="button"
           onClick={() => setMode("promote")}
-          className="rounded-md bg-chart px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-chart-strong transition-colors"
+          className="btn btn-primary btn-sm"
         >
           ✓ Aprovar Faixa
         </button>
         <button
           type="button"
           onClick={() => setMode("reject")}
-          className="rounded-md bg-paper border border-paper-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-paper-subtle transition-colors"
+          className="btn btn-secondary btn-sm"
         >
           ✕ Manter Faixa
         </button>
@@ -60,21 +60,21 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
           placeholder="Motivo da não-progressão (obrigatório)..."
-          className="w-64 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink placeholder:text-ink-faint"
+          className="input w-64"
           required
         />
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMode("none")}
-            className="text-[11px] text-ink-soft underline"
+            className="btn btn-link"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending || !justification.trim()}
-            className="rounded-md bg-status-pending-text px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
+            className="btn btn-primary btn-sm disabled:opacity-40"
           >
             {isPending ? "Gravando…" : "Confirmar Manutenção"}
           </button>
@@ -108,7 +108,7 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           value={tier}
           onChange={(e) => setTier(e.target.value)}
           placeholder="Nova faixa (ex.: Sênior)"
-          className="w-36 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink"
+          className="input w-36"
         />
         <span className="text-xs text-ink-soft">R$/módulo</span>
         <input
@@ -116,21 +116,21 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           step="0.01"
           value={rate}
           onChange={(e) => setRate(Number(e.target.value))}
-          className="w-20 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink"
+          className="input w-20"
         />
       </div>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setMode("none")}
-          className="text-[11px] text-ink-soft underline"
+          className="btn btn-link"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isPending || !tier.trim() || rate <= 0}
-          className="rounded-md bg-chart px-3 py-1 text-xs font-semibold text-white disabled:opacity-40"
+          className="btn btn-primary btn-sm"
         >
           {isPending ? "Gravando…" : "Confirmar Faixa"}
         </button>

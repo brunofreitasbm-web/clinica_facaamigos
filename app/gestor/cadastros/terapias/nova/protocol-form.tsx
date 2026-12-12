@@ -40,7 +40,7 @@ export function ProtocolForm() {
       <div>
         <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Origem do protocolo</label>
         <div className="seg mt-1 w-fit" role="group" aria-label="Origem do protocolo">
-          <button
+          <button /* ui-exempt: segmento (seg-btn da marca) */
             type="button"
             className="seg-btn"
             aria-pressed={mode === "generic"}
@@ -51,7 +51,7 @@ export function ProtocolForm() {
           >
             Estrutura genérica (sem licença)
           </button>
-          <button
+          <button /* ui-exempt: segmento (seg-btn da marca) */
             type="button"
             className="seg-btn"
             aria-pressed={mode === "licensed"}

@@ -83,7 +83,7 @@ export function PtsTemplatesManager({
                 setEditingTemplate(null);
                 setIsCreating(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-sm transition-all"
+              className="btn btn-primary btn-sm"
             >
               <span>+</span> Novo Template
             </button>
@@ -104,7 +104,7 @@ export function PtsTemplatesManager({
             <select
               value={filterDiscipline}
               onChange={(e) => setFilterDiscipline(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+              className="input"
             >
               <option value="">Todas as disciplinas</option>
               {DISCIPLINES.map((d) => (
@@ -124,7 +124,7 @@ export function PtsTemplatesManager({
               placeholder="Buscar por título, domínio ou meta…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-chart focus:outline-none"
+              className="input"
             />
           </div>
         </div>
@@ -199,7 +199,7 @@ export function PtsTemplatesManager({
                             setIsCreating(false);
                             setEditingTemplate(template);
                           }}
-                          className="text-xs text-chart"
+                          className="btn btn-link"
                         >
                           Editar
                         </button>
@@ -228,7 +228,7 @@ export function PtsTemplatesManager({
                     setIsCreating(false);
                     setEditingTemplate(null);
                   }}
-                  className="text-ink-faint hover:text-ink"
+                  className="btn btn-link"
                 >
                   ✕
                 </button>
@@ -246,7 +246,7 @@ export function PtsTemplatesManager({
                       name="discipline"
                       defaultValue={editingTemplate?.discipline || "aba"}
                       required
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     >
                       {DISCIPLINES.map((d) => (
                         <option key={d.value} value={d.value}>
@@ -265,7 +265,7 @@ export function PtsTemplatesManager({
                       defaultValue={editingTemplate?.domain || ""}
                       required
                       placeholder="Ex: Comunicação Verbal, Autonomia…"
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     />
                   </div>
                 </div>
@@ -279,7 +279,7 @@ export function PtsTemplatesManager({
                     defaultValue={editingTemplate?.title || ""}
                     required
                     placeholder="Ex: Mando com frase de 2 palavras"
-                    className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                    className="input"
                   />
                 </div>
 
@@ -293,7 +293,7 @@ export function PtsTemplatesManager({
                     required
                     rows={3}
                     placeholder="Descreva a meta completa com objetivo mensurável…"
-                    className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                    className="input"
                   />
                 </div>
 
@@ -306,7 +306,7 @@ export function PtsTemplatesManager({
                       name="baseline"
                       defaultValue={editingTemplate?.baseline || ""}
                       placeholder="Situação atual de partida…"
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     />
                   </div>
 
@@ -318,7 +318,7 @@ export function PtsTemplatesManager({
                       name="criterion"
                       defaultValue={editingTemplate?.criterion || ""}
                       placeholder="Ex: 80% em 3 sessões consecutivas"
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     />
                   </div>
                 </div>
@@ -331,7 +331,7 @@ export function PtsTemplatesManager({
                     <select
                       name="horizon"
                       defaultValue={editingTemplate?.horizon || "curto"}
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     >
                       <option value="curto">Curto prazo</option>
                       <option value="medio">Médio prazo</option>
@@ -346,7 +346,7 @@ export function PtsTemplatesManager({
                     <select
                       name="methodology"
                       defaultValue={editingTemplate?.methodology || "dtt"}
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                      className="input"
                     >
                       <option value="dtt">DTT (ensino estruturado)</option>
                       <option value="naturalistico">Ensino naturalístico</option>
@@ -365,7 +365,7 @@ export function PtsTemplatesManager({
                     defaultValue={editingTemplate?.strategy || ""}
                     rows={2}
                     placeholder="Procedimentos e técnicas a serem aplicadas…"
-                    className="w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink focus:border-chart"
+                    className="input"
                   />
                 </div>
               </div>
@@ -377,14 +377,14 @@ export function PtsTemplatesManager({
                     setIsCreating(false);
                     setEditingTemplate(null);
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-ink-soft bg-white hover:bg-paper rounded-md border border-paper-line transition-all"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-6 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-md transition-all disabled:opacity-50"
+                  className="btn btn-primary btn-sm disabled:opacity-50"
                 >
                   {isPending ? "Salvando…" : "Salvar Template"}
                 </button>

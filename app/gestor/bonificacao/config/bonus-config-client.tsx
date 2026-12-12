@@ -97,7 +97,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
             <select
               value={role}
               onChange={(e) => switchContext(e.target.value as Role, bonusModule)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             >
               {roles.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -111,7 +111,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
             <select
               value={bonusModule}
               onChange={(e) => switchContext(role, e.target.value as BonusModule)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             >
               {modules.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -174,7 +174,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                         value={item.weightPct}
                         disabled={!item.selected}
                         onChange={(e) => updateItem(def.key, { weightPct: Number(e.target.value) })}
-                        className="w-16 rounded border border-paper-line-strong bg-paper px-1.5 py-1 text-ink disabled:opacity-40"
+                        className="input w-16"
                       />
                     </td>
                     <td className="p-2">
@@ -184,7 +184,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                         value={item.targetValue}
                         disabled={!item.selected}
                         onChange={(e) => updateItem(def.key, { targetValue: Number(e.target.value) })}
-                        className="w-20 rounded border border-paper-line-strong bg-paper px-1.5 py-1 text-ink disabled:opacity-40"
+                        className="input w-20"
                       />
                     </td>
                     <td className="p-2">
@@ -216,7 +216,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
               type="date"
               value={validFrom}
               onChange={(e) => setValidFrom(e.target.value)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             />
           </label>
           <label className="flex flex-1 min-w-[220px] flex-col gap-1 text-xs font-semibold text-ink-soft">
@@ -226,14 +226,14 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="ex.: recalibrado após 90 dias de dados reais"
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             />
           </label>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving || selectedItems.length === 0 || totalWeight > 100}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity disabled:opacity-40"
+            className="btn btn-primary btn-sm"
           >
             {isSaving ? "Publicando…" : "Publicar nova vigência"}
           </button>
@@ -344,7 +344,7 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
             type="date"
             value={periodStart}
             onChange={(e) => setPeriodStart(e.target.value)}
-            className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+            className="input w-auto"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink-soft">
@@ -353,14 +353,14 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
             type="date"
             value={periodEnd}
             onChange={(e) => setPeriodEnd(e.target.value)}
-            className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+            className="input w-auto"
           />
         </label>
         <button
           type="button"
           onClick={runSim}
           disabled={isPending || draft.length === 0}
-          className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity disabled:opacity-40"
+          className="btn btn-primary btn-sm"
         >
           {isPending ? "Simulando…" : "▶ Simular"}
         </button>
@@ -378,7 +378,7 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
                 placeholder="opcional"
                 value={overrides[d.metricKey] ?? ""}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, [d.metricKey]: e.target.value }))}
-                className="w-28 rounded border border-paper-line-strong bg-paper px-2 py-1 text-ink"
+                className="input w-28"
               />
             </label>
           ))}

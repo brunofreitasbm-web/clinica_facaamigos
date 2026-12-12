@@ -15,7 +15,7 @@ export function DeleteTargetButton({ targetId }: { targetId: string }) {
           await deleteTarget(targetId);
         })
       }
-      className="text-xs text-status-negative-text underline disabled:opacity-50"
+      className="btn btn-link text-status-negative-text disabled:opacity-50"
     >
       {isPending ? "Removendo…" : "Remover"}
     </button>

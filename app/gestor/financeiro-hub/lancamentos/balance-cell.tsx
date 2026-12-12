@@ -64,11 +64,11 @@ export function BalanceCell({
       {/* Estado sempre visível: antes o "Salvo" era só um tooltip e a falha era silenciosa. */}
       <div aria-live="polite" style={{ minHeight: 14, fontSize: 11, textAlign: "right", marginTop: 2 }}>
         {state === "saving" && <span className="text-ink-faint">Salvando…</span>}
-        {state === "saved" && <span style={{ color: "var(--status-realizada, #0e6b3f)" }}>✓ Salvo</span>}
+        {state === "saved" && <span style={{ color: "var(--status-realizada)" }}>✓ Salvo</span>}
         {state === "error" && (
           <span style={{ color: "var(--status-falta)" }}>
             Não salvou: {error}{" "}
-            <button type="button" onClick={handleBlur} className="underline">
+            <button type="button" onClick={handleBlur} className="btn btn-link">
               Tentar de novo
             </button>
           </span>

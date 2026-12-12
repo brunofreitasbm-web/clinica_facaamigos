@@ -291,7 +291,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     }}
                     title="Editar colaborador"
                     aria-label={`Editar ${s.fullName}`}
-                    className="text-xs text-chart"
+                    className="btn btn-link"
                   >
                     Editar
                   </button>
@@ -301,7 +301,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     disabled={isPending || !s.email}
                     title={s.email ? "Resetar senha de acesso" : "Colaborador sem e-mail de login"}
                     aria-label={`Resetar senha de ${s.fullName}`}
-                    className="ml-3 text-xs text-chart disabled:opacity-40"
+                    className="btn btn-link ml-3"
                   >
                     Senha
                   </button>
@@ -315,7 +315,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                         : "Colaborador ainda não cadastrou PIN de assinatura"
                     }
                     aria-label={`Resetar PIN de assinatura de ${s.fullName}`}
-                    className="ml-3 text-xs text-chart disabled:opacity-40"
+                    className="btn btn-link ml-3"
                   >
                     PIN
                   </button>
@@ -325,7 +325,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     disabled={isPending}
                     title={s.active ? "Inativar acesso" : "Reativar acesso"}
                     aria-label={`${s.active ? "Inativar" : "Reativar"} acesso de ${s.fullName}`}
-                    className="ml-3 text-xs text-chart disabled:opacity-50"
+                    className="btn btn-link ml-3 disabled:opacity-50"
                   >
                     {s.active ? "Inativar" : "Reativar"}
                   </button>
@@ -335,7 +335,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     disabled={isPending}
                     title="Excluir colaborador"
                     aria-label={`Excluir colaborador ${s.fullName}`}
-                    className="ml-3 text-xs text-status-negative-text disabled:opacity-40"
+                    className="btn btn-link ml-3 text-status-negative-text"
                   >
                     Excluir
                   </button>
@@ -372,7 +372,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
               Página {currentPage} de {totalPages} · {filtered.length} colaborador{filtered.length === 1 ? "" : "es"}
             </span>
             <div className="flex items-center gap-1">
-              <button
+              <button /* ui-exempt: botão de paginação de 36px */
                 onClick={() => updateQuery({ page: currentPage - 1 })}
                 disabled={currentPage <= 1}
                 aria-label="Página anterior"
@@ -380,7 +380,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
               >
                 <ChevronLeft size={16} />
               </button>
-              <button
+              <button /* ui-exempt: botão de paginação de 36px */
                 onClick={() => updateQuery({ page: currentPage + 1 })}
                 disabled={currentPage >= totalPages}
                 aria-label="Próxima página"
@@ -485,7 +485,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     .catch(() => toast("Não foi possível copiar — selecione e copie manualmente.", "error"));
                 }}
                 aria-label="Copiar senha temporária"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft hover:bg-neutral-200"
+                className="btn btn-ghost btn-sm"
               >
                 <Copy size={16} />
               </button>
