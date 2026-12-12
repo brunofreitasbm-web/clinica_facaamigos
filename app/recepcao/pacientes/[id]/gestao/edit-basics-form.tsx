@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { updatePatientBasics } from "./actions";
 import { GAP_CLASS, type GapKey } from "@/lib/patient-registration-gaps-pure";
 
@@ -13,6 +13,20 @@ export type PatientAddress = {
   bairro: string | null;
   cidade: string | null;
   uf: string | null;
+};
+
+/** Pendência do cadastro → primeiro campo do formulário que a resolve. */
+const FIRST_FIELD: Partial<Record<GapKey, string>> = {
+  birth_date: "birth_date",
+  phone: "phone",
+  email: "guardian_email",
+  address: "address_cep",
+  cid: "cid",
+  complaint: "complaint",
+  support_level: "support_level",
+  comorbidities: "comorbidities",
+  medication: "medication",
+  allergies: "allergies",
 };
 
 function Field({
@@ -53,6 +67,7 @@ export function EditBasicsForm({
   entrySource,
   address,
   gaps = [],
+  focusField = null,
   onDone,
 }: {
   patientId: string;
@@ -71,10 +86,22 @@ export function EditBasicsForm({
   address?: PatientAddress;
   /** Campos vazios: o input fica em vermelho claro para a recepção ver o que falta. */
   gaps?: GapKey[];
+  /** Campo (atributo name) que recebe o foco ao abrir; sem ele, o primeiro campo pendente. */
+  focusField?: string | null;
   onDone: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const byName = (n: string) => form.querySelector<HTMLInputElement>(`[name="${n}"]:not([disabled])`);
+    const firstGap = gaps.map((g) => FIRST_FIELD[g]).find((n) => n && byName(n));
+    (byName(focusField ?? "") ?? (firstGap ? byName(firstGap) : null) ?? byName("full_name"))?.focus();
+    // Só ao abrir o formulário: salvar não deve roubar o foco de novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const has = (k: GapKey) => gaps.includes(k);
   const cls = (k: GapKey) => `input mt-1 ${has(k) ? GAP_CLASS : ""}`;
   const addressGap = has("address");
@@ -82,6 +109,7 @@ export function EditBasicsForm({
 
   return (
     <form
+      ref={formRef}
       className="grid grid-cols-2 items-end gap-3 rounded-md border border-paper-line-strong bg-paper px-4 py-3 lg:grid-cols-4 2xl:grid-cols-6"
       action={(formData) => {
         setError(null);

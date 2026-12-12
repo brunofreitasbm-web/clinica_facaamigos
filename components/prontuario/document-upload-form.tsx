@@ -9,15 +9,27 @@ import { useBackLayers } from "@/lib/use-back-handler";
 export function DocumentUploadForm({
   patientId,
   allowedCategories,
+  defaultCategory = "",
+  defaultOpen = false,
+  onClose,
 }: {
   patientId: string;
   /** Restringe o `<select>` a um subconjunto (ficha do terapeuta — ver
    * app/terapeuta/paciente/[patientId]/page.tsx). Sem isto, todas as
    * categorias exceto 'familia_envio' aparecem, como na recepção. */
   allowedCategories?: string[];
+  /** Categoria já escolhida (anexar direto da pendência: "Falta o RG" → RG). */
+  defaultCategory?: string;
+  defaultOpen?: boolean;
+  /** Chamado ao enviar ou cancelar. */
+  onClose?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    if (!v) onClose?.();
+  };
 
 
   // Botão/gesto voltar do celular fecha o formulário em vez de sair da página.
@@ -66,7 +78,7 @@ export function DocumentUploadForm({
       <select
         name="category"
         required
-        defaultValue=""
+        defaultValue={defaultCategory}
         className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm"
       >
         <option value="" disabled>
