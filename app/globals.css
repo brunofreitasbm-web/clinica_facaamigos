@@ -23,9 +23,6 @@
 
 :root {
   /* ── Marca FaçaAmigos ── */
-  --color-pink: #f0196b;
-  --color-pink-hover: #c8155a;
-  --color-pink-active: #a01248;
   --color-petroleo: #065264;
   --color-petroleo-hover: #054452;
   --color-petroleo-active: #043540;
@@ -97,7 +94,7 @@
   --status-agendada-bg: var(--color-accent-2-100);
   --status-confirmada: var(--color-success);
   --status-confirmada-bg: #e2f9ee;
-  --status-em-atendimento: var(--color-pink);
+  --status-em-atendimento: var(--color-accent);
   --status-em-atendimento-bg: var(--color-accent-100);
   --status-realizada: var(--color-teal);
   --status-realizada-bg: var(--color-teal-100);
@@ -127,7 +124,6 @@
   --shadow-md: 0 4px 16px color-mix(in srgb, var(--color-text) 16%, transparent);
   --shadow-lg: 0 12px 32px color-mix(in srgb, var(--color-text) 20%, transparent);
   --shadow-accent: 0 4px 20px color-mix(in srgb, var(--color-accent) 35%, transparent);
-  --shadow-pink: 0 4px 20px rgba(240, 25, 107, 0.35);
   --shadow-teal: 0 4px 20px rgba(46, 207, 181, 0.3);
 
   /* texto sobre fundo saturado (header petróleo/teal/âmbar) — nunca usar
@@ -141,11 +137,9 @@
   --gradient-ring: conic-gradient(
     from 200deg,
     #a020ee 0%,
-    #f0196b 20%,
     #ff7a00 50%,
     #ffd700 75%,
     #ff7a00 85%,
-    #f0196b 95%,
     #a020ee 100%
   );
   --transition-bounce: 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -241,8 +235,7 @@
   --color-status-positive-border: var(--color-status-positive);
   --color-status-negative-bg: var(--color-status-negative-soft);
 
-  /* marca, disponível como utilitário Tailwind (bg-pink, text-teal, ...) */
-  --color-pink: var(--color-pink);
+  /* marca, disponível como utilitário Tailwind (bg-teal, text-amber, ...) */
   --color-teal: var(--color-teal);
   --color-amber: var(--color-accent-2);
   --color-brand-yellow: var(--color-yellow);
@@ -665,10 +658,10 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
   left: 0;
   right: 0;
   height: 3.5px;
-  background: linear-gradient(90deg, var(--color-pink), var(--color-amber), var(--color-teal));
+  background: linear-gradient(90deg, var(--color-accent), var(--color-amber), var(--color-teal));
   z-index: 99999;
   animation: route-loader-slide 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  box-shadow: 0 0 10px var(--color-pink);
+  box-shadow: 0 0 10px var(--color-accent);
 }
 
 @keyframes fade-in {
@@ -712,10 +705,10 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
   border-radius: 9999px;
   background: conic-gradient(
     from 0deg,
-    var(--color-pink) 0deg,
+    var(--color-accent) 0deg,
     var(--color-amber) 120deg,
     var(--color-teal) 240deg,
-    var(--color-pink) 360deg
+    var(--color-accent) 360deg
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
@@ -738,7 +731,7 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
 
 /* Diretriz global de acessibilidade para navegação via teclado (WCAG 2.1 AA) */
 :focus-visible {
-  outline: 2px solid var(--color-pink, #f0196b);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -797,9 +790,9 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
   letter-spacing: 0.005em;
   text-wrap: balance;
 }
-.site-brand .btn-primary { background: var(--color-pink); box-shadow: var(--shadow-pink); }
-.site-brand .btn-primary:hover { background: var(--color-pink-hover); box-shadow: var(--shadow-pink); }
-.site-brand .btn-primary:active { background: var(--color-pink-active); }
+.site-brand .btn-primary { background: var(--color-accent); box-shadow: var(--shadow-accent); }
+.site-brand .btn-primary:hover { background: var(--color-accent-600); box-shadow: var(--shadow-accent); }
+.site-brand .btn-primary:active { background: var(--color-accent-700); }
 .site-brand .btn-secondary { color: var(--color-dark); border-color: var(--color-dark); }
 .site-brand .btn-secondary:hover { background: var(--color-yellow); }
 

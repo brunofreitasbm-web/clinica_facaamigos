@@ -102,7 +102,7 @@ function resolveActive(pathname: string | null, items: readonly ModuleNavItem[],
 const MODULE_COLORS: Record<string, string> = {
   "Recepção": "var(--color-petroleo)",
   "Gestão": "var(--color-dark)",
-  "Faturamento": "var(--color-pink-hover)",
+  "Faturamento": "var(--color-status-positive-text)",
   "Coordenação": "var(--color-accent-2-700)",
   "Financeiro": "var(--color-neutral-800)",
   "Acompanhamento Terapêutico": "color-mix(in srgb, var(--color-teal) 60%, #0b2a24)",

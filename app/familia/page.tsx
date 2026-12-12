@@ -499,14 +499,14 @@ export default async function FamiliaPage({
       {showLgpdGate && <LgpdConsentGate />}
       <header
         style={{
-          background: "linear-gradient(155deg, var(--color-pink) 0%, var(--color-accent-700) 65%, var(--color-dark) 100%)",
+          background: "linear-gradient(155deg, var(--color-accent) 0%, var(--color-accent-800) 65%, var(--color-dark) 100%)",
           color: "var(--color-on-accent)",
           padding: "28px 20px 24px",
           display: "flex",
           flexDirection: "column",
           gap: 18,
           borderRadius: "0 0 var(--radius-lg) var(--radius-lg)",
-          boxShadow: "var(--shadow-pink)",
+          boxShadow: "var(--shadow-accent)",
         }}
       >
         <BrandLockup module="Família" size="sm" suffixColor="var(--color-yellow)" />

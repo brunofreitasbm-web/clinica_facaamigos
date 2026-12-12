@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".claude/**",
+    // Skills de terceiros instaladas via `npx skills add` (código vendorizado).
+    ".agents/skills/**",
   ]),
   // Dívida técnica anterior à CI do Vercel (500 erros em 224 arquivos).
   // Rebaixadas para aviso: continuam visíveis, mas não derrubam o check.

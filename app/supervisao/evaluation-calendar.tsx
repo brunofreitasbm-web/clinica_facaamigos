@@ -57,7 +57,7 @@ const HOUR_MARKS = Array.from({ length: GRID_END_HOUR - DAY_START_HOUR + 1 }, (_
 const EVALUATION_DURATION_MINUTES = 50;
 
 /** Cores da legenda de avaliadores — distintas entre si e fora do verde/vermelho/âmbar usados pelo status da grade. */
-const THERAPIST_COLORS = ["#2563eb", "#9333ea", "#db2777", "#0891b2", "#ea580c", "#4f46e5", "#0d9488", "#65a30d", "#7c3aed", "#475569"];
+const THERAPIST_COLORS = ["#2563eb", "#9333ea", "#a16207", "#0891b2", "#ea580c", "#4f46e5", "#0d9488", "#65a30d", "#7c3aed", "#475569"];
 
 function shortDateStr(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);

@@ -73,7 +73,7 @@ export function PatientSearch({
 
   if (selected) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-pink-200 bg-pink-50/60 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-chart-soft bg-chart-soft/60 px-3.5 py-2.5">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-gray-900">{selected.fullName}</p>
           {selected.guardianName && (
@@ -128,7 +128,7 @@ export function PatientSearch({
           }
         }}
         placeholder="Buscar por nome do paciente, responsável, CPF ou telefone…"
-        className="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-3.5 text-sm font-medium text-gray-800 focus:bg-white focus:border-pink-500 focus:outline-none transition-all"
+        className="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-3.5 text-sm font-medium text-gray-800 focus:bg-white focus:border-chart focus:outline-none transition-all"
       />
 
       {open && hasQuery && (
@@ -155,7 +155,7 @@ export function PatientSearch({
                     choose(p);
                   }}
                   onMouseEnter={() => setActive(i)}
-                  className={`cursor-pointer px-3.5 py-2.5 ${i === active ? "bg-pink-50" : ""}`}
+                  className={`cursor-pointer px-3.5 py-2.5 ${i === active ? "bg-chart-soft" : ""}`}
                 >
                   <p className="text-sm font-semibold text-gray-900">{p.fullName}</p>
                   <p className="text-xs text-gray-500">
