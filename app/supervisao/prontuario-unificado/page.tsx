@@ -21,6 +21,7 @@ import { getPatientDossier } from "@/lib/patient-dossier";
 import { getPatientIdentitySummary } from "@/lib/patient-identity";
 import { getBehaviorCatalog } from "@/lib/behavior-catalog";
 import { getMetasTrabalhadas, type SessionNoteStructured } from "@/lib/session-note-fields";
+import { getAnamneseSummary } from "@/lib/anamnese-fields";
 import { fmtDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -214,7 +215,16 @@ export async function ProntuarioUnificadoView({
       };
     });
 
-    timeline = [...noteItems, ...assessmentItems, ...meetingItems, ...documentItems]
+    const anamneseItems: TimelineItem[] = dossier.anamneses.map((a) => ({
+      id: `anamnese-${a.id}`,
+      date: a.conductedAt,
+      type: "1ª Avaliação · Anamnese",
+      author: a.evaluatorName,
+      summary: truncate(getAnamneseSummary(a)),
+      detail: "Registro da 1ª avaliação pelo avaliador",
+    }));
+
+    timeline = [...noteItems, ...anamneseItems, ...assessmentItems, ...meetingItems, ...documentItems]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 30);
 
@@ -362,6 +372,7 @@ export async function ProntuarioUnificadoView({
                     />
 
                     <PatientTabs
+                      key={selectedPatient.id}
                       frequency={dossier.frequency}
                       goals={dossier.goals}
                       planStatusLabel={dossier.planStatusLabel}
@@ -411,6 +422,8 @@ export async function ProntuarioUnificadoView({
                         href: n.appointmentId ? `/terapeuta/evolucao/${n.appointmentId}` : undefined,
                         historyHref: n.appointmentId ? `/terapeuta/evolucao/${n.appointmentId}/historico` : undefined,
                       }))}
+                      anamneses={dossier.anamneses}
+                      anamneseHref={`/supervisao/pacientes/${selectedPatient.id}/anamnese`}
                       documentsContent={
                         <>
                           <div className="overflow-x-auto">

@@ -6,9 +6,11 @@ import { PLAN_GOAL_STATUS_STYLE, BILLING_ITEM_STATUS_STYLE } from "@/lib/appoint
 import { fmtCurrency } from "@/lib/format";
 import type { SessionNoteStructured } from "@/lib/session-note-fields";
 import type { BehaviorCatalogItem } from "@/lib/behavior-catalog";
+import type { AnamneseRecord } from "@/lib/anamnese-fields";
 import { AbaLearningCurveChart, type ProgramTrialSummary } from "./aba-learning-curve-chart";
 import { ProtocolAssessmentDialog } from "./protocol-assessment-dialog";
 import { SessionNoteStructuredView } from "./session-note-structured";
+import { AnamneseRecordView } from "./anamnese-record-view";
 import { NotifyMissingPtsButton } from "./notify-missing-pts-button";
 import { useBackLayers } from "@/lib/use-back-handler";
 
@@ -64,6 +66,8 @@ export function PatientTabs({
   authorizationText,
   teamText,
   notes,
+  anamneses = [],
+  anamneseHref,
   pendingEvolutions,
   documentsContent,
   billing,
@@ -82,6 +86,10 @@ export function PatientTabs({
   authorizationText: ReactNode;
   teamText: ReactNode;
   notes: EvolutionNote[];
+  /** Registros de 1ª avaliação (anamnese) conduzidos pelo avaliador — exibidos na aba Evolução. */
+  anamneses?: AnamneseRecord[];
+  /** Link opcional para a ficha completa da anamnese / TCLE (ex.: /supervisao/pacientes/[id]/anamnese). */
+  anamneseHref?: string;
   /** Sessões já realizadas deste terapeuta com este paciente que ainda não têm evolução — entrada direta pra gravar por voz. */
   pendingEvolutions?: PendingEvolution[];
   documentsContent: ReactNode;
@@ -101,20 +109,40 @@ export function PatientTabs({
     ...(billing ? [FINANCEIRO_TAB] : []),
   ];
   const [tab, setTab] = useState<TabKey>("visao");
-  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(notes[0]?.id ?? null);
-
+  const [selectedEntryKey, setSelectedEntryKey] = useState<string | null>(() =>
+    notes[0] ? `note:${notes[0].id}` : anamneses[0] ? `anamnese:${anamneses[0].id}` : null,
+  );
 
   // Botão/gesto voltar do celular volta à aba inicial do prontuário antes de sair da página.
   useBackLayers([{ active: tab !== "visao", back: () => setTab("visao") }]);
   const [noteSearch, setNoteSearch] = useState("");
 
+  const searchTerm = noteSearch.trim().toLowerCase();
+  const filteredAnamneses = anamneses.filter(
+    (a) =>
+      !searchTerm ||
+      a.dateLabel.toLowerCase().includes(searchTerm) ||
+      a.evaluatorName.toLowerCase().includes(searchTerm) ||
+      "1ª avaliação anamnese avaliacao".includes(searchTerm),
+  );
   const filteredNotes = notes.filter(
     (n) =>
-      !noteSearch ||
-      n.date.toLowerCase().includes(noteSearch.toLowerCase()) ||
-      n.therapistName.toLowerCase().includes(noteSearch.toLowerCase())
+      !searchTerm ||
+      n.date.toLowerCase().includes(searchTerm) ||
+      n.therapistName.toLowerCase().includes(searchTerm),
   );
-  const activeNote = notes.find((n) => n.id === selectedNoteId) ?? filteredNotes[0] ?? notes[0];
+
+  const selectedAnamnese = selectedEntryKey?.startsWith("anamnese:")
+    ? anamneses.find((a) => `anamnese:${a.id}` === selectedEntryKey) ?? null
+    : null;
+  const selectedNote = selectedEntryKey?.startsWith("note:")
+    ? notes.find((n) => `note:${n.id}` === selectedEntryKey) ?? null
+    : null;
+
+  const activeAnamnese = selectedAnamnese ?? (!selectedNote && filteredNotes.length === 0 ? filteredAnamneses[0] ?? anamneses[0] ?? null : null);
+  const activeNote = selectedNote ?? (!activeAnamnese ? filteredNotes[0] ?? notes[0] ?? null : null);
+  const hasAnyEvolution = anamneses.length > 0 || notes.length > 0;
+  const totalFilteredCount = filteredAnamneses.length + filteredNotes.length;
 
   return (
     <>
@@ -244,22 +272,24 @@ export function PatientTabs({
               </div>
             )}
 
-            {notes.length > 0 ? (
+            {hasAnyEvolution ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="flex flex-col gap-3 lg:col-span-4 xl:col-span-4">
                   <div className="flex items-center justify-between border-b border-paper-line pb-2">
                     <div>
                       <h6 style={{ color: "var(--color-accent-2-600)" }} className="font-semibold text-sm">
-                        Histórico ({filteredNotes.length})
+                        Histórico ({totalFilteredCount})
                       </h6>
-                      <span className="text-[11px] text-ink-faint">Append-only · assinado</span>
+                      <span className="text-[11px] text-ink-faint">
+                        {anamneses.length > 0 ? "1ª avaliação (anamnese) e evoluções assinadas" : "Append-only · assinado"}
+                      </span>
                     </div>
                   </div>
 
-                  {notes.length > 3 && (
+                  {anamneses.length + notes.length > 3 && (
                     <input
                       type="text"
-                      placeholder="Filtrar por data ou terapeuta..."
+                      placeholder="Filtrar por data, avaliador ou terapeuta..."
                       value={noteSearch}
                       onChange={(e) => setNoteSearch(e.target.value)}
                       className="w-full rounded-lg border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-accent-1 focus:outline-none"
@@ -267,13 +297,40 @@ export function PatientTabs({
                   )}
 
                   <div className="flex max-h-[650px] flex-col gap-2 overflow-y-auto pr-1">
+                    {filteredAnamneses.map((a) => {
+                      const isSelected = activeAnamnese?.id === a.id;
+                      return (
+                        <button
+                          type="button"
+                          key={`anamnese-${a.id}`}
+                          onClick={() => setSelectedEntryKey(`anamnese:${a.id}`)}
+                          className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-all ${
+                            isSelected
+                              ? "border-accent-1 bg-accent-1/10 shadow-xs ring-1 ring-accent-1"
+                              : "border-paper-line bg-paper hover:border-paper-line-strong hover:bg-paper-surface"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-ink">{a.dateLabel}</span>
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              1ª Avaliação · Anamnese
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-ink-soft">
+                            <span className="truncate">Avaliador: {a.evaluatorName}</span>
+                            {isSelected && <span className="text-[11px] font-bold text-accent-1">Selecionado →</span>}
+                          </div>
+                        </button>
+                      );
+                    })}
+
                     {filteredNotes.map((n) => {
                       const isSelected = activeNote?.id === n.id;
                       return (
                         <button
                           type="button"
                           key={n.id}
-                          onClick={() => setSelectedNoteId(n.id)}
+                          onClick={() => setSelectedEntryKey(`note:${n.id}`)}
                           className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-all ${
                             isSelected
                               ? "border-accent-1 bg-accent-1/10 shadow-xs ring-1 ring-accent-1"
@@ -293,11 +350,41 @@ export function PatientTabs({
                         </button>
                       );
                     })}
+
+                    {totalFilteredCount === 0 && (
+                      <p className="py-4 text-center text-xs text-ink-faint">
+                        Nenhum registro encontrado para &ldquo;{noteSearch}&rdquo;.
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div className="lg:col-span-8 xl:col-span-8">
-                  {activeNote ? (
+                  {activeAnamnese ? (
+                    <div className="sticky top-6 rounded-xl border border-paper-line-strong bg-paper p-6 shadow-xs">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-paper-line pb-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="text-lg font-bold text-ink">{activeAnamnese.dateLabel}</h4>
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                              1ª Avaliação · Anamnese
+                            </span>
+                          </div>
+                          <p className="text-xs text-ink-soft">
+                            Avaliador responsável:{" "}
+                            <span className="font-semibold text-ink">{activeAnamnese.evaluatorName}</span>
+                          </p>
+                        </div>
+                        {anamneseHref && (
+                          <Link href={anamneseHref} className="text-xs text-chart hover:underline">
+                            Abrir ficha completa / TCLE
+                          </Link>
+                        )}
+                      </div>
+
+                      <AnamneseRecordView record={activeAnamnese} />
+                    </div>
+                  ) : activeNote ? (
                     <div className="sticky top-6 rounded-xl border border-paper-line-strong bg-paper p-6 shadow-xs">
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-paper-line pb-4">
                         <div>
@@ -335,13 +422,20 @@ export function PatientTabs({
                     </div>
                   ) : (
                     <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-paper-line p-6 text-sm text-ink-faint">
-                      Selecione uma sessão no painel ao lado para visualizar.
+                      Selecione um registro no painel ao lado para visualizar.
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-ink-faint">Nenhuma evolução registrada ainda.</p>
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <p className="text-sm text-ink-faint">Nenhuma evolução ou anamnese registrada ainda.</p>
+                {anamneseHref && (
+                  <Link href={anamneseHref} className="btn btn-secondary text-xs no-underline">
+                    Registrar 1ª avaliação (anamnese)
+                  </Link>
+                )}
+              </div>
             )}
           </section>
         )}
