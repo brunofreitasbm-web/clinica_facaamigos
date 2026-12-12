@@ -515,13 +515,19 @@ export function EvaluationCalendar({
   pendingConfirmations: initialPendingConfirmations,
   therapists,
   rooms,
+  focusDate,
 }: {
   pool: EvaluationPoolItem[];
   pendingConfirmations: PendingConfirmationItem[];
   therapists: { id: string; name: string }[];
   rooms: { id: string; name: string }[];
+  /** Vindo da busca: leva o calendário para a semana dessa data (AAAA-MM-DD). */
+  focusDate?: string | null;
 }) {
-  const [weekAnchor, setWeekAnchor] = useState(() => todayInTimeZone(CLINIC_TIMEZONE));
+  const [weekAnchor, setWeekAnchor] = useState(() => focusDate ?? todayInTimeZone(CLINIC_TIMEZONE));
+  useEffect(() => {
+    if (focusDate) setWeekAnchor(focusDate);
+  }, [focusDate]);
   const [appointments, setAppointments] = useState<EvaluationCalendarAppointment[]>([]);
   // Fechamentos cadastrados (clinic_closures) da semana visível; feriados
   // nacionais vêm de lib/clinic-calendar-pure, sem ida ao banco.

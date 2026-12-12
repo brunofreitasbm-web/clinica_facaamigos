@@ -39,7 +39,7 @@ export default async function FeriadosPage() {
       <PageHeader
         axisLabel="Supervisão"
         title="Feriados e fechamentos"
-        description="Dias e horários em que a clínica não atende. Feriados nacionais são automáticos; cadastre aqui feriado municipal ou estadual, recesso e fechamentos pontuais. Esses períodos ficam bloqueados na Agenda 1ª Avaliação, no calendário do PTS e nos horários oferecidos às famílias."
+        description="Dias e horários em que a clínica não atende. Feriados nacionais são automáticos; cadastre aqui feriado municipal ou estadual, recesso e fechamentos pontuais. Esses períodos ficam bloqueados na Agenda de Anamnese, no calendário do PTS e nos horários oferecidos às famílias."
       />
       <PageContainer>
         {error && (

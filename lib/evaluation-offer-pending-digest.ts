@@ -59,7 +59,7 @@ export async function sendPendingOkDigest(): Promise<PendingDigestResult> {
     title: "OKs pendentes de confirmação",
     preheader: `${oks.length} horário(s) escolhido(s) pelos responsáveis`,
     contentHtml:
-      `<p>Bom dia! ${oks.length} responsável(is) já escolheram o horário da 1ª avaliação e esperam a sua confirmação na Agenda 1ª Avaliação:</p>` +
+      `<p>Bom dia! ${oks.length} responsável(is) já escolheram o horário da 1ª avaliação e esperam a sua confirmação na Agenda de Anamnese:</p>` +
       `<table style="width:100%;border-collapse:collapse;font-size:15px;">${rows}</table>` +
       `<p>Ainda sem escolha: ${base.waitingFamily}. Precisam de atenção (falha de envio ou sem horário): ${base.needsAttention}.</p>`,
   });

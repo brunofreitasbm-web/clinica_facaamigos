@@ -8,7 +8,7 @@ import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
 
 const TABS: { key: SupervisaoTabKey; label: string }[] = [
-  { key: "agenda1a", label: "Agenda 1ª Avaliação" },
+  { key: "agenda1a", label: "Agenda de Anamnese" },
   { key: "planos", label: "PTS" },
   { key: "inbox", label: "Caixa de entrada" },
   { key: "pendencias", label: "Pendências" },
