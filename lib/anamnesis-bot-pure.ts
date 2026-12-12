@@ -129,6 +129,13 @@ export function parseYesNo(raw: string | null | undefined): YesNo {
   return null;
 }
 
+const ORIENTATION_ACCEPT = /^(sim |claro |eu )*(quero|aceito|topo|gostaria|pode marcar|pode agendar|pode ser|vamos|bora|combinado|com certeza)( sim| marcar| agendar| por favor| pfv| pf)*$|^(sim|s|ss|claro|yes)$/;
+
+/** Aceite do convite para a conversa de orientação gratuita ("QUERO", "sim, quero", "pode marcar"). "Não quero" nunca conta. */
+export function isOrientationAccept(raw: string | null | undefined): boolean {
+  return ORIENTATION_ACCEPT.test(normalizeAnswer(raw));
+}
+
 const LATER = /^(depois|mando depois|envio depois|vou mandar depois|vou enviar depois|mais tarde|agora nao|nao estou com ele|nao estou com ela|nao tenho agora|nao tenho aqui|nao esta comigo|pular|pula)$/;
 
 /** "Não tenho" / "envio depois" na etapa de um documento opcional ou pendente. */

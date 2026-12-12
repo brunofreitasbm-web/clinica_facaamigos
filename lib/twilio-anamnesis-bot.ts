@@ -15,6 +15,7 @@ import {
   isBareAgendarCommand,
   isDoneAnswer,
   isNoDocumentAnswer,
+  isOrientationAccept,
   parseExitCommand,
   parseFullNameAnswer,
   parsePlanAnswer,
@@ -414,6 +415,9 @@ const AFTER_SUBMISSION_STEPS = new Set(["awaiting_another_child", "pending_super
 
 const HUMAN_HANDOFF_REPLY = "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial.";
 
+const ORIENTATION_ACCEPT_REPLY =
+  "Combinado! 💙 Chamei a nossa equipe para marcar a sua *conversa de orientação gratuita*. Ela continua o atendimento por aqui em horário comercial.";
+
 const CHILD_NAME_QUESTION = "Qual o *nome completo da criança ou adolescente* que fará a avaliação?";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -760,9 +764,18 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   if (currentStep === "awaiting_plan") {
     const insurers = await loadActiveInsurers(supabase);
     const known = await findKnownInsurer(supabase, data, params.conversationId ?? undefined, insurers);
+
+    // Aceitou o convite da conversa de orientação (plano não atendido): a recepção assume.
+    if (data.orientation_offered && isOrientationAccept(rawBody)) {
+      await syncBotDraft({ phone, data, step: storedStep });
+      await resetChatbotSession(supabase, phone, "keepFlow");
+      return { handled: true, escalate: true, replyMessage: ORIENTATION_ACCEPT_REPLY };
+    }
+
     const answer = parsePlanAnswer(rawBody, insurers, known);
 
     if (answer.kind === "particular") {
+      delete data.orientation_offered;
       data.is_private = true;
       return askTherapies(supabase, phone, data);
     }
@@ -778,6 +791,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     if (answer.kind === "insurer") {
+      delete data.orientation_offered;
       data.is_private = false;
       data.insurer_id = answer.id;
       data.insurer_name = answer.name;
@@ -788,13 +802,17 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     if (answer.kind === "not_served") {
+      // Plano que não atendemos: convida para a conversa de orientação gratuita (sem citar valores nem reembolso).
+      data.orientation_offered = true;
+      await persistStep(supabase, phone, "awaiting_plan", data);
       return {
         handled: true,
         replyMessage:
-          `No momento não atendemos *${answer.typed}* pelo convênio — atendemos ${insurerList(insurers)}. 💙\n\n` +
-          (known
-            ? "Para voltar ao menu, responda *VOLTAR*."
-            : "Se quiser seguir pelo particular, responda *PARTICULAR*. Para voltar ao menu, responda *VOLTAR*."),
+          `Hoje não atendemos o plano *${answer.typed}* diretamente, mas existem possibilidades que podemos avaliar com você. 💙\n\n` +
+          "Não deixe o atendimento do seu filho ou da sua filha esperando: venha para uma *conversa de orientação gratuita* com a nossa equipe, aqui na clínica, e saiba mais.\n\n" +
+          `Para marcar, responda *QUERO*. Se o plano for outro, responda o nome dele (atendemos ${insurerList(insurers)}). ` +
+          (known ? "" : "Para seguir pelo particular, responda *PARTICULAR*. ") +
+          "Para voltar ao menu, responda *VOLTAR*.",
       };
     }
 

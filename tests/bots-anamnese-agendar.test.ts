@@ -456,17 +456,44 @@ test("plano: PARTICULAR com plano já identificado é bloqueado (troca passa pel
   assert.equal(writes.length, 0);
 });
 
-test("plano: convênio não atendido avisa (com oferta de PARTICULAR quando não há plano conhecido)", async () => {
+test("plano: convênio não atendido convida para a conversa de orientação gratuita (sem valores, reembolso ou liminar)", async () => {
   const a = await run("awaiting_plan", "Bradesco Saúde");
   assert.equal(
     a.r.replyMessage,
-    "No momento não atendemos *Bradesco Saúde* pelo convênio — atendemos *Unimed*, *Amil*. 💙\n\nSe quiser seguir pelo particular, responda *PARTICULAR*. Para voltar ao menu, responda *VOLTAR*.",
+    "Hoje não atendemos o plano *Bradesco Saúde* diretamente, mas existem possibilidades que podemos avaliar com você. 💙\n\n" +
+      "Não deixe o atendimento do seu filho ou da sua filha esperando: venha para uma *conversa de orientação gratuita* com a nossa equipe, aqui na clínica, e saiba mais.\n\n" +
+      "Para marcar, responda *QUERO*. Se o plano for outro, responda o nome dele (atendemos *Unimed*, *Amil*). Para seguir pelo particular, responda *PARTICULAR*. Para voltar ao menu, responda *VOLTAR*.",
   );
-  assert.equal(a.writes.length, 0);
+  assert.equal(a.last.current_step, "awaiting_plan");
+  assert.equal(a.last.collected_data.orientation_offered, true);
+  assert.doesNotMatch(a.r.replyMessage, /reembolso|liminar|R\$/i);
   resetFake();
   const b = await run("awaiting_plan", "Bradesco Saúde", { data: { insurer_id: "i1" } });
-  assert.match(b.r.replyMessage, /\n\nPara voltar ao menu, responda \*VOLTAR\*\.$/);
+  assert.match(b.r.replyMessage, /Para marcar, responda \*QUERO\*\./);
+  assert.match(b.r.replyMessage, /Para voltar ao menu, responda \*VOLTAR\*\.$/);
   assert.doesNotMatch(b.r.replyMessage, /PARTICULAR/);
+});
+
+test("plano: QUERO depois do convite escala para a recepção e encerra o fluxo (sem engolir como nome de plano)", async () => {
+  const { r, writes } = await run("awaiting_plan", "QUERO", { data: { child_name: "Ana", orientation_offered: true } });
+  assert.equal(r.escalate, true);
+  assert.match(r.replyMessage, /conversa de orientação gratuita/);
+  assert.equal(drafts.length, 1);
+  assert.ok(writes.some((w) => w.table === "chatbot_sessions"), "sessão é reiniciada");
+});
+
+test("plano: QUERO sem convite prévio não escala; 'não quero' depois do convite também não", async () => {
+  const a = await run("awaiting_plan", "quero");
+  assert.equal(a.r.escalate, undefined);
+  resetFake();
+  const b = await run("awaiting_plan", "não quero", { data: { orientation_offered: true } });
+  assert.equal(b.r.escalate, undefined);
+});
+
+test("plano: depois do convite, informar um plano atendido segue o fluxo e limpa a marca", async () => {
+  const { last } = await run("awaiting_plan", "Unimed", { data: { child_name: "Ana", orientation_offered: true } });
+  assert.equal(last.collected_data.insurer_id, "i1");
+  assert.equal(last.collected_data.orientation_offered, undefined);
 });
 
 test("plano: resposta inválida repete a pergunta (com ou sem opção PARTICULAR)", async () => {
