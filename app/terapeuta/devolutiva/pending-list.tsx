@@ -53,7 +53,7 @@ export function PendingList({ rows }: { rows: PendingDevolutiva[] }) {
       <ul className="m-0 flex list-none flex-col p-0">
         {visible.map((r) => (
           <li key={r.patientId}>
-            <button
+            <button /* ui-exempt: linha de lista clicável */
               type="button"
               onClick={() => open(r)}
               className="flex min-h-[56px] w-full items-center gap-3 border-0 border-b bg-transparent py-3 text-left text-base"
@@ -92,7 +92,7 @@ export function PendingList({ rows }: { rows: PendingDevolutiva[] }) {
           </section>
 
           {error && (
-            <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--color-danger, #b42318)" }}>
+            <p role="alert" className="m-0 text-sm font-semibold" style={{ color: "var(--color-status-negative-text)" }}>
               {error}
             </p>
           )}

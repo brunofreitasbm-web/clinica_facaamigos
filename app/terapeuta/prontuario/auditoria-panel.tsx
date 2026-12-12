@@ -28,9 +28,9 @@ export function AuditoriaPanel({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border p-4 bg-white shadow-sm" style={{ borderColor: "var(--color-neutral-200)" }}>
           <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-1">
-            <ShieldCheck size={14} className="text-emerald-600" /> Assinatura
+            <ShieldCheck size={14} className="text-status-positive-text" /> Assinatura
           </div>
-          <div className="text-lg font-bold text-emerald-700">
+          <div className="text-lg font-bold text-status-positive-text">
             {signedNotesCount} de {totalNotesCount}
           </div>
           <span className="text-[11px] text-ink-faint">evoluções assinadas</span>
@@ -38,17 +38,17 @@ export function AuditoriaPanel({
 
         <div className="rounded-xl border p-4 bg-white shadow-sm" style={{ borderColor: "var(--color-neutral-200)" }}>
           <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-1">
-            <FileCheck size={14} className="text-blue-600" /> Versionamento
+            <FileCheck size={14} className="text-teal-800" /> Versionamento
           </div>
-          <div className="text-lg font-bold text-blue-700">{versionedNotesCount} com histórico</div>
+          <div className="text-lg font-bold text-teal-800">{versionedNotesCount} com histórico</div>
           <span className="text-[11px] text-ink-faint">edição gera nova versão, nunca sobrescreve</span>
         </div>
 
         <div className="rounded-xl border p-4 bg-white shadow-sm" style={{ borderColor: "var(--color-neutral-200)" }}>
           <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-1">
-            <Lock size={14} className="text-purple-600" /> Trilha LGPD (30 dias)
+            <Lock size={14} className="text-teal-800" /> Trilha LGPD (30 dias)
           </div>
-          <div className="text-lg font-bold text-purple-700">
+          <div className="text-lg font-bold text-teal-800">
             {accessTrail === null ? "—" : `${accessTrail.length} acesso${accessTrail.length === 1 ? "" : "s"}`}
           </div>
           <span className="text-[11px] text-ink-faint">quem abriu este prontuário</span>
