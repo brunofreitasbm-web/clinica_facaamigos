@@ -105,7 +105,7 @@ export function QuickResponsesPopover({
     <div className="absolute bottom-full left-0 z-10 mb-2 w-80 max-h-64 overflow-y-auto rounded-md border border-paper-line-strong bg-white shadow-lg">
       {status === "loading" && <p className="p-3 text-xs text-ink-faint">Carregando…</p>}
       {status === "error" && (
-        <div role="alert" className="flex items-center justify-between gap-2 p-3 text-xs text-red-700">
+        <div role="alert" className="flex items-center justify-between gap-2 p-3 text-xs text-status-negative-text">
           <span>Não foi possível carregar as respostas rápidas.</span>
           <button type="button" onClick={onRetry} className="font-semibold underline">
             Tentar de novo
@@ -132,7 +132,7 @@ export function QuickResponsesPopover({
                 onMouseEnter={() => onHover(index)}
                 onClick={() => onSelect(r)}
                 className={`flex w-full flex-col items-start gap-0.5 border-b border-paper-line px-3 py-2 text-left ${
-                  isActive ? "bg-teal-50 dark:bg-slate-800" : "hover:bg-paper"
+                  isActive ? "bg-teal-50" : "hover:bg-paper"
                 }`}
               >
                 <span className="text-xs font-semibold text-chart">{r.shortcut}</span>

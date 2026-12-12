@@ -75,9 +75,9 @@ export function PatientSearch({
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border border-chart-soft bg-chart-soft/60 px-3.5 py-2.5">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-gray-900">{selected.fullName}</p>
+          <p className="truncate text-sm font-semibold text-ink">{selected.fullName}</p>
           {selected.guardianName && (
-            <p className="truncate text-xs text-gray-500">Resp: {selected.guardianName}</p>
+            <p className="truncate text-xs text-ink-faint">Resp: {selected.guardianName}</p>
           )}
         </div>
         <button
@@ -87,7 +87,7 @@ export function PatientSearch({
             setTimeout(() => inputRef.current?.focus(), 0);
           }}
           aria-label="Limpar paciente selecionado"
-          className="shrink-0 rounded-lg p-1.5 text-gray-500 hover:bg-white hover:text-gray-800 cursor-pointer"
+          className="shrink-0 rounded-lg p-1.5 text-ink-faint hover:bg-white hover:text-ink cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -97,7 +97,7 @@ export function PatientSearch({
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
       <input
         ref={inputRef}
         type="text"
@@ -128,17 +128,17 @@ export function PatientSearch({
           }
         }}
         placeholder="Buscar por nome do paciente, responsável, CPF ou telefone…"
-        className="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-2.5 pl-10 pr-3.5 text-sm font-medium text-gray-800 focus:bg-white focus:border-chart focus:outline-none transition-all"
+        className="w-full rounded-xl border border-neutral-200 bg-neutral-100/50 py-2.5 pl-10 pr-3.5 text-sm font-medium text-ink focus:bg-white focus:border-chart focus:outline-none transition-all"
       />
 
       {open && hasQuery && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+          className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg"
         >
           {results.length === 0 ? (
-            <li className="px-3.5 py-3 text-xs text-gray-500">
+            <li className="px-3.5 py-3 text-xs text-ink-faint">
               Nenhum paciente encontrado — preencha manualmente abaixo.
             </li>
           ) : (
@@ -157,8 +157,8 @@ export function PatientSearch({
                   onMouseEnter={() => setActive(i)}
                   className={`cursor-pointer px-3.5 py-2.5 ${i === active ? "bg-chart-soft" : ""}`}
                 >
-                  <p className="text-sm font-semibold text-gray-900">{p.fullName}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm font-semibold text-ink">{p.fullName}</p>
+                  <p className="text-xs text-ink-faint">
                     {p.guardianName ? `Resp: ${p.guardianName}` : "Sem responsável cadastrado"}
                     {birth ? ` · Nasc. ${birth}` : ""}
                   </p>

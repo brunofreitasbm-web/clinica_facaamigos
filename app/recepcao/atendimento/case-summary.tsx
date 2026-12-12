@@ -131,7 +131,7 @@ export function CaseSummary({
       </dl>
 
       {summary.warning && (
-        <p role="status" className="m-0 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+        <p role="status" className="m-0 rounded-md border border-status-pending bg-status-pending-soft px-2.5 py-1.5 text-xs text-status-pending-text">
           {summary.warning}
         </p>
       )}
@@ -147,7 +147,7 @@ export function CaseSummary({
       )}
 
       {failed && (
-        <p role="alert" className="m-0 text-xs text-red-700 dark:text-red-400">
+        <p role="alert" className="m-0 text-xs text-status-negative-text">
           Não foi possível carregar o resumo.{" "}
           <button type="button" className="font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
             Tentar de novo

@@ -44,7 +44,7 @@ function Field({
     <div className={className}>
       <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">
         {label}
-        {gap && <span className="ml-1 normal-case text-rose-800">· falta preencher</span>}
+        {gap && <span className="ml-1 normal-case text-status-negative-text">· falta preencher</span>}
       </label>
       {children}
     </div>

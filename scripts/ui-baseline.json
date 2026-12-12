@@ -120,10 +120,10 @@
     "bare-field": 0
   },
   "recepcao": {
-    "raw-color": 498,
+    "raw-color": 0,
     "hex-color": 25,
-    "bare-button": 119,
-    "bare-field": 33
+    "bare-button": 116,
+    "bare-field": 25
   },
   "supervisao": {
     "raw-color": 286,

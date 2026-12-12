@@ -246,7 +246,7 @@ export function LeadContextPanel({
       </div>
 
       {isExtracting && !notApplicable && !nonPatientReason && (
-        <div className="flex items-center gap-1.5 rounded bg-indigo-50 p-2 text-[11px] text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+        <div className="flex items-center gap-1.5 rounded bg-teal-100 p-2 text-[11px] text-teal-800">
           <Loader2 size={13} className="animate-spin shrink-0" />
           <span>Analisando conversa e documentos com IA...</span>
         </div>
@@ -270,7 +270,7 @@ export function LeadContextPanel({
         Particular: agendar direto
       </button>
 
-      {error && <p className="text-xs text-red-600">⚠️ {error}</p>}
+      {error && <p className="text-xs text-status-negative-text">⚠️ {error}</p>}
 
       <ConversationNote conversationId={conversation.id} />
 

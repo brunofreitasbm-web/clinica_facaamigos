@@ -24,12 +24,12 @@ const STATUS_LABEL: Record<CallStatus, string> = {
 };
 
 const STATUS_STYLE: Record<CallStatus, string> = {
-  queued: "bg-blue-50 text-blue-700",
-  ringing: "bg-blue-50 text-blue-700",
-  completed: "bg-emerald-50 text-emerald-700",
-  busy: "bg-amber-50 text-amber-700",
-  "no-answer": "bg-amber-50 text-amber-700",
-  failed: "bg-red-50 text-red-700",
+  queued: "bg-teal-100 text-teal-800",
+  ringing: "bg-teal-100 text-teal-800",
+  completed: "bg-status-positive-soft text-status-positive-text",
+  busy: "bg-status-pending-soft text-status-pending-text",
+  "no-answer": "bg-status-pending-soft text-status-pending-text",
+  failed: "bg-status-negative-soft text-status-negative-text",
 };
 
 function statusLabel(status: string): string {

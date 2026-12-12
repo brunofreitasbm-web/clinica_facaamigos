@@ -12,7 +12,7 @@ import { useSessionRowActions } from "./use-session-row-actions";
 function SessionGuideBadge({ session, onOpenGuia }: { session: TodaySession; onOpenGuia: () => void }) {
   if (session.authorizationId) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded border border-status-positive">
         <FileText className="h-3 w-3" /> Guia Vinculada
       </span>
     );
@@ -22,9 +22,9 @@ function SessionGuideBadge({ session, onOpenGuia }: { session: TodaySession; onO
       <button
         type="button"
         onClick={onOpenGuia}
-        className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 transition-colors"
+        className="inline-flex items-center gap-1 text-[11px] font-medium text-status-pending-text bg-status-pending-soft hover:bg-status-pending-soft px-2 py-0.5 rounded border border-status-pending transition-colors"
       >
-        <ShieldAlert className="h-3 w-3 text-amber-500" /> Provisória (+ Guia)
+        <ShieldAlert className="h-3 w-3 text-status-pending-text" /> Provisória (+ Guia)
       </button>
     );
   }
@@ -157,7 +157,7 @@ export function SessionRow({
               type="button"
               disabled={isPending}
               onClick={() => setShowFaltaForm((v) => !v)}
-              className="text-[11px] font-medium text-ink-soft underline decoration-dotted hover:text-rose-700 disabled:opacity-50"
+              className="text-[11px] font-medium text-ink-soft underline decoration-dotted hover:text-status-negative-text disabled:opacity-50"
               title="Registrar que o paciente faltou ou cancelou"
             >
               Faltou / cancelou
@@ -170,7 +170,7 @@ export function SessionRow({
             type="button"
             disabled={isPending}
             onClick={handleReprintCoupon}
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-neutral-300 bg-white text-ink-soft hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
             title="Reimprimir cupom de check-in"
             aria-label="Reimprimir cupom de check-in"
           >

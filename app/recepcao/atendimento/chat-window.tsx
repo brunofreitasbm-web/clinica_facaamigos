@@ -243,7 +243,7 @@ export function ChatWindow({
   );
 
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-slate-900">
+    <div className="flex h-full flex-col bg-white">
       <ChatHeader
         conversation={conversation}
         currentUserId={currentUserId}
@@ -267,7 +267,7 @@ export function ChatWindow({
           </div>
         )}
         {olderError && (
-          <p role="alert" className="pb-2 text-center text-xs text-red-700 dark:text-red-400">
+          <p role="alert" className="pb-2 text-center text-xs text-status-negative-text">
             {olderError}
           </p>
         )}
@@ -288,14 +288,14 @@ export function ChatWindow({
           />
         ))}
         {!loaded && (
-          <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
+          <p role="status" className="text-sm text-ink-faint">
             Carregando mensagens…
           </p>
         )}
         {loaded && loadError && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+            className="flex items-center justify-between gap-3 rounded-md border border-status-negative bg-status-negative-soft px-3 py-2 text-sm text-status-negative-text"
           >
             <span>{loadError}</span>
             <button
@@ -312,7 +312,7 @@ export function ChatWindow({
           </div>
         )}
         {loaded && !loadError && messages.length === 0 && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma mensagem ainda.</p>
+          <p className="text-sm text-ink-faint">Nenhuma mensagem ainda.</p>
         )}
         <div ref={bottomRef} />
       </div>

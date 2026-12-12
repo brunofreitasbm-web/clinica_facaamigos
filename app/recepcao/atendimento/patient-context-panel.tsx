@@ -62,7 +62,7 @@ export function PatientContextPanel({ conversation }: { conversation: Conversati
         </h6>
         {loading && <p className="text-xs text-ink-faint">Carregando…</p>}
         {loadError && (
-          <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+          <p role="alert" className="text-xs text-status-negative-text">
             Não foi possível carregar a agenda.{" "}
             <button
               type="button"

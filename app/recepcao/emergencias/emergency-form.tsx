@@ -125,12 +125,12 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
   return (
     <div className="flex flex-col gap-8">
       {toastWarning && (
-        <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-800 shadow-xs">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+        <div className="flex items-center gap-2 rounded-md border border-status-pending bg-status-pending-soft p-4 text-sm font-medium text-status-pending-text shadow-xs">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-status-pending-text" />
           <span>{toastWarning}</span>
           <button
             type="button"
-            className="ml-auto text-xs font-semibold underline text-amber-900 hover:text-amber-950"
+            className="ml-auto text-xs font-semibold underline text-status-pending-text hover:text-status-pending-text"
             onClick={() => setToastWarning(null)}
           >
             Fechar
@@ -220,7 +220,7 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
       </section>
 
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
+        <div className="rounded-md border border-status-negative bg-status-negative-soft p-3 text-sm font-medium text-status-negative-text">
           {error}
         </div>
       )}
@@ -255,7 +255,7 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
                         {buildEmergencyMessage(appt.patientName, appt.timeLabel)}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs font-semibold text-red-600">
+                      <p className="mt-1 text-xs font-semibold text-status-negative-text">
                         Sem telefone de responsável cadastrado — não será notificado.
                       </p>
                     )}
@@ -284,7 +284,7 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
       )}
 
       {dispatchSummary && (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">
+        <div className="rounded-md border border-status-positive bg-status-positive-soft p-3 text-sm font-semibold text-status-positive-text">
           {dispatchSummary}
         </div>
       )}

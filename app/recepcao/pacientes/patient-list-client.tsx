@@ -76,7 +76,7 @@ function InactivateConfirmModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-rose-100 dark:bg-rose-950/80 p-3 text-rose-600 dark:text-rose-400">
+          <div className="rounded-full bg-status-negative-soft p-3 text-status-negative-text">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div>
@@ -103,7 +103,7 @@ function InactivateConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isPending}
-            className="inline-flex items-center justify-center rounded-lg bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white px-4 py-2 text-sm font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="btn btn-danger"
           >
             {isPending ? "Inativando..." : "Confirmar Inativação"}
           </button>
@@ -114,9 +114,9 @@ function InactivateConfirmModal({
 }
 
 const PILL_TONE_CLASS: Record<PillTone, string> = {
-  urgent: "border-rose-200 bg-rose-50 text-rose-800",
-  missing: "border-amber-200 bg-amber-50 text-amber-800",
-  progress: "border-sky-200 bg-sky-50 text-sky-800",
+  urgent: "border-status-negative bg-status-negative-soft text-status-negative-text",
+  missing: "border-status-pending bg-status-pending-soft text-status-pending-text",
+  progress: "border-teal-300 bg-teal-100 text-teal-800",
 };
 
 /**
@@ -467,7 +467,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-full bg-rose-100 dark:bg-rose-950/80 p-3 text-rose-600 dark:text-rose-400">
+              <div className="rounded-full bg-status-negative-soft p-3 text-status-negative-text">
                 <AlertTriangle className="h-6 w-6" />
               </div>
               <div>
@@ -493,7 +493,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isPending}
-                className="btn bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                className="btn btn-danger btn-sm"
               >
                 {isPending ? "Excluindo…" : "Excluir Paciente"}
               </button>

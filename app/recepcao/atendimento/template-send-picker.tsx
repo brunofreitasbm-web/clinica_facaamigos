@@ -66,14 +66,14 @@ export function TemplateSendPicker({
           {isPending ? "Enviando…" : "Enviar modelo"}
         </button>
       </div>
-      <p className="text-xs text-slate-600 dark:text-slate-400">
+      <p className="text-xs text-ink-soft">
         A família recebe o texto padrão aprovado pela Meta para esta categoria; ele não pode ser editado aqui. No
         histórico fica registrado como “Modelo enviado”.
       </p>
       {feedback && (
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
-          className={`text-xs ${feedback.kind === "error" ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+          className={`text-xs ${feedback.kind === "error" ? "text-status-negative-text" : "text-status-positive-text"}`}
         >
           {feedback.text}
         </p>

@@ -74,7 +74,7 @@ export function MiniCalendarPicker({
           }
           setOpen((v) => !v);
         }}
-        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-700 shadow-2xs transition-all hover:bg-white hover:text-slate-900 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
+        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-neutral-200/80 bg-white/80 text-ink-soft shadow-2xs transition-all hover:bg-white hover:text-ink active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
       >
         <CalendarDays size={16} />
       </button>

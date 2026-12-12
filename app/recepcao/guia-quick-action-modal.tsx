@@ -95,14 +95,14 @@ export function GuiaSection({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
+        <div className="flex items-center gap-2 rounded-lg bg-status-negative-soft p-3 text-xs font-medium text-status-negative-text border border-status-negative">
+          <AlertCircle className="h-4 w-4 shrink-0 text-status-negative-text" />
           <span>{error}</span>
         </div>
       )}
       {successMsg && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+        <div className="flex items-center gap-2 rounded-lg bg-status-positive-soft p-3 text-xs font-medium text-status-positive-text border border-status-positive">
+          <Check className="h-4 w-4 shrink-0 text-status-positive-text" />
           <span>{successMsg}</span>
         </div>
       )}
