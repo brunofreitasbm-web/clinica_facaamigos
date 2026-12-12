@@ -139,7 +139,7 @@ export function TrialDataPanel({
                   value={ps.promptLevel}
                   onChange={(e) => updateProgram(program.id, { promptLevel: e.target.value })}
                   placeholder="ex: verbal, gestual"
-                  className="mt-1 block w-36 rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-sm text-ink"
+                  className="input mt-1 w-36"
                 />
               </div>
 
@@ -154,7 +154,7 @@ export function TrialDataPanel({
                   step="any"
                   value={ps.durationS}
                   onChange={(e) => updateProgram(program.id, { durationS: e.target.value })}
-                  className="mt-1 block w-24 rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-sm text-ink"
+                  className="input mt-1 w-24"
                 />
               </div>
 
@@ -162,7 +162,7 @@ export function TrialDataPanel({
                 type="button"
                 disabled={isSaving}
                 onClick={() => handleSave(program)}
-                className="min-h-[44px] rounded-md bg-chart px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-50"
+                className="btn btn-primary btn-sm disabled:opacity-50"
               >
                 {isSaving ? "Salvando…" : "Registrar tentativa"}
               </button>

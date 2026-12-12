@@ -290,7 +290,7 @@ export default async function TerapeutaPage({
             {pending.length > 0 && (
               <a
                 href="#pendencias"
-                className="flex items-center gap-3 px-4 py-3.5 no-underline transition-colors hover:bg-[#f0e6cc] focus-visible:bg-[#f0e6cc]"
+                className="flex items-center gap-3 px-4 py-3.5 no-underline transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100"
                 style={{ background: "var(--status-agendada-bg)", borderRadius: "var(--radius-md)" }}
               >
                 <svg width="20" height="20" viewBox="0 0 256 256" fill="none" className="shrink-0" aria-hidden>

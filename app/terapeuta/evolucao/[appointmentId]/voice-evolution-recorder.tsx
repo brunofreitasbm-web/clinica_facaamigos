@@ -209,7 +209,7 @@ export function VoiceEvolutionRecorder({
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-teal-300/80 bg-white/70 p-4 text-center">
             <div className="group relative mb-2 flex items-center justify-center">
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-chart to-chart-strong opacity-30 blur transition duration-300 group-hover:opacity-60" />
-              <button
+              <button /* ui-exempt: botão redondo de gravar (56px) */
                 type="button"
                 onClick={startRecording}
                 className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-chart to-chart-strong text-white shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-chart/40"
@@ -232,7 +232,7 @@ export function VoiceEvolutionRecorder({
           <div className="flex flex-col items-center justify-center rounded-xl border border-status-negative bg-status-negative-soft/80 p-4 text-center shadow-inner">
             <div className="relative mb-3 flex items-center justify-center">
               <span className="absolute h-16 w-16 animate-ping rounded-full bg-status-negative/40" />
-              <button
+              <button /* ui-exempt: botão redondo de gravar (56px) */
                 type="button"
                 onClick={stopRecording}
                 className="relative flex h-14 w-14 items-center justify-center rounded-full bg-status-negative-text text-white shadow-lg transition hover:opacity-90 active:scale-95 focus:outline-none"
@@ -265,7 +265,7 @@ export function VoiceEvolutionRecorder({
             <button
               type="button"
               onClick={stopRecording}
-              className="mt-3 rounded-lg bg-status-negative-text px-4 py-1.5 text-sm font-bold text-white shadow hover:bg-status-negative-text transition"
+              className="btn btn-danger btn-sm mt-3"
             >
               ⏹ Concluir e Analisar com IA
             </button>
@@ -298,7 +298,7 @@ export function VoiceEvolutionRecorder({
             <button
               type="button"
               onClick={() => setApplied(false)}
-              className="text-[11px] font-bold underline hover:opacity-80 ml-2 shrink-0"
+              className="btn btn-link ml-2 shrink-0"
             >
               OK
             </button>
@@ -314,7 +314,7 @@ export function VoiceEvolutionRecorder({
             <button
               type="button"
               onClick={startRecording}
-              className="inline-flex items-center gap-1 rounded bg-status-negative-soft px-2 py-0.5 text-[11px] font-bold text-status-negative-text hover:opacity-80"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw className="h-3 w-3" /> Tentar novamente
             </button>

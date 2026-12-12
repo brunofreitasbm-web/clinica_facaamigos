@@ -607,7 +607,7 @@ export function EvolutionForm({
               </p>
               <div className="mt-2 flex gap-2">
                 {PRESENCE_SCALE.map((n) => (
-                  <button
+                  <button /* ui-exempt: opção da escala de presença (1 a 5) */
                     key={n}
                     type="button"
                     onClick={() => {
@@ -841,7 +841,7 @@ export function EvolutionForm({
                   type="button"
                   onClick={handleGenerateAIText}
                   disabled={isGeneratingAI}
-                  className="flex items-center gap-1.5 rounded-lg bg-status-positive-text px-3 py-1.5 text-sm font-bold text-white shadow transition hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-positive"
+                  className="btn btn-primary btn-sm disabled:opacity-50"
                 >
                   {isGeneratingAI ? (
                     <span className="flex items-center gap-1.5">
@@ -918,7 +918,7 @@ export function EvolutionForm({
                     className="input w-full pr-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     style={{ letterSpacing: "0.3em" }}
                   />
-                  <button
+                  <button /* ui-exempt: botão dentro do campo de texto */
                     type="button"
                     onClick={() => setShowPin((v) => !v)}
                     className="absolute right-2 p-2.5 text-sm text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
