@@ -5,12 +5,14 @@ import type { FrequencyDay, GoalRow, EvolutionNote, BillingRow } from "@/compone
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { getPatientAbaLearningCurves } from "@/lib/patient-metrics";
 import type { ProgramTrialSummary } from "@/components/prontuario/aba-learning-curve-chart";
-import { fmtDate as fmtDateShared } from "@/lib/format";
+import { fmtDate as fmtDateShared, fmtDateTime as fmtDateTimeShared } from "@/lib/format";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-stage";
 import type { SessionNoteStructured } from "@/lib/session-note-fields";
+import { normalizeAnamneseStructured, type AnamneseRecord } from "@/lib/anamnese-fields";
 
 const fmtDate = (iso: string | null | undefined) => fmtDateShared(iso, CLINIC_TIMEZONE);
+const fmtDateTime = (iso: string) => fmtDateTimeShared(iso, CLINIC_TIMEZONE);
 
 export type DocumentRow = {
   id: string;
@@ -74,6 +76,7 @@ type PatientDossier = {
   goals: GoalRow[];
   planStatusLabel: string | null;
   notes: EvolutionNote[];
+  anamneses: AnamneseRecord[];
   documents: DocumentRow[];
   teamText: string[];
   billing: BillingRow[] | null;
@@ -122,6 +125,8 @@ export async function getPatientDossier(
     { data: documentsRaw },
     { data: notesRaw },
     { data: upcomingRaw },
+    { data: anamnesesRaw },
+    { data: patientClinical },
     billingResult,
     abaPrograms,
   ] = await Promise.all([
@@ -164,6 +169,19 @@ export async function getPatientDossier(
       .not("status", "in", `(${CANCELLED_APPOINTMENT_STATUSES.join(",")})`)
       .order("starts_at", { ascending: true })
       .limit(10),
+    supabase
+      .from("anamneses")
+      .select(
+        "id, conducted_at, free_text, structured, presented_pillars, presented_absence_policy, presented_protocols, profiles!conducted_by(full_name)",
+      )
+      .eq("patient_id", patientId)
+      .order("conducted_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("patients")
+      .select("cid, support_level, comorbidities, medication, allergies")
+      .eq("id", patientId)
+      .maybeSingle(),
     opts.includeBilling
       ? supabase
           .from("billing_items")
@@ -222,6 +240,29 @@ export async function getPatientDossier(
     appointmentId: n.appointment_id,
   }));
 
+  const clinicalContext = patientClinical
+    ? {
+        cid: patientClinical.cid ?? null,
+        supportLevel: patientClinical.support_level ?? null,
+        comorbidities: patientClinical.comorbidities ?? null,
+        medication: patientClinical.medication ?? null,
+        allergies: patientClinical.allergies ?? null,
+      }
+    : null;
+
+  const anamneses: AnamneseRecord[] = (anamnesesRaw ?? []).map((a) => ({
+    id: a.id,
+    conductedAt: a.conducted_at,
+    dateLabel: fmtDateTime(a.conducted_at),
+    evaluatorName: (Array.isArray(a.profiles) ? a.profiles[0]?.full_name : a.profiles?.full_name) ?? "Avaliador",
+    freeText: a.free_text,
+    structured: normalizeAnamneseStructured(a.structured),
+    presentedPillars: a.presented_pillars,
+    presentedAbsencePolicy: a.presented_absence_policy,
+    presentedProtocols: a.presented_protocols,
+    clinical: clinicalContext,
+  }));
+
   const documents: DocumentRow[] = mapDocumentRows(documentsRaw);
 
   const teamText = (teamAccess ?? []).map((t) => {
@@ -251,6 +292,7 @@ export async function getPatientDossier(
     goals: goalRows,
     planStatusLabel,
     notes,
+    anamneses,
     documents,
     teamText,
     billing,

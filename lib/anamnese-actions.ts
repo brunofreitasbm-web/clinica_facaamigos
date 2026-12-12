@@ -145,6 +145,7 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
   revalidatePath(`/supervisao/pacientes/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}`);
+  revalidatePath("/supervisao/prontuario-unificado");
   revalidatePath("/supervisao");
   return { success: true };
 }

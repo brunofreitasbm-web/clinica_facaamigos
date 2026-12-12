@@ -329,6 +329,7 @@ export default async function TerapeutaFichaPacientePage({
                 )
               }
               notes={notesWithLinks}
+              anamneses={dossier.anamneses}
               pendingEvolutions={pendingEvolutions}
               documentsContent={documentsContent}
               abaPrograms={dossier.abaPrograms}
