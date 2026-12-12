@@ -1,4 +1,6 @@
 import { PageHeader } from "@/components/page-header";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 import { PageContainer } from "@/components/page-container";
 import { PayoutStatementModal } from "@/components/payout-statement";
 import { createClient } from "@/lib/supabase/server";
@@ -111,7 +113,7 @@ export default async function RepassesPage() {
     timeZone: "UTC",
   });
 
-  const { rows } = await getRepasseRows(supabase, DEV_CLINIC_ID);
+  const { rows, previous } = await getRepasseRows(supabase, DEV_CLINIC_ID);
   const statements = await Promise.all(rows.map((r) => buildStatement(supabase, r, competenceLabel)));
 
   const totals = rows.reduce(
@@ -134,26 +136,26 @@ export default async function RepassesPage() {
           actions={<CloseCompetenceButton competenceMonth={competenceMonth} />}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-lg border border-paper-line bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-ink-faint uppercase">Total Bruto no Período</span>
-            <div className="text-2xl font-semibold text-ink tabular-nums mt-1 font-mono">{currency.format(totals.totalGross)}</div>
-            <div className="text-[11px] text-ink-soft mt-1">{totals.totalModules} módulos entregues</div>
-          </div>
-
-          <div className="rounded-lg border border-paper-line bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-ink-faint uppercase">Total Honorários (A Pagar/Pago)</span>
-            <div className="text-2xl font-semibold text-status-positive tabular-nums mt-1 font-mono">
-              {currency.format(totals.totalNetPayout)}
-            </div>
-            <div className="text-[11px] text-ink-soft mt-1">soma de todos os terapeutas do mês</div>
-          </div>
-
-          <div className="rounded-lg border border-paper-line bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-ink-faint uppercase">Terapeutas no Período</span>
-            <div className="text-2xl font-semibold text-gold tabular-nums mt-1 font-mono">{rows.length}</div>
-            <div className="text-[11px] text-ink-soft mt-1">com contrato ativo na clínica</div>
-          </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <KpiCard
+            label="Total bruto no período"
+            value={currency.format(totals.totalGross)}
+            caption={`${totals.totalModules} módulos entregues`}
+            comparison={computeVariation(totals.totalGross, previous.totalGross, { reference: "mês anterior" })}
+          />
+          <KpiCard
+            label="Total honorários (a pagar/pago)"
+            value={currency.format(totals.totalNetPayout)}
+            valueClassName="text-status-positive-text"
+            caption="soma de todos os terapeutas do mês"
+            comparison={computeVariation(totals.totalNetPayout, previous.totalNetPayout, { reference: "mês anterior", higherIsBetter: null })}
+          />
+          <KpiCard
+            label="Terapeutas no período"
+            value={rows.length}
+            caption="com contrato ativo na clínica"
+            comparison={computeVariation(rows.length, previous.therapists, { reference: "mês anterior", higherIsBetter: null })}
+          />
         </div>
 
         <div className="rounded-lg border border-paper-line-strong bg-white overflow-hidden shadow-sm">

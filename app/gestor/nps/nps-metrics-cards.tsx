@@ -1,4 +1,19 @@
+import { KpiCard, KpiComparisonLine } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
+
 export type ScoreDistribution = { score: number; count: number };
+
+/** Base do mês anterior (regra 1): todo cartão abaixo se compara com ela. */
+export type NpsPrevious = {
+  avgScore: number | null;
+  responseCount: number;
+  monthlyAvgScore: number | null;
+  combinedScore10: number | null;
+  /** % de notas 4 e 5 entre as respostas CSAT do mês anterior. */
+  satisfiedPct: number | null;
+};
+
+const REFERENCE = "mês anterior";
 
 export function NpsMetricsCards({
   avgScore,
@@ -8,6 +23,8 @@ export function NpsMetricsCards({
   combinedResponseCount,
   monthlyAvgScore,
   monthlyResponseCount,
+  satisfiedPct,
+  previous,
 }: {
   avgScore: number | null;
   responseCount: number;
@@ -16,6 +33,8 @@ export function NpsMetricsCards({
   combinedResponseCount?: number;
   monthlyAvgScore?: number | null;
   monthlyResponseCount?: number;
+  satisfiedPct: number | null;
+  previous: NpsPrevious;
 }) {
   const totalCount = distribution.reduce((sum, d) => sum + d.count, 0);
   const maxCount = Math.max(1, ...distribution.map((d) => d.count));
@@ -24,39 +43,37 @@ export function NpsMetricsCards({
   return (
     <div className="flex flex-wrap gap-6">
       {combinedScore10 !== undefined && (
-        <div className="card min-w-[220px]">
-          <span className="card-kicker">Satisfação geral (combinada, 0-10)</span>
-          <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-            {combinedScore10 ?? "—"}
-          </span>
-          <span className="text-xs text-ink-faint">
-            {combinedResponseCount ?? 0} respostas · WhatsApp + Avalie (família)
-          </span>
-        </div>
+        <KpiCard
+          className="min-w-[220px]"
+          label="Satisfação geral (combinada, 0-10)"
+          value={combinedScore10 ?? "—"}
+          caption={`${combinedResponseCount ?? 0} respostas · WhatsApp + Avalie (família)`}
+          comparison={computeVariation(combinedScore10, previous.combinedScore10, { reference: REFERENCE })}
+        />
       )}
 
-      <div className="card min-w-[180px]">
-        <span className="card-kicker">Satisfação via WhatsApp (nota 1 a 5)</span>
-        <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-          {avgScore ? `${avgScore} ★` : "—"}
-        </span>
-      </div>
+      <KpiCard
+        className="min-w-[180px]"
+        label="Satisfação via WhatsApp (nota 1 a 5)"
+        value={avgScore ? `${avgScore} ★` : "—"}
+        comparison={computeVariation(avgScore, previous.avgScore, { reference: REFERENCE })}
+      />
 
-      <div className="card min-w-[180px]">
-        <span className="card-kicker">Respostas via WhatsApp no mês</span>
-        <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-          {responseCount}
-        </span>
-      </div>
+      <KpiCard
+        className="min-w-[180px]"
+        label="Respostas via WhatsApp no mês"
+        value={responseCount}
+        comparison={computeVariation(responseCount, previous.responseCount, { reference: REFERENCE })}
+      />
 
       {monthlyAvgScore !== undefined && (
-        <div className="card min-w-[180px]">
-          <span className="card-kicker">NPS mensal (0-10)</span>
-          <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-            {monthlyAvgScore ?? "—"}
-          </span>
-          <span className="text-xs text-ink-faint">{monthlyResponseCount ?? 0} respostas no mês</span>
-        </div>
+        <KpiCard
+          className="min-w-[180px]"
+          label="NPS mensal (0-10)"
+          value={monthlyAvgScore ?? "—"}
+          caption={`${monthlyResponseCount ?? 0} respostas no mês`}
+          comparison={computeVariation(monthlyAvgScore, previous.monthlyAvgScore, { reference: REFERENCE })}
+        />
       )}
 
       <div className="card min-w-[320px] flex-1">
@@ -71,7 +88,9 @@ export function NpsMetricsCards({
                 </div>
               ))}
             </div>
-            <span className="text-xs text-ink-faint italic text-center">Volume de dados insuficiente para o gráfico</span>
+            <span className="text-xs text-ink-soft text-center">
+              Ainda não há respostas neste mês. As notas das famílias aparecem aqui assim que chegarem.
+            </span>
           </div>
         ) : (
           <div className="flex items-end gap-3 pt-2">
@@ -95,6 +114,14 @@ export function NpsMetricsCards({
             ))}
           </div>
         )}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 pt-2 text-xs text-ink-soft">
+          <span>
+            Satisfeitos (notas 4 e 5): <strong className="text-ink">{satisfiedPct != null ? `${satisfiedPct}%` : "—"}</strong>
+          </span>
+          <KpiComparisonLine
+            comparison={computeVariation(satisfiedPct, previous.satisfiedPct, { mode: "abs", unit: " p.p.", reference: REFERENCE })}
+          />
+        </div>
       </div>
     </div>
   );

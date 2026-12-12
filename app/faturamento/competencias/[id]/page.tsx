@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { computeCompetenceEligibility } from "@/lib/billing-eligibility";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
+import { previousMonthStartOf } from "@/lib/period";
 import { ReprocessButton } from "./reprocess-button";
 import { CsvExportButton } from "../csv-export-button";
 
@@ -64,13 +67,24 @@ export default async function CompetenceDetailPage({
   const insurerName = (period.insurers as { name: string } | null)?.name ?? "Plano de Saúde";
   const monthStr = period.competence_month.slice(0, 7);
 
-  const { data: rawItems } = await supabase
-    .from("billing_items")
-    .select(
-      "id, procedure_code, amount, quantity, appointments(starts_at, patients(full_name), therapist:profiles!therapist_id(full_name))",
-    )
-    .eq("billing_period_id", id)
-    .order("id");
+  // Itens, competência anterior do mesmo plano (base do comparativo) e elegibilidade
+  // não dependem entre si: saem juntos.
+  const [{ data: rawItems }, { data: previousPeriod }, { inconsistent }] = await Promise.all([
+    supabase
+      .from("billing_items")
+      .select(
+        "id, procedure_code, amount, quantity, appointments(starts_at, patients(full_name), therapist:profiles!therapist_id(full_name))",
+      )
+      .eq("billing_period_id", id)
+      .order("id"),
+    supabase
+      .from("billing_periods")
+      .select("id, billing_items(amount)")
+      .eq("insurer_id", period.insurer_id)
+      .eq("competence_month", previousMonthStartOf(monthStr))
+      .maybeSingle(),
+    computeCompetenceEligibility(supabase, period.insurer_id, monthStr),
+  ]);
 
   const items = (rawItems ?? []).map((item) => {
     const appt = item.appointments as {
@@ -94,7 +108,9 @@ export default async function CompetenceDetailPage({
 
   const total = items.reduce((sum, item) => sum + item.amount, 0);
 
-  const { inconsistent } = await computeCompetenceEligibility(supabase, period.insurer_id, monthStr);
+  const previousTotal = previousPeriod
+    ? (previousPeriod.billing_items ?? []).reduce((sum, item) => sum + Number(item.amount), 0)
+    : null;
 
   return (
     <>
@@ -113,15 +129,13 @@ export default async function CompetenceDetailPage({
           }
         />
 
-        <section className="card w-fit min-w-[260px]">
-          <div className="card-kicker">Total da competência</div>
-          <div
-            className="tabular-figure text-[32px] font-semibold"
-            style={{ fontFamily: "var(--font-heading)" }}
-          >
-            {formatCurrency(total)}
-          </div>
-        </section>
+        <KpiCard
+          className="w-fit min-w-[260px]"
+          label="Total da competência"
+          value={formatCurrency(total)}
+          size="lg"
+          comparison={computeVariation(total, previousTotal, { reference: "competência anterior" })}
+        />
 
         <section>
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-3">

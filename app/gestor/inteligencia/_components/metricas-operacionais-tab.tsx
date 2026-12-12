@@ -1,6 +1,9 @@
 "use client";
 
 import type { DashboardMetrics } from "../operacional/data";
+import type { OperacionalBaseline } from "../operacional/baseline";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 
 function Bar({ widthPct, color }: { widthPct: number; color: string }) {
   return (
@@ -18,7 +21,7 @@ function Bar({ widthPct, color }: { widthPct: number; color: string }) {
   );
 }
 
-export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics }) {
+export function MetricasOperacionaisTab({ metrics, baseline }: { metrics: DashboardMetrics; baseline: OperacionalBaseline }) {
   const maxStatus = Math.max(...metrics.statusBars.map((b) => b.count), 1);
   const maxDay = Math.max(...metrics.dailyVolume.map((d) => d.count), 1);
   const maxRoom = Math.max(...metrics.roomBars.map((r) => r.hours), 1);
@@ -26,41 +29,36 @@ export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics
   return (
     <div className="space-y-8">
       <section className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="card">
-          <span className="card-kicker">Pacientes</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 28 }}>
-            {metrics.activePatients}
-          </span>
-          <span className="card-body">ativos</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Equipe</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 28 }}>
-            {metrics.therapistsUnderContract}
-          </span>
-          <span className="card-body">terapeutas em contrato vigente</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Volume</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 28 }}>
-            {metrics.sessionsThisMonth}
-          </span>
-          <span className="card-body">sessões realizadas no mês</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Salas</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 28 }}>
-            {metrics.roomOccupancyPct != null ? `${metrics.roomOccupancyPct}%` : "—"}
-          </span>
-          <span className="card-body">ocupação (aprox. 8h úteis/sala/dia)</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Família</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 28 }}>
-            {metrics.nps ?? "—"}
-          </span>
-          <span className="card-body">NPS{metrics.nps == null ? " (sem respostas ainda)" : ""}</span>
-        </div>
+        {/* Pacientes ativos e terapeutas em contrato são saldo de hoje: o banco não guarda o histórico. */}
+        <KpiCard label="Pacientes" value={metrics.activePatients} caption="ativos" comparison={computeVariation(null, null)} />
+        <KpiCard
+          label="Equipe"
+          value={metrics.therapistsUnderContract}
+          caption="terapeutas em contrato vigente"
+          comparison={computeVariation(null, null)}
+        />
+        <KpiCard
+          label="Volume"
+          value={metrics.sessionsThisMonth}
+          caption="sessões realizadas no mês"
+          comparison={computeVariation(metrics.sessionsThisMonth, baseline.sessionsThisMonth, { reference: "mesmos dias do mês anterior" })}
+        />
+        <KpiCard
+          label="Salas"
+          value={metrics.roomOccupancyPct != null ? `${metrics.roomOccupancyPct}%` : "—"}
+          caption="ocupação (aprox. 8h úteis/sala/dia)"
+          comparison={computeVariation(metrics.roomOccupancyPct, baseline.roomOccupancyPct, {
+            mode: "abs",
+            unit: " p.p.",
+            reference: "mesmos dias do mês anterior",
+          })}
+        />
+        <KpiCard
+          label="Família"
+          value={metrics.nps ?? "—"}
+          caption={`NPS${metrics.nps == null ? " (sem respostas ainda)" : ""}`}
+          comparison={computeVariation(metrics.nps, baseline.nps, { mode: "abs", unit: " pt", reference: "início do mês" })}
+        />
       </section>
 
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-2">

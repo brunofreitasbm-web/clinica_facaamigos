@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { summarizeFaturado, summarizeGuias, type FaturadoRow, type GuiaAutorizadaRow, type GuiasFilter } from "@/lib/bi-guias-autorizadas";
+import { monthKey, previousMonthKey, summarizeFaturado, summarizeGuias, type FaturadoRow, type GuiaAutorizadaRow, type GuiasFilter } from "@/lib/bi-guias-autorizadas";
+import { KpiComparisonLine } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 
+const MES = { reference: "mês anterior" } as const;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizadaRow[]; faturado: FaturadoRow[] }) {
@@ -18,21 +21,20 @@ export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizad
   const s = useMemo(() => summarizeGuias(rows, { scope, insurerId }, new Date()), [rows, scope, insurerId]);
 
   const f = useMemo(() => summarizeFaturado(faturado, { scope, insurerId }, new Date()), [faturado, scope, insurerId]);
-  const faturadoDelta =
-    f.deltaPct == null
-      ? "sem faturamento no mês anterior para comparar"
-      : `${f.deltaPct > 0 ? "▲" : f.deltaPct < 0 ? "▼" : "="} ${Math.abs(f.deltaPct)}% vs. mês anterior`;
+  const guidesVar = computeVariation(s.thisMonth, s.prevMonth, MES);
+  const valueVar = computeVariation(s.valueThisMonth, s.valuePrevMonth, MES);
+  const faturadoVar = computeVariation(f.valueThisMonth, f.valuePrevMonth, MES);
+
+  // Sessões autorizadas no mês × no mês anterior, no mesmo filtro de plano.
+  const sessionsVar = useMemo(() => {
+    const cur = monthKey(new Date());
+    const prev = previousMonthKey(cur);
+    const byPlan = insurerId === "all" ? rows : rows.filter((r) => (r.insurerId ?? "none") === insurerId);
+    const sum = (month: string) => byPlan.filter((r) => r.month === month).reduce((acc, r) => acc + r.sessions, 0);
+    return computeVariation(sum(cur), sum(prev), MES);
+  }, [rows, insurerId]);
 
   const maxGuides = Math.max(...s.byInsurer.map((r) => r.guides), 1);
-  const delta =
-    s.deltaPct == null
-      ? "sem guias no mês anterior para comparar"
-      : `${s.deltaPct > 0 ? "▲" : s.deltaPct < 0 ? "▼" : "="} ${Math.abs(s.deltaPct)}% vs. mês anterior`;
-
-  const valueDelta =
-    s.valueDeltaPct == null
-      ? "sem valor no mês anterior para comparar"
-      : `${s.valueDeltaPct > 0 ? "▲" : s.valueDeltaPct < 0 ? "▼" : "="} ${Math.abs(s.valueDeltaPct)}% vs. mês anterior`;
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
@@ -71,9 +73,8 @@ export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizad
         <div className="rounded-lg border border-neutral-100 bg-neutral-100/70 p-4">
           <p className="text-xs font-semibold text-ink-soft">Guias</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{s.guides}</p>
-          <p className="mt-1 text-[11px] text-ink-faint">
-            {scope === "month" ? delta : `${s.thisMonth} neste mês · ${delta}`}
-          </p>
+          {scope === "total" && <p className="mt-1 text-[11px] text-ink-faint">{s.thisMonth} neste mês</p>}
+          <KpiComparisonLine className="mt-1" comparison={guidesVar} />
         </div>
         <div className="rounded-lg border border-neutral-100 bg-neutral-100/70 p-4">
           <p className="text-xs font-semibold text-ink-soft">Sessões autorizadas</p>
@@ -81,13 +82,13 @@ export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizad
           <p className="mt-1 text-[11px] text-ink-faint">
             {s.guides > 0 ? `média de ${Math.round((s.sessions / s.guides) * 10) / 10} por guia` : "sem guias no filtro"}
           </p>
+          <KpiComparisonLine className="mt-1" comparison={sessionsVar} />
         </div>
         <div className="rounded-lg border border-neutral-100 bg-neutral-100/70 p-4">
           <p className="text-xs font-semibold text-ink-soft">Valor autorizado</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{brl(s.value)}</p>
-          <p className="mt-1 text-[11px] text-ink-faint">
-            {scope === "month" ? valueDelta : `${brl(s.valueThisMonth)} neste mês · ${valueDelta}`}
-          </p>
+          {scope === "total" && <p className="mt-1 text-[11px] text-ink-faint">{brl(s.valueThisMonth)} neste mês</p>}
+          <KpiComparisonLine className="mt-1" comparison={valueVar} />
           {s.unpricedGuides > 0 && (
             <p className="mt-1 text-[11px] font-semibold text-status-pending-text">
               {s.unpricedGuides} {s.unpricedGuides === 1 ? "guia sem" : "guias sem"} preço na tabela, fora da soma
@@ -97,9 +98,8 @@ export function GuiasAutorizadasQuadro({ rows, faturado }: { rows: GuiaAutorizad
         <div className="rounded-lg border border-neutral-100 bg-neutral-100/70 p-4">
           <p className="text-xs font-semibold text-ink-soft">Valor faturado</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{brl(f.value)}</p>
-          <p className="mt-1 text-[11px] text-ink-faint">
-            {scope === "month" ? faturadoDelta : `${brl(f.valueThisMonth)} neste mês · ${faturadoDelta}`}
-          </p>
+          {scope === "total" && <p className="mt-1 text-[11px] text-ink-faint">{brl(f.valueThisMonth)} neste mês</p>}
+          <KpiComparisonLine className="mt-1" comparison={faturadoVar} />
         </div>
       </div>
 

@@ -6,6 +6,9 @@ import { NewIncidentDialog } from "./new-incident-dialog";
 import { IncidentStatusForm } from "./incident-status-form";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
+import { KpiComparisonLine } from "@/components/kpi-card";
+import { currentMonthRange } from "@/app/gestor/data";
+import { computeVariation } from "@/lib/kpi-variation";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +54,7 @@ export default async function OuvidoriaPage() {
   const [{ data: incidentRows }, { data: patientRows }] = await Promise.all([
     supabase
       .from("incident_reports")
-      .select("id, kind, severity, description, occurred_at, status, action_plan, patients(full_name), profiles!reported_by(full_name)")
+      .select("id, kind, severity, description, occurred_at, created_at, resolved_at, status, action_plan, patients(full_name), profiles!reported_by(full_name)")
       .eq("clinic_id", DEV_CLINIC_ID)
       .order("occurred_at", { ascending: false }),
     supabase.from("patients").select("id, full_name").eq("clinic_id", DEV_CLINIC_ID).order("full_name"),
@@ -61,6 +64,18 @@ export default async function OuvidoriaPage() {
   const open = incidents.filter((i) => i.status === "aberto" || i.status === "em_analise" || i.status === "plano_de_acao");
   const critical = incidents.filter((i) => i.severity === "critica" && i.status !== "resolvido" && i.status !== "arquivado");
   const adverseEvents = incidents.filter((i) => i.kind === "evento_adverso");
+
+  // Comparativo (regra 1): o mesmo número no dia 1 do mês. "Em aberto" naquela data = já
+  // registrado e ainda sem resolução (resolved_at) ou resolvido só depois dela. Registro
+  // arquivado sem data de resolução não entra na base, pois não dá para saber quando saiu.
+  const { startISO: monthStartISO } = currentMonthRange();
+  const OPEN = new Set(["aberto", "em_analise", "plano_de_acao"]);
+  const wasOpenAtMonthStart = (i: (typeof incidents)[number]) =>
+    i.created_at < monthStartISO && (i.resolved_at ? i.resolved_at >= monthStartISO : OPEN.has(i.status));
+  const openAtStart = incidents.filter(wasOpenAtMonthStart);
+  const criticalAtStart = openAtStart.filter((i) => i.severity === "critica");
+  const adverseAtStart = adverseEvents.filter((i) => i.created_at < monthStartISO);
+  const fromStart = { reference: "início do mês", higherIsBetter: false } as const;
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
@@ -82,6 +97,7 @@ export default async function OuvidoriaPage() {
               {open.length}
             </div>
             <span className="text-xs text-ink-faint mt-1 block">Aberto, em análise ou com plano de ação</span>
+            <KpiComparisonLine className="mt-2" comparison={computeVariation(open.length, openAtStart.length, fromStart)} />
           </div>
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
@@ -95,6 +111,7 @@ export default async function OuvidoriaPage() {
               {critical.length}
             </div>
             <span className="text-xs text-ink-faint mt-1 block">Priorizar tratamento imediato</span>
+            <KpiComparisonLine className="mt-2" comparison={computeVariation(critical.length, criticalAtStart.length, fromStart)} />
           </div>
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
@@ -105,6 +122,7 @@ export default async function OuvidoriaPage() {
               {adverseEvents.length}
             </div>
             <span className="text-xs text-ink-faint mt-1 block">Quedas, crises comportamentais, acidentes</span>
+            <KpiComparisonLine className="mt-2" comparison={computeVariation(adverseEvents.length, adverseAtStart.length, fromStart)} />
           </div>
         </section>
 
@@ -112,7 +130,7 @@ export default async function OuvidoriaPage() {
           <h3 className="mb-4">Todos os Registros</h3>
 
           {incidents.length === 0 ? (
-            <p className="text-sm text-ink-faint">Nenhum registro de ouvidoria até o momento.</p>
+            <p className="text-sm text-ink-faint">Nenhum registro ainda. Toque em “Novo Registro”, no alto da tela, para lançar o primeiro.</p>
           ) : (
             <table className="table w-full">
               <thead>

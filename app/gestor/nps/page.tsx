@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { currentMonthRange } from "../data";
-import { type ScoreDistribution } from "./nps-metrics-cards";
+import { type NpsPrevious, type ScoreDistribution } from "./nps-metrics-cards";
 import { type FamilyFeedbackRow } from "./family-feedback-panel";
 import { normalizeFeedbackToNps10, normalizeTwilioScoreToNps10 } from "@/lib/family-feedback";
 import { NpsTabbedView } from "./nps-tabbed-view";
@@ -10,12 +10,28 @@ import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
+const avg1 = (nums: number[]): number | null =>
+  nums.length > 0 ? Math.round((nums.reduce((sum, n) => sum + n, 0) / nums.length) * 10) / 10 : null;
+
+/** % de notas 4 e 5 (satisfeitos) entre as respostas CSAT 1 a 5; null sem respostas. */
+const satisfiedPct = (scores: number[]): number | null =>
+  scores.length > 0 ? Math.round((scores.filter((s) => s >= 4).length / scores.length) * 100) : null;
+
 export default async function NpsPage() {
   const supabase = await createClient();
   const { startISO, endISO } = currentMonthRange();
+  const prevStartISO = new Date(Date.UTC(new Date(startISO).getUTCFullYear(), new Date(startISO).getUTCMonth() - 1, 1)).toISOString();
 
-  const [{ data: monthSurveys }, { data: monthlySurveys }, { count: pendingAlertsCount }, { data: monthFamilyFeedback }, { data: familyFeedbackRaw }] =
-    await Promise.all([
+  const [
+    { data: monthSurveys },
+    { data: monthlySurveys },
+    { count: pendingAlertsCount },
+    { data: monthFamilyFeedback },
+    { data: familyFeedbackRaw },
+    { data: prevSurveys },
+    { data: prevMonthlySurveys },
+    { data: prevFamilyFeedback },
+  ] = await Promise.all([
       (supabase as any)
         .from("nps_surveys")
         .select("score, responded_at")
@@ -44,6 +60,22 @@ export default async function NpsPage() {
         .select("id, category_ratings, comments, created_at, patients(full_name), guardians(full_name)")
         .order("created_at", { ascending: false })
         .limit(20),
+      // Mês anterior: base do comparativo (regra 1), só as colunas usadas nas médias.
+      (supabase as any)
+        .from("nps_surveys")
+        .select("score")
+        .in("trigger_type", ["evaluation", "devolutiva"])
+        .gte("dispatched_at", prevStartISO)
+        .lt("dispatched_at", startISO)
+        .not("responded_at", "is", null),
+      (supabase as any)
+        .from("nps_surveys")
+        .select("score")
+        .eq("trigger_type", "mensal")
+        .gte("dispatched_at", prevStartISO)
+        .lt("dispatched_at", startISO)
+        .not("responded_at", "is", null),
+      supabase.from("family_feedback").select("category_ratings").gte("created_at", prevStartISO).lt("created_at", startISO),
     ]);
 
   const scores = ((monthSurveys as any[]) ?? []).map((s: any) => s.score).filter((s: any): s is number => s != null);
@@ -65,8 +97,20 @@ export default async function NpsPage() {
     .filter((n): n is number => n != null);
   const normalizedTwilio = scores.map(normalizeTwilioScoreToNps10);
   const combinedAll = [...normalizedTwilio, ...monthlyScores, ...normalizedFamily];
-  const combinedScore10 =
-    combinedAll.length > 0 ? Math.round((combinedAll.reduce((sum, n) => sum + n, 0) / combinedAll.length) * 10) / 10 : null;
+  const combinedScore10 = avg1(combinedAll);
+
+  const prevScores = ((prevSurveys as any[]) ?? []).map((s: any) => s.score).filter((s: any): s is number => s != null);
+  const prevMonthlyScores = ((prevMonthlySurveys as any[]) ?? []).map((s: any) => s.score).filter((s: any): s is number => s != null);
+  const prevFamilyNormalized = (prevFamilyFeedback ?? [])
+    .map((f) => normalizeFeedbackToNps10(f.category_ratings as Record<string, string>))
+    .filter((n): n is number => n != null);
+  const previous: NpsPrevious = {
+    avgScore: avg1(prevScores),
+    responseCount: prevScores.length,
+    monthlyAvgScore: avg1(prevMonthlyScores),
+    combinedScore10: avg1([...prevScores.map(normalizeTwilioScoreToNps10), ...prevMonthlyScores, ...prevFamilyNormalized]),
+    satisfiedPct: satisfiedPct(prevScores),
+  };
 
   const familyFeedback: FamilyFeedbackRow[] = (familyFeedbackRaw ?? []).map((f) => {
     const patient = Array.isArray(f.patients) ? f.patients[0] : f.patients;
@@ -99,6 +143,8 @@ export default async function NpsPage() {
           combinedResponseCount={combinedAll.length}
           monthlyAvgScore={monthlyAvgScore}
           monthlyResponseCount={monthlyScores.length}
+          satisfiedPct={satisfiedPct(scores)}
+          previous={previous}
           pendingAlertsCount={pendingAlertsCount ?? 0}
           familyFeedback={familyFeedback}
         />

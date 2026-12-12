@@ -5,6 +5,9 @@ import { FinanceiroHubSubnav } from "@/components/financeiro-hub-subnav";
 import { FinanceHubMonthPicker } from "@/components/finance-hub-month-picker";
 import { getConsolidatedFinancials } from "@/lib/finance-hub/dre";
 import { resolveMonthParam, monthLabel } from "@/lib/finance-hub/month";
+import { previousMonthStartOf } from "@/lib/period";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +17,18 @@ export default async function FluxoCaixaPage({ searchParams }: { searchParams: P
   const { mes } = await searchParams;
   const competenceMonth = resolveMonthParam(mes);
   const supabase = await createClient();
-  const rows = await getConsolidatedFinancials(supabase, competenceMonth);
+  const [rows, previousRows] = await Promise.all([
+    getConsolidatedFinancials(supabase, competenceMonth),
+    getConsolidatedFinancials(supabase, previousMonthStartOf(competenceMonth).slice(0, 7)),
+  ]);
 
-  const operacional = rows.reduce((s, r) => s + r.entradaCaixaOperacional - r.saidaCaixaOperacional, 0);
-  const financiamento = rows.reduce((s, r) => s + r.aportesSocios - r.retiradasSocios, 0);
-  const totalMovimento = operacional + financiamento;
+  const caixa = (list: typeof rows) => {
+    const operacional = list.reduce((s, r) => s + r.entradaCaixaOperacional - r.saidaCaixaOperacional, 0);
+    const financiamento = list.reduce((s, r) => s + r.aportesSocios - r.retiradasSocios, 0);
+    return { operacional, financiamento, movimento: operacional + financiamento };
+  };
+  const { operacional, financiamento, movimento: totalMovimento } = caixa(rows);
+  const previous = caixa(previousRows);
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
@@ -33,30 +43,25 @@ export default async function FluxoCaixaPage({ searchParams }: { searchParams: P
       <PageContainer>
 
         <section className="grid grid-cols-2 gap-6 pt-8 sm:grid-cols-3">
-          <div className="card">
-            <span className="card-kicker">Caixa operacional</span>
-            <span className="card-title tabular-figure" style={{ fontSize: 24 }}>
-              {currency.format(operacional)}
-            </span>
-            <span className="card-body">entradas − saídas do dia a dia</span>
-          </div>
-          <div className="card">
-            <span className="card-kicker">Financiamento (sócios)</span>
-            <span className="card-title tabular-figure" style={{ fontSize: 24 }}>
-              {currency.format(financiamento)}
-            </span>
-            <span className="card-body">aportes − retiradas</span>
-          </div>
-          <div className="card">
-            <span className="card-kicker">Variação de caixa no mês</span>
-            <span
-              className="card-title tabular-figure"
-              style={{ fontSize: 24, color: totalMovimento >= 0 ? "var(--color-accent)" : "var(--status-falta)" }}
-            >
-              {currency.format(totalMovimento)}
-            </span>
-            <span className="card-body">operacional + financiamento</span>
-          </div>
+          <KpiCard
+            label="Caixa operacional"
+            value={currency.format(operacional)}
+            caption="entradas − saídas do dia a dia"
+            comparison={computeVariation(operacional, previous.operacional, { reference: "mês anterior" })}
+          />
+          <KpiCard
+            label="Financiamento (sócios)"
+            value={currency.format(financiamento)}
+            caption="aportes − retiradas"
+            comparison={computeVariation(financiamento, previous.financiamento, { reference: "mês anterior", higherIsBetter: null })}
+          />
+          <KpiCard
+            label="Variação de caixa no mês"
+            value={currency.format(totalMovimento)}
+            valueClassName={totalMovimento >= 0 ? "text-status-positive-text" : "text-status-negative-text"}
+            caption="operacional + financiamento"
+            comparison={computeVariation(totalMovimento, previous.movimento, { reference: "mês anterior" })}
+          />
         </section>
 
         <section className="pt-8 overflow-x-auto">
