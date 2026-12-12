@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, Trophy, ShieldCheck } from "lucide-react";
+import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -30,9 +30,6 @@ const NAV_ITEMS = [
   // validação individual continua em /recepcao/pre-cadastros/[draftId].
 ] as const;
 
-/** "Minha bonificação" mora no menu do operador (barra), não na lista de seções. */
-const PERSONAL_LINKS = [{ key: "metricas", label: "Minha bonificação", href: "/recepcao/metricas", icon: Trophy }] as const;
-
 export function RecepcaoNav({
   chegadasCount,
   toAuthorizeCount,
@@ -53,7 +50,6 @@ export function RecepcaoNav({
       homeHref="/recepcao"
       navLabel="Seções da recepção"
       items={items}
-      personalLinks={PERSONAL_LINKS}
     />
   );
 }

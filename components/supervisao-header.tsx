@@ -36,9 +36,8 @@ const GESTAO_LINKS = [
   { key: "emergencias", label: "Aviso Falta Terapeuta", href: "/recepcao/emergencias", icon: UserX },
 ] as const;
 
-/** "Minha Bonificação" mora no menu do operador (barra), junto de foto, senha e sair. */
+/** Links pessoais no menu do operador (barra), junto de foto, senha e sair. */
 const PESSOAL_LINKS = [
-  { key: "metricas", label: "Minha Bonificação", href: "/supervisao/metricas", icon: Trophy },
   { key: "incentivo", label: "Incentivo da equipe", href: "/supervisao/incentivo", icon: Trophy },
 ] as const;
 
