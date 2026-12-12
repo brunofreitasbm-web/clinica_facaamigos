@@ -1,5 +1,9 @@
 import { maskCpf } from "@/lib/masks";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlaygroundDetail } from "@/lib/playground/detail";
+import type { NaturalisticVisitRecord } from "@/lib/playground/visit-records-pure";
+import { playgroundVisitRecords } from "@/lib/playground/visit-records-pure";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { ShieldCheck, FileCheck, Search, Lock } from "lucide-react";
 import Link from "next/link";
@@ -125,13 +129,14 @@ export async function ProntuarioUnificadoView({
   let identity: Awaited<ReturnType<typeof getPatientIdentitySummary>> | null = null;
   let behaviorCatalog: Awaited<ReturnType<typeof getBehaviorCatalog>> = [];
   let hasPendingPtsNotice = false;
+  let naturalistic: NaturalisticVisitRecord[] = [];
   const goalDescriptionById = new Map<string, string>();
 
   if (selectedPatient) {
     // Antes das consultas: a contagem de acessos abaixo inclui este.
     await logProntuarioAccess(selectedPatient.id);
 
-    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, accessRes] = await Promise.all([
+    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, accessRes, playgroundSeries] = await Promise.all([
       getPatientDossier(supabase, selectedPatient.id, { includeBilling: true, notesLimit: 20 }),
       getPatientIdentitySummary(supabase, selectedPatient.id),
       getBehaviorCatalog(supabase, { activeOnly: false }),
@@ -153,7 +158,10 @@ export async function ProntuarioUnificadoView({
         .select("id, accessed_at")
         .eq("patient_id", selectedPatient.id)
         .gte("accessed_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
+      // Admin: a RLS limita o supervisor; o acesso já é restrito por showPlaygroundTab.
+      showPlaygroundTab ? getPlaygroundDetail(createAdminClient(), selectedPatient.id) : Promise.resolve([]),
     ]);
+    naturalistic = playgroundVisitRecords(playgroundSeries);
 
     // A aba de evolução mostra 10; a linha do tempo, 20.
     dossier = { ...dossierRes, notes: dossierRes.notes.slice(0, 10) };
@@ -224,7 +232,16 @@ export async function ProntuarioUnificadoView({
       detail: "Registro da 1ª avaliação pelo avaliador",
     }));
 
-    timeline = [...noteItems, ...anamneseItems, ...assessmentItems, ...meetingItems, ...documentItems]
+    const naturalisticItems: TimelineItem[] = naturalistic.map((v) => ({
+      id: `naturalistic-${v.key}`,
+      date: v.scheduledStart,
+      type: `Avaliação Naturalística · Visita ${v.visitNo}`,
+      author: v.authors.join(", ") || "Equipe de avaliação",
+      summary: `${v.groups.reduce((n, g) => n + g.items.length, 0)} itens avaliados em ${v.locationName}.`,
+      detail: "Avaliação em ambiente naturalístico",
+    }));
+
+    timeline = [...noteItems, ...anamneseItems, ...naturalisticItems, ...assessmentItems, ...meetingItems, ...documentItems]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 30);
 
@@ -423,6 +440,7 @@ export async function ProntuarioUnificadoView({
                         historyHref: n.appointmentId ? `/terapeuta/evolucao/${n.appointmentId}/historico` : undefined,
                       }))}
                       anamneses={dossier.anamneses}
+                      naturalistic={naturalistic}
                       anamneseHref={`/supervisao/pacientes/${selectedPatient.id}/anamnese`}
                       documentsContent={
                         <>
