@@ -18,8 +18,9 @@ const STATUS_FAMILIES: Record<string, "positive" | "pending" | "negative"> = {
 const INFO_FAMILIES = ["blue", "sky", "cyan", "indigo", "violet", "purple", "fuchsia"];
 
 /** Prefixos que não são fundo nem texto: o tom não muda o significado. */
-const OTHER_PREFIXES = ["border", "ring", "divide", "outline", "fill", "stroke", "decoration", "from", "via", "to", "shadow"];
+const OTHER_PREFIXES = ["border", "ring", "divide", "outline", "fill", "stroke", "decoration", "from", "via", "to", "shadow", "accent", "caret", "placeholder"];
 
+// bg sólido (300-600) de status fica manual: com texto branco reprova AA (ver DESIGN.md).
 // A tradução devolve o sufixo do token (depois de `<prefixo>-`), ou null.
 function translate(prefix: string, family: string, shade: number): string | null {
   if (NEUTRAL_FAMILIES.includes(family)) {
@@ -38,7 +39,6 @@ function translate(prefix: string, family: string, shade: number): string | null
     if (prefix === "bg") {
       return pick([
         range(50, 200, `status-${status}-soft`),
-        range(300, 600, `status-${status}`),
         range(700, 950, `status-${status}-text`),
       ])(shade);
     }
@@ -57,13 +57,13 @@ function translate(prefix: string, family: string, shade: number): string | null
   return null;
 }
 
-const TOKEN = /^((?:[a-z0-9[\]-]+:)*)(bg|text|border|ring|divide|outline|fill|stroke|decoration|from|via|to|shadow)-([a-z]+)-(\d+)(\/\d+)?$/;
+const TOKEN = /^((?:[a-z0-9[\]-]+:)*)(bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|divide(?:-[xy])?|outline|fill|stroke|decoration|from|via|to|shadow|accent|caret|placeholder)-([a-z]+)-(\d+)(\/\d+)?$/;
 
 export function mapColorClass(token: string): string | null {
   const m = TOKEN.exec(token);
   if (!m) return null;
   const [, variants, prefix, family, shade, opacity = ""] = m;
-  const target = translate(prefix, family, Number(shade));
+  const target = translate(prefix.split("-")[0], family, Number(shade));
   return target === null ? null : `${variants}${prefix}-${target}${opacity}`;
 }
 

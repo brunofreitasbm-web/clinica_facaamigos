@@ -95,3 +95,9 @@ test("linha reportada é 1-based em arquivo de várias linhas", () => {
   const found = scanSource('<a>\n<b>\n<div className="text-red-500">');
   assert.equal(found[0].line, 3);
 });
+
+test("acha cor crua em borda direcional e em divide/ring-offset (sem furo na catraca)", () => {
+  const src = '<div className="border-b-slate-200 border-l-rose-500 divide-y-gray-100 ring-offset-red-500">';
+  const found = scanSource(src).filter((v) => v.kind === "raw-color").map((v) => v.text);
+  assert.deepEqual(found, ["border-b-slate-200", "border-l-rose-500", "divide-y-gray-100", "ring-offset-red-500"]);
+});

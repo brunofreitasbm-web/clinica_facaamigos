@@ -143,7 +143,8 @@ A cor segue o **significado**, não o tom. Nenhuma tela usa cor crua do Tailwind
 O CI barra desvio novo (`npm run ui:audit` mostra a contagem por módulo; a
 trava é `tests/ui-ratchet.test.ts`). A tradução mecânica é
 `npm run ui:migrate-colors -- <pasta>`; o que não tem tradução segura fica para
-decidir à mão.
+decidir à mão. Fundo sólido de status (`bg-emerald-500`, `bg-red-500`...) nunca é
+traduzido sozinho: com texto branco reprova AA; use `tag-*` ou `-soft` + `-text`.
 
 | Hoje (cor crua) | Vira | Motivo |
 |---|---|---|

@@ -56,7 +56,7 @@ export function collectFiles(root: string): { path: string; source: string }[] {
       if (rel.includes("node_modules") || rel.includes("/.next/")) continue;
       if (rel.startsWith("lib/ui-audit/")) continue;
       if (/\.test\.tsx?$/.test(rel)) continue;
-      const wanted = dir === "lib" ? /\.tsx?$/.test(rel) : rel.endsWith(".tsx");
+      const wanted = /\.tsx?$/.test(rel);
       if (!wanted) continue;
       files.push({ path: rel, source: readFileSync(join(root, rel), "utf8") });
     }

@@ -29,7 +29,12 @@ const cases: [string, string | null][] = [
   // positivo
   ["bg-emerald-50", "bg-status-positive-soft"],
   ["bg-green-200", "bg-status-positive-soft"],
-  ["bg-emerald-500", "bg-status-positive"],
+  ["bg-emerald-500", null], // fundo sólido: contraste com texto branco reprova AA, decisão manual
+  ["bg-red-500", null],
+  ["bg-amber-400", null],
+  ["border-b-slate-200", "border-b-neutral-200"],
+  ["border-l-rose-500", "border-l-status-negative"],
+  ["divide-y-gray-200", "divide-y-neutral-200"],
   ["bg-green-700", "bg-status-positive-text"],
   ["text-emerald-600", "text-status-positive-text"],
   ["text-lime-700", "text-status-positive-text"],
@@ -37,7 +42,6 @@ const cases: [string, string | null][] = [
   ["border-green-300", "border-status-positive"],
   // pendente
   ["bg-amber-100", "bg-status-pending-soft"],
-  ["bg-yellow-500", "bg-status-pending"],
   ["text-orange-700", "text-status-pending-text"],
   ["ring-yellow-400", "ring-status-pending"],
   // negativo
@@ -85,13 +89,13 @@ test("migrateSource troca só o que mapeia e devolve o que ficou para decisão m
 
 test("migrateSource acha token dentro de expressão e conta repetições", () => {
   const r = migrateSource(
-    '<b className={ok ? "bg-emerald-500 text-emerald-700" : "bg-red-500 text-red-700"}>' +
-      '<i className="bg-emerald-500">',
+    '<b className={ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}>' +
+      '<i className="bg-emerald-100">',
   );
   assert.equal(
     r.output,
-    '<b className={ok ? "bg-status-positive text-status-positive-text" : "bg-status-negative text-status-negative-text"}>' +
-      '<i className="bg-status-positive">',
+    '<b className={ok ? "bg-status-positive-soft text-status-positive-text" : "bg-status-negative-soft text-status-negative-text"}>' +
+      '<i className="bg-status-positive-soft">',
   );
   assert.equal(r.mapped, 5);
   assert.deepEqual(r.unmapped, []);

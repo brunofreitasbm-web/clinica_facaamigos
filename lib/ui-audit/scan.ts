@@ -13,7 +13,8 @@ export interface UiViolation {
 
 const FAMILIES =
   "slate|gray|zinc|stone|red|orange|amber|yellow|lime|green|emerald|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
-const PREFIXES = "bg|text|border|ring|divide|outline|fill|stroke|decoration|from|via|to|shadow";
+const PREFIXES =
+  "bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|divide(?:-[xy])?|outline|fill|stroke|decoration|from|via|to|shadow|accent|caret|placeholder";
 const SHADES = "50|100|200|300|400|500|600|700|800|900|950";
 
 // neutral, teal, accent e status-* ficam de fora de propósito: já são da marca.

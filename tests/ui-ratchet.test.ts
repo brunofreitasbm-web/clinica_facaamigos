@@ -64,6 +64,7 @@ test("collectFiles varre app, components e lib, sem a própria varredura nem tes
   assert.ok(paths.includes("app/globals.css") === false, "css não é varrido");
   assert.ok(paths.some((p) => p.startsWith("app/recepcao/") && p.endsWith(".tsx")));
   assert.ok(paths.some((p) => p.startsWith("components/")));
+  assert.ok(paths.some((p) => p.startsWith("app/") && p.endsWith(".ts")), "app/**/*.ts também é varrido");
   assert.ok(paths.some((p) => p.startsWith("lib/") && p.endsWith(".ts")));
   assert.ok(!paths.some((p) => p.startsWith("lib/ui-audit/")));
   assert.ok(!paths.some((p) => p.includes("node_modules")));
