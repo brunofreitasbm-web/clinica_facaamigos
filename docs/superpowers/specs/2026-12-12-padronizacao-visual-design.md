@@ -18,7 +18,9 @@ Ao passar de uma tela ou módulo para outro, o sistema parece feito por mãos di
 | Tamanho de título (`h1`/`h2`) | 7 tamanhos diferentes (`text-sm` a `text-3xl`) |
 | Hex fixos em `.tsx` | ≈ 153 |
 
-Correção do que eu disse antes: os cantos **não** são o maior problema. O tema já remapeia `rounded-md` para 14px e `rounded-lg` para 24px. O que destoa de verdade é **cor**, **botão e campo feitos à mão**, **cartão feito à mão** e **tamanho de título**.
+Correção do que eu disse antes (1): os cantos **não** são o maior problema. O tema já remapeia `rounded-md` para 14px e `rounded-lg` para 24px. O que destoa de verdade é **cor**, **botão e campo feitos à mão**, **cartão feito à mão** e **tamanho de título**.
+
+Correção (2): a cor de ação primária **já é o petróleo `#065264`** (trocada do rosa em 16/09/2026, conforme o comentário no topo de `globals.css`). O `DESIGN.md` ainda descreve o rosa como primário, ou seja, está desatualizado. O rosa `#F0196B` sobrevive só como cor de status "em atendimento" e de assinatura de marca. Onde este documento disser "rosa" como ação, leia "petróleo". Sincronizar o `DESIGN.md` com o `globals.css` é a primeira tarefa da Onda 0.
 
 Já existe e será mantido: `PageHeader` único, classes `.btn-primary/secondary/ghost/gold`, `.input`, `.card`, `.tag`, `.tag-status`, `.dialog`, `.table` e os tokens `paper/ink/status-*` em `globals.css`.
 
@@ -29,10 +31,12 @@ Já existe e será mantido: `PageHeader` único, classes `.btn-primary/secondary
 3. Título de página segue um único padrão (`PageHeader`).
 4. A inconsistência não volta: o CI barra o desvio novo.
 5. Nenhuma mudança de fluxo, texto ou dado. É só aparência.
+6. **"Dia zero" (pedido de 12/12/2026):** além de padronizar, levar menus, submenus, quadros (KPIs), heróis, estados vazios, carregando e erro ao mesmo nível de qualidade, como se o sistema fosse desenhado hoje: padrão de tela "App Shell" (menu, filtros, tabela, painel de detalhe), alta densidade com alvos de 44 px, foco visível, `prefers-reduced-motion`, rótulo visível em todo campo, erro que diz o que fazer, `loading.tsx` e `error.tsx` em toda rota principal.
+7. **Nada quebra:** nenhuma função, rota, permissão, texto de negócio ou dado muda. Cada PR é auditável como "só `className` e marcação visual".
 
 ## Fora do escopo
 
-- Redesenhar telas, mover itens de menu, mudar fluxos ou textos.
+- Mudar fluxos, permissões, textos de negócio ou dados. Menus e quadros mudam de **aparência e consistência**, não de destino nem de quem os vê.
 - Mudar a marca, a fonte ou o fundo claro do operador.
 - O "hero" escuro do portal da família continua como está (decisão registrada no `DESIGN.md`).
 - Dark mode.
@@ -66,7 +70,7 @@ Eu havia proposto criar componentes React `Button`, `Input`, `Card`. Ao ler o c�
 3. **Verificador** `scripts/check-ui-tokens.mjs`, ligado ao `npm test`/CI: conta cor crua, hex fixo, `<button>`/campo sem classe e título fora do padrão. Usa **catraca** (baseline por pasta): o número só pode cair, nunca subir. Assim o CI passa hoje e a dívida só diminui.
 4. **Script de migração** de cor (`scripts/migrate-ui-colors.mjs`), para a troca mecânica de classes.
 
-### Ondas 1 a 5: migração (um PR por módulo, CI verde, merge automático)
+### Ondas 1 a 5: migração (um PR por módulo, CI verde; merge só após a aprovação deste documento)
 
 1. Recepção
 2. Supervisão
@@ -76,6 +80,11 @@ Eu havia proposto criar componentes React `Button`, `Input`, `Card`. Ao ler o c�
 
 Em cada onda: troca de cor pela tabela, botão e campo para as classes, cartão artesanal para `.card`, título para `PageHeader`. Ao fechar o módulo, a baseline dele vai a zero e o verificador passa a ser estrito ali.
 
+### Ondas 6 e 7: o que só existe no "dia zero" (um plano próprio cada)
+
+- **Onda 6, navegação:** os 7 componentes de menu (`recepcao-nav`, `gestor-nav`, `supervisao-header`, `terapeuta-bottom-nav`, `at-nav`, `sub-nav`, `nav-group-dropdown`) passam a seguir um só padrão visual e de teclado. Mesmos destinos, mesmas permissões.
+- **Onda 7, quadros e estados:** KPI com comparativo compacto (regra 1 do `AGENTS.md`) num só componente visual, estados vazio/carregando/erro padronizados. Hoje há 27 `loading.tsx` e 2 `error.tsx` para 142 páginas (o Gestor tem 50 páginas e nenhum `error.tsx`).
+
 ### Tabela de equivalência de cor (proposta, minhas decisões)
 
 | Hoje | Vira | Motivo |
@@ -84,7 +93,7 @@ Em cada onda: troca de cor pela tabela, botão e campo para as classes, cartão 
 | `emerald/green-*` | `status-positive` (+ `-soft`, `-text`) | sucesso/confirmado |
 | `amber/yellow/orange-*` | `status-pending` | pendente/atenção |
 | `rose/red-*` | `status-negative` | erro/falta/recusa |
-| `pink-*` | `accent` (rosa da marca) | ação primária |
+| `pink-*` | `accent` (petróleo, ação primária) | revisar por amostra: onde o rosa antigo significava "em atendimento", usar `status-active` |
 | `teal/cyan-*` | `teal` da marca | realizada/concluído |
 | `indigo/blue/sky/purple/violet-*` | **neutro** quando decorativo; **teal** quando informativo | a marca não tem azul/roxo |
 
@@ -93,7 +102,7 @@ Regra de decisão: a cor segue o **significado**, não o tom. Um verde decorativ
 ## Leis de UX aplicadas
 
 - **Jakob e Proximidade:** mesmo controle com a mesma cara em todo módulo; o operador reconhece sem aprender de novo.
-- **Von Restorff:** o rosa é só a ação principal; cor de status só para status. Nada de destaque decorativo.
+- **Von Restorff:** o petróleo é só a ação principal; cor de status só para status. Nada de destaque decorativo.
 - **Hick:** uma ação primária por tela; secundárias em `.btn-secondary`/`.btn-ghost`.
 - **Fitts:** `.btn` e `.input` com no mínimo 44 px de altura de toque.
 - **Miller e Proximidade:** cartões com o mesmo padding (20px) e espaçamento (24px) entre blocos.
