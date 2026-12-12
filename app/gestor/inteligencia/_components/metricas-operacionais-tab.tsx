@@ -64,7 +64,7 @@ export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics
       </section>
 
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-4">
             Sessões por status · mês
           </h6>
@@ -82,7 +82,7 @@ export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics
             )}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-4">
             Volume diário · última semana
           </h6>
@@ -106,7 +106,7 @@ export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics
       </section>
 
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-4">
             Ocupação por sala · horas realizadas no mês
           </h6>
@@ -124,7 +124,7 @@ export function MetricasOperacionaisTab({ metrics }: { metrics: DashboardMetrics
             )}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-4">
             SLA de evolução · em 24h (30 dias)
           </h6>
