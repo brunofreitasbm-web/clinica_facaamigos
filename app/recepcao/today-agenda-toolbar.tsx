@@ -35,7 +35,7 @@ export function TodayAgendaToolbar({
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 ${
               filter === f.key
                 ? "border-teal-700 bg-teal-700 text-white shadow-xs"
-                : "border-neutral-300 bg-[#F1F5F9] text-[#334155] hover:border-neutral-400 hover:bg-neutral-200/80 hover:text-ink"
+                : "border-neutral-300 bg-neutral-100 text-ink-soft hover:border-neutral-400 hover:bg-neutral-200/80 hover:text-ink"
             }`}
           >
             {f.label} ({f.count})

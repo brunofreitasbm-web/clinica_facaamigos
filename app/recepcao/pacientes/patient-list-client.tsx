@@ -136,7 +136,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
       onKeyDown={(e) => e.stopPropagation()}
       title={pills.map((p) => p.detail).join("\n")}
       aria-label={`Resolver ${pills.length} ${pills.length === 1 ? "pendência" : "pendências"}`}
-      className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] cursor-pointer"
+      className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-chart cursor-pointer"
     >
       {shown.map((pill) => (
         <span key={pill.key} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PILL_TONE_CLASS[pill.tone]}`}>
@@ -186,7 +186,7 @@ const PatientListItem = React.memo(function PatientListItem({
       }}
       role="button"
       tabIndex={0}
-      className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-[#841B4D]/5 hover:border-[#841B4D]/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
+      className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-chart/5 hover:border-chart/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 flex-1 group/link">
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -198,7 +198,7 @@ const PatientListItem = React.memo(function PatientListItem({
             size="md"
             subtitle={
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
-                <span className="group-hover/link:text-[#841B4D] transition-colors font-medium">
+                <span className="group-hover/link:text-chart transition-colors font-medium">
                   {patient.journey_label}
                 </span>
                 {patient.guardian_name && (
@@ -234,7 +234,7 @@ const PatientListItem = React.memo(function PatientListItem({
             }}
             onKeyDown={(e) => e.stopPropagation()}
             title="Ver situação do paciente"
-            className="cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
+            className="cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-chart"
           >
             <PatientStatusBadge status={patient.status || "ativo"} size="md" />
           </button>
@@ -504,7 +504,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
 
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         <InteressadoRapidoDialog
-          triggerClassName="inline-flex items-center justify-center gap-2 rounded-lg bg-[#841B4D] hover:bg-[#6c163f] active:bg-[#541131] text-white px-5 py-2.5 text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] focus-visible:ring-offset-2 shrink-0 cursor-pointer"
+          triggerClassName="btn btn-primary shrink-0"
           triggerContent={
             <>
               <UserPlus className="h-4 w-4 shrink-0" />
@@ -522,7 +522,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Buscar por nome, responsável, plano ou CPF... (Ctrl + K)"
-              className="w-full rounded-lg border border-paper-line-strong bg-paper/80 pl-10 pr-20 py-2.5 text-sm text-ink placeholder:text-ink-faint transition-all focus:border-[#841B4D] focus:bg-paper focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20"
+              className="w-full rounded-lg border border-paper-line-strong bg-paper/80 pl-10 pr-20 py-2.5 text-sm text-ink placeholder:text-ink-faint transition-all focus:border-chart focus:bg-paper focus:outline-none focus:ring-2 focus:ring-chart/20"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {searchQuery && (
@@ -551,7 +551,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-paper-line-strong bg-paper/80 pl-9 pr-8 py-2.5 text-sm text-ink font-medium transition-all focus:border-[#841B4D] focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20 cursor-pointer appearance-none"
+              className="rounded-lg border border-paper-line-strong bg-paper/80 pl-9 pr-8 py-2.5 text-sm text-ink font-medium transition-all focus:border-chart focus:outline-none focus:ring-2 focus:ring-chart/20 cursor-pointer appearance-none"
             >
               <option value="todos">Todos os Status</option>
               <option value="pendencias">Com pendência</option>
@@ -605,7 +605,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setAgeFilter("");
                 setGenderFilter("");
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-[#841B4D] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-chart transition-all cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               Limpar filtros
@@ -642,7 +642,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-[#841B4D] cursor-pointer"
+                  className="rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-chart cursor-pointer"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>

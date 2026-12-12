@@ -337,7 +337,9 @@ export function DocumentosManager({
             margin: 0 !important;
             padding: 20mm !important;
             box-shadow: none !important;
+            /* ui-exempt: folha de impressão, branco e preto literais */
             background: #ffffff !important;
+            /* ui-exempt: folha de impressão, preto literal */
             color: #000000 !important;
             border: none !important;
             border-radius: 0 !important;
@@ -530,7 +532,7 @@ export function DocumentosManager({
                         }`}
                       />
                       {guardianCpfMissing && (
-                        <p className="text-xs font-medium" style={{ color: "#D32F2F" }}>
+                        <p className="text-xs font-medium" style={{ color: "var(--color-status-negative-text)" }}>
                           O CPF do responsável é obrigatório para este modelo de documento.
                         </p>
                       )}

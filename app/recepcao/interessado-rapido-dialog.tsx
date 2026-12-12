@@ -181,7 +181,7 @@ export function InteressadoRapidoDialog({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div
             className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl p-6 shadow-2xl transition-all"
-            style={{ background: "var(--color-surface, #ffffff)", color: "var(--color-ink, #0f172a)" }}
+            style={{ background: "var(--color-surface)", color: "var(--color-text)" }}
           >
             <div className="mb-4 flex items-center justify-between border-b pb-3">
               <div>

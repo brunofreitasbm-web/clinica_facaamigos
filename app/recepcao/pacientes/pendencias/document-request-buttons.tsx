@@ -146,6 +146,7 @@ export function DocumentRequestButtons({
           onClick={openConversation}
           title={buildDocumentsOpenerMessage(patientName)}
           className="inline-flex items-center gap-2 rounded-lg border-0 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:brightness-110 disabled:opacity-50"
+          // ui-exempt: verde da marca WhatsApp
           style={{ backgroundColor: "#128C7E" }}
         >
           <span aria-hidden>💬</span>
