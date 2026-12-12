@@ -1,5 +1,6 @@
 import { currentMonthRange } from "@/app/gestor/data";
 import type { Supa } from "@/lib/supa";
+import { previousMonthStartOf } from "@/lib/period";
 
 export type RepasseRow = {
   id: string;
@@ -17,6 +18,9 @@ export type RepasseRow = {
   payoutId: string | null;
 };
 
+/** Fechamento do mês anterior (tabela `payouts`), base do comparativo dos totais de repasse. */
+export type RepasseBaseline = { totalGross: number; totalNetPayout: number; totalModules: number; therapists: number };
+
 /**
  * Linhas de repasse do mês corrente, por Módulo Assistencial entregue
  * (cláusula 6ª do contrato-quadro PJ–PJ) — não é mais hora × valor-hora por
@@ -29,7 +33,7 @@ export type RepasseRow = {
 export async function getRepasseRows(
   supabase: Supa,
   clinicId: string,
-): Promise<{ rows: RepasseRow[]; totalGross: number; totalOpenPayout: number }> {
+): Promise<{ rows: RepasseRow[]; totalGross: number; totalOpenPayout: number; previous: RepasseBaseline }> {
   const { startISO, endISO, competenceMonth } = currentMonthRange();
 
   const { data: therapists } = await supabase
@@ -41,10 +45,13 @@ export async function getRepasseRows(
     .eq("active", true)
     .order("full_name");
   const list = therapists ?? [];
-  if (list.length === 0) return { rows: [], totalGross: 0, totalOpenPayout: 0 };
+  if (list.length === 0) {
+    return { rows: [], totalGross: 0, totalOpenPayout: 0, previous: { totalGross: 0, totalNetPayout: 0, totalModules: 0, therapists: 0 } };
+  }
   const ids = list.map((t) => t.id);
 
-  const [{ data: contracts }, { data: modules }, { data: existingPayouts }] = await Promise.all([
+  const previousCompetence = previousMonthStartOf(competenceMonth);
+  const [{ data: contracts }, { data: modules }, { data: existingPayouts }, { data: previousPayouts }] = await Promise.all([
     supabase
       .from("therapist_contracts")
       .select("profile_id, tier, module_price, noshow_compensation_pct, valid_from, valid_to")
@@ -59,6 +66,11 @@ export async function getRepasseRows(
       .select("id, therapist_id, gross_amount, indemnity_amount, adjustments, status, modules_delivered_count")
       .in("therapist_id", ids)
       .eq("competence_month", competenceMonth),
+    supabase
+      .from("payouts")
+      .select("gross_amount, indemnity_amount, adjustments, modules_delivered_count")
+      .in("therapist_id", ids)
+      .eq("competence_month", previousCompetence),
   ]);
 
   const now = Date.now();
@@ -135,7 +147,16 @@ export async function getRepasseRows(
     };
   });
 
-  return { rows, totalGross, totalOpenPayout };
+  const previous: RepasseBaseline = { totalGross: 0, totalNetPayout: 0, totalModules: 0, therapists: 0 };
+  for (const p of previousPayouts ?? []) {
+    const gross = Number(p.gross_amount);
+    previous.totalGross += gross;
+    previous.totalNetPayout += gross + Number(p.indemnity_amount ?? 0) + Number(p.adjustments ?? 0);
+    previous.totalModules += p.modules_delivered_count;
+    previous.therapists += 1;
+  }
+
+  return { rows, totalGross, totalOpenPayout, previous };
 }
 
 export type GlosaRow = {
@@ -215,7 +236,26 @@ export type FinanceiroKpis = {
   repassesAPagar: number;
   glosasEmAberto: number;
   dsoMedioDias: number | null;
+  /**
+   * Base do mês anterior para o comparativo (regra 1). `receitaBruta`: faturado das sessões do mês
+   * anterior. `dsoMedioDias`: prazo médio medido só com o que já estava pago antes do mês atual.
+   * Repasses a pagar e glosas em aberto são saldo de hoje e não guardam histórico
+   * (glosas/payouts sem data de abertura), então não têm base.
+   */
+  previous: { receitaBruta: number; dsoMedioDias: number | null };
 };
+
+function monthWindow(startISO: string, monthsBack: number) {
+  const base = new Date(startISO);
+  return {
+    startISO: new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - monthsBack, 1)).toISOString(),
+    endISO: new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - monthsBack + 1, 1)).toISOString(),
+  };
+}
+
+function averageDays(samples: number[]): number | null {
+  return samples.length > 0 ? Math.round(samples.reduce((s, d) => s + d, 0) / samples.length) : null;
+}
 
 export async function getFinanceiroKpis(
   supabase: Supa,
@@ -224,42 +264,64 @@ export async function getFinanceiroKpis(
   glosaRows: GlosaRow[],
 ): Promise<FinanceiroKpis> {
   const { startISO, endISO } = currentMonthRange();
+  const prev = monthWindow(startISO, 1);
   const { data: insurers } = await supabase.from("insurers").select("id").eq("clinic_id", clinicId);
   const insurerIds = (insurers ?? []).map((i) => i.id);
 
   let receitaBruta = 0;
+  let receitaBrutaPrev = 0;
   let dsoMedioDias: number | null = null;
+  let dsoMedioDiasPrev: number | null = null;
   if (insurerIds.length > 0) {
     const { data: periods } = await supabase.from("billing_periods").select("id, exported_at").in("insurer_id", insurerIds);
     const periodIds = (periods ?? []).map((p) => p.id);
     const exportedAtByPeriod = new Map((periods ?? []).map((p) => [p.id, p.exported_at]));
     if (periodIds.length > 0) {
-      const { data: monthItems } = await supabase
-        .from("appointments")
-        .select("id, starts_at, patients!inner(clinic_id)")
-        .eq("patients.clinic_id", clinicId)
-        .gte("starts_at", startISO)
-        .lt("starts_at", endISO);
-      const monthApptIds = new Set((monthItems ?? []).map((a) => a.id));
-      const { data: items } = await supabase.from("billing_items").select("amount, appointment_id, paid_at, billing_period_id").in("billing_period_id", periodIds);
-      for (const item of items ?? []) {
-        if (monthApptIds.has(item.appointment_id)) receitaBruta += Number(item.amount);
+      // Sessões do mês e do mês anterior numa só consulta (sem cascata): o mês de cada
+      // sessão decide em qual receita o item entra.
+      const [{ data: sessions }, { data: items }] = await Promise.all([
+        supabase
+          .from("appointments")
+          .select("id, starts_at, patients!inner(clinic_id)")
+          .eq("patients.clinic_id", clinicId)
+          .gte("starts_at", prev.startISO)
+          .lt("starts_at", endISO),
+        supabase.from("billing_items").select("amount, appointment_id, paid_at, billing_period_id").in("billing_period_id", periodIds),
+      ]);
+      const monthApptIds = new Set<string>();
+      const prevMonthApptIds = new Set<string>();
+      for (const a of sessions ?? []) {
+        if (a.starts_at >= startISO) monthApptIds.add(a.id);
+        else prevMonthApptIds.add(a.id);
       }
       const dsoSamples: number[] = [];
+      const dsoSamplesPrev: number[] = [];
       for (const item of items ?? []) {
+        if (monthApptIds.has(item.appointment_id)) receitaBruta += Number(item.amount);
+        else if (prevMonthApptIds.has(item.appointment_id)) receitaBrutaPrev += Number(item.amount);
         const exportedAt = exportedAtByPeriod.get(item.billing_period_id);
         if (item.paid_at && exportedAt) {
           const days = (new Date(item.paid_at).getTime() - new Date(exportedAt).getTime()) / (24 * 60 * 60 * 1000);
-          if (days >= 0) dsoSamples.push(days);
+          if (days >= 0) {
+            dsoSamples.push(days);
+            if (item.paid_at < startISO) dsoSamplesPrev.push(days);
+          }
         }
       }
-      if (dsoSamples.length > 0) dsoMedioDias = Math.round(dsoSamples.reduce((s, d) => s + d, 0) / dsoSamples.length);
+      dsoMedioDias = averageDays(dsoSamples);
+      dsoMedioDiasPrev = averageDays(dsoSamplesPrev);
     }
   }
 
   const glosasEmAberto = glosaRows.filter((g) => g.statusLabel !== "Recuperada").reduce((sum, g) => sum + g.amount, 0);
 
-  return { receitaBruta, repassesAPagar, glosasEmAberto, dsoMedioDias };
+  return {
+    receitaBruta,
+    repassesAPagar,
+    glosasEmAberto,
+    dsoMedioDias,
+    previous: { receitaBruta: receitaBrutaPrev, dsoMedioDias: dsoMedioDiasPrev },
+  };
 }
 
 export type MonthRevenueBar = { label: string; ok: number; glosa: number };

@@ -4,7 +4,9 @@ import { ArrowRight, History } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
-import { getCurrentCompetenceOverview } from "./overview-data";
+import { getCurrentCompetenceOverview, getPreviousMonthKpis } from "./overview-data";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 import { NotifyTherapistButton } from "./notify-therapist-button";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +48,10 @@ function formatDateTime(iso: string): string {
  */
 export default async function FaturamentoPage() {
   const supabase = await createClient();
-  const overview = await getCurrentCompetenceOverview(supabase, DEV_CLINIC_ID);
+  const [overview, previous] = await Promise.all([
+    getCurrentCompetenceOverview(supabase, DEV_CLINIC_ID),
+    getPreviousMonthKpis(supabase, DEV_CLINIC_ID),
+  ]);
 
   const { blocked, byInsurer, trace } = overview;
 
@@ -69,46 +74,29 @@ export default async function FaturamentoPage() {
           }
         />
 
-        <section className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <h6 className="mb-2 text-ink-soft">Sessões realizadas</h6>
-            <div
-              className="tabular-figure text-[40px] font-semibold"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              {overview.sessionsRealized}
-            </div>
-          </div>
-          <div>
-            <h6 className="mb-2 text-ink-soft">Faturáveis · evolução e guia</h6>
-            <div
-              className="tabular-figure text-[40px] font-semibold"
-              style={{ fontFamily: "var(--font-heading)", color: "var(--status-realizada)" }}
-            >
-              {overview.billableCount}
-            </div>
-          </div>
-          <div>
-            <h6 className="mb-2 text-ink-soft">Bloqueadas sem evolução</h6>
-            <div
-              className="tabular-figure text-[40px] font-semibold"
-              style={{ fontFamily: "var(--font-heading)", color: "var(--color-status-negative-text)" }}
-            >
-              {blocked.length}
-            </div>
-          </div>
-          <div>
-            <h6 className="mb-2 text-ink-soft">R$ previsto na competência</h6>
-            <div
-              className="tabular-figure text-[32px] font-semibold sm:text-[40px]"
-              style={{
-                fontFamily: "var(--font-heading)",
-                color: overview.billableAmount > 0 ? "var(--color-status-realizada-text)" : "var(--color-ink)",
-              }}
-            >
-              {formatCurrency(overview.billableAmount)}
-            </div>
-          </div>
+        <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            label="Sessões realizadas"
+            value={overview.sessionsRealized}
+            comparison={computeVariation(overview.sessionsRealized, previous.sessionsRealized, { reference: "mês anterior" })}
+          />
+          <KpiCard
+            label="Faturáveis · evolução e guia"
+            value={overview.billableCount}
+            valueClassName="text-status-positive-text"
+            comparison={computeVariation(overview.billableCount, previous.billableCount, { reference: "mês anterior" })}
+          />
+          <KpiCard
+            label="Bloqueadas sem evolução"
+            value={blocked.length}
+            valueClassName="text-status-negative-text"
+            comparison={computeVariation(blocked.length, previous.blockedCount, { reference: "mês anterior", higherIsBetter: false })}
+          />
+          <KpiCard
+            label="R$ previsto na competência"
+            value={formatCurrency(overview.billableAmount)}
+            comparison={computeVariation(overview.billableAmount, previous.billableAmount, { reference: "mês anterior" })}
+          />
         </section>
 
         <section className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_400px]">

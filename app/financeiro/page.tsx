@@ -6,6 +6,8 @@ import { getRepasseRows, getGlosaRows, getFinanceiroKpis, getRevenueByMonth, get
 import { getGlosaBreakdown } from "@/lib/glosa-analytics";
 import { FinanceiroTabs } from "./financeiro-tabs";
 import { PageContainer } from "@/components/page-container";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +17,14 @@ export default async function GestorFinanceiroPage() {
   const supabase = await createClient();
 
   const { competenceMonth } = currentMonthRange();
-  const { rows: repasseRows, totalOpenPayout } = await getRepasseRows(supabase, DEV_CLINIC_ID);
-  const glosaRows = await getGlosaRows(supabase, DEV_CLINIC_ID);
-  const [kpis, revenueByMonth, glosaBreakdown] = await Promise.all([
-    getFinanceiroKpis(supabase, DEV_CLINIC_ID, totalOpenPayout, glosaRows),
+  // Tudo o que não depende de outra consulta sai junto; só os KPIs esperam repasses e glosas.
+  const [{ rows: repasseRows, totalOpenPayout }, glosaRows, revenueByMonth, glosaBreakdown] = await Promise.all([
+    getRepasseRows(supabase, DEV_CLINIC_ID),
+    getGlosaRows(supabase, DEV_CLINIC_ID),
     getRevenueByMonth(supabase, DEV_CLINIC_ID),
     getGlosaBreakdown(supabase, DEV_CLINIC_ID),
   ]);
+  const kpis = await getFinanceiroKpis(supabase, DEV_CLINIC_ID, totalOpenPayout, glosaRows);
   const tierBars = getRepasseByTier(repasseRows);
 
   const maxMonth = Math.max(...revenueByMonth.map((m) => m.ok + m.glosa), 1);
@@ -33,32 +36,30 @@ export default async function GestorFinanceiroPage() {
       <PageHeader title="Repasses e glosas" hideTitle />
 
       <section className="grid grid-cols-2 gap-6 pt-8 sm:grid-cols-4">
-        <div className="card">
-          <span className="card-kicker">Receita bruta</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 26 }}>{currency.format(kpis.receitaBruta)}</span>
-          <span className="card-body">faturado no mês</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Repasses a pagar</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 26, color: "var(--color-accent-2)" }}>
-            {currency.format(kpis.repassesAPagar)}
-          </span>
-          <span className="card-body">competência aberta</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Glosas em aberto</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 26, color: "var(--status-falta)" }}>
-            {currency.format(kpis.glosasEmAberto)}
-          </span>
-          <span className="card-body">não recuperadas</span>
-        </div>
-        <div className="card">
-          <span className="card-kicker">Prazo médio de recebimento</span>
-          <span className="card-title tabular-figure" style={{ fontSize: 26 }}>
-            {kpis.dsoMedioDias != null ? `${kpis.dsoMedioDias}d` : "—"}
-          </span>
-          <span className="card-body">dias do envio da cobrança até o pagamento</span>
-        </div>
+        <KpiCard
+          label="Receita bruta"
+          value={currency.format(kpis.receitaBruta)}
+          caption="faturado no mês"
+          comparison={computeVariation(kpis.receitaBruta, kpis.previous.receitaBruta, { reference: "mês anterior" })}
+        />
+        <KpiCard
+          label="Repasses a pagar"
+          value={currency.format(kpis.repassesAPagar)}
+          caption="competência aberta"
+          comparison={computeVariation(null, null, { higherIsBetter: false })}
+        />
+        <KpiCard
+          label="Glosas em aberto"
+          value={currency.format(kpis.glosasEmAberto)}
+          caption="não recuperadas"
+          comparison={computeVariation(null, null, { higherIsBetter: false })}
+        />
+        <KpiCard
+          label="Prazo médio de recebimento"
+          value={kpis.dsoMedioDias != null ? `${kpis.dsoMedioDias}d` : "—"}
+          caption="dias do envio da cobrança até o pagamento"
+          comparison={computeVariation(kpis.dsoMedioDias, kpis.previous.dsoMedioDias, { reference: "mês anterior", higherIsBetter: false })}
+        />
       </section>
 
       <section className="pt-10">
