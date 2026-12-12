@@ -4,6 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { PENDING_STAGES, type PendingItem, type PendingOwner } from "@/lib/journey-pending-pure";
 
+/** Avaliação sem data ou parada vai para a Agenda 1ª Avaliação; o resto abre o prontuário. */
+const hrefOf = (i: PendingItem) =>
+  i.stage === "avaliacao_pendente" || i.stage === "agendar_avaliacao"
+    ? "/supervisao?tab=agenda1a"
+    : i.patientId
+      ? `/supervisao/prontuario-unificado?p=${i.patientId}`
+      : null;
+
 const OWNERS: PendingOwner[] = ["Recepção", "Terapeuta avaliador", "Terapeuta", "Supervisão"];
 
 /** Pendências da jornada do paciente, por etapa, com o responsável e há quantos dias está parado. */
@@ -60,8 +68,8 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-ink-soft">{i.ownerName ? `${i.owner}: ${i.ownerName}` : i.owner}</span>
-                    {i.patientId ? (
-                      <Link href={`/supervisao/prontuario-unificado?p=${i.patientId}`} className="btn btn-ghost no-underline">
+                    {hrefOf(i) ? (
+                      <Link href={hrefOf(i)!} className="btn btn-ghost no-underline">
                         {i.action}
                       </Link>
                     ) : null}
