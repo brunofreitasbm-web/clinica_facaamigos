@@ -655,7 +655,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 <h3 className="text-base font-semibold text-ink">
                   4. Pré-visualização dos Dados Filtrados
                 </h3>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
+                <span className="rounded-full bg-status-positive-soft px-2.5 py-0.5 text-xs font-medium text-status-positive-text border border-status-positive">
                   {totalCount} {totalCount === 1 ? "registro encontrado" : "registros encontrados"}
                 </span>
                 {previewLoading && (
@@ -684,8 +684,8 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         </div>
 
         {lastExportCount != null && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 border border-emerald-200">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-status-positive-soft p-3 text-xs text-status-positive-text border border-status-positive">
+            <CheckCircle2 className="h-4 w-4 text-status-positive-text flex-shrink-0" />
             <span>
               Arquivo CSV com <strong>{lastExportCount} registros</strong> gerado e baixado com sucesso!
               Codificação UTF-8 com BOM (compatível nativamente com Microsoft Excel PT-BR).
@@ -694,8 +694,8 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         )}
 
         {exportError && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-800 border border-red-200">
-            <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-status-negative-soft p-3 text-xs text-status-negative-text border border-status-negative">
+            <AlertCircle className="h-4 w-4 text-status-negative-text flex-shrink-0" />
             <span>{exportError}</span>
           </div>
         )}

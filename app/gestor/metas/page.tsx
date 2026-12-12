@@ -6,9 +6,9 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 
 const ACHIEVEMENT_STYLE: Record<string, string> = {
-  atingida: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  abaixo: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-  sem_calculo: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
+  atingida: "bg-status-positive-soft text-status-positive-text",
+  abaixo: "bg-status-negative-soft text-status-negative-text",
+  sem_calculo: "bg-neutral-100 text-ink-soft",
 };
 const ACHIEVEMENT_LABEL: Record<string, string> = {
   atingida: "✓ Atingida",

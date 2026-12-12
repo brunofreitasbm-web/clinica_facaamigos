@@ -94,7 +94,7 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
           type="button"
           onClick={() => setIsDeleting(true)}
           title="Excluir plano de saúde"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-status-negative text-status-negative-text hover:bg-status-negative-soft transition-colors"
         >
           <Trash2 size={14} />
           <span>Excluir</span>
@@ -193,7 +193,7 @@ export function InsurerListItem({ insurer }: InsurerItemProps) {
                 type="button"
                 onClick={handleDelete}
                 disabled={isPending}
-                className="btn text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-700"
+                className="btn btn-danger"
               >
                 {isPending ? "Excluindo…" : "Excluir Plano"}
               </button>

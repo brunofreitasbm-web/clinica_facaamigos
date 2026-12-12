@@ -75,11 +75,11 @@ export function StaffDialog({ isOpen, onClose, staffToEdit }: StaffDialogProps) 
         </div>
 
         {error && (
-          <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>
+          <div className="mb-4 rounded-md border border-status-negative bg-status-negative-soft p-3 text-xs text-status-negative-text">{error}</div>
         )}
 
         {fromGrupoIb && (
-          <div className="mb-4 rounded-md border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">
+          <div className="mb-4 rounded-md border border-teal-300 bg-teal-100 p-3 text-xs text-teal-800">
             Cadastro sincronizado do sistema de gestão de pessoas do Grupo IB. Alterações feitas aqui
             são sobrescritas na próxima atualização do cadastro lá — corrija na origem sempre que
             possível.

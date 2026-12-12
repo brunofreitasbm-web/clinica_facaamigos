@@ -98,7 +98,7 @@ export function TargetForm({ roles }: { roles: { value: Role; label: string }[] 
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-md bg-chart px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Adicionar"}
         </button>

@@ -13,7 +13,7 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
   const [isPending, startTransition] = useTransition();
 
   if (doneMsg) {
-    return <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">✓ {doneMsg}</span>;
+    return <span className="text-xs font-medium text-status-positive-text">✓ {doneMsg}</span>;
   }
 
   if (mode === "none") {
@@ -22,7 +22,7 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
         <button
           type="button"
           onClick={() => setMode("promote")}
-          className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+          className="rounded-md bg-chart px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-chart-strong transition-colors"
         >
           ✓ Aprovar Faixa
         </button>
@@ -74,12 +74,12 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           <button
             type="submit"
             disabled={isPending || !justification.trim()}
-            className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
+            className="rounded-md bg-status-pending-text px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
           >
             {isPending ? "Gravando…" : "Confirmar Manutenção"}
           </button>
         </div>
-        {error && <p className="text-[11px] text-red-600">{error}</p>}
+        {error && <p className="text-[11px] text-status-negative-text">{error}</p>}
       </form>
     );
   }
@@ -130,12 +130,12 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
         <button
           type="submit"
           disabled={isPending || !tier.trim() || rate <= 0}
-          className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40"
+          className="rounded-md bg-chart px-3 py-1 text-xs font-semibold text-white disabled:opacity-40"
         >
           {isPending ? "Gravando…" : "Confirmar Faixa"}
         </button>
       </div>
-      {error && <p className="text-[11px] text-red-600">{error}</p>}
+      {error && <p className="text-[11px] text-status-negative-text">{error}</p>}
     </form>
   );
 }

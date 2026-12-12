@@ -237,7 +237,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     <span className="font-semibold text-ink-strong">{s.fullName}</span>
                     <span className="text-xs text-ink-faint">{s.email || "sem e-mail"}</span>
                     {s.sourceSystem === "grupo_ib" && (
-                      <span className="mt-1 w-fit tag text-[10px] font-medium bg-sky-100 text-sky-800">
+                      <span className="mt-1 w-fit tag text-[10px] font-medium bg-teal-100 text-teal-800">
                         Grupo IB
                       </span>
                     )}
@@ -428,7 +428,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                 disabled={isPending}
                 className={
                   confirmTarget.active
-                    ? "btn text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-700"
+                    ? "btn btn-danger"
                     : "btn btn-primary"
                 }
               >
@@ -545,7 +545,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                 type="button"
                 onClick={handleDeleteStaff}
                 disabled={isPending}
-                className="btn text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-700"
+                className="btn btn-danger"
               >
                 {isPending ? "Excluindo…" : "Excluir Colaborador"}
               </button>

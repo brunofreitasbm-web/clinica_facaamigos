@@ -76,7 +76,7 @@ export default async function OuvidoriaPage() {
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <MessageSquareWarning size={18} className="text-amber-500" /> Registros Abertos
+              <MessageSquareWarning size={18} className="text-status-pending-text" /> Registros Abertos
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {open.length}
@@ -86,7 +86,7 @@ export default async function OuvidoriaPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <ShieldAlert size={18} className="text-red-500" /> Gravidade Crítica em Aberto
+              <ShieldAlert size={18} className="text-status-negative-text" /> Gravidade Crítica em Aberto
             </div>
             <div
               className="tabular-figure text-3xl font-bold"
@@ -99,7 +99,7 @@ export default async function OuvidoriaPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <AlertTriangle size={18} className="text-blue-600" /> Eventos Adversos (total)
+              <AlertTriangle size={18} className="text-teal-800" /> Eventos Adversos (total)
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {adverseEvents.length}

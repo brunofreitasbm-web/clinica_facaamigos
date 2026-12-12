@@ -135,7 +135,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
       <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-paper-line pb-3">
           <h2 className="text-lg font-bold text-ink">Métricas, pesos e metas</h2>
-          <span className={`text-sm font-semibold ${totalWeight > 100 ? "text-red-600" : "text-ink-soft"}`}>
+          <span className={`text-sm font-semibold ${totalWeight > 100 ? "text-status-negative-text" : "text-ink-soft"}`}>
             Soma dos pesos: {totalWeight.toFixed(1)}% {totalWeight > 100 && "(acima de 100%)"}
           </span>
         </div>
@@ -197,9 +197,9 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                     </td>
                     <td className="p-2">
                       {def.computed ? (
-                        <span className="text-emerald-700 dark:text-emerald-400">✓ tem cálculo</span>
+                        <span className="text-status-positive-text">✓ tem cálculo</span>
                       ) : (
-                        <span className="text-amber-700 dark:text-amber-400">⚠ sem pipeline</span>
+                        <span className="text-status-pending-text">⚠ sem pipeline</span>
                       )}
                     </td>
                   </tr>
@@ -239,7 +239,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
           </button>
         </div>
         {saveMsg && (
-          <p className={`text-xs font-medium ${saveMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{saveMsg.text}</p>
+          <p className={`text-xs font-medium ${saveMsg.ok ? "text-status-positive-text" : "text-status-negative-text"}`}>{saveMsg.text}</p>
         )}
       </section>
 
@@ -385,15 +385,15 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
         </div>
       )}
 
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="text-xs font-medium text-status-negative-text">{error}</p>}
 
       {result && (
         <div className="space-y-3 pt-2">
           <div
             className={`rounded-lg p-4 text-sm font-semibold ${
               result.eliminated
-                ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                ? "bg-status-negative-soft text-status-negative-text"
+                : "bg-status-positive-soft text-status-positive-text"
             }`}
           >
             {result.eliminated
@@ -417,7 +417,7 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
                   <tr key={it.metricKey}>
                     <td className="p-2 font-medium text-ink">
                       {it.label}
-                      {it.eliminatory && <span className="ml-1 text-red-600">⚑</span>}
+                      {it.eliminatory && <span className="ml-1 text-status-negative-text">⚑</span>}
                     </td>
                     <td className="p-2 text-ink-soft">{it.weightPct}%</td>
                     <td className="p-2 text-ink-soft">{it.targetLabel}</td>

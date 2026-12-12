@@ -184,8 +184,8 @@ export function PtsTemplatesManager({
                           onClick={() => handleToggleActive(template)}
                           className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
                             template.active
-                              ? "bg-status-positive-bg text-status-positive-text hover:bg-emerald-200"
-                              : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                              ? "bg-status-positive-bg text-status-positive-text hover:bg-status-positive-soft"
+                              : "bg-neutral-100 text-ink-faint hover:bg-neutral-200"
                           }`}
                         >
                           {template.active ? "Ativo" : "Inativo"}
