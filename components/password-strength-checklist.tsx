@@ -15,7 +15,7 @@ export function PasswordStrengthChecklist({ password }: { password: string }) {
           >
             <span
               className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                met ? "border-status-positive bg-emerald-600" : "border-ink-faint"
+                met ? "border-status-positive bg-status-positive-text" : "border-ink-faint"
               }`}
             >
               {met && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}

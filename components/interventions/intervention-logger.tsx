@@ -68,7 +68,7 @@ export function InterventionLogger({ appointmentId, catalog, initialLogs = [], o
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-neutral-800 active:scale-95 transition-all duration-200 shadow-sm"
+          className="btn btn-primary btn-sm"
         >
           <span>{isOpen ? "✕" : "＋"}</span>
           {isOpen ? "Fechar" : "Registrar intervenção"}
@@ -115,7 +115,7 @@ export function InterventionLogger({ appointmentId, catalog, initialLogs = [], o
                 }
               }}
               placeholder="Ex: Reforço social após tentativa independente no programa de imitação"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              className="input"
             />
           </div>
 
@@ -147,7 +147,7 @@ export function InterventionLogger({ appointmentId, catalog, initialLogs = [], o
             type="button"
             onClick={() => handleSubmit()}
             disabled={isPending}
-            className="w-full rounded-lg bg-status-positive-text py-2 text-xs font-bold text-white shadow hover:bg-status-positive-text disabled:opacity-50 transition"
+            className="btn btn-primary btn-sm w-full"
           >
             {isPending ? "Gravando..." : "Salvar intervenção"}
           </button>

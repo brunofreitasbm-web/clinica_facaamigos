@@ -44,8 +44,7 @@ export function NotifyMissingPtsButton({
         type="button"
         disabled={isPending}
         onClick={handleNotify}
-        className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-90 active:scale-[0.98] disabled:opacity-60 transition-all cursor-pointer"
-        style={{ backgroundColor: "var(--color-accent-1, #e11d48)" }}
+        className="btn btn-primary btn-sm"
       >
         {isPending ? (
           <>

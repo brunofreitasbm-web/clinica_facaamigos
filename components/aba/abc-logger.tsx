@@ -69,7 +69,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-neutral-800 transition"
+          className="btn btn-primary btn-sm"
         >
           <span>{isOpen ? "✕" : "＋"}</span>
           {isOpen ? "Fechar Form" : "Registrar Ocorrência ABC"}
@@ -92,11 +92,11 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setAntecedent(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Pedido de transição da massinha para a mesa"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              className="input"
             />
             <div className="flex flex-wrap gap-1 mt-1">
               {QUICK_ANTECEDENTS.map((item) => (
-                <button
+                <button /* ui-exempt: chip de sugestão */
                   key={item}
                   type="button"
                   onClick={() => setAntecedent(item)}
@@ -118,7 +118,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setBehavior(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Gritou e jogou objeto no chão por 30 segundos"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              className="input"
             />
           </div>
 
@@ -132,11 +132,11 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
               onChange={(e) => setConsequence(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ex: Oferecido suporte com ajuda tátil e redirecionamento"
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+              className="input"
             />
             <div className="flex flex-wrap gap-1 mt-1">
               {QUICK_CONSEQUENCES.map((item) => (
-                <button
+                <button /* ui-exempt: chip de sugestão */
                   key={item}
                   type="button"
                   onClick={() => setConsequence(item)}
@@ -161,10 +161,10 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
                   className={`flex-1 rounded-md py-1.5 text-xs font-bold capitalize transition ${
                     intensity === level
                       ? level === "leve"
-                        ? "bg-amber-500 text-white"
+                        ? "bg-status-pending-text text-white"
                         : level === "moderada"
-                        ? "bg-orange-500 text-white"
-                        : "bg-rose-600 text-white"
+                        ? "bg-status-negative-text/80 text-white"
+                        : "bg-status-negative-text text-white"
                       : "bg-neutral-100 text-ink-soft hover:bg-neutral-200"
                   }`}
                 >
@@ -180,7 +180,7 @@ export function ABCLogger({ appointmentId, initialLogs = [] }: ABCLoggerProps) {
             type="button"
             onClick={() => handleSubmit()}
             disabled={isPending}
-            className="w-full rounded-lg bg-status-positive-text py-2 text-xs font-bold text-white shadow hover:bg-status-positive-text disabled:opacity-50 transition"
+            className="btn btn-primary btn-sm w-full"
           >
             {isPending ? "Gravando..." : "Salvar Registro ABC"}
           </button>

@@ -105,14 +105,13 @@ const MODULE_COLORS: Record<string, string> = {
   "Faturamento": "var(--color-status-positive-text)",
   "Coordenação": "var(--color-accent-2-700)",
   "Financeiro": "var(--color-neutral-800)",
-  "Acompanhamento Terapêutico": "color-mix(in srgb, var(--color-teal) 60%, #0b2a24)",
+  "Acompanhamento Terapêutico": "var(--color-teal-800)",
 };
 
 function Badge({ value, urgent }: { value: number; urgent?: boolean }) {
   return (
     <span
-      className={`ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-nav-badge shadow-xs ${urgent ? "animate-pulse bg-status-negative text-white" : ""}`}
-      style={urgent ? undefined : { background: "#FFFFFF", color: "#0F172A" }}
+      className={`ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-nav-badge shadow-xs ${urgent ? "animate-pulse bg-status-negative text-white" : "bg-white text-ink"}`}
     >
       {value}
     </span>

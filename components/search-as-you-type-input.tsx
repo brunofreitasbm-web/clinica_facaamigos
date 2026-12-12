@@ -80,7 +80,7 @@ export function SearchAsYouTypeInput({
       />
 
       {value && (
-        <button
+        <button /* ui-exempt: ícone de limpar dentro do campo */
           type="button"
           onClick={handleClear}
           aria-label="Limpar busca"

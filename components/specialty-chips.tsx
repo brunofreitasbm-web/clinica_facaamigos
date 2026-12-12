@@ -26,8 +26,8 @@ export function SpecialtyChips({
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? selected.filter((v) => v !== o.value) : [...selected, o.value])}
-              className={`min-h-9 rounded-full border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-                on ? "border-indigo-600 bg-indigo-600 text-white" : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
+              className={`min-h-9 rounded-full border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-chart-strong ${
+                on ? "border-chart-strong bg-chart-strong text-white" : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
               }`}
             >
               {on ? "✓ " : ""}

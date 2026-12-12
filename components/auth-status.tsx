@@ -25,17 +25,17 @@ export async function AuthStatus() {
     if (currentRole !== "gestor") return null;
 
     return (
-      <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-neutral-900 px-6 py-1 text-xs text-slate-200 sm:px-10">
+      <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-neutral-900 px-6 py-1 text-xs text-neutral-200 sm:px-10">
         <RoleSwitcherMenu links={MODULE_LINKS} />
 
         <span className="flex items-center gap-1.5">
           <strong className="text-white">{userDisplayName}</strong>
-          <span className="inline-flex items-center rounded border border-status-pending/40 bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-200">
+          <span className="inline-flex items-center rounded border border-status-pending/40 bg-status-pending/20 px-2 py-0.5 text-xs font-semibold text-status-pending-soft">
             Gestor
           </span>
         </span>
         <form action={signOut}>
-          <button type="submit" className="rounded bg-status-negative-text/60 px-2 py-1 text-rose-200 hover:bg-status-negative-text hover:text-white">
+          <button /* ui-exempt: Sair compacto na barra escura; o cabeçalho será redesenhado na Onda 6 */ type="submit" className="rounded bg-status-negative-text/60 px-2 py-1 text-status-negative-soft hover:bg-status-negative-text hover:text-white">
             Sair
           </button>
         </form>

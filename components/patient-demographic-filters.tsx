@@ -32,7 +32,7 @@ export function PatientDemographicFilters({
         aria-label="Filtrar por plano de saúde"
         value={insurer}
         onChange={(e) => onInsurerChange(e.target.value)}
-        className="min-h-[44px] rounded-lg border border-paper-line-strong bg-paper/80 px-3 py-2 text-sm text-ink font-medium transition-all focus:border-accent focus:outline-none cursor-pointer"
+        className="input cursor-pointer"
       >
         <option value="">Todos os planos</option>
         {insurerOptions.map((opt) => (
@@ -46,7 +46,7 @@ export function PatientDemographicFilters({
         aria-label="Filtrar por idade"
         value={age}
         onChange={(e) => onAgeChange(e.target.value)}
-        className="min-h-[44px] rounded-lg border border-paper-line-strong bg-paper/80 px-3 py-2 text-sm text-ink font-medium transition-all focus:border-accent focus:outline-none cursor-pointer"
+        className="input cursor-pointer"
       >
         {PATIENT_AGE_BUCKETS.map((b) => (
           <option key={b.value} value={b.value}>
@@ -59,7 +59,7 @@ export function PatientDemographicFilters({
         aria-label="Filtrar por gênero"
         value={gender}
         onChange={(e) => onGenderChange(e.target.value)}
-        className="min-h-[44px] rounded-lg border border-paper-line-strong bg-paper/80 px-3 py-2 text-sm text-ink font-medium transition-all focus:border-accent focus:outline-none cursor-pointer"
+        className="input cursor-pointer"
       >
         {PATIENT_GENDER_OPTIONS.map((g) => (
           <option key={g.value} value={g.value}>
@@ -72,7 +72,7 @@ export function PatientDemographicFilters({
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-paper-line-strong bg-paper px-3 py-2 text-xs font-semibold text-ink-faint hover:text-ink cursor-pointer"
+          className="btn btn-secondary btn-sm"
         >
           <X size={14} aria-hidden /> Limpar filtros
         </button>

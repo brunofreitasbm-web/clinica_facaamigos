@@ -79,7 +79,7 @@ export function AbaLearningCurveChart({
         <select
           value={selectedProgramId}
           onChange={(e) => setSelectedProgramId(e.target.value)}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink shadow-sm focus:outline-none"
+          className="input"
         >
           {programsData.map((p) => (
             <option key={p.id} value={p.id}>
@@ -143,11 +143,11 @@ export function AbaLearningCurveChart({
           </span>
           <div className="flex items-center gap-4 text-xs">
             <span className="flex items-center gap-1.5 text-ink-soft">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              <span className="h-2.5 w-2.5 rounded-full bg-status-positive"></span>
               Acertos Independentes (%)
             </span>
             <span className="flex items-center gap-1.5 text-ink-soft">
-              <span className="h-0.5 w-4 bg-amber-500 border-t border-dashed"></span>
+              <span className="h-0.5 w-4 bg-status-pending border-t border-dashed"></span>
               Meta de Domínio (80%)
             </span>
           </div>

@@ -80,17 +80,17 @@ export function ABAProgressChart({ chartData, patientName = "Paciente" }: ABAPro
               <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100 flex">
                 <div
                   style={{ width: `${item.independentPct}%` }}
-                  className="bg-emerald-500 h-full transition-all duration-500"
+                  className="bg-status-positive h-full transition-all duration-500"
                   title={`Independente: ${item.independentPct}%`}
                 />
                 <div
                   style={{ width: `${item.promptPct}%` }}
-                  className="bg-amber-400 h-full transition-all duration-500"
+                  className="bg-status-pending h-full transition-all duration-500"
                   title={`Com Ajuda: ${item.promptPct}%`}
                 />
                 <div
                   style={{ width: `${item.incorrectPct}%` }}
-                  className="bg-rose-500 h-full transition-all duration-500"
+                  className="bg-status-negative h-full transition-all duration-500"
                   title={`Incorreto: ${item.incorrectPct}%`}
                 />
               </div>
@@ -100,15 +100,15 @@ export function ABAProgressChart({ chartData, patientName = "Paciente" }: ABAPro
 
         <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-ink-soft pt-3 border-t border-neutral-100">
           <div className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-emerald-500" />
+            <span className="h-3 w-3 rounded-full bg-status-positive" />
             <span>Independente (Acerto)</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-amber-400" />
+            <span className="h-3 w-3 rounded-full bg-status-pending" />
             <span>Com Ajuda / Dica</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-rose-500" />
+            <span className="h-3 w-3 rounded-full bg-status-negative" />
             <span>Incorreto / Erro</span>
           </div>
         </div>

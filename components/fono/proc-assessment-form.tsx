@@ -75,7 +75,7 @@ export function ProcAssessmentForm({ patientId, assessment }: { patientId: strin
           {PROC_CATALOG.map((section) => {
             const secResult = results.sections.find((s) => s.key === section.key);
             return (
-              <button
+              <button /* ui-exempt: chip de atalho de seção */
                 key={section.key}
                 type="button"
                 onClick={() => {

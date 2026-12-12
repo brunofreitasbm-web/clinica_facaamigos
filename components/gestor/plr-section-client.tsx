@@ -62,7 +62,7 @@ export function PLRSectionClient({ bonusRows }: PLRSectionClientProps) {
 
         <button
           onClick={() => setModalOpen(true)}
-          className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
+          className="btn btn-primary btn-sm"
         >
           <span>📄 Extrato de PLR (PDF Auditável)</span>
         </button>

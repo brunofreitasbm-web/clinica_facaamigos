@@ -91,7 +91,7 @@ export function PayoutStatementModal({
         type="button"
         onClick={handleOpen}
         disabled={isDownloading}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-paper-line-strong bg-paper px-4 py-2 text-xs font-semibold text-ink shadow-2xs transition-all duration-150 hover:bg-paper-subtle active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+        className="btn btn-secondary btn-sm"
       >
         {isDownloading ? "Gerando PDF..." : "📄 Extrato de Honorários PDF"}
       </button>
@@ -113,14 +113,14 @@ export function PayoutStatementModal({
                   type="button"
                   onClick={handlePrint}
                   disabled={isDownloading}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   {isDownloading ? "Gerando PDF..." : "🖨 Baixar / Imprimir PDF"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-paper-line-strong px-4 py-2 text-xs font-semibold text-ink transition-all duration-150 hover:bg-paper-line active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Fechar
                 </button>

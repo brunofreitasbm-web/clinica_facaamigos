@@ -57,6 +57,6 @@ h1{font-size:15mm;line-height:1;margin-top:9mm;font-weight:800}
 ${body}
 <div class="foot">Seja bem-vindo(a)! Chegou? Avise a recepção que a gente cuida do resto.<small>Atualizado com a agenda do sistema</small></div>
 </div>
-${auto ? autoScript : `<button class="btn" onclick="window.print()">Imprimir</button>`}
+${auto ? autoScript : /* ui-exempt: página HTML avulsa de impressão, com CSS próprio (fora do app) */ `<button class="btn" onclick="window.print()">Imprimir</button>`}
 </body></html>`;
 }

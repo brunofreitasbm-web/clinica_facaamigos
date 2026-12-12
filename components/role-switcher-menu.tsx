@@ -28,7 +28,7 @@ export function RoleSwitcherMenu({ links }: { links: readonly ModuleLink[] }) {
 
   return (
     <div ref={rootRef} className="relative">
-      <button
+      <button /* ui-exempt: gatilho de menu; navegação será redesenhada na Onda 6 */
         type="button"
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
@@ -53,7 +53,7 @@ export function RoleSwitcherMenu({ links }: { links: readonly ModuleLink[] }) {
               href={mod.href}
               role="menuitem"
               onClick={() => setIsOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-xs font-semibold text-slate-200 no-underline transition-all duration-150 hover:bg-neutral-700 hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-xs font-semibold text-neutral-200 no-underline transition-all duration-150 hover:bg-neutral-700 hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {mod.label}
             </Link>

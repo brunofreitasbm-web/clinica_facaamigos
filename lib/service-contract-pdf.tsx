@@ -4,6 +4,7 @@ import type { ClinicIdentity } from "@/lib/clinic-identity";
 import { BLANK, buildClauses, type ContractInput } from "@/lib/service-contract-pure";
 
 // Cores da marca (brand/cores.json). Só o petróleo é texto; as outras são faixas.
+// ui-exempt-start: react-pdf não lê variável CSS (hex exigido); cores da marca (brand/cores.json)
 const PETROLEO = "#065264";
 const styles = StyleSheet.create({
   page: { padding: 40, paddingBottom: 60, fontSize: 10, fontFamily: "Helvetica", color: "#1a1a1a", lineHeight: 1.45 },
@@ -18,6 +19,7 @@ const styles = StyleSheet.create({
   signBox: { width: "46%", borderTop: "1 solid #1a1a1a", paddingTop: 4, fontSize: 9 },
   local: { marginTop: 20, textAlign: "center" },
 });
+// ui-exempt-end
 
 export function ServiceContractDocument({ clinic, data }: { clinic: ClinicIdentity; data: ContractInput }) {
   const { patient, payer } = data;
@@ -27,11 +29,13 @@ export function ServiceContractDocument({ clinic, data }: { clinic: ClinicIdenti
     <Document title={`Contrato de Prestação de Serviços — ${patient.nome}`}>
       <Page size="A4" style={styles.page}>
         <LetterheadHeader clinic={clinic} />
+        {/* ui-exempt-start: faixa tricolor da marca no PDF (hex exigido pelo react-pdf) */}
         <View style={styles.faixa}>
           <View style={{ flex: 1, backgroundColor: "#FDC51D" }} />
           <View style={{ flex: 1, backgroundColor: "#07C5C8" }} />
           <View style={{ flex: 1, backgroundColor: "#FB3D6A" }} />
         </View>
+        {/* ui-exempt-end */}
         <Text style={styles.title}>CONTRATO DE PRESTAÇÃO DE SERVIÇOS TERAPÊUTICOS</Text>
 
         <Text style={styles.parties}>

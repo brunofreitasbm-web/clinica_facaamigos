@@ -14,7 +14,7 @@ export function DocumentUploadForm({
   onClose,
 }: {
   patientId: string;
-  /** Restringe o `<select>` a um subconjunto (ficha do terapeuta — ver
+  /** Restringe o seletor a um subconjunto (ficha do terapeuta — ver
    * app/terapeuta/paciente/[patientId]/page.tsx). Sem isto, todas as
    * categorias exceto 'familia_envio' aparecem, como na recepção. */
   allowedCategories?: string[];
@@ -42,7 +42,7 @@ export function DocumentUploadForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper"
+        className="btn btn-primary btn-sm self-start"
       >
         + Anexar documento
       </button>
@@ -79,7 +79,7 @@ export function DocumentUploadForm({
         name="category"
         required
         defaultValue={defaultCategory}
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm"
+        className="input"
       >
         <option value="" disabled>
           Categoria
@@ -99,7 +99,7 @@ export function DocumentUploadForm({
       <input
         type="date"
         name="valid_until"
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm"
+        className="input"
         aria-label="Validade (opcional)"
       />
       <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
@@ -110,14 +110,14 @@ export function DocumentUploadForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50"
+          className="btn btn-primary btn-sm disabled:opacity-50"
         >
           {isPending ? "Enviando…" : "Enviar"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded-md border border-paper-line-strong px-4 py-2 text-sm text-ink"
+          className="btn btn-secondary btn-sm"
         >
           Cancelar
         </button>

@@ -327,7 +327,7 @@ export function PatientTabs({
                       placeholder="Filtrar por data, avaliador ou terapeuta..."
                       value={noteSearch}
                       onChange={(e) => setNoteSearch(e.target.value)}
-                      className="w-full rounded-lg border border-paper-line-strong bg-paper px-3 py-1.5 text-xs text-ink placeholder:text-ink-faint focus:border-accent-1 focus:outline-none"
+                      className="input"
                     />
                   )}
 

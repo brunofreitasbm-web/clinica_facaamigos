@@ -310,8 +310,8 @@ export function PatientFormattedDisplay({
         <div
           className={`grid shrink-0 place-items-center rounded-full font-bold shadow-xs select-none ${avatarSizes}`}
           style={{
-            background: "var(--color-accent-2, #e0f2fe)",
-            color: "var(--color-accent, #0369a1)",
+            background: "var(--color-chart-soft)",
+            color: "var(--color-chart-strong)",
           }}
           title={formattedName}
         >

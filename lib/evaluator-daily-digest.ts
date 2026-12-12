@@ -30,7 +30,7 @@ function renderDigest(name: string, dateBr: string, items: DigestItem[]) {
        <table style="width:100%;border-collapse:collapse;font-size:15px;">
          ${items
            .map(
-             (i) =>
+             (i) => // ui-exempt: e-mail não lê variável CSS (hex exigido)
                `<tr><td style="padding:8px 12px;border-bottom:1px solid #e8eaec;font-weight:800;white-space:nowrap;">${i.time}</td><td style="padding:8px 12px;border-bottom:1px solid #e8eaec;">${escapeHtml(i.patientName)}</td></tr>`,
            )
            .join("")}

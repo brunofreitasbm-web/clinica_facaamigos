@@ -108,6 +108,7 @@ export function renderBrandEmailHtml({
 }): string {
   const year = new Date().getFullYear();
 
+  // ui-exempt-start: e-mail não lê variável CSS (hex exigido pelos clientes de e-mail)
   return `
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -165,4 +166,5 @@ export function renderBrandEmailHtml({
 </body>
 </html>
   `.trim();
+  // ui-exempt-end
 }

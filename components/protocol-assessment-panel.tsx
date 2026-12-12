@@ -316,7 +316,7 @@ export function AssessmentForm({
                           setOpenTipsByDomain((prev) => ({ ...prev, [domain]: !prev[domain] }))
                         }
                         aria-expanded={tipsOpen}
-                        className="rounded-md border border-accent-2-300 bg-paper px-2.5 py-1 text-xs font-semibold text-accent-2-700 hover:bg-accent-2-100/60"
+                        className="btn btn-secondary btn-sm"
                       >
                         {tipsOpen ? "Ocultar dicas de ensino" : "Dicas de ensino"}
                       </button>
@@ -517,7 +517,7 @@ export function ProtocolAssessmentPanel({
       {protocols.length > 1 && (
         <div className="seg w-fit" role="group" aria-label="Escolha o protocolo a aplicar">
           {protocols.map((p) => (
-            <button
+            <button /* ui-exempt: segmento seg-btn */
               key={p.id}
               type="button"
               className="seg-btn"

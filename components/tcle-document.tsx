@@ -104,8 +104,10 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             box-shadow: none !important;
             border: none !important;
             border-radius: 0 !important;
+            /* ui-exempt-start: impressão do TCLE força branco e preto puros para o papel */
             background: #ffffff !important;
             color: #000000 !important;
+            /* ui-exempt-end */
           }
           @page {
             size: A4 portrait;
@@ -141,7 +143,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <button
               type="button"
               onClick={handlePrint}
-              className="flex cursor-pointer items-center gap-2 rounded-xl bg-chart px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-chart-strong active:scale-95"
+              className="btn btn-primary btn-sm"
             >
               <Printer className="h-4 w-4" />
               {printing ? "Gerando..." : "Imprimir (A4) — 2 vias"}

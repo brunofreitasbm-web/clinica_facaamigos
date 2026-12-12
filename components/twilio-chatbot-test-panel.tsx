@@ -56,7 +56,7 @@ export function TwilioChatbotTestPanel() {
         <button
           onClick={copyWebhookUrl}
           type="button"
-          className="inline-flex items-center gap-2 rounded-lg border border-paper-line bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper-line/30 transition-colors"
+          className="btn btn-secondary btn-sm"
         >
           {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-status-positive-text" /> : <Copy className="h-3.5 w-3.5 text-ink-muted" />}
           {copied ? "URL Copiada!" : "Copiar URL do Webhook"}
@@ -81,7 +81,7 @@ export function TwilioChatbotTestPanel() {
 
         <div className="flex flex-wrap gap-2">
           {sampleMessages.map((sample, idx) => (
-            <button
+            <button /* ui-exempt: chip de mensagem de exemplo */
               key={idx}
               type="button"
               onClick={() => {
@@ -102,13 +102,13 @@ export function TwilioChatbotTestPanel() {
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleTest()}
             placeholder="Digite uma mensagem simulada do paciente..."
-            className="flex-1 rounded-lg border border-paper-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-chart focus:outline-none focus:ring-1 focus:ring-chart"
+            className="input flex-1"
           />
           <button
             type="button"
             onClick={() => handleTest()}
             disabled={isPending || (!inputMessage.trim() && !mediaUrl.trim())}
-            className="inline-flex items-center gap-2 rounded-lg bg-chart px-4 py-2.5 text-sm font-medium text-white hover:bg-chart/90 disabled:opacity-50 transition-colors shrink-0"
+            className="btn btn-primary btn-sm disabled:opacity-50 shrink-0"
           >
             <Send className="h-4 w-4" />
             {isPending ? "Testando..." : "Simular Envío"}
@@ -123,7 +123,7 @@ export function TwilioChatbotTestPanel() {
           value={mediaUrl}
           onChange={(e) => setMediaUrl(e.target.value)}
           placeholder="URL pública de uma imagem/PDF para simular anexo (opcional — testa o cadastro assistido por IA)"
-          className="rounded-lg border border-paper-line bg-paper px-3.5 py-2.5 text-xs text-ink focus:border-chart focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input"
         />
 
         {/* Número simulado (E.164) opcional — testa um fluxo de bot já em
@@ -135,7 +135,7 @@ export function TwilioChatbotTestPanel() {
           value={simulatedFrom}
           onChange={(e) => setSimulatedFrom(e.target.value)}
           placeholder="Número simulado em E.164, ex.: +5511999998888 (opcional — testa um fluxo de bot já em andamento nesse telefone)"
-          className="rounded-lg border border-paper-line bg-paper px-3.5 py-2.5 text-xs text-ink focus:border-chart focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input"
         />
 
         {result && (
@@ -149,8 +149,8 @@ export function TwilioChatbotTestPanel() {
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     result.intent === "planos_saude"
-                      ? "bg-emerald-500/10 text-status-positive-text border border-status-positive/20"
-                      : "bg-amber-500/10 text-status-pending-text border border-status-pending/20"
+                      ? "bg-status-positive/10 text-status-positive-text border border-status-positive/20"
+                      : "bg-status-pending/10 text-status-pending-text border border-status-pending/20"
                   }`}
                 >
                   Intenção: {result.intent === "planos_saude" ? "Plano de Saúde (Reconhecido)" : "Atendimento Geral"}

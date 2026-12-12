@@ -3,7 +3,7 @@
 import { DAY_LABEL, FAMILY_DAYS, FAMILY_SHIFTS, SHIFT_LABEL, type FamilyDay, type FamilyShift } from "@/lib/devolutiva-availability-pure";
 
 const BASE = "inline-flex min-h-[44px] min-w-[56px] items-center justify-center gap-1 rounded-lg border px-3 text-sm font-bold transition-colors";
-const ON = "border-blue-700 bg-blue-700 text-white";
+const ON = "border-chart-strong bg-chart-strong text-white";
 const OFF = "border-neutral-400 bg-white text-ink hover:bg-neutral-100";
 
 /** Quadro de dias da semana e turnos. Mesmo visual na devolutiva e no PTS. */

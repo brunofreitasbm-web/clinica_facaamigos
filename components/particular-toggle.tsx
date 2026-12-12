@@ -94,7 +94,7 @@ export function ParticularUndo({ patientId }: { patientId: string }) {
             else router.refresh();
           })
         }
-        className="text-[10px] font-medium text-ink-faint underline underline-offset-2 hover:text-ink disabled:opacity-60"
+        className="btn btn-link"
       >
         desfazer
       </button>
