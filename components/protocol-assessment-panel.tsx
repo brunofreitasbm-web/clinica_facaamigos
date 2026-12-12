@@ -344,7 +344,7 @@ export function AssessmentForm({
                         key={item.id}
                         className={`flex flex-col gap-3 rounded-lg border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between lg:gap-4 lg:px-3.5 lg:py-2 ${
                           isPriorityGoal
-                            ? "border-amber-400/80 bg-amber-50/40 hover:bg-amber-50/70 dark:bg-amber-950/20"
+                            ? "border-status-pending/80 bg-status-pending-soft/40 hover:bg-status-pending-soft/70"
                             : "border-paper-line-strong bg-paper/80 hover:border-ink-faint/50 hover:bg-paper"
                         }`}
                       >
@@ -352,7 +352,7 @@ export function AssessmentForm({
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-ink">{item.itemCode}</span>
                             {isPriorityGoal && (
-                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                              <span className="rounded-full bg-status-pending-soft px-2 py-0.5 text-[10px] font-bold text-status-pending-text">
                                 Objetivo prioritário
                               </span>
                             )}

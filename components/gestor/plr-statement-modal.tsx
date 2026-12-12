@@ -77,7 +77,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
           </div>
 
           {hasAnyEliminatoryViolation && (
-            <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-300 space-y-1">
+            <div className="rounded-lg border border-status-negative bg-status-negative-soft p-4 text-xs text-status-negative-text space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <span>⚠️ Trava Eliminatória Ativada</span>
               </div>
@@ -104,7 +104,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
                   const cappedProgress = Math.min(100, Math.max(0, row.progressPct));
                   const weightedPoints = row.hasViolatedEliminatory ? 0 : (cappedProgress * row.weight) / 100;
                   return (
-                    <tr key={idx} className={row.hasViolatedEliminatory ? "bg-red-50/50 dark:bg-red-950/20" : ""}>
+                    <tr key={idx} className={row.hasViolatedEliminatory ? "bg-status-negative-soft/50" : ""}>
                       <td className="p-3 font-medium text-ink">{row.role}</td>
                       <td className="p-3 text-ink-soft">{row.metricLabel}</td>
                       <td className="p-3 font-semibold text-ink">{row.actualLabel}</td>

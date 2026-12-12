@@ -35,9 +35,9 @@ export function ClosePayoutsConfirm({ competenceMonth, buttonClassName }: { comp
   return (
     <div className="flex flex-col items-end gap-1">
       {confirming ? (
-        <div className="flex max-w-sm flex-col items-end gap-2 rounded-lg border border-slate-200 bg-white p-3 text-right shadow-2xs">
-          <p className="m-0 text-sm font-semibold text-slate-800">Fechar os repasses de {label}?</p>
-          <p className="m-0 text-xs text-slate-600">
+        <div className="flex max-w-sm flex-col items-end gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-right shadow-2xs">
+          <p className="m-0 text-sm font-semibold text-ink">Fechar os repasses de {label}?</p>
+          <p className="m-0 text-xs text-ink-soft">
             Recalcula os repasses em aberto de todos os terapeutas. Repasses já aprovados ou pagos não mudam.
           </p>
           <div className="flex gap-2">

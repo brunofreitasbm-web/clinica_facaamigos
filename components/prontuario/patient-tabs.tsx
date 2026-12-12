@@ -347,7 +347,7 @@ export function PatientTabs({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-bold text-ink">{a.dateLabel}</span>
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            <span className="rounded-full bg-status-positive-soft px-2 py-0.5 text-[10px] font-semibold text-status-positive-text">
                               1ª Avaliação · Anamnese
                             </span>
                           </div>
@@ -374,7 +374,7 @@ export function PatientTabs({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-bold text-ink">{visitDate(v.scheduledStart)}</span>
-                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                            <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
                               Ambiente naturalístico · Visita {v.visitNo}
                             </span>
                           </div>
@@ -427,7 +427,7 @@ export function PatientTabs({
                       <div className="mb-4 border-b border-paper-line pb-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="text-lg font-bold text-ink">{visitDate(activeVisit.scheduledStart)}</h4>
-                          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+                          <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
                             Ambiente naturalístico · Visita {activeVisit.visitNo} de {activeVisit.totalVisits}
                           </span>
                         </div>
@@ -481,7 +481,7 @@ export function PatientTabs({
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-lg font-bold text-ink">{activeAnamnese.dateLabel}</h4>
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                            <span className="rounded-full bg-status-positive-soft px-2.5 py-0.5 text-xs font-semibold text-status-positive-text">
                               1ª Avaliação · Anamnese
                             </span>
                           </div>

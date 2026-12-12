@@ -61,7 +61,7 @@ export function ParticularToggle({
           checked={false}
           disabled={pending}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-3 w-3 accent-slate-600"
+          className="h-3 w-3 accent-neutral-600"
         />
         É particular
       </label>

@@ -15,7 +15,7 @@ export function SpecialtyChips({
   return (
     <fieldset>
       <legend className="text-xs font-medium text-neutral-700">
-        O que o paciente fechou <span className="text-red-500">*</span>
+        O que o paciente fechou <span className="text-status-negative-text">*</span>
       </legend>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {options.map((o) => {

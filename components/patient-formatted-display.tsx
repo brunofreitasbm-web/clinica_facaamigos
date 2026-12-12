@@ -114,99 +114,99 @@ const STATUS_CONFIG_MAP: Record<string, StatusConfig> = {
   agendada: {
     label: "A Confirmar",
     badgeClass:
-      "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700",
+      "bg-status-pending-soft text-status-pending-text border-status-pending",
     icon: Calendar,
   },
   confirmada: {
     label: "Confirmada",
     badgeClass:
-      "bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/80 dark:text-sky-200 dark:border-sky-700",
+      "bg-teal-100 text-teal-800 border-teal-300",
     icon: CheckCircle2,
   },
   na_recepcao: {
     label: "Na Recepção",
     badgeClass:
-      "bg-amber-200 text-amber-950 border-amber-400 dark:bg-amber-900 dark:text-amber-100 dark:border-amber-600 font-bold",
+      "bg-status-pending-soft text-status-pending-text border-status-pending font-bold",
     icon: Clock,
     pulse: true,
   },
   aguardando: {
     label: "Aguardando",
     badgeClass:
-      "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700",
+      "bg-status-pending-soft text-status-pending-text border-status-pending",
     icon: Clock,
   },
   em_atendimento: {
     label: "Em Atendimento",
     badgeClass:
-      "bg-emerald-100 text-emerald-950 border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200 dark:border-emerald-700 font-bold",
+      "bg-status-positive-soft text-status-positive-text border-status-positive font-bold",
     icon: PlayCircle,
     pulse: true,
   },
   realizada: {
     label: "Realizada",
     badgeClass:
-      "bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950 dark:text-teal-200 dark:border-teal-700",
+      "bg-teal-100 text-teal-900 border-teal-300",
     icon: CheckSquare,
   },
   concluido: {
     label: "Concluído",
     badgeClass:
-      "bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950 dark:text-teal-200 dark:border-teal-700",
+      "bg-teal-100 text-teal-900 border-teal-300",
     icon: CheckSquare,
   },
   falta_familia: {
     label: "Falta Família",
     badgeClass:
-      "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-700 font-semibold",
+      "bg-status-negative-soft text-status-negative-text border-status-negative font-semibold",
     icon: XCircle,
   },
   cancelada_familia: {
     label: "Cancelada (Família)",
     badgeClass:
-      "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
+      "bg-status-negative-soft text-status-negative-text border-status-negative",
     icon: XCircle,
   },
   cancelada_terapeuta: {
     label: "Cancelada (Terapeuta)",
     badgeClass:
-      "bg-orange-100 text-orange-900 border-orange-300 dark:bg-orange-950 dark:text-orange-200 dark:border-orange-700",
+      "bg-status-pending-soft text-status-pending-text border-status-pending",
     icon: AlertCircle,
   },
   cancelada_clinica: {
     label: "Cancelada (Clínica)",
     badgeClass:
-      "bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700",
+      "bg-neutral-100 text-ink border-neutral-300",
     icon: XCircle,
   },
   remarcada: {
     label: "Remarcada",
     badgeClass:
-      "bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-950 dark:text-purple-200 dark:border-purple-700",
+      "bg-teal-100 text-teal-800 border-teal-300",
     icon: Clock,
   },
   ativo: {
     label: "Ativo",
     badgeClass:
-      "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-200 dark:border-emerald-700",
+      "bg-status-positive-soft text-status-positive-text border-status-positive",
     icon: UserCheck,
   },
   inativo: {
     label: "Inativo",
     badgeClass:
-      "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700",
+      "bg-neutral-100 text-ink-soft border-neutral-300",
     icon: User,
   },
   novo: {
     label: "Novo / Avaliação",
     badgeClass:
-      "bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950 dark:text-indigo-200 dark:border-indigo-700 font-medium",
+      "bg-teal-100 text-teal-800 border-teal-300 font-medium",
     icon: Sparkles,
   },
   avaliacao: {
     label: "Avaliação",
     badgeClass:
-      "bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/90 dark:text-amber-100 dark:border-amber-700 font-semibold",
+      "bg-status-pending-soft text-status-pending-text border-status-pending font-semibold",
     icon: Sparkles,
   },
 };
@@ -224,7 +224,7 @@ export function PatientStatusBadge({
   const config = STATUS_CONFIG_MAP[normalizedKey] || {
     label: customLabel || formatStatus(status),
     badgeClass:
-      "bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700",
+      "bg-neutral-100 text-ink border-neutral-300",
     icon: AlertCircle,
   };
 
@@ -336,13 +336,13 @@ export function PatientFormattedDisplay({
             <ParticularToggle patientId={patientId} size={size === "lg" ? "md" : "sm"} />
           )}
           {isIncomplete && (
-            <span className="inline-flex items-center gap-1 rounded bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+            <span className="inline-flex items-center gap-1 rounded bg-status-pending-soft px-1.5 py-0.5 text-[10px] font-semibold text-status-pending-text border border-status-pending shrink-0">
               <AlertCircle className="h-2.5 w-2.5" />
               Cadastro Incompleto
             </span>
           )}
           {isEvaluation && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-indigo-100 dark:bg-indigo-950 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            <span className="inline-flex items-center gap-0.5 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 border border-teal-300">
               <Sparkles className="h-2.5 w-2.5" />
               Avaliação
             </span>

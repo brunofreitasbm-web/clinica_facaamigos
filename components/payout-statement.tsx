@@ -219,7 +219,7 @@ export function PayoutStatementModal({
 
                 <div className="border-t border-paper-line pt-4 text-xs text-ink-soft flex justify-between items-center">
                   <div>
-                    <p>Status: <span className="font-semibold uppercase text-emerald-600">{data.status}</span></p>
+                    <p>Status: <span className="font-semibold uppercase text-status-positive-text">{data.status}</span></p>
                     <p className="text-[11px] text-ink-faint">Aprovado pela coordenação financeira da clínica.</p>
                   </div>
                   <div className="text-right">

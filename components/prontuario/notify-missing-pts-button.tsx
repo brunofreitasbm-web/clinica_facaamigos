@@ -31,8 +31,8 @@ export function NotifyMissingPtsButton({
 
   if (hasNotice) {
     return (
-      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs">
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-status-positive bg-status-positive-soft px-3.5 py-2 text-xs font-semibold text-status-positive-text shadow-2xs">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-status-positive-text" />
         <span>Notificação de falta de PTS enviada ao Supervisor</span>
       </div>
     );
@@ -60,7 +60,7 @@ export function NotifyMissingPtsButton({
         )}
       </button>
       {error && (
-        <span className="text-xs font-medium text-red-600 flex items-center gap-1">
+        <span className="text-xs font-medium text-status-negative-text flex items-center gap-1">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {error}
         </span>

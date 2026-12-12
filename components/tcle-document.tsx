@@ -30,11 +30,11 @@ import {
 function Field({ label, value, className = "" }: { label: string; value?: string | null; className?: string }) {
   return (
     <p className={`m-0 leading-[1.9] ${className}`}>
-      <span className="font-semibold text-gray-950">{label}:</span>{" "}
+      <span className="font-semibold text-ink">{label}:</span>{" "}
       {value ? (
-        <span className="text-gray-900">{value}</span>
+        <span className="text-ink">{value}</span>
       ) : (
-        <span className="text-gray-400">{BLANK}</span>
+        <span className="text-ink-faint">{BLANK}</span>
       )}
     </p>
   );
@@ -42,16 +42,16 @@ function Field({ label, value, className = "" }: { label: string; value?: string
 
 /** Caixa vazia para o responsável marcar à caneta. */
 function Box() {
-  return <span className="mr-1.5 inline-block h-[11px] w-[11px] translate-y-px border border-gray-900 align-middle" />;
+  return <span className="mr-1.5 inline-block h-[11px] w-[11px] translate-y-px border border-neutral-900 align-middle" />;
 }
 
 function Clause({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <div className="mt-4 break-inside-avoid">
-      <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-gray-950">
+      <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-ink">
         {n}. {title}
       </p>
-      <div className="mt-1 space-y-2 text-justify text-[12.5px] leading-[1.75] text-gray-800">{children}</div>
+      <div className="mt-1 space-y-2 text-justify text-[12.5px] leading-[1.75] text-ink">{children}</div>
     </div>
   );
 }
@@ -59,9 +59,9 @@ function Clause({ n, title, children }: { n: number; title: string; children: Re
 function SignatureLine({ caption, sub }: { caption: string; sub?: string | null }) {
   return (
     <div className="mt-10 break-inside-avoid text-center">
-      <div className="mx-auto w-[85%] border-t border-gray-900" />
-      <p className="m-0 mt-1 text-[11.5px] font-semibold text-gray-950">{caption}</p>
-      {sub && <p className="m-0 text-[10.5px] text-gray-600">{sub}</p>}
+      <div className="mx-auto w-[85%] border-t border-neutral-900" />
+      <p className="m-0 mt-1 text-[11.5px] font-semibold text-ink">{caption}</p>
+      {sub && <p className="m-0 text-[10.5px] text-ink-soft">{sub}</p>}
     </div>
   );
 }
@@ -117,15 +117,15 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6 px-4 py-8 print:p-0">
         <div className="flex flex-col gap-4 rounded-2xl border border-black/5 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between print:hidden">
           <div>
-            <h1 className="m-0 text-lg font-bold tracking-tight text-gray-900">
+            <h1 className="m-0 text-lg font-bold tracking-tight text-ink">
               Termo de Consentimento Livre e Esclarecido
             </h1>
-            <p className="m-0 mt-1 text-sm text-gray-500">
+            <p className="m-0 mt-1 text-sm text-ink-faint">
               Último passo da 1ª avaliação e do acolhimento. Imprima, colha a assinatura do responsável e arquive a
               via física no prontuário da clínica.
             </p>
             {guardians.length === 0 && (
-              <p className="m-0 mt-2 text-sm font-medium text-red-700">
+              <p className="m-0 mt-2 text-sm font-medium text-status-negative-text">
                 Nenhum responsável cadastrado para {patient.fullName} — o termo sai com os campos do responsável em
                 branco para preencher à mão.
               </p>
@@ -134,7 +134,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
           <div className="flex shrink-0 items-center gap-2">
             <a
               href={backHref}
-              className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 no-underline hover:bg-gray-50"
+              className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-soft no-underline hover:bg-neutral-100"
             >
               Voltar
             </a>
@@ -151,7 +151,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
 
         <div
           id="tcle-printable"
-          className="w-full rounded-2xl border border-gray-200/80 bg-white p-10 text-gray-900 shadow-xl sm:p-14 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+          className="w-full rounded-2xl border border-neutral-200/80 bg-white p-10 text-ink shadow-xl sm:p-14 print:rounded-none print:border-0 print:p-0 print:shadow-none"
         >
           <div className="flex items-start justify-between gap-6 border-b-2 border-chart pb-5">
             <div className="flex items-center gap-4">
@@ -159,14 +159,14 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
                   assinatura "Centro de Terapia Comportamental" — não repita
                   nenhum dos dois como texto ao lado. */}
               <Logo variant="horizontal" height={44} className="shrink-0" />
-              <div className="text-[10.5px] leading-relaxed text-gray-500">
+              <div className="text-[10.5px] leading-relaxed text-ink-faint">
                 {clinic.razaoSocial && clinic.razaoSocial !== clinic.nomeFantasia && <p className="m-0">{clinic.razaoSocial}</p>}
                 {clinic.cnpj && <p className="m-0">CNPJ: {clinic.cnpj}</p>}
                 {clinic.responsavel && <p className="m-0">Responsável Técnico(a): {clinic.responsavel}</p>}
               </div>
             </div>
-            <div className="text-right text-[10.5px] font-medium leading-relaxed text-gray-600">
-              {clinic.endereco && <p className="m-0 font-semibold text-gray-800">{clinic.endereco}</p>}
+            <div className="text-right text-[10.5px] font-medium leading-relaxed text-ink-soft">
+              {clinic.endereco && <p className="m-0 font-semibold text-ink">{clinic.endereco}</p>}
               {clinic.telefone && <p className="m-0">Tel: {clinic.telefone}</p>}
               {clinic.whatsapp && <p className="m-0">WhatsApp: {clinic.whatsapp}</p>}
               {clinic.email && <p className="m-0">{clinic.email}</p>}
@@ -175,16 +175,16 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
           </div>
 
           <div className="mt-8 text-center">
-            <h2 className="m-0 text-[15px] font-bold uppercase tracking-[0.18em] text-gray-950">
+            <h2 className="m-0 text-[15px] font-bold uppercase tracking-[0.18em] text-ink">
               Termo de Consentimento Livre e Esclarecido
             </h2>
-            <p className="m-0 mt-1 text-[11px] uppercase tracking-widest text-gray-500">
+            <p className="m-0 mt-1 text-[11px] uppercase tracking-widest text-ink-faint">
               Avaliação e intervenção em desenvolvimento infantil
             </p>
           </div>
 
-          <div className="mt-7 break-inside-avoid rounded-lg border border-gray-200 bg-gray-50/70 p-4 text-[12px]">
-            <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
+          <div className="mt-7 break-inside-avoid rounded-lg border border-neutral-200 bg-neutral-100/70 p-4 text-[12px]">
+            <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-soft">
               I. Identificação da criança / adolescente
             </p>
             <Field label="Nome completo" value={patient.fullName} />
@@ -199,8 +199,8 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <Field label="Endereço" value={patient.endereco} />
           </div>
 
-          <div className="mt-4 break-inside-avoid rounded-lg border border-gray-200 bg-gray-50/70 p-4 text-[12px]">
-            <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-gray-600">
+          <div className="mt-4 break-inside-avoid rounded-lg border border-neutral-200 bg-neutral-100/70 p-4 text-[12px]">
+            <p className="m-0 mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-soft">
               II. Identificação do(s) responsável(is) legal(is)
             </p>
             <Field label="Responsável legal" value={signer?.fullName} />
@@ -212,7 +212,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </div>
             <Field label="E-mail" value={signer?.email} />
             {cosigner && (
-              <div className="mt-3 border-t border-dashed border-gray-300 pt-2">
+              <div className="mt-3 border-t border-dashed border-neutral-300 pt-2">
                 <Field label="Segundo responsável" value={cosigner.fullName} />
                 <div className="grid gap-x-8 sm:grid-cols-2">
                   <Field label="Grau de parentesco" value={cosigner.relationship} />
@@ -222,11 +222,11 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             )}
           </div>
 
-          <p className="mt-7 text-justify text-[12.5px] leading-[1.75] text-gray-800">
+          <p className="mt-7 text-justify text-[12.5px] leading-[1.75] text-ink">
             Eu, responsável legal acima qualificado, no exercício do poder familiar de que tratam o art. 1.634 do
             Código Civil e o art. 22 do Estatuto da Criança e do Adolescente (Lei nº 8.069/1990), declaro que fui
             recebido(a) em acolhimento e entrevista de anamnese ampliada por profissional habilitado(a) da{" "}
-            <strong className="font-bold text-gray-950">{clinic.nomeFantasia}</strong>, tive oportunidade de fazer
+            <strong className="font-bold text-ink">{clinic.nomeFantasia}</strong>, tive oportunidade de fazer
             perguntas e de recebê-las respondidas em linguagem acessível, e declaro estar ciente e de acordo com o que
             segue.
           </p>
@@ -338,18 +338,18 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             </p>
           </Clause>
 
-          <div className="mt-6 break-inside-avoid rounded-lg border border-gray-300 p-4">
-            <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-gray-950">
+          <div className="mt-6 break-inside-avoid rounded-lg border border-neutral-300 p-4">
+            <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-ink">
               10. Autorizações específicas — marque uma opção em cada item
             </p>
-            <p className="m-0 mt-1 text-[11px] italic text-gray-600">
+            <p className="m-0 mt-1 text-[11px] italic text-ink-soft">
               As autorizações abaixo são independentes entre si e da adesão ao atendimento: recusar qualquer uma
               delas não impede nem prejudica o acompanhamento da criança.
             </p>
 
-            <div className="mt-3 space-y-3 text-[12px] leading-[1.7] text-gray-800">
+            <div className="mt-3 space-y-3 text-[12px] leading-[1.7] text-ink">
               <div>
-                <p className="m-0 font-semibold text-gray-950">
+                <p className="m-0 font-semibold text-ink">
                   a) Registro de imagem, áudio e vídeo para uso clínico interno
                 </p>
                 <p className="m-0 text-[11.5px]">
@@ -364,7 +364,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
               </div>
 
               <div>
-                <p className="m-0 font-semibold text-gray-950">
+                <p className="m-0 font-semibold text-ink">
                   b) Uso de imagem em divulgação institucional
                 </p>
                 <p className="m-0 text-[11.5px]">
@@ -379,7 +379,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
               </div>
 
               <div>
-                <p className="m-0 font-semibold text-gray-950">
+                <p className="m-0 font-semibold text-ink">
                   c) Uso de dados anonimizados para fins técnicos e científicos
                 </p>
                 <p className="m-0 text-[11.5px]">
@@ -394,7 +394,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
               </div>
 
               <div>
-                <p className="m-0 font-semibold text-gray-950">
+                <p className="m-0 font-semibold text-ink">
                   d) Articulação com escola e demais profissionais
                 </p>
                 <p className="m-0 text-[11.5px]">
@@ -411,17 +411,17 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
           </div>
 
           <div className="mt-6 break-inside-avoid">
-            <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-gray-950">11. Declaração</p>
-            <p className="m-0 mt-1 text-justify text-[12.5px] leading-[1.75] text-gray-800">
+            <p className="m-0 text-[12.5px] font-bold uppercase tracking-wide text-ink">11. Declaração</p>
+            <p className="m-0 mt-1 text-justify text-[12.5px] leading-[1.75] text-ink">
               Declaro que li integralmente este termo, que as informações me foram explicadas em linguagem clara,
               que tive minhas dúvidas esclarecidas e que consinto, de forma livre, informada e inequívoca, com a
               avaliação e o acompanhamento de{" "}
-              <strong className="font-bold text-gray-950">{patient.fullName}</strong> nesta clínica, bem como com o
+              <strong className="font-bold text-ink">{patient.fullName}</strong> nesta clínica, bem como com o
               tratamento dos dados pessoais nos termos acima. Declaro ter recebido uma via deste documento, ficando
               a outra arquivada no prontuário da clínica.
             </p>
 
-            <p className="m-0 mt-6 text-right text-[12.5px] text-gray-800">
+            <p className="m-0 mt-6 text-right text-[12.5px] text-ink">
               {fmtCityAndLongDate(clinic.cidade, ctx.issuedAt)}
             </p>
 
@@ -455,7 +455,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             )}
           </div>
 
-          <div className="mt-10 border-t border-gray-200 pt-2 text-[9.5px] leading-relaxed text-gray-500">
+          <div className="mt-10 border-t border-neutral-200 pt-2 text-[9.5px] leading-relaxed text-ink-faint">
             <p className="m-0">
               TCLE versão {TCLE_VERSION} · Emitido em {fmtDateTime(ctx.issuedAt)} · Paciente {patient.fullName}
               {anamnese && (

@@ -42,7 +42,7 @@ export function TwilioChatbotTestPanel() {
     <div className="rounded-xl border border-paper-line bg-paper-card p-6 shadow-sm flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600">
             <Bot className="h-5 w-5" />
           </div>
           <div>
@@ -58,16 +58,16 @@ export function TwilioChatbotTestPanel() {
           type="button"
           className="inline-flex items-center gap-2 rounded-lg border border-paper-line bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper-line/30 transition-colors"
         >
-          {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5 text-ink-muted" />}
+          {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-status-positive-text" /> : <Copy className="h-3.5 w-3.5 text-ink-muted" />}
           {copied ? "URL Copiada!" : "Copiar URL do Webhook"}
         </button>
       </div>
 
       <div className="rounded-lg bg-teal-500/5 border border-teal-500/20 p-4 text-xs text-ink flex items-start gap-3">
-        <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+        <ShieldCheck className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
         <div>
-          <span className="font-semibold text-teal-700 dark:text-teal-300">Integração Twilio Ativa:</span> Cole a URL do Webhook{" "}
-          <code className="rounded bg-teal-500/10 px-1 py-0.5 font-mono text-[11px] text-teal-800 dark:text-teal-200">
+          <span className="font-semibold text-teal-700">Integração Twilio Ativa:</span> Cole a URL do Webhook{" "}
+          <code className="rounded bg-teal-500/10 px-1 py-0.5 font-mono text-[11px] text-teal-800">
             /api/webhooks/twilio
           </code>{" "}
           no Console da Twilio (seção <i>&quot;WHEN A MESSAGE COMES IN&quot;</i>) nas configurações do seu número de WhatsApp/SMS.
@@ -142,15 +142,15 @@ export function TwilioChatbotTestPanel() {
           <div className="mt-2 rounded-xl border border-paper-line bg-paper/60 p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-ink flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                <MessageSquare className="h-4 w-4 text-teal-600" />
                 Resultado da Simulação
               </span>
               {result.intent && (
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     result.intent === "planos_saude"
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                      : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                      ? "bg-emerald-500/10 text-status-positive-text border border-status-positive/20"
+                      : "bg-amber-500/10 text-status-pending-text border border-status-pending/20"
                   }`}
                 >
                   Intenção: {result.intent === "planos_saude" ? "Plano de Saúde (Reconhecido)" : "Atendimento Geral"}
@@ -159,7 +159,7 @@ export function TwilioChatbotTestPanel() {
             </div>
 
             {result.error ? (
-              <div className="flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400">
+              <div className="flex items-center gap-2 text-xs text-status-negative-text">
                 <AlertCircle className="h-4 w-4" />
                 {result.error}
               </div>

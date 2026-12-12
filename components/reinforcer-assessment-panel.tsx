@@ -34,7 +34,7 @@ function formatDate(iso: string): string {
 function magnitudeBadgeClass(total: number): string {
   if (total < 0) return "border-status-negative-border bg-status-negative-bg text-status-negative-text";
   if (total === 0) return "border-paper-line-strong bg-paper-subtle text-ink-faint";
-  if (total <= 2) return "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200";
+  if (total <= 2) return "border-status-pending bg-status-pending-soft text-status-pending-text";
   if (total <= 4) return "border-accent-2-300 bg-accent-2-100 text-accent-2-700";
   return "border-status-positive-border bg-status-positive-bg text-status-positive-text";
 }
