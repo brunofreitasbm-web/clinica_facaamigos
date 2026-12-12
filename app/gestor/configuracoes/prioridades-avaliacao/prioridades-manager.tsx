@@ -1,5 +1,6 @@
 "use client";
 
+import { nextPriorityLevel as nextLevel } from "@/lib/priority-level-pure";
 import { useRef, useState, useTransition } from "react";
 import { createPriority, updatePriority, togglePriorityActive, deletePriority } from "./actions";
 import { PageContainer } from "@/components/page-container";
@@ -141,14 +142,14 @@ function PriorityRowView({
             <>
               <button
                 type="button"
-                className="btn btn-ghost text-xs"
+                className="text-xs text-chart"
                 onClick={() => setEditing(true)}
               >
                 Editar
               </button>
               <button
                 type="button"
-                className="btn btn-ghost text-xs"
+                className="ml-3 text-xs text-chart"
                 disabled={isPending}
                 onClick={() =>
                   startTransition(() => {
@@ -184,9 +185,9 @@ export function PrioridadesAvaliacaoManager({
     insurers[0]?.id || ""
   );
 
-  const nextPriorityLevel = Math.max(
-    ...(priorities.filter((p) => p.insurance_id === selectedInsurer).map((p) => p.priority_level) || [0])
-  ) + 1;
+  const nextPriorityLevel = nextLevel(
+    priorities.filter((p) => p.insurance_id === selectedInsurer).map((p) => p.priority_level)
+  );
 
   const maxLevelReached =
     priorities.filter((p) => p.insurance_id === selectedInsurer).length >= 10;
@@ -197,7 +198,7 @@ export function PrioridadesAvaliacaoManager({
         <h1 className="mb-1">Prioridades de Agendamento de 1ª Avaliação</h1>
         <p className="mb-6 text-sm text-ink-soft">
           Configure os níveis de prioridade para agendar avaliações iniciais de
-          pacientes de cada plano de saúde. Cada convênio pode ter até 10 níveis
+          pacientes de cada plano de saúde. Cada plano de saúde pode ter até 10 níveis
           de prioridade diferentes.
         </p>
 
@@ -252,7 +253,7 @@ export function PrioridadesAvaliacaoManager({
               onChange={(e) => setSelectedInsurer(e.target.value)}
               className="input w-full"
             >
-              <option value="">Selecione um convênio</option>
+              <option value="">Selecione um plano de saúde</option>
               {insurers.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.name}
@@ -323,7 +324,7 @@ export function PrioridadesAvaliacaoManager({
             className="btn btn-primary w-fit"
             title={
               maxLevelReached
-                ? "Limite de 10 prioridades por convênio atingido"
+                ? "Limite de 10 prioridades por plano de saúde atingido"
                 : undefined
             }
           >

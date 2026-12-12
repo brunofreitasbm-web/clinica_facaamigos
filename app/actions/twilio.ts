@@ -1,23 +1,10 @@
 "use server";
 
-import {
-  isTwilioConfigured,
-  sendTwilioSMS,
-  sendTwilioWhatsApp,
-  SendMessageResult,
-} from "@/lib/twilio";
+import { sendTwilioSMS, SendMessageResult } from "@/lib/twilio";
+import { sendWhatsApp } from "@/lib/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-export async function checkTwilioStatusAction() {
-  const configured = isTwilioConfigured();
-  return {
-    configured,
-    accountSid: process.env.TWILIO_ACCOUNT_SID ? `${process.env.TWILIO_ACCOUNT_SID.slice(0, 6)}...` : null,
-    hasPhone: Boolean(process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_WHATSAPP_NUMBER),
-  };
-}
-
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 
 export async function sendTwilioNotificationAction(params: {
   to: string;
@@ -39,11 +26,17 @@ export async function sendTwilioNotificationAction(params: {
     };
   }
 
+  // Disparo pelo número oficial da clínica: só equipe (nunca a família).
+  const staff = await requireStaff();
+  if (!staff.ok) {
+    return { success: false, channel: params.channel, error: staff.error };
+  }
+
   const { to, message, channel, patientId, mediaUrl } = params;
 
   let result: SendMessageResult;
   if (channel === "whatsapp") {
-    result = await sendTwilioWhatsApp({ to, message, mediaUrl });
+    result = await sendWhatsApp({ to, message, mediaUrl });
   } else {
     result = await sendTwilioSMS({ to, message, mediaUrl });
   }

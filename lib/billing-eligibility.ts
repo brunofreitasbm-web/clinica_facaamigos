@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, civilDateInTimeZone } from "@/lib/timezone";
+import { nextMonthStartOf } from "@/lib/period";
 
 export type EligibleSession = {
   appointmentId: string;
@@ -31,12 +32,29 @@ export type CompetenceEligibility = {
   inconsistent: InconsistentSession[];
 };
 
-/** `YYYY-MM-DD` do dia 1 do mês seguinte a `monthStr` (`YYYY-MM`). */
-function nextMonthFirstDay(monthStr: string): string {
-  const [year, month] = monthStr.split("-").map(Number);
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`;
+/**
+ * Sessões sem evolução, em lote (mesma regra de `session_note_pending`; ver
+ * 20260910100000_batch_overdue_session_notes.sql). Blocos de 1000 por causa do
+ * teto de linhas da API. Erro lança: seguir sem a resposta marcaria o bloco
+ * inteiro como faturável.
+ */
+export async function pendingNoteIds(
+  supabase: SupabaseClient<Database>,
+  appointmentIds: string[],
+): Promise<Set<string>> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < appointmentIds.length; i += 1000) chunks.push(appointmentIds.slice(i, i + 1000));
+
+  const results = await Promise.all(
+    chunks.map((chunk) => supabase.rpc("session_notes_pending_status", { p_appointment_ids: chunk })),
+  );
+
+  const pending = new Set<string>();
+  for (const { data, error } of results) {
+    if (error) throw new Error(`Não foi possível verificar as evoluções pendentes: ${error.message}`);
+    for (const row of data ?? []) if (row.is_pending) pending.add(row.appointment_id);
+  }
+  return pending;
 }
 
 /**
@@ -51,7 +69,7 @@ function nextMonthFirstDay(monthStr: string): string {
  * 2. `starts_at` dentro do mês de competência, em CLINIC_TIMEZONE
  * 3. paciente com `patient_insurance` vinculado a este convênio (`is_private=false`)
  * 4. existe `session_notes` pro appointment (evolução) — checado via RPC
- *    `session_note_pending`, já que a policy de leitura de `session_notes`
+ *    `session_notes_pending_status`, já que a policy de leitura de `session_notes`
  *    não inclui o papel `faturamento` (só `gestor`/`supervisor`/terapeuta
  *    dono da sessão); a RPC é SECURITY DEFINER e escopada por clínica.
  * 5. `authorization_id` preenchido, com `authorizations.procedure_code` —
@@ -73,7 +91,7 @@ export async function computeCompetenceEligibility(
   const monthStart = `${monthStr}-01`;
   const monthStartUtc = zonedDateTimeToUtc(monthStart, "00:00", CLINIC_TIMEZONE).toISOString();
   const monthEndUtc = zonedDateTimeToUtc(
-    nextMonthFirstDay(monthStr),
+    nextMonthStartOf(monthStr),
     "00:00",
     CLINIC_TIMEZONE,
   ).toISOString();
@@ -89,30 +107,34 @@ export async function computeCompetenceEligibility(
     return { eligible: [], inconsistent: [] };
   }
 
-  const { data: candidates } = await supabase
-    .from("appointments")
-    .select("id, starts_at, authorization_id, patients(full_name)")
-    .eq("status", "realizada")
-    .in("patient_id", patientIds)
-    .gte("starts_at", monthStartUtc)
-    .lt("starts_at", monthEndUtc);
+  const [{ data: candidates }, { data: priceRows }] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select(
+        "id, starts_at, authorization_id, patients(full_name), authorizations(procedure_code), aba_training_consumptions(units, authorizations(procedure_code, patient_insurance(insurer_id)))",
+      )
+      .eq("status", "realizada")
+      .in("patient_id", patientIds)
+      .gte("starts_at", monthStartUtc)
+      .lt("starts_at", monthEndUtc),
+    supabase
+      .from("insurer_price_tables")
+      .select("procedure_code, price, valid_from, valid_to")
+      .eq("insurer_id", insurerId),
+  ]);
 
-  const { data: priceRows } = await supabase
-    .from("insurer_price_tables")
-    .select("procedure_code, price, valid_from, valid_to")
-    .eq("insurer_id", insurerId);
+  // Critério 4: evolução assinada. `faturamento` não tem SELECT direto em
+  // session_notes (RLS), então a checagem passa pela RPC SECURITY DEFINER.
+  const pending = await pendingNoteIds(
+    supabase,
+    (candidates ?? []).map((a) => a.id),
+  );
 
   const eligible: EligibleSession[] = [];
   const inconsistent: InconsistentSession[] = [];
 
   for (const appt of candidates ?? []) {
-    // Critério 4: evolução assinada. `faturamento` não tem SELECT direto em
-    // session_notes (RLS), então a checagem passa pela mesma RPC usada na
-    // métrica "Sessões sem evolução".
-    const { data: pending } = await supabase.rpc("session_note_pending", {
-      p_appointment_id: appt.id,
-    });
-    if (pending) continue;
+    if (pending.has(appt.id)) continue;
 
     const patientName = (appt.patients as { full_name: string } | null)?.full_name ?? "Paciente";
 
@@ -122,13 +144,8 @@ export async function computeCompetenceEligibility(
       // Treino ABA: sem guia única, mas com rateio gravado no fechamento.
       // Cada guia que pagou vira uma linha própria, no preço do seu
       // procedimento — é o que "faturar a somatória das três" significa.
-      const { data: consumptions } = await supabase
-        .from("aba_training_consumptions")
-        .select("units, authorizations(procedure_code, patient_insurance(insurer_id))")
-        .eq("appointment_id", appt.id);
-
       const unitsByProcedure = new Map<string, number>();
-      for (const row of (consumptions ?? []) as unknown as {
+      for (const row of (appt.aba_training_consumptions ?? []) as unknown as {
         units: number;
         authorizations: { procedure_code: string; patient_insurance: { insurer_id: string } | null } | null;
       }[]) {
@@ -178,11 +195,7 @@ export async function computeCompetenceEligibility(
       continue;
     }
 
-    const { data: authorization } = await supabase
-      .from("authorizations")
-      .select("procedure_code")
-      .eq("id", appt.authorization_id)
-      .maybeSingle();
+    const authorization = appt.authorizations as { procedure_code: string } | null;
 
     if (!authorization) {
       inconsistent.push({

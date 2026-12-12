@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { DollarSign, User, Pencil, CalendarClock, Trash2 } from "lucide-react";
 
 export interface QuickActionItem {
   key?: string;
@@ -12,22 +11,21 @@ export interface QuickActionItem {
 }
 
 export interface QuickActionsBarProps {
-  /** Configurações ou URLs para o ícone de Financeiro ($) */
   finance?: QuickActionItem;
-  /** Configurações ou URLs para o ícone de Perfil / Ficha (👤) */
   profile?: QuickActionItem;
-  /** Configurações ou URLs para o ícone de Edição Rápida (✏️) */
   edit?: QuickActionItem;
-  /** Configurações ou URLs para o ícone de Agenda / Horários (📅) */
   schedule?: QuickActionItem;
-  /** Configurações ou ação de Excluir / Remover (🗑️) */
   deleteAction?: QuickActionItem;
   className?: string;
 }
 
 /**
  * Componente de Barra de Ações Rápidas em linha para tabelas e cadastros.
- * Desenvolvido no padrão visual compacto com ícones finos de $ (Financeiro), 👤 (Perfil), ✏️ (Editar), 📅 (Agenda) e 🗑️ (Excluir).
+ * Aprimorado com as Leis de UX:
+ * - Fitts's Law: área de toque confortável (min-h-[36px], padding adequado) evitando erros de clique.
+ * - Law of Proximity: agrupamento visual claro das ações da linha com gap consistente.
+ * - Doherty Threshold: feedback tátil com transição instantânea e active state.
+ * - Von Restorff Effect: diferenciação visual para ações perigosas (exclusão).
  */
 export function QuickActionsBar({
   finance,
@@ -37,53 +35,25 @@ export function QuickActionsBar({
   deleteAction,
   className = "",
 }: QuickActionsBarProps) {
+  const actions = [
+    finance && { item: finance, fallbackTitle: "Financeiro / Repasse", label: "Financeiro" },
+    profile && { item: profile, fallbackTitle: "Ver Perfil / Ficha", label: "Perfil" },
+    edit && { item: edit, fallbackTitle: "Edição Rápida", label: "Editar" },
+    schedule && { item: schedule, fallbackTitle: "Agendamentos / Horários", label: "Agenda" },
+    deleteAction && { item: deleteAction, fallbackTitle: "Excluir cadastro", label: "Excluir", isDanger: true },
+  ].filter((a): a is { item: QuickActionItem; fallbackTitle: string; label: string; isDanger?: boolean } => Boolean(a));
+
   return (
-    <div className={`inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 ${className}`}>
-      {/* 1. Financeiro ($) */}
-      {finance && (
+    <div className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}>
+      {actions.map((action) => (
         <ActionButton
-          item={finance}
-          fallbackTitle="Financeiro / Repasse"
-          icon={<DollarSign className="w-[18px] h-[18px] stroke-[1.75]" />}
+          key={action.item.key ?? action.label}
+          item={action.item}
+          fallbackTitle={action.fallbackTitle}
+          label={action.label}
+          isDanger={action.isDanger}
         />
-      )}
-
-      {/* 2. Perfil / Ficha (👤) */}
-      {profile && (
-        <ActionButton
-          item={profile}
-          fallbackTitle="Ver Perfil / Ficha"
-          icon={<User className="w-[18px] h-[18px] stroke-[1.75]" />}
-        />
-      )}
-
-      {/* 3. Editar (✏️) */}
-      {edit && (
-        <ActionButton
-          item={edit}
-          fallbackTitle="Edição Rápida"
-          icon={<Pencil className="w-[18px] h-[18px] stroke-[1.75]" />}
-        />
-      )}
-
-      {/* 4. Agenda / Horários (📅) */}
-      {schedule && (
-        <ActionButton
-          item={schedule}
-          fallbackTitle="Agendamentos / Horários"
-          icon={<CalendarClock className="w-[18px] h-[18px] stroke-[1.75]" />}
-        />
-      )}
-
-      {/* 5. Excluir / Remover (🗑️) */}
-      {deleteAction && (
-        <ActionButton
-          item={deleteAction}
-          fallbackTitle="Excluir cadastro"
-          isDanger
-          icon={<Trash2 className="w-[18px] h-[18px] stroke-[1.75]" />}
-        />
-      )}
+      ))}
     </div>
   );
 }
@@ -91,25 +61,27 @@ export function QuickActionsBar({
 function ActionButton({
   item,
   fallbackTitle,
-  icon,
+  label,
   isDanger = false,
 }: {
   item?: QuickActionItem;
   fallbackTitle: string;
-  icon: React.ReactNode;
+  label: string;
   isDanger?: boolean;
 }) {
   const isEnabled = Boolean(item && !item.disabled && (item.href || item.onClick));
   const title = item?.title || fallbackTitle;
 
-  const baseStyle = isDanger
-    ? "p-1.5 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-all duration-150 active:scale-95 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
-    : "p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-slate-300 dark:hover:text-emerald-400 dark:hover:bg-emerald-950/40 transition-all duration-150 active:scale-95 focus:outline-none focus:ring-2 focus:ring-emerald-500/30";
+  const baseStyle = `inline-flex items-center justify-center min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-lg transition-all duration-150 active:scale-95 no-underline ${
+    isDanger
+      ? "text-status-negative-text hover:bg-status-negative-soft"
+      : "text-chart hover:bg-chart-soft/40"
+  }`;
 
   if (item?.href && !item.disabled) {
     return (
       <Link href={item.href} title={title} className={baseStyle}>
-        {icon}
+        {label}
       </Link>
     );
   }
@@ -117,7 +89,7 @@ function ActionButton({
   if (item?.onClick && !item.disabled) {
     return (
       <button type="button" onClick={item.onClick} title={title} className={baseStyle}>
-        {icon}
+        {label}
       </button>
     );
   }
@@ -125,11 +97,9 @@ function ActionButton({
   return (
     <span
       title={isEnabled ? title : `${title} (não disponível)`}
-      className={`p-1.5 rounded-lg text-slate-300 dark:text-slate-600 cursor-not-allowed ${
-        item?.disabled ? "opacity-40" : "opacity-60 hover:opacity-100 transition-opacity"
-      }`}
+      className="inline-flex items-center justify-center min-h-[36px] px-2 py-1 text-xs text-ink-faint opacity-50 cursor-not-allowed"
     >
-      {icon}
+      {label}
     </span>
   );
 }

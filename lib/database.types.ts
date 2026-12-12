@@ -449,10 +449,15 @@ export type Database = {
         Row: {
           appointment_id: string | null
           approved_at: string | null
+          card_number: string | null
+          is_private: boolean
           child_birth_date: string | null
+          carteirinha_frente_url: string | null
+          carteirinha_verso_url: string | null
           child_name: string
           clinic_id: string | null
           created_at: string
+          desired_specialties: string[] | null
           guardian_cpf: string
           guardian_name: string
           guardian_phone: string
@@ -470,10 +475,15 @@ export type Database = {
         Insert: {
           appointment_id?: string | null
           approved_at?: string | null
+          card_number?: string | null
+          is_private?: boolean
+          carteirinha_frente_url?: string | null
+          carteirinha_verso_url?: string | null
           child_birth_date?: string | null
           child_name: string
           clinic_id?: string | null
           created_at?: string
+          desired_specialties?: string[] | null
           guardian_cpf: string
           guardian_name: string
           guardian_phone: string
@@ -491,10 +501,15 @@ export type Database = {
         Update: {
           appointment_id?: string | null
           approved_at?: string | null
+          card_number?: string | null
+          is_private?: boolean
+          carteirinha_frente_url?: string | null
+          carteirinha_verso_url?: string | null
           child_birth_date?: string | null
           child_name?: string
           clinic_id?: string | null
           created_at?: string
+          desired_specialties?: string[] | null
           guardian_cpf?: string
           guardian_name?: string
           guardian_phone?: string
@@ -540,6 +555,101 @@ export type Database = {
           },
         ]
       }
+      ux_events: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          detail: Json
+          event_type: string
+          id: string
+          profile_id: string | null
+          role: string
+          route: string
+          session_id: string
+          target: string | null
+        }
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          detail?: Json
+          event_type: string
+          id?: string
+          profile_id?: string | null
+          role: string
+          route: string
+          session_id: string
+          target?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          detail?: Json
+          event_type?: string
+          id?: string
+          profile_id?: string | null
+          role?: string
+          route?: string
+          session_id?: string
+          target?: string | null
+        }
+        Relationships: []
+      }
+      ai_usage_log: {
+        Row: {
+          audio_input_tokens: number
+          clinic_id: string
+          created_at: string
+          feature: string
+          http_status: number | null
+          id: string
+          input_tokens: number
+          latency_ms: number | null
+          model: string
+          output_tokens: number
+          provider: string
+          success: boolean
+          thinking_tokens: number
+        }
+        Insert: {
+          audio_input_tokens?: number
+          clinic_id: string
+          created_at?: string
+          feature: string
+          http_status?: number | null
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model: string
+          output_tokens?: number
+          provider: string
+          success?: boolean
+          thinking_tokens?: number
+        }
+        Update: {
+          audio_input_tokens?: number
+          clinic_id?: string
+          created_at?: string
+          feature?: string
+          http_status?: number | null
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model?: string
+          output_tokens?: number
+          provider?: string
+          success?: boolean
+          thinking_tokens?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_log_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_types: {
         Row: {
           aba_role: string | null
@@ -549,8 +659,10 @@ export type Database = {
           display_interval_minutes: number
           duration_minutes: number
           id: string
+          insurer_id: string | null
           modality: string
           name: string
+          procedure_code: string | null
           recurrence: string
           requires_intern_ratio: boolean
           sessions_consumed: number
@@ -564,8 +676,10 @@ export type Database = {
           display_interval_minutes: number
           duration_minutes: number
           id?: string
+          insurer_id?: string | null
           modality?: string
           name: string
+          procedure_code?: string | null
           recurrence?: string
           requires_intern_ratio?: boolean
           sessions_consumed?: number
@@ -579,8 +693,10 @@ export type Database = {
           display_interval_minutes?: number
           duration_minutes?: number
           id?: string
+          insurer_id?: string | null
           modality?: string
           name?: string
+          procedure_code?: string | null
           recurrence?: string
           requires_intern_ratio?: boolean
           sessions_consumed?: number
@@ -594,10 +710,18 @@ export type Database = {
             referencedRelation: "clinics"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "appointment_types_insurer_id_fkey"
+            columns: ["insurer_id"]
+            isOneToOne: false
+            referencedRelation: "insurers"
+            referencedColumns: ["id"]
+          },
         ]
       }
       appointments: {
         Row: {
+          checkin_auto: boolean
           aba_class_id: string | null
           appointment_type_id: string | null
           attendance_started_at: string | null
@@ -608,6 +732,7 @@ export type Database = {
           cancelled_by: string | null
           checkin_at: string | null
           checkout_at: string | null
+          checkout_by: string | null
           confirmed_at: string | null
           confirmed_via: string | null
           discipline: string
@@ -630,6 +755,7 @@ export type Database = {
           therapist_id: string
         }
         Insert: {
+          checkin_auto?: boolean
           aba_class_id?: string | null
           appointment_type_id?: string | null
           attendance_started_at?: string | null
@@ -640,6 +766,7 @@ export type Database = {
           cancelled_by?: string | null
           checkin_at?: string | null
           checkout_at?: string | null
+          checkout_by?: string | null
           confirmed_at?: string | null
           confirmed_via?: string | null
           discipline: string
@@ -662,6 +789,7 @@ export type Database = {
           therapist_id: string
         }
         Update: {
+          checkin_auto?: boolean
           aba_class_id?: string | null
           appointment_type_id?: string | null
           attendance_started_at?: string | null
@@ -672,6 +800,7 @@ export type Database = {
           cancelled_by?: string | null
           checkin_at?: string | null
           checkout_at?: string | null
+          checkout_by?: string | null
           confirmed_at?: string | null
           confirmed_via?: string | null
           discipline?: string
@@ -968,15 +1097,19 @@ export type Database = {
       authorizations: {
         Row: {
           approved_at: string | null
+          authorization_document_attached: boolean
           authorization_password: string | null
+          beneficiary_signed: boolean
           created_at: string
           document_id: string | null
           guide_number: string | null
           id: string
+          last_progress_report_sent_at: string | null
           password_valid_until: string | null
           patient_insurance_id: string
           previous_authorization_id: string | null
           procedure_code: string
+          professional_stamped: boolean
           requested_at: string | null
           sessions_authorized: number
           sessions_used: number
@@ -986,15 +1119,19 @@ export type Database = {
         }
         Insert: {
           approved_at?: string | null
+          authorization_document_attached?: boolean
           authorization_password?: string | null
+          beneficiary_signed?: boolean
           created_at?: string
           document_id?: string | null
           guide_number?: string | null
           id?: string
+          last_progress_report_sent_at?: string | null
           password_valid_until?: string | null
           patient_insurance_id: string
           previous_authorization_id?: string | null
           procedure_code: string
+          professional_stamped?: boolean
           requested_at?: string | null
           sessions_authorized: number
           sessions_used?: number
@@ -1004,15 +1141,19 @@ export type Database = {
         }
         Update: {
           approved_at?: string | null
+          authorization_document_attached?: boolean
           authorization_password?: string | null
+          beneficiary_signed?: boolean
           created_at?: string
           document_id?: string | null
           guide_number?: string | null
           id?: string
+          last_progress_report_sent_at?: string | null
           password_valid_until?: string | null
           patient_insurance_id?: string
           previous_authorization_id?: string | null
           procedure_code?: string
+          professional_stamped?: boolean
           requested_at?: string | null
           sessions_authorized?: number
           sessions_used?: number
@@ -1420,6 +1561,15 @@ export type Database = {
       }
       chatbot_settings: {
         Row: {
+          agenda_status_note: string | null
+          particular_prices_image_url: string | null
+          welcome_menu_content_sid: string | null
+          particular_menu_content_sid: string | null
+          nav_back_content_sid: string | null
+          particular_actions_content_sid: string | null
+          bot_auto_resume_hours: number | null
+          handoff_resume_minutes: number | null
+          pending_sla_minutes: number | null
           bot_enabled: boolean
           clinic_id: string
           daily_reply_limit: number
@@ -1428,6 +1578,15 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          agenda_status_note?: string | null
+          particular_prices_image_url?: string | null
+          welcome_menu_content_sid?: string | null
+          particular_menu_content_sid?: string | null
+          nav_back_content_sid?: string | null
+          particular_actions_content_sid?: string | null
+          bot_auto_resume_hours?: number | null
+          handoff_resume_minutes?: number | null
+          pending_sla_minutes?: number | null
           bot_enabled?: boolean
           clinic_id: string
           daily_reply_limit?: number
@@ -1436,6 +1595,15 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          agenda_status_note?: string | null
+          particular_prices_image_url?: string | null
+          welcome_menu_content_sid?: string | null
+          particular_menu_content_sid?: string | null
+          nav_back_content_sid?: string | null
+          particular_actions_content_sid?: string | null
+          bot_auto_resume_hours?: number | null
+          handoff_resume_minutes?: number | null
+          pending_sla_minutes?: number | null
           bot_enabled?: boolean
           clinic_id?: string
           daily_reply_limit?: number
@@ -1671,6 +1839,41 @@ export type Database = {
           },
         ]
       }
+      clinic_business_hours: {
+        Row: {
+          clinic_id: string
+          close_time: string
+          day_of_week: number
+          id: string
+          open_time: string
+          timezone: string
+        }
+        Insert: {
+          clinic_id: string
+          close_time: string
+          day_of_week: number
+          id?: string
+          open_time: string
+          timezone?: string
+        }
+        Update: {
+          clinic_id?: string
+          close_time?: string
+          day_of_week?: number
+          id?: string
+          open_time?: string
+          timezone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinic_business_hours_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clinic_checkin_tokens: {
         Row: {
           active: boolean
@@ -1712,6 +1915,7 @@ export type Database = {
       clinic_faq: {
         Row: {
           active: boolean
+          audience: string
           answer: string
           category: string | null
           clinic_id: string
@@ -1725,6 +1929,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          audience?: string
           answer: string
           category?: string | null
           clinic_id: string
@@ -1738,6 +1943,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          audience?: string
           answer?: string
           category?: string | null
           clinic_id?: string
@@ -1819,6 +2025,7 @@ export type Database = {
       }
       clinics: {
         Row: {
+          disabled_locks: string[]
           cnpj: string | null
           created_at: string
           email: string | null
@@ -1840,6 +2047,7 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          disabled_locks?: string[]
           cnpj?: string | null
           created_at?: string
           email?: string | null
@@ -1861,6 +2069,7 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          disabled_locks?: string[]
           cnpj?: string | null
           created_at?: string
           email?: string | null
@@ -1882,6 +2091,105 @@ export type Database = {
           whatsapp?: string | null
         }
         Relationships: []
+      }
+      conversation_attendances: {
+        Row: {
+          appointment_id: string | null
+          clinic_id: string
+          closed_at: string | null
+          closed_by: string | null
+          closed_by_kind: string | null
+          conversation_id: string
+          created_at: string
+          escalated_at: string | null
+          first_agent_reply_at: string | null
+          first_bot_reply_at: string | null
+          id: string
+          kind: string
+          last_inbound_at: string | null
+          last_outbound_at: string | null
+          opened_at: string
+          outcome: string | null
+          outcome_note: string | null
+          patient_id: string | null
+        }
+        Insert: {
+          appointment_id?: string | null
+          clinic_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_kind?: string | null
+          conversation_id: string
+          created_at?: string
+          escalated_at?: string | null
+          first_agent_reply_at?: string | null
+          first_bot_reply_at?: string | null
+          id?: string
+          kind?: string
+          last_inbound_at?: string | null
+          last_outbound_at?: string | null
+          opened_at: string
+          outcome?: string | null
+          outcome_note?: string | null
+          patient_id?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          clinic_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_kind?: string | null
+          conversation_id?: string
+          created_at?: string
+          escalated_at?: string | null
+          first_agent_reply_at?: string | null
+          first_bot_reply_at?: string | null
+          id?: string
+          kind?: string
+          last_inbound_at?: string | null
+          last_outbound_at?: string | null
+          opened_at?: string
+          outcome?: string | null
+          outcome_note?: string | null
+          patient_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_attendances_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_attendances_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_attendances_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_attendances_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "twilio_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_attendances_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contract_invoices: {
         Row: {
@@ -2010,6 +2318,7 @@ export type Database = {
           uploaded_at: string
           uploaded_by: string
           valid_until: string | null
+          content_sha256: string | null
         }
         Insert: {
           category: string
@@ -2023,6 +2332,7 @@ export type Database = {
           uploaded_at?: string
           uploaded_by: string
           valid_until?: string | null
+          content_sha256?: string | null
         }
         Update: {
           category?: string
@@ -2036,6 +2346,7 @@ export type Database = {
           uploaded_at?: string
           uploaded_by?: string
           valid_until?: string | null
+          content_sha256?: string | null
         }
         Relationships: [
           {
@@ -3414,6 +3725,120 @@ export type Database = {
           },
         ]
       }
+      game_activity_records: {
+        Row: {
+          clinic_id: string
+          duration_s: number | null
+          game_key: string
+          game_name_snapshot: string
+          id: string
+          idempotency_key: string
+          level: number | null
+          patient_id: string
+          played_at: string
+          plays: number | null
+          received_at: string
+          score: number
+          source: string
+          therapist_id: string | null
+          therapist_name_snapshot: string
+        }
+        Insert: {
+          clinic_id: string
+          duration_s?: number | null
+          game_key: string
+          game_name_snapshot: string
+          id?: string
+          idempotency_key: string
+          level?: number | null
+          patient_id: string
+          played_at: string
+          plays?: number | null
+          received_at?: string
+          score: number
+          source?: string
+          therapist_id?: string | null
+          therapist_name_snapshot: string
+        }
+        Update: {
+          clinic_id?: string
+          duration_s?: number | null
+          game_key?: string
+          game_name_snapshot?: string
+          id?: string
+          idempotency_key?: string
+          level?: number | null
+          patient_id?: string
+          played_at?: string
+          plays?: number | null
+          received_at?: string
+          score?: number
+          source?: string
+          therapist_id?: string | null
+          therapist_name_snapshot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_activity_records_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_activity_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_activity_records_therapist_id_fkey"
+            columns: ["therapist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      glosa_reason_catalog: {
+        Row: {
+          active: boolean
+          category: string
+          code: string
+          description: string
+          id: string
+          insurer_id: string
+          prevention_hint: string
+        }
+        Insert: {
+          active?: boolean
+          category: string
+          code: string
+          description: string
+          id?: string
+          insurer_id: string
+          prevention_hint: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          code?: string
+          description?: string
+          id?: string
+          insurer_id?: string
+          prevention_hint?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "glosa_reason_catalog_insurer_id_fkey"
+            columns: ["insurer_id"]
+            isOneToOne: false
+            referencedRelation: "insurers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       glosa_recurring_patterns: {
         Row: {
           created_at: string
@@ -3509,6 +3934,38 @@ export type Database = {
           },
         ]
       }
+      guide_renewal_contacts: {
+        Row: {
+          clinic_id: string
+          contacted_at: string
+          contacted_by: string | null
+          id: string
+          patient_id: string
+        }
+        Insert: {
+          clinic_id: string
+          contacted_at?: string
+          contacted_by?: string | null
+          id?: string
+          patient_id: string
+        }
+        Update: {
+          clinic_id?: string
+          contacted_at?: string
+          contacted_by?: string | null
+          id?: string
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_renewal_contacts_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guardians: {
         Row: {
           cpf: string | null
@@ -3523,6 +3980,7 @@ export type Database = {
           lgpd_consent_at: string | null
           patient_id: string
           phone: string
+          phone_digits: string | null
           portal_enabled: boolean
           profile_id: string | null
           relationship: string | null
@@ -3541,6 +3999,7 @@ export type Database = {
           lgpd_consent_at?: string | null
           patient_id: string
           phone: string
+          phone_digits?: never
           portal_enabled?: boolean
           profile_id?: string | null
           relationship?: string | null
@@ -3559,6 +4018,7 @@ export type Database = {
           lgpd_consent_at?: string | null
           patient_id?: string
           phone?: string
+          phone_digits?: never
           portal_enabled?: boolean
           profile_id?: string | null
           relationship?: string | null
@@ -3808,6 +4268,7 @@ export type Database = {
           size_bytes: number | null
           storage_path: string
           twilio_media_url: string | null
+          content_sha256: string | null
         }
         Insert: {
           created_at?: string
@@ -3826,6 +4287,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path: string
           twilio_media_url?: string | null
+          content_sha256?: string | null
         }
         Update: {
           created_at?: string
@@ -3844,6 +4306,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path?: string
           twilio_media_url?: string | null
+          content_sha256?: string | null
         }
         Relationships: [
           {
@@ -4274,31 +4737,52 @@ export type Database = {
       insurer_price_tables: {
         Row: {
           cost: number | null
+          duration_minutes: number | null
+          escalation_rule: string | null
+          guide_validity_days: number | null
           id: string
           insurer_id: string
+          max_sessions_per_guide: number | null
+          medical_order_validity_months: number | null
           price: number
           procedure_code: string
           procedure_name: string
+          requires_prior_authorization: boolean
+          session_frequency_note: string | null
           valid_from: string
           valid_to: string | null
         }
         Insert: {
           cost?: number | null
+          duration_minutes?: number | null
+          escalation_rule?: string | null
+          guide_validity_days?: number | null
           id?: string
           insurer_id: string
+          max_sessions_per_guide?: number | null
+          medical_order_validity_months?: number | null
           price: number
           procedure_code: string
           procedure_name: string
+          requires_prior_authorization?: boolean
+          session_frequency_note?: string | null
           valid_from: string
           valid_to?: string | null
         }
         Update: {
           cost?: number | null
+          duration_minutes?: number | null
+          escalation_rule?: string | null
+          guide_validity_days?: number | null
           id?: string
           insurer_id?: string
+          max_sessions_per_guide?: number | null
+          medical_order_validity_months?: number | null
           price?: number
           procedure_code?: string
           procedure_name?: string
+          requires_prior_authorization?: boolean
+          session_frequency_note?: string | null
           valid_from?: string
           valid_to?: string | null
         }
@@ -4755,6 +5239,45 @@ export type Database = {
           },
         ]
       }
+      family_availability: {
+        Row: {
+          clinic_id: string
+          collected_at: string
+          collected_by: string
+          days: string[]
+          meeting_id: string | null
+          patient_id: string
+          shifts: string[]
+          unlock_reason: string | null
+          unlocked_at: string | null
+          unlocked_by: string | null
+        }
+        Insert: {
+          clinic_id: string
+          collected_at?: string
+          collected_by: string
+          days: string[]
+          meeting_id?: string | null
+          patient_id: string
+          shifts: string[]
+          unlock_reason?: string | null
+          unlocked_at?: string | null
+          unlocked_by?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          collected_at?: string
+          collected_by?: string
+          days?: string[]
+          meeting_id?: string | null
+          patient_id?: string
+          shifts?: string[]
+          unlock_reason?: string | null
+          unlocked_at?: string | null
+          unlocked_by?: string | null
+        }
+        Relationships: []
+      }
       message_templates: {
         Row: {
           active: boolean
@@ -4820,6 +5343,7 @@ export type Database = {
           delivered_at: string | null
           delivery_status: string | null
           direction: string
+          error_code: string | null
           guardian_id: string | null
           id: string
           intent: string | null
@@ -4828,6 +5352,7 @@ export type Database = {
           read_at: string | null
           related_appointment_id: string | null
           sender_type: string
+          sent_by: string | null
           sent_at: string | null
           template_key: string | null
           twilio_sid: string | null
@@ -4839,6 +5364,7 @@ export type Database = {
           delivered_at?: string | null
           delivery_status?: string | null
           direction: string
+          error_code?: string | null
           guardian_id?: string | null
           id?: string
           intent?: string | null
@@ -4847,6 +5373,7 @@ export type Database = {
           read_at?: string | null
           related_appointment_id?: string | null
           sender_type?: string
+          sent_by?: string | null
           sent_at?: string | null
           template_key?: string | null
           twilio_sid?: string | null
@@ -4858,6 +5385,7 @@ export type Database = {
           delivered_at?: string | null
           delivery_status?: string | null
           direction?: string
+          error_code?: string | null
           guardian_id?: string | null
           id?: string
           intent?: string | null
@@ -4866,6 +5394,7 @@ export type Database = {
           read_at?: string | null
           related_appointment_id?: string | null
           sender_type?: string
+          sent_by?: string | null
           sent_at?: string | null
           template_key?: string | null
           twilio_sid?: string | null
@@ -4947,9 +5476,11 @@ export type Database = {
           id: string
           meeting_id: string | null
           patient_id: string
+          period: string | null
           phone_number: string
           responded_at: string | null
           score: number | null
+          trigger_type: string
         }
         Insert: {
           alert_status?: string
@@ -4963,9 +5494,11 @@ export type Database = {
           id?: string
           meeting_id?: string | null
           patient_id: string
+          period?: string | null
           phone_number: string
           responded_at?: string | null
           score?: number | null
+          trigger_type?: string
         }
         Update: {
           alert_status?: string
@@ -4979,9 +5512,11 @@ export type Database = {
           id?: string
           meeting_id?: string | null
           patient_id?: string
+          period?: string | null
           phone_number?: string
           responded_at?: string | null
           score?: number | null
+          trigger_type?: string
         }
         Relationships: [
           {
@@ -5144,6 +5679,11 @@ export type Database = {
           start_date: string
           status: string
           updated_at: string
+          billing_mode: string
+          invoice_day: number
+          sessions_per_month: number | null
+          specialty_value: string | null
+          unit_price: number | null
         }
         Insert: {
           clinic_id: string
@@ -5158,6 +5698,11 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          billing_mode?: string
+          invoice_day?: number
+          sessions_per_month?: number | null
+          specialty_value?: string | null
+          unit_price?: number | null
         }
         Update: {
           clinic_id?: string
@@ -5172,6 +5717,11 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          billing_mode?: string
+          invoice_day?: number
+          sessions_per_month?: number | null
+          specialty_value?: string | null
+          unit_price?: number | null
         }
         Relationships: [
           {
@@ -5330,6 +5880,7 @@ export type Database = {
       }
       patients: {
         Row: {
+          private_specialties: string[]
           address_bairro: string | null
           address_cep: string | null
           address_cidade: string | null
@@ -5365,6 +5916,7 @@ export type Database = {
           whatsapp_group_added_at: string | null
         }
         Insert: {
+          private_specialties?: string[]
           address_bairro?: string | null
           address_cep?: string | null
           address_cidade?: string | null
@@ -5400,6 +5952,7 @@ export type Database = {
           whatsapp_group_added_at?: string | null
         }
         Update: {
+          private_specialties?: string[]
           address_bairro?: string | null
           address_cep?: string | null
           address_cidade?: string | null
@@ -6068,6 +6621,39 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_success_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_success_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_success_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active: boolean
@@ -6084,15 +6670,19 @@ export type Database = {
           esdm_certified: boolean
           full_name: string
           google_calendar_opt_in: boolean
+          hidden_in_app: boolean
           id: string
           is_at_professional: boolean
+          can_create_pts: boolean
           is_evaluator: boolean
           is_rt: boolean
           must_change_password: boolean
           pending_role: string | null
           phone: string | null
+          phone_digits: string | null
           photo_url: string | null
-          role: string
+          avatar_storage_path: string | null
+          role:string
           signature_pin_failed_attempts: number
           signature_pin_hash: string | null
           signature_pin_locked_until: string | null
@@ -6101,6 +6691,7 @@ export type Database = {
           source_system: string | null
           specialty_id: string | null
           unit_id: string | null
+          signature_path: string | null
         }
         Insert: {
           active?: boolean
@@ -6117,14 +6708,18 @@ export type Database = {
           esdm_certified?: boolean
           full_name: string
           google_calendar_opt_in?: boolean
+          hidden_in_app?: boolean
           id: string
           is_at_professional?: boolean
+          can_create_pts?: boolean
           is_evaluator?: boolean
           is_rt?: boolean
           must_change_password?: boolean
           pending_role?: string | null
           phone?: string | null
+          phone_digits?: never
           photo_url?: string | null
+          avatar_storage_path?: string | null
           role: string
           signature_pin_failed_attempts?: number
           signature_pin_hash?: string | null
@@ -6134,6 +6729,7 @@ export type Database = {
           source_system?: string | null
           specialty_id?: string | null
           unit_id?: string | null
+          signature_path?: string | null
         }
         Update: {
           active?: boolean
@@ -6150,15 +6746,19 @@ export type Database = {
           esdm_certified?: boolean
           full_name?: string
           google_calendar_opt_in?: boolean
+          hidden_in_app?: boolean
           id?: string
           is_at_professional?: boolean
+          can_create_pts?: boolean
           is_evaluator?: boolean
           is_rt?: boolean
           must_change_password?: boolean
           pending_role?: string | null
           phone?: string | null
+          phone_digits?: never
           photo_url?: string | null
-          role?: string
+          avatar_storage_path?: string | null
+          role?:string
           signature_pin_failed_attempts?: number
           signature_pin_hash?: string | null
           signature_pin_locked_until?: string | null
@@ -6167,6 +6767,7 @@ export type Database = {
           source_system?: string | null
           specialty_id?: string | null
           unit_id?: string | null
+          signature_path?: string | null
         }
         Relationships: [
           {
@@ -6244,30 +6845,296 @@ export type Database = {
           },
         ]
       }
+      playground_entries: {
+        Row: {
+          author_name_snapshot: string
+          author_pos_employee_id: string
+          author_specialty_snapshot: string | null
+          device_id: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          protocol_item_id: string | null
+          received_at: string
+          saved_at: string
+          score: number | null
+          series_id: string
+          text: string | null
+          visit_id: string
+        }
+        Insert: {
+          author_name_snapshot: string
+          author_pos_employee_id: string
+          author_specialty_snapshot?: string | null
+          device_id?: string | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          protocol_item_id?: string | null
+          received_at?: string
+          saved_at: string
+          score?: number | null
+          series_id: string
+          text?: string | null
+          visit_id: string
+        }
+        Update: {
+          author_name_snapshot?: string
+          author_pos_employee_id?: string
+          author_specialty_snapshot?: string | null
+          device_id?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          protocol_item_id?: string | null
+          received_at?: string
+          saved_at?: string
+          score?: number | null
+          series_id?: string
+          text?: string | null
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playground_entries_protocol_item_id_fkey"
+            columns: ["protocol_item_id"]
+            isOneToOne: false
+            referencedRelation: "protocol_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_entries_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "playground_series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_entries_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "playground_visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playground_locations: {
+        Row: {
+          active: boolean
+          clinic_id: string
+          created_at: string
+          id: string
+          name: string
+          place_hint: string | null
+          pos_unit_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          clinic_id: string
+          created_at?: string
+          id?: string
+          name: string
+          place_hint?: string | null
+          pos_unit_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          clinic_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          place_hint?: string | null
+          pos_unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playground_locations_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playground_series: {
+        Row: {
+          clinic_id: string
+          concluded_at: string | null
+          concluded_by_name: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          level: number | null
+          location_id: string
+          patient_id: string
+          protocol_assessment_id: string | null
+          protocol_id: string | null
+          released_at: string | null
+          released_by: string | null
+          status: string
+          total_visits: number
+        }
+        Insert: {
+          clinic_id: string
+          concluded_at?: string | null
+          concluded_by_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          level?: number | null
+          location_id: string
+          patient_id: string
+          protocol_assessment_id?: string | null
+          protocol_id?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          status?: string
+          total_visits: number
+        }
+        Update: {
+          clinic_id?: string
+          concluded_at?: string | null
+          concluded_by_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          level?: number | null
+          location_id?: string
+          patient_id?: string
+          protocol_assessment_id?: string | null
+          protocol_id?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          status?: string
+          total_visits?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playground_series_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_series_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "playground_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_series_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_series_protocol_assessment_id_fkey"
+            columns: ["protocol_assessment_id"]
+            isOneToOne: false
+            referencedRelation: "protocol_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playground_series_protocol_id_fkey"
+            columns: ["protocol_id"]
+            isOneToOne: false
+            referencedRelation: "protocols"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playground_visits: {
+        Row: {
+          arrived_at: string | null
+          arrived_by_pos_employee_id: string | null
+          cancelled_at: string | null
+          confirmation_sent_at: string | null
+          created_at: string
+          duration_min: number
+          guardian_signature_data_url: string | null
+          guardian_signed_at: string | null
+          id: string
+          left_at: string | null
+          left_by_pos_employee_id: string | null
+          scheduled_start: string
+          series_id: string
+          visit_no: number
+        }
+        Insert: {
+          arrived_at?: string | null
+          arrived_by_pos_employee_id?: string | null
+          cancelled_at?: string | null
+          confirmation_sent_at?: string | null
+          created_at?: string
+          duration_min?: number
+          guardian_signature_data_url?: string | null
+          guardian_signed_at?: string | null
+          id?: string
+          left_at?: string | null
+          left_by_pos_employee_id?: string | null
+          scheduled_start: string
+          series_id: string
+          visit_no: number
+        }
+        Update: {
+          arrived_at?: string | null
+          arrived_by_pos_employee_id?: string | null
+          cancelled_at?: string | null
+          confirmation_sent_at?: string | null
+          created_at?: string
+          duration_min?: number
+          guardian_signature_data_url?: string | null
+          guardian_signed_at?: string | null
+          id?: string
+          left_at?: string | null
+          left_by_pos_employee_id?: string | null
+          scheduled_start?: string
+          series_id?: string
+          visit_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playground_visits_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "playground_series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       protocol_assessments: {
         Row: {
           assessed_at: string
-          assessed_by: string
+          assessed_by: string | null
           id: string
           patient_id: string
+          playground_series_id: string | null
           protocol_id: string
           scores: Json
+          source: string
         }
         Insert: {
           assessed_at?: string
-          assessed_by: string
+          assessed_by?: string | null
           id?: string
           patient_id: string
+          playground_series_id?: string | null
           protocol_id: string
           scores?: Json
+          source?: string
         }
         Update: {
           assessed_at?: string
-          assessed_by?: string
+          assessed_by?: string | null
           id?: string
           patient_id?: string
+          playground_series_id?: string | null
           protocol_id?: string
           scores?: Json
+          source?: string
         }
         Relationships: [
           {
@@ -6339,6 +7206,7 @@ export type Database = {
       }
       protocols: {
         Row: {
+          active: boolean
           area: string | null
           clinic_id: string
           digitization_risk_accepted_at: string
@@ -6355,6 +7223,7 @@ export type Database = {
           version: string | null
         }
         Insert: {
+          active?: boolean
           area?: string | null
           clinic_id: string
           digitization_risk_accepted_at: string
@@ -6371,6 +7240,7 @@ export type Database = {
           version?: string | null
         }
         Update: {
+          active?: boolean
           area?: string | null
           clinic_id?: string
           digitization_risk_accepted_at?: string
@@ -6399,6 +7269,58 @@ export type Database = {
             columns: ["digitization_risk_accepted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reinforcer_assessments: {
+        Row: {
+          assessed_at: string
+          assessed_by: string
+          clinic_id: string
+          id: string
+          items: Json
+          notes: string | null
+          patient_id: string
+        }
+        Insert: {
+          assessed_at?: string
+          assessed_by: string
+          clinic_id: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          patient_id: string
+        }
+        Update: {
+          assessed_at?: string
+          assessed_by?: string
+          clinic_id?: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reinforcer_assessments_assessed_by_fkey"
+            columns: ["assessed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reinforcer_assessments_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reinforcer_assessments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -6597,6 +7519,7 @@ export type Database = {
           size_bytes: number | null
           storage_path: string
           twilio_media_url: string | null
+          content_sha256: string | null
         }
         Insert: {
           created_at?: string
@@ -6609,6 +7532,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path: string
           twilio_media_url?: string | null
+          content_sha256?: string | null
         }
         Update: {
           created_at?: string
@@ -6621,6 +7545,7 @@ export type Database = {
           size_bytes?: number | null
           storage_path?: string
           twilio_media_url?: string | null
+          content_sha256?: string | null
         }
         Relationships: [
           {
@@ -6666,6 +7591,22 @@ export type Database = {
           validated_at: string | null
           validated_by: string | null
           warnings: string[]
+          authorization_id: string | null
+          authorization_waived: boolean
+          authorized_guide: Json | null
+          plan_authorized_at: string | null
+          plan_authorized_by: string | null
+          scheduling_enabled_at: string | null
+          scheduling_enabled_by: string | null
+          guide_sent_at: string | null
+          guide_sent_by: string | null
+          returned_to_reception_at: string | null
+          returned_to_reception_by: string | null
+          returned_to_reception_reason: string | null
+          plan_denied_at: string | null
+          plan_denied_by: string | null
+          plan_more_docs_at: string | null
+          plan_more_docs_by: string | null
         }
         Insert: {
           attempts?: number
@@ -6693,6 +7634,22 @@ export type Database = {
           validated_at?: string | null
           validated_by?: string | null
           warnings?: string[]
+          authorization_id?: string | null
+          authorization_waived?: boolean
+          authorized_guide?: Json | null
+          plan_authorized_at?: string | null
+          plan_authorized_by?: string | null
+          scheduling_enabled_at?: string | null
+          scheduling_enabled_by?: string | null
+          guide_sent_at?: string | null
+          guide_sent_by?: string | null
+          returned_to_reception_at?: string | null
+          returned_to_reception_by?: string | null
+          returned_to_reception_reason?: string | null
+          plan_denied_at?: string | null
+          plan_denied_by?: string | null
+          plan_more_docs_at?: string | null
+          plan_more_docs_by?: string | null
         }
         Update: {
           attempts?: number
@@ -6720,8 +7677,38 @@ export type Database = {
           validated_at?: string | null
           validated_by?: string | null
           warnings?: string[]
+          authorization_id?: string | null
+          authorization_waived?: boolean
+          authorized_guide?: Json | null
+          plan_authorized_at?: string | null
+          plan_authorized_by?: string | null
+          scheduling_enabled_at?: string | null
+          scheduling_enabled_by?: string | null
+          guide_sent_at?: string | null
+          guide_sent_by?: string | null
+          returned_to_reception_at?: string | null
+          returned_to_reception_by?: string | null
+          returned_to_reception_reason?: string | null
+          plan_denied_at?: string | null
+          plan_denied_by?: string | null
+          plan_more_docs_at?: string | null
+          plan_more_docs_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "registration_drafts_plan_denied_by_fkey"
+            columns: ["plan_denied_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_drafts_plan_more_docs_by_fkey"
+            columns: ["plan_more_docs_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "registration_drafts_clinic_id_fkey"
             columns: ["clinic_id"]
@@ -6741,6 +7728,20 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_drafts_returned_to_reception_by_fkey"
+            columns: ["returned_to_reception_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_drafts_guide_sent_by_fkey"
+            columns: ["guide_sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -7324,6 +8325,47 @@ export type Database = {
           },
         ]
       }
+      specialty_prices: {
+        Row: {
+          active: boolean
+          clinic_id: string
+          created_at: string
+          duration_minutes: number
+          id: string
+          price: number
+          specialty_value: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          clinic_id: string
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          price: number
+          specialty_value: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          clinic_id?: string
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          price?: number
+          specialty_value?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "specialty_prices_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       survey_responses: {
         Row: {
           answers: Json
@@ -7653,11 +8695,16 @@ export type Database = {
           escalation_reason: string | null
           guardian_id: string | null
           id: string
+          insurer_id: string | null
           internal_note: string | null
           internal_note_updated_at: string | null
           is_bot_active: boolean
           kind: string
+          last_inbound_at: string | null
+          last_push_at: string | null
           last_message_at: string | null
+          last_message_preview: string | null
+          last_message_sender: string | null
           patient_id: string | null
           phone_number: string
           status: string
@@ -7673,11 +8720,16 @@ export type Database = {
           escalation_reason?: string | null
           guardian_id?: string | null
           id?: string
+          insurer_id?: string | null
           internal_note?: string | null
           internal_note_updated_at?: string | null
           is_bot_active?: boolean
           kind?: string
+          last_inbound_at?: string | null
+          last_push_at?: string | null
           last_message_at?: string | null
+          last_message_preview?: string | null
+          last_message_sender?: string | null
           patient_id?: string | null
           phone_number: string
           status?: string
@@ -7693,11 +8745,16 @@ export type Database = {
           escalation_reason?: string | null
           guardian_id?: string | null
           id?: string
+          insurer_id?: string | null
           internal_note?: string | null
           internal_note_updated_at?: string | null
           is_bot_active?: boolean
           kind?: string
+          last_inbound_at?: string | null
+          last_push_at?: string | null
           last_message_at?: string | null
+          last_message_preview?: string | null
+          last_message_sender?: string | null
           patient_id?: string | null
           phone_number?: string
           status?: string
@@ -8190,6 +9247,207 @@ export type Database = {
       }
     }
     Views: {
+      metabase_private_revenue_kpis: {
+        Row: {
+          clinic_id: string | null
+          patients: number | null
+          patients_prev_month: number | null
+          expected_month: number | null
+          billed_month: number | null
+          billed_prev_month: number | null
+        }
+        Relationships: []
+      }
+      metabase_private_specialty_kpis: {
+        Row: {
+          clinic_id: string | null
+          specialty_value: string | null
+          specialty_label: string | null
+          patients: number | null
+          sessions_month: number | null
+          sessions_prev_month: number | null
+        }
+        Relationships: []
+      }
+      playground_sla_v: {
+        Row: {
+          clinic_id: string | null
+          first_entry_at: string | null
+          month: string | null
+          on_time: boolean | null
+          scheduled_start: string | null
+          series_id: string | null
+          visit_id: string | null
+        }
+        Relationships: []
+      }
+      metabase_ux_friction_by_element: {
+        Row: {
+          clinic_id: string | null
+          semana: string | null
+          tela: string | null
+          elemento: string | null
+          tipo: string | null
+          usuarios_distintos: number | null
+          ocorrencias_atual: number | null
+          ocorrencias_semana_anterior: number | null
+          variacao_absoluta: number | null
+          meta_max_ocorrencias: number | null
+          leitura: string | null
+        }
+        Relationships: []
+      }
+      metabase_ux_friction_by_page: {
+        Row: {
+          clinic_id: string | null
+          semana: string | null
+          tela: string | null
+          papeis: string | null
+          usuarios_distintos: number | null
+          visualizacoes: number | null
+          cliques_repetidos: number | null
+          cliques_sem_resposta: number | null
+          erros_formulario: number | null
+          erros_sistema: number | null
+          sinais: number | null
+          prioridade: number | null
+          sinais_por_100_atual: number | null
+          sinais_por_100_semana_anterior: number | null
+          variacao_sinais_pp: number | null
+          meta_max_sinais_por_100: number | null
+          pct_saidas_rapidas_atual: number | null
+          pct_saidas_rapidas_semana_anterior: number | null
+          meta_max_pct_saidas_rapidas: number | null
+          ttfa_mediano_atual_s: number | null
+          ttfa_mediano_semana_anterior_s: number | null
+          meta_max_ttfa_s: number | null
+          permanencia_mediana_s: number | null
+          leitura: string | null
+        }
+        Relationships: []
+      }
+      metabase_chatbot_kpis_semanais: {
+        Row: {
+          clinic_id: string | null
+          semana: string | null
+          semana_em_andamento: boolean | null
+          msgs_familia: number | null
+          respostas_bot: number | null
+          respostas_humanas: number | null
+          fallbacks: number | null
+          ia_indisponivel: number | null
+          respostas_por_regra: number | null
+          escalonamentos: number | null
+          conversas_novas: number | null
+          conversas_com_resposta_humana: number | null
+          pct_fallback_atual: number | null
+          pct_fallback_semana_anterior: number | null
+          variacao_fallback_pp: number | null
+          meta_max_pct_fallback: number | null
+          pct_regras_atual: number | null
+          pct_regras_semana_anterior: number | null
+          variacao_regras_pp: number | null
+          pct_conversas_com_humano_atual: number | null
+          pct_conversas_com_humano_semana_anterior: number | null
+          variacao_humano_pp: number | null
+          ia_indisponivel_atual: number | null
+          ia_indisponivel_semana_anterior: number | null
+        }
+        Relationships: []
+      }
+      metabase_attendance_detail: {
+        Row: {
+          attendance_id: string | null
+          clinic_id: string | null
+          conversation_id: string | null
+          kind: string | null
+          mes: string | null
+          opened_at: string | null
+          closed_at: string | null
+          outcome: string | null
+          closed_by_kind: string | null
+          handled_by: string | null
+          bot_primeira_resposta_seg: number | null
+          humano_resposta_min_uteis: number | null
+          horas_ate_fechamento: number | null
+          aguardando_clinica: boolean | null
+          aguardando_humano: boolean | null
+          meta_bot_seg: number | null
+          meta_humano_min_uteis: number | null
+          meta_fechamento_horas: number | null
+        }
+        Relationships: []
+      }
+      metabase_chatbot_perguntas_sem_resposta: {
+        Row: {
+          clinic_id: string | null
+          message_id: string | null
+          conversation_id: string | null
+          sent_at: string | null
+          intent: string | null
+          pergunta: string | null
+        }
+        Relationships: []
+      }
+      metabase_ux_friction_kpis: {
+        Row: {
+          clinic_id: string | null
+          semana: string | null
+          semana_em_andamento: boolean | null
+          papel: string | null
+          usuarios_ativos: number | null
+          sessoes: number | null
+          telas_vistas: number | null
+          sessoes_com_friccao: number | null
+          pct_sessoes_com_friccao_atual: number | null
+          pct_sessoes_com_friccao_semana_anterior: number | null
+          variacao_pp: number | null
+          meta_max_pct_sessoes_com_friccao: number | null
+          sinais_por_100_telas_atual: number | null
+          sinais_por_100_telas_semana_anterior: number | null
+          meta_max_sinais_por_100_telas: number | null
+          ttfa_mediano_atual_s: number | null
+          ttfa_mediano_semana_anterior_s: number | null
+          meta_max_ttfa_s: number | null
+          leitura: string | null
+        }
+        Relationships: []
+      }
+      metabase_ux_navigation_loops: {
+        Row: {
+          clinic_id: string | null
+          semana: string | null
+          tela_de_origem: string | null
+          tela_visitada: string | null
+          usuarios_distintos: number | null
+          idas_e_voltas_atual: number | null
+          idas_e_voltas_semana_anterior: number | null
+          variacao_absoluta: number | null
+          meta_max_idas_e_voltas: number | null
+          leitura: string | null
+        }
+        Relationships: []
+      }
+      authorization_documentation_risk: {
+        Row: {
+          authorization_document_attached: boolean | null
+          authorization_id: string | null
+          beneficiary_signed: boolean | null
+          checklist_incomplete: boolean | null
+          guide_number: string | null
+          insurer_id: string | null
+          insurer_name: string | null
+          last_progress_report_sent_at: string | null
+          patient_id: string | null
+          procedure_code: string | null
+          professional_stamped: boolean | null
+          progress_report_overdue: boolean | null
+          sessions_authorized: number | null
+          sessions_used: number | null
+          valid_to: string | null
+        }
+        Relationships: []
+      }
       pg_all_foreign_keys: {
         Row: {
           fk_columns: unknown[] | null
@@ -8379,6 +9637,14 @@ export type Database = {
       _table_privs: { Args: never; Returns: unknown[] }
       _temptypes: { Args: { "": string }; Returns: string }
       _todo: { Args: never; Returns: string }
+      increment_conversation_unread: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+      business_minutes_between: {
+        Args: { p_clinic_id: string; p_from: string; p_to: string }
+        Returns: number
+      }
       aba_training_balance: {
         Args: { p_on_date?: string; p_patient_id: string }
         Returns: {
@@ -9100,6 +10366,7 @@ export type Database = {
         Args: { p_code: string; p_name?: string }
         Returns: Json
       }
+      therapist_checkout: { Args: { p_appointment_id: string }; Returns: undefined }
       vitrine_pairing_start: { Args: never; Returns: Json }
       vitrine_pairing_status: { Args: { p_code: string }; Returns: Json }
     }

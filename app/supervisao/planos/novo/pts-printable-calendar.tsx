@@ -57,7 +57,6 @@ export function checkMonthPrintability(monthKey: string, currentDate: Date = new
   const monthLabel = monthDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const formattedMonthLabel = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
-  // Se o mês for igual ou anterior ao mês atual no calendário: liberado
   if (targetYear < currentYear || (targetYear === currentYear && targetMonth <= currentMonth)) {
     const isCurrent = targetYear === currentYear && targetMonth === currentMonth;
     return {
@@ -69,7 +68,6 @@ export function checkMonthPrintability(monthKey: string, currentDate: Date = new
     };
   }
 
-  // Verificar se é exatamente o mês subsequente (M+1)
   const isNextMonth =
     (targetYear === currentYear && targetMonth === currentMonth + 1) ||
     (targetYear === currentYear + 1 && currentMonth === 11 && targetMonth === 0);
@@ -132,7 +130,6 @@ export function PTSPrintableCalendar({
 }: PTSPrintableCalendarProps) {
   const currentDate = React.useMemo(() => new Date(), []);
 
-  // Agrupar por mês
   const monthlyGroups = React.useMemo(() => {
     const groups: Record<string, CalendarSessionEvent[]> = {};
     sessions.forEach((s) => {
@@ -145,7 +142,6 @@ export function PTSPrintableCalendar({
 
   const monthKeys = React.useMemo(() => Object.keys(monthlyGroups).sort(), [monthlyGroups]);
 
-  // Mapa de permissões de impressão por mês
   const monthPrintabilityMap = React.useMemo(() => {
     const map: Record<string, MonthPrintability> = {};
     monthKeys.forEach((key) => {
@@ -154,7 +150,6 @@ export function PTSPrintableCalendar({
     return map;
   }, [monthKeys, currentDate]);
 
-  // Mês selecionado para visualização e impressão (sempre um único mês por vez)
   const [selectedFilter, setSelectedFilter] = React.useState<string>(() => {
     const firstAllowed = monthKeys.find((key) => monthPrintabilityMap[key]?.allowed);
     return firstAllowed || monthKeys[0] || "";
@@ -175,7 +170,6 @@ export function PTSPrintableCalendar({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-sm p-4 sm:p-6 print:p-0 print:bg-white print:static print:inset-auto">
-      {/* Botões de Ação na Tela e Controles (Ocultados na Impressão) */}
       <div className="max-w-4xl mx-auto mb-4 space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/90 border border-slate-700/80 p-3.5 rounded-xl shadow-xl">
           <div className="flex items-center gap-2">
@@ -208,7 +202,6 @@ export function PTSPrintableCalendar({
           </div>
         </div>
 
-        {/* Regra de Impressão Informativa (Painel Didático) */}
         <div className="bg-amber-950/40 border border-amber-500/30 rounded-xl p-3.5 text-xs text-amber-200/90 flex items-start gap-2.5 shadow-md">
           <svg className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -221,7 +214,6 @@ export function PTSPrintableCalendar({
           </div>
         </div>
 
-        {/* Abas / Seleção do Mês para Impressão */}
         {monthKeys.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {monthKeys.map((key) => {
@@ -259,9 +251,7 @@ export function PTSPrintableCalendar({
         )}
       </div>
 
-      {/* Documento Imprimível */}
       <div className="max-w-4xl mx-auto bg-white text-slate-900 rounded-xl shadow-2xl p-8 print:shadow-none print:rounded-none print:p-0 print:max-w-none print:w-full">
-        {/* Timbre da Clínica */}
         <div className="border-b-2 border-indigo-600 pb-6 mb-6 flex justify-between items-start">
           <div>
             <Logo variant="horizontal" height={40} className="mb-2" />
@@ -279,7 +269,6 @@ export function PTSPrintableCalendar({
           </div>
         </div>
 
-        {/* Quadro de Informações do Paciente e Plano */}
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-6 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
           <div>
             <span className="text-slate-500 block uppercase text-[10px] font-bold">Paciente</span>
@@ -307,7 +296,6 @@ export function PTSPrintableCalendar({
           </div>
         </div>
 
-        {/* Informação sobre Reserva Indefinida */}
         <div className="bg-emerald-50 border border-emerald-200 rounded-md p-3 mb-6 text-xs text-emerald-800 flex items-center gap-2">
           <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -317,7 +305,6 @@ export function PTSPrintableCalendar({
           </span>
         </div>
 
-        {/* Tabela de Sessões Mês a Mês */}
         <div className="space-y-6">
           {monthKeys.length === 0 ? (
             <p className="text-center py-8 text-slate-400 text-sm">Nenhuma sessão agendada no período.</p>
@@ -326,12 +313,10 @@ export function PTSPrintableCalendar({
               const printability = monthPrintabilityMap[monthKey];
               const items = monthlyGroups[monthKey];
 
-              // Renderiza (e portanto imprime) apenas o mês selecionado nas abas
               if (selectedFilter !== monthKey) {
                 return null;
               }
 
-              // Se o mês for bloqueado para impressão:
               if (!printability.allowed) {
                 return (
                   <div key={monthKey} className="border border-amber-200 bg-amber-50/60 rounded-lg p-4 text-xs text-amber-900 print:hidden">
@@ -351,7 +336,6 @@ export function PTSPrintableCalendar({
                 );
               }
 
-              // Mês Liberado -> Renderiza normalmente (visível na tela e na impressão)
               return (
                 <div key={monthKey} className="break-inside-avoid">
                   <div className="bg-indigo-900 text-white px-3 py-1.5 rounded-t-md text-xs font-bold uppercase tracking-wider flex justify-between items-center">
@@ -396,7 +380,6 @@ export function PTSPrintableCalendar({
           )}
         </div>
 
-        {/* Rodapé de Assinatura (Exibido na Impressão) */}
         <div className="mt-12 pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-center text-xs">
           <div>
             <div className="border-b border-slate-400 mb-2 w-3/4 mx-auto"></div>

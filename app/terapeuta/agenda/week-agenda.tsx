@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, civilTimeInTimeZone } from "@/lib/timezone";
-import { classifyAppointmentKind, KIND_STYLE, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
+import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
+import { classifyAppointmentKind, KIND_STYLE, THERAPIST_KIND_LABEL } from "@/lib/appointment-status-style";
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
 import type { WeekGrid } from "@/lib/calendar-grid";
 
 export type WeekAppointment = {
@@ -16,7 +18,6 @@ export type WeekAppointment = {
   isProvisional: boolean;
 };
 
-const WEEKDAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 /** Seg–Sex fecha às 19h, Sáb só de manhã até 12h — mesma referência de app/supervisao/evaluation-calendar.tsx. */
 const CLOSING_HOUR_BY_DAY = [19, 19, 19, 19, 19, 12];
 const DAY_START_HOUR = 8;
@@ -46,8 +47,8 @@ function targetHref(a: WeekAppointment) {
  * `sm:`, com o mesmo desenho de app/supervisao/evaluation-calendar.tsx.
  */
 export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointments: WeekAppointment[] }) {
-  const visible = appointments.filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
-  const excluded = appointments.filter((a) => GRID_EXCLUDED_STATUSES.includes(a.status));
+  const visible = appointments.filter((a) => !NON_OCCURRED_STATUSES.includes(a.status));
+  const excluded = appointments.filter((a) => NON_OCCURRED_STATUSES.includes(a.status));
 
   const byDay = new Map<string, WeekAppointment[]>();
   for (const day of week.days) byDay.set(day, []);
@@ -58,7 +59,6 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Mobile: seções empilhadas por dia. */}
       <div className="flex flex-col gap-5 sm:hidden">
         {week.days.map((day, dayIndex) => {
           const dayAppointments = (byDay.get(day) ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -96,7 +96,7 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
                           className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
                           style={{ background: style.bg, color: style.text }}
                         >
-                          {style.swatch} {style.label}
+                          {style.swatch} {THERAPIST_KIND_LABEL[classifyAppointmentKind(a)] ?? style.label}
                         </span>
                       </Link>
                     );
@@ -108,7 +108,6 @@ export function WeekAgenda({ week, appointments }: { week: WeekGrid; appointment
         })}
       </div>
 
-      {/* sm+: grade horária. */}
       <div className="hidden overflow-x-auto sm:block">
         <div className="flex" style={{ minWidth: 760 }}>
           <div className="w-14 shrink-0 pt-6">

@@ -1,15 +1,15 @@
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
+import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { PatientTabs, type FrequencyDay, type GoalRow, type EvolutionNote, type BillingRow } from "@/components/prontuario/patient-tabs";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { StageChecklist } from "@/components/stage-checklist";
-import { IntakeChecklist } from "@/components/intake-checklist";
-import { getIntakeSteps } from "@/lib/intake-steps";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
-import { computeStage, CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-stage";
+import { getPatientJourney } from "@/lib/patient-journey";
 import { getPatientIdentitySummary } from "@/lib/patient-identity";
-import { DOCUMENT_CATEGORY_LABEL, getValidityBadge, isSignableCategory } from "@/lib/document-categories";
 import { APPOINTMENT_STATUS_STYLE, AUTHORIZATION_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { getFeedPosts } from "@/lib/feed-posts";
 import { getPatientAbaLearningCurves } from "@/lib/patient-metrics";
@@ -19,19 +19,25 @@ import { getBehaviorCatalog } from "@/lib/behavior-catalog";
 import { getMetasTrabalhadas, type SessionNoteStructured } from "@/lib/session-note-fields";
 import { StageActionForm } from "./stage-action-form";
 import { EditRegistrationButton } from "./edit-registration-button";
-import { DocumentViewButton } from "@/components/prontuario/document-view-button";
+import { DocumentsTable } from "@/components/prontuario/documents-table";
+import { DOCUMENT_ROW_COLUMNS, mapDocumentRows } from "@/lib/patient-dossier";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
-import { SendSignatureRequestButton } from "@/components/prontuario/send-signature-request-button";
 import { FeedPostForm } from "./feed-post-form";
 import { AbsenceReportsList, type PendingAbsenceReport } from "./absence-reports-list";
-import { AuthorizationFormFields } from "./authorization-form-fields";
+import { GuideStep } from "./guide-step";
+import { PlanRequestStep } from "./plan-request-step";
+import { parseAuthorizedGuide, suggestedGuideFromExtraction } from "@/lib/reception-queue/draft-guide";
+import { getSingleRegistrationDraft } from "@/lib/reception-queue/single-draft";
+import { draftToFilaSource } from "@/lib/fila/fila-source";
+import { buildFilaItem } from "@/lib/fila/fila-model-pure";
+import { toFilaDetail } from "@/lib/fila/fila-detail-pure";
 import { NewAuthorizationToggle } from "./new-authorization-toggle";
 import { checkHasPendingPtsNotice } from "@/components/prontuario/notify-pts-actions";
 import {
   scheduleEvaluation,
   markEvaluationDone,
-  registerAuthorization,
   activatePatient,
+  markPatientActiveDirectly,
   setEmergencyContact,
 } from "./stage-actions";
 import { PageContainer } from "@/components/page-container";
@@ -47,6 +53,47 @@ const fmtDate = (iso: string | null | undefined) => fmtDateShared(iso, CLINIC_TI
 
 export const dynamic = "force-dynamic";
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+async function getPlanWithGoals(supabase: Supabase, patientId: string) {
+  const { data: treatmentPlan } = await supabase
+    .from("treatment_plans")
+    .select("id, status, approved_at, version")
+    .eq("patient_id", patientId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: goals } = treatmentPlan
+    ? await supabase
+        .from("plan_goals")
+        .select("id, description, domain, criterion, status")
+        .eq("treatment_plan_id", treatmentPlan.id)
+    : { data: [] };
+  return { treatmentPlan, goals };
+}
+
+async function getNotesWithGoalNames(supabase: Supabase, patientId: string) {
+  const { data: notesRaw } = await supabase
+    .from("session_notes")
+    .select(
+      "id, version, structured, free_text, created_at_server, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
+    )
+    .eq("appointments.patient_id", patientId)
+    .order("created_at_server", { ascending: false })
+    .limit(10);
+  const allMetaGoalIds = Array.from(
+    new Set(
+      (notesRaw ?? []).flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id)),
+    ),
+  );
+  const goalDescriptionById = new Map<string, string>();
+  if (allMetaGoalIds.length > 0) {
+    const { data: metaGoals } = await supabase.from("plan_goals").select("id, description").in("id", allMetaGoalIds);
+    for (const g of metaGoals ?? []) goalDescriptionById.set(g.id, g.description);
+  }
+  return { notesRaw, goalDescriptionById };
+}
+
 export default async function PacientePage({
   params,
 }: {
@@ -55,13 +102,21 @@ export default async function PacientePage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: patient, error: patientError } = await supabase
-    .from("patients")
-    .select(
-      "id, full_name, status, birth_date, evaluated_at, first_session_at, entry_source, complaint, cid, support_level, medication, allergies, comorbidities",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const [
+    { data: patient, error: patientError },
+    {
+      data: { user },
+    },
+  ] = await Promise.all([
+    supabase
+      .from("patients")
+      .select(
+        "id, full_name, status, birth_date, evaluated_at, first_session_at, entry_source, complaint, cid, support_level, medication, allergies, comorbidities, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
 
   if (patientError) {
     console.error(`[PacientePage] Erro ao buscar paciente ${id}:`, patientError);
@@ -69,72 +124,155 @@ export default async function PacientePage({
 
   if (!patient) notFound();
 
-  await logRecordAccess(supabase, id, "prontuario");
+  // Interessado ainda não é paciente: sem prontuário até o plano ser autorizado.
+  if (patient.status === "interessado") redirect("/recepcao/pacientes/pendencias");
 
-  const { data: guardians } = await supabase
-    .from("guardians")
-    .select("id, full_name, phone, is_emergency_contact, is_financial")
-    .eq("patient_id", id);
-
-  const { data: evalAppointment } = await supabase
-    .from("appointments")
-    .select("id")
-    .eq("patient_id", id)
-    .eq("is_evaluation", true)
-    .not("status", "in", `(${CANCELLED_APPOINTMENT_STATUSES.join(",")})`)
-    .limit(1)
-    .maybeSingle();
-
-  const { data: activeAuth } = await supabase
-    .from("authorizations")
-    .select("id, patient_insurance_id, patient_insurance!inner(patient_id)")
-    .eq("patient_insurance.patient_id", id)
-    .eq("status", "ativa")
-    .limit(1)
-    .maybeSingle();
-
-  const stage = computeStage(patient, !!evalAppointment, !!activeAuth);
-  const intakeSteps = await getIntakeSteps(supabase, id);
-
-  // Header de identificação (PRD §1) — lógica compartilhada com a tela de
-  // evolução do terapeuta via lib/patient-identity.ts.
-  const { insurance: activeInsurance, activeAuthorization } =
-    await getPatientIdentitySummary(supabase, id);
-
-  const { data: therapists } = await supabase
-    .from("profiles")
-    .select("id, full_name, is_evaluator")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .eq("role", "terapeuta")
-    .order("full_name");
+  // Tudo que só depende do id sai junto; o registro de acesso (LGPD) continua
+  // aguardado antes de a ficha ser renderizada.
+  const [
+    ,
+    { data: guardians },
+    journey,
+    // Header de identificação (PRD §1) — lógica compartilhada com a tela de
+    // evolução do terapeuta via lib/patient-identity.ts.
+    { insurance: activeInsurance, activeAuthorization },
+    { data: therapists },
+    { data: rooms },
+    { data: insurersRaw },
+    // Catálogo de procedimentos por convênio (ex.: PROASA) — vira dropdown no
+    // formulário de guia em vez de texto livre, pra `authorizations.procedure_code`
+    // sair já compatível com o código que a agenda usa pra achar a guia certa
+    // (ver appointment_types.procedure_code em app/recepcao/agenda/actions.ts).
+    { data: pricesData },
+    // Seção fixa "Guias" (sempre visível, inclusive com o paciente já ativo —
+    // diferente do formulário do passo 3 do checklist, que só aparece durante
+    // o onboarding). Histórico completo, mais recente primeiro.
+    { data: authorizationHistoryRaw },
+    // RLS de `documents` decide sozinha o que aparece aqui por papel — nunca
+    // filtramos manualmente por role na aplicação (gestor/supervisor/recepção/
+    // faturamento veem tudo da clínica; terapeuta só do paciente vinculado;
+    // responsável só o que tiver shared_with_family=true).
+    { data: documents },
+    viewerProfile,
+    // Mural da família (PRD §4) — mural independente das evoluções, mesma
+    // regra de RLS (feed_posts_read) decide o que aparece; ver lib/feed-posts.ts.
+    feedPosts,
+    // Faltas informadas pela família ainda aguardando decisão da recepção
+    // (PRD §5) — as que já foram auto-aprovadas pelo trigger
+    // absence_report_apply (anexo ou categoria 'doenca') não aparecem aqui.
+    { data: pendingAbsenceRaw },
+    // ── Conteúdo das abas do prontuário.
+    { data: recentAppointments },
+    { treatmentPlan, goals },
+    { data: teamAccess },
+    { data: billingItems },
+    hasPendingPtsNotice,
+    { notesRaw, goalDescriptionById },
+    behaviorCatalog,
+    abaPrograms,
+    { data: journeyDrafts },
+    { data: healthPlans },
+  ] = await Promise.all([
+    logRecordAccess(supabase, id, "prontuario", user?.id),
+    supabase
+      .from("guardians")
+      .select("id, full_name, phone, is_emergency_contact, is_financial")
+      .eq("patient_id", id),
+    getPatientJourney(supabase, patient),
+    getPatientIdentitySummary(supabase, id),
+    supabase
+      .from("profiles")
+      .select("id, full_name, is_evaluator")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .eq("role", "terapeuta")
+      .eq("hidden_in_app", false)
+      .eq("active", true)
+      .order("full_name"),
+    supabase.from("rooms").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase
+      .from("insurer_price_tables")
+      .select("insurer_id, procedure_code, procedure_name")
+      .order("procedure_code"),
+    supabase
+      .from("authorizations")
+      .select(
+        "id, guide_number, procedure_code, sessions_authorized, sessions_used, valid_from, valid_to, status, authorization_password, password_valid_until, patient_insurance!inner(patient_id, insurers(name))",
+      )
+      .eq("patient_insurance.patient_id", id)
+      .order("valid_from", { ascending: false }),
+    supabase
+      .from("documents")
+      .select(DOCUMENT_ROW_COLUMNS)
+      .eq("patient_id", id)
+      .order("uploaded_at", { ascending: false }),
+    user
+      ? supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle()
+          .then((r) => r.data)
+      : null,
+    getFeedPosts(supabase, id),
+    supabase
+      .from("absence_reports")
+      .select(
+        "id, reason_category, reason_text, attachment_storage_path, appointments!inner(patient_id, starts_at), profiles!reported_by(full_name)",
+      )
+      .eq("appointments.patient_id", id)
+      .eq("status", "em_analise")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("appointments")
+      .select("id, starts_at, status")
+      .eq("patient_id", id)
+      .not("status", "in", NON_OCCURRED_IN_FILTER)
+      .order("starts_at", { ascending: false })
+      .limit(20),
+    getPlanWithGoals(supabase, id),
+    supabase
+      .from("patient_access")
+      .select("id, profile_id, profiles!profile_id(full_name, council_type)")
+      .eq("patient_id", id)
+      .eq("access_type", "terapeuta")
+      .is("revoked_at", null),
+    supabase
+      .from("billing_items")
+      .select("id, amount, status, appointment_id, appointments!inner(patient_id, starts_at, discipline)")
+      .eq("appointments.patient_id", id),
+    checkHasPendingPtsNotice(id),
+    getNotesWithGoalNames(supabase, id),
+    getBehaviorCatalog(supabase, { activeOnly: false }),
+    getPatientAbaLearningCurves(supabase, patient.id),
+    supabase
+      .from("registration_drafts")
+      .select("id, extracted, authorized_guide, plan_authorized_at, authorization_id, authorization_waived")
+      .eq("patient_id", id)
+      .neq("status", "rejected")
+      .order("created_at", { ascending: false }),
+    supabase.from("patient_insurance").select("insurer_id").eq("patient_id", id).eq("is_private", false),
+  ]);
 
   // Nem todo terapeuta é avaliador: a 1ª avaliação só pode ser agendada para
   // quem o gestor marcou em Gestor › Equipe (profiles.is_evaluator). A grade
   // de sessões (etapa 4) continua usando a lista completa.
   const evaluatorTherapists = (therapists ?? []).filter((t) => t.is_evaluator);
 
-  const { data: rooms } = await supabase
-    .from("rooms")
-    .select("id, name")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .order("name");
+  const insurerProceduresMap = new Map<string, { code: string; name: string }[]>();
+  for (const price of pricesData ?? []) {
+    const existing = insurerProceduresMap.get(price.insurer_id) ?? [];
+    if (!existing.some((p) => p.code === price.procedure_code)) {
+      existing.push({ code: price.procedure_code, name: price.procedure_name });
+    }
+    insurerProceduresMap.set(price.insurer_id, existing);
+  }
 
-  const { data: insurers } = await supabase
-    .from("insurers")
-    .select("id, name")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .order("name");
-
-  // Seção fixa "Guias" (sempre visível, inclusive com o paciente já ativo —
-  // diferente do formulário do passo 3 do checklist, que só aparece durante
-  // o onboarding). Histórico completo, mais recente primeiro.
-  const { data: authorizationHistoryRaw } = await supabase
-    .from("authorizations")
-    .select(
-      "id, guide_number, procedure_code, sessions_authorized, sessions_used, valid_from, valid_to, status, authorization_password, password_valid_until, patient_insurance!inner(patient_id, insurers(name))",
-    )
-    .eq("patient_insurance.patient_id", id)
-    .order("valid_from", { ascending: false });
+  const insurers = (insurersRaw ?? []).map((ins) => ({
+    id: ins.id,
+    name: ins.name,
+    procedures: insurerProceduresMap.get(ins.id) ?? [],
+  }));
 
   const authorizationHistory = (authorizationHistoryRaw ?? []).map((a) => {
     const pi = a.patient_insurance;
@@ -155,61 +293,59 @@ export default async function PacientePage({
     };
   });
 
-  // RLS de `documents` decide sozinha o que aparece aqui por papel — nunca
-  // filtramos manualmente por role na aplicação (gestor/supervisor/recepção/
-  // faturamento veem tudo da clínica; terapeuta só do paciente vinculado;
-  // responsável só o que tiver shared_with_family=true).
-  const { data: documents } = await supabase
-    .from("documents")
-    .select("id, category, uploaded_at, valid_until, shared_with_family")
-    .eq("patient_id", id)
-    .order("uploaded_at", { ascending: false });
+  const canUploadDocuments = !!viewerProfile && CAN_UPLOAD_ROLES.includes(viewerProfile.role);
+  // Quem pode de fato abrir /supervisao pra usar os links do quadro de
+  // próximo passo (ver lib/roles.ts ROLE_ALLOWED_PREFIXES) — recepção não pode,
+  // o middleware manda de volta.
+  const canNavigateToSupervisao = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
+  // Quadro "Próximo passo": todos veem o status; só recepção/gestor agem.
+  const canActOnJourney = viewerProfile?.role === "recepcao" || viewerProfile?.role === "gestor";
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Passo 1: o cartão da Fila, para o contato mais recente deste paciente.
+  const needsPlanRequest = journey.key === "aguardando_envio_guia" || journey.key === "aguardando_autorizacao";
+  const planDraft =
+    needsPlanRequest && canActOnJourney && journeyDrafts?.[0] ? await getSingleRegistrationDraft(supabase, journeyDrafts[0].id) : null;
 
-  let canUploadDocuments = false;
-  // Quem pode de fato abrir /supervisao pra usar os links do checklist de
-  // entrada (ver lib/roles.ts ROLE_ALLOWED_PREFIXES) — recepção não pode,
-  // o middleware manda de volta; ver IntakeChecklist.linksNavigable.
-  let canNavigateToSupervisao = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    canUploadDocuments = !!viewerProfile && CAN_UPLOAD_ROLES.includes(viewerProfile.role);
-    canNavigateToSupervisao = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
+  // Guia que o plano já autorizou e que ainda não está no prontuário.
+  const guideDraft = (journeyDrafts ?? []).find((d) => d.authorized_guide) ?? journeyDrafts?.[0];
+  const knownGuide = parseAuthorizedGuide(guideDraft?.authorized_guide) ?? suggestedGuideFromExtraction(guideDraft?.extracted);
+  const knownProcedures = knownGuide?.procedures.length
+    ? knownGuide.procedures.map((p) => ({ code: p.code, sessions: String(p.quantity) }))
+    : [{ code: knownGuide?.procedure_code ?? "", sessions: String(knownGuide?.sessions_authorized ?? "") }];
+  const guideInitial = {
+    insurerId: (healthPlans?.length === 1 && healthPlans[0].insurer_id) || "",
+    // "AUT-…" e "AVAL" eram preenchidos pelo sistema, não pelo plano: não voltam como dado.
+    guideNumber: knownGuide?.guide_number?.startsWith("AUT-") ? "" : (knownGuide?.guide_number ?? ""),
+    procedures: knownProcedures.map((p) => (p.code === "AVAL" ? { code: "", sessions: "" } : p)),
+    validFrom: knownGuide?.valid_from ?? new Date().toLocaleDateString("en-CA", { timeZone: CLINIC_TIMEZONE }),
+    validTo: knownGuide?.valid_to ?? "",
+    password: knownGuide?.authorization_password ?? "",
+    passwordValidUntil: knownGuide?.password_valid_until ?? "",
+    cid: patient.cid ?? "",
+  };
+  const guidePending =
+    !activeAuthorization &&
+    (journeyDrafts ?? []).some((d) => d.plan_authorized_at && !d.authorization_id && !d.authorization_waived);
+
+  const isPtsStage = ["criar_pts", "revisar_pts", "marcar_sessao", "aguardando_sessao"].includes(journey.key);
+  const newPlanHref = `/supervisao/planos/novo?paciente=${patient.id}`;
+  let journeyHref: string | null = null;
+  let journeyWaiting: string | null = null;
+  if (journey.key === "criar_pts") {
+    if (canNavigateToSupervisao) journeyHref = newPlanHref;
+    else journeyWaiting = "Aguardando a supervisão criar o PTS.";
+  } else if (journey.key === "revisar_pts") {
+    if (canNavigateToSupervisao) journeyHref = "/supervisao?tab=planos";
+    else journeyWaiting = "Aguardando a supervisão aprovar.";
+  } else if (journey.key === "marcar_sessao") {
+    if (canActOnJourney || canNavigateToSupervisao) journeyHref = `/recepcao#nova-sessao:${patient.id}`;
+  } else if (!canActOnJourney) {
+    if (canNavigateToSupervisao && (journey.key === "agendar_avaliacao" || journey.key === "avaliacao_agendada")) {
+      journeyHref = "/supervisao?tab=agenda1a";
+    } else if (journey.key === "registrar_guia") {
+      journeyWaiting = "Aguardando a recepção registrar a guia.";
+    }
   }
-
-  // Mural da família (PRD §4) — mural independente das evoluções, mesma
-  // regra de RLS (feed_posts_read) decide o que aparece; ver lib/feed-posts.ts.
-  const feedPosts = await getFeedPosts(supabase, id);
-
-  // Cadastro assistido por IA (20260907000001_registration_drafts.sql) —
-  // documentos enviados por WhatsApp/portal deste paciente ainda não
-  // processados/validados. status='validated'/'rejected' não aparece mais
-  // (já virou dado real ou foi descartado).
-  const { data: registrationDrafts } = await supabase
-    .from("registration_drafts")
-    .select("id, status, created_at")
-    .eq("patient_id", id)
-    .in("status", ["pending", "processing", "extracted", "failed"])
-    .order("created_at", { ascending: false });
-
-  // Faltas informadas pela família ainda aguardando decisão da recepção
-  // (PRD §5) — as que já foram auto-aprovadas pelo trigger
-  // absence_report_apply (anexo ou categoria 'doenca') não aparecem aqui.
-  const { data: pendingAbsenceRaw } = await supabase
-    .from("absence_reports")
-    .select(
-      "id, reason_category, reason_text, attachment_storage_path, appointments!inner(patient_id, starts_at), profiles!reported_by(full_name)",
-    )
-    .eq("appointments.patient_id", id)
-    .eq("status", "em_analise")
-    .order("created_at", { ascending: false });
 
   const pendingAbsenceReports: PendingAbsenceReport[] = (pendingAbsenceRaw ?? []).map((r) => ({
     id: r.id,
@@ -220,70 +356,6 @@ export default async function PacientePage({
     reportedByName:
       (Array.isArray(r.profiles) ? r.profiles[0]?.full_name : r.profiles?.full_name) ?? "Responsável",
   }));
-
-  // ── Conteúdo das abas do prontuário (Paciente.dc.html) — só vale a pena
-  // buscar quando o paciente já tem histórico de operação (estágio 5); um
-  // interessado/avaliação ainda não tem sessão, plano ou lançamento algum.
-  const [
-    { data: recentAppointments },
-    { data: treatmentPlan },
-    { data: teamAccess },
-    { data: billingItems },
-    hasPendingPtsNotice,
-  ] = await Promise.all([
-    supabase
-      .from("appointments")
-      .select("id, starts_at, status")
-      .eq("patient_id", id)
-      .order("starts_at", { ascending: false })
-      .limit(20),
-    supabase
-      .from("treatment_plans")
-      .select("id, status, approved_at, version")
-      .eq("patient_id", id)
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("patient_access")
-      .select("id, profile_id, profiles!profile_id(full_name, council_type)")
-      .eq("patient_id", id)
-      .eq("access_type", "terapeuta")
-      .is("revoked_at", null),
-    supabase
-      .from("billing_items")
-      .select("id, amount, status, appointment_id, appointments!inner(patient_id, starts_at, discipline)")
-      .eq("appointments.patient_id", id),
-    checkHasPendingPtsNotice(id),
-  ]);
-
-  const { data: goals } = treatmentPlan
-    ? await supabase
-        .from("plan_goals")
-        .select("id, description, domain, criterion, status")
-        .eq("treatment_plan_id", treatmentPlan.id)
-    : { data: [] as { id: string; description: string; domain: string; criterion: string | null; status: string }[] };
-
-  const { data: notesRaw } = await supabase
-    .from("session_notes")
-    .select(
-      "id, version, structured, free_text, created_at_server, appointment_id, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)",
-    )
-    .eq("appointments.patient_id", id)
-    .order("created_at_server", { ascending: false })
-    .limit(10);
-
-  const behaviorCatalog = await getBehaviorCatalog(supabase, { activeOnly: false });
-  const allMetaGoalIds = Array.from(
-    new Set(
-      (notesRaw ?? []).flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id)),
-    ),
-  );
-  const goalDescriptionById = new Map<string, string>();
-  if (allMetaGoalIds.length > 0) {
-    const { data: metaGoals } = await supabase.from("plan_goals").select("id, description").in("id", allMetaGoalIds);
-    for (const g of metaGoals ?? []) goalDescriptionById.set(g.id, g.description);
-  }
 
   const frequency: FrequencyDay[] = (recentAppointments ?? [])
     .slice()
@@ -327,8 +399,6 @@ export default async function PacientePage({
     status: b.status,
   }));
 
-  const abaPrograms = await getPatientAbaLearningCurves(supabase, patient.id);
-
   const teamText =
     (teamAccess ?? []).length > 0 ? (
       <div className="flex flex-col gap-0.5">
@@ -366,7 +436,7 @@ export default async function PacientePage({
 
   const authorizationText = activeAuthorization ? (
     <span>
-      {activeInsurance?.insurerName ?? "Convênio"} · {activeAuthorization.guideNumber ?? "sem nº de guia"}
+      {activeInsurance?.insurerName ?? "Plano de Saúde"} · {activeAuthorization.guideNumber ?? "sem nº de guia"}
       <br />
       <span className="text-ink-faint">
         {activeAuthorization.sessionsUsed} de {activeAuthorization.sessionsAuthorized} sessões usadas · válida
@@ -379,53 +449,7 @@ export default async function PacientePage({
 
   const documentsContent = (
     <>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Documento</th>
-            <th>Data</th>
-            <th>Visível à família</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {(documents ?? []).map((doc) => {
-            const validityBadge = getValidityBadge(doc.valid_until);
-            return (
-              <tr key={doc.id}>
-                <td className="font-semibold">
-                  {DOCUMENT_CATEGORY_LABEL[doc.category] ?? doc.category}
-                  {validityBadge && (
-                    <span
-                      className={`tag-status ml-2 ${validityBadge.label === "Vencido" ? "st-falta" : "st-agendada"}`}
-                    >
-                      {validityBadge.label}
-                    </span>
-                  )}
-                </td>
-                <td>
-                  {fmtDate(doc.uploaded_at)}
-                  {doc.valid_until && ` · válido até ${fmtDate(`${doc.valid_until}T00:00:00`)}`}
-                </td>
-                <td>{doc.shared_with_family ? "Sim" : "Não"}</td>
-                <td className="text-right">
-                  <div className="flex flex-col items-end gap-1.5">
-                    <DocumentViewButton documentId={doc.id} />
-                    {isSignableCategory(doc.category) && <SendSignatureRequestButton documentId={doc.id} />}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-          {(documents ?? []).length === 0 && (
-            <tr>
-              <td colSpan={4} className="text-ink-faint">
-                Nenhum documento anexado.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <DocumentsTable documents={mapDocumentRows(documents)} />
       {canUploadDocuments && (
         <div className="mt-4">
           <DocumentUploadForm patientId={patient.id} />
@@ -434,19 +458,13 @@ export default async function PacientePage({
     </>
   );
 
-  const initials = patient.full_name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 
   const primaryGuardian =
-    (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0] ?? null;
+    pickFinancialOrFirst(guardians) ?? null;
 
   return (
     <main className="flex flex-1 flex-col">
-      <PageContainer>
+      <PageContainer fullBleed className="max-w-[1600px] 2xl:max-w-[2400px]">
         <div className="mb-2">
           <BackButton
             fallbackHref="/recepcao/pacientes"
@@ -457,16 +475,17 @@ export default async function PacientePage({
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Coluna Lateral Sticky: Identidade & Resumo Clínico */}
-          <aside className="lg:col-span-4 xl:col-span-3">
+          <aside className="lg:col-span-4 xl:col-span-3 2xl:col-span-2">
             <div className="space-y-4 lg:sticky lg:top-4">
               <PatientIdentityBar
+                patientId={id}
                 patientName={patient.full_name}
                 insurance={
                   activeInsurance
                     ? {
                         insurerName: activeInsurance.insurerName,
                         cardNumber: activeInsurance.cardNumber,
+                        badgeColor: activeInsurance.badgeColor,
                       }
                     : null
                 }
@@ -476,6 +495,7 @@ export default async function PacientePage({
                     : null
                 }
                 variant="sidebar"
+                hideName
               />
 
               {(patient.complaint ||
@@ -522,6 +542,30 @@ export default async function PacientePage({
                 </div>
               )}
 
+              <div className="rounded-xl border border-paper-line-strong bg-paper p-4 shadow-2xs">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-faint">Endereço</h3>
+                <div className="text-xs">
+                  {patient.address_logradouro || patient.address_numero || patient.address_bairro ? (
+                    <>
+                      <p className="font-semibold text-ink">
+                        {[patient.address_logradouro, patient.address_numero].filter(Boolean).join(", ")}
+                        {patient.address_complemento ? ` — ${patient.address_complemento}` : ""}
+                      </p>
+                      <p className="text-ink-soft">
+                        {[patient.address_bairro, patient.address_cidade && patient.address_uf
+                          ? `${patient.address_cidade}/${patient.address_uf}`
+                          : patient.address_cidade || patient.address_uf]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {patient.address_cep && <p className="text-ink-faint">CEP {patient.address_cep}</p>}
+                    </>
+                  ) : (
+                    <p className="text-ink-faint">Não informado</p>
+                  )}
+                </div>
+              </div>
+
               {(guardians ?? []).length > 1 && (
                 <div className="rounded-xl border border-paper-line bg-paper p-3 shadow-2xs">
                   <span className="text-[11px] font-semibold text-ink-faint">Outros Responsáveis:</span>
@@ -547,21 +591,16 @@ export default async function PacientePage({
             </div>
           </aside>
 
-          {/* Painel Central Conteúdo Principal */}
-          <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-            {/* Header & Ações */}
+          <div className="space-y-6 lg:col-span-8 xl:col-span-9 2xl:col-span-10">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-line pb-4">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                  {patient.birth_date ? `Nasc. ${fmtDate(`${patient.birth_date}T00:00:00`)} · ` : ""}
-                  {activeInsurance?.insurerName ?? "Particular"}
-                  {activeAuthorization?.guideNumber ? ` · guia ${activeAuthorization.guideNumber}` : ""}
-                </span>
-                <h1 className="m-0 text-2xl font-bold text-ink">{patient.full_name}</h1>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <EditRegistrationButton
+              <EditRegistrationButton
+                  kicker={
+                    <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                      {patient.birth_date ? `Nasc. ${fmtDate(`${patient.birth_date}T00:00:00`)} · ` : ""}
+                      {activeInsurance?.insurerName ?? "Particular"}
+                      {activeAuthorization?.guideNumber ? ` · guia ${activeAuthorization.guideNumber}` : ""}
+                    </span>
+                  }
                   patientId={patient.id}
                   fullName={patient.full_name}
                   birthDate={patient.birth_date}
@@ -574,27 +613,52 @@ export default async function PacientePage({
                   allergies={patient.allergies}
                   comorbidities={patient.comorbidities}
                   entrySource={patient.entry_source}
-                />
-                <a href={`/recepcao/pacientes/${patient.id}/gestao`} className="btn btn-secondary text-xs">
-                  Convênios & Cobranças
-                </a>
-                <a href={`/recepcao/pacientes/${patient.id}/rede-externa`} className="btn btn-secondary text-xs">
-                  Rede externa
-                </a>
-                <a href={`/recepcao#nova-sessao:${patient.id}`} className="btn btn-primary text-xs">
+                  address={{
+                    cep: patient.address_cep,
+                    logradouro: patient.address_logradouro,
+                    numero: patient.address_numero,
+                    complemento: patient.address_complemento,
+                    bairro: patient.address_bairro,
+                    cidade: patient.address_cidade,
+                    uf: patient.address_uf,
+                  }}
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/recepcao/pacientes/${patient.id}/gestao`} className="btn btn-secondary text-xs">
+                  Planos de Saúde & Cobranças
+                </Link>
+                <Link href={`/recepcao#nova-sessao:${patient.id}`} className="btn btn-primary text-xs">
                   + Nova sessão
-                </a>
+                </Link>
               </div>
             </div>
 
-            {/* Próximo Passo Checklist se o paciente não for ativo ainda */}
-            {stage < 5 && (
+            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-6">
+            {journey.key !== "ativo" && (
               <div id="proximo-passo" className="card scroll-mt-6">
                 <div className="card-kicker">Próximo passo</div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <StageChecklist stage={stage} />
-                  <div>
-                    {stage === 1 && (
+                  <StageChecklist journey={journey} actionHref={journeyHref} waiting={journeyWaiting} hideStatus={!!planDraft} />
+                  <div className="flex flex-col gap-4">
+                    {planDraft && (
+                      <PlanRequestStep
+                        item={buildFilaItem(
+                          draftToFilaSource(planDraft, {
+                            id: planDraft.id,
+                            patientName: patient.full_name,
+                            assignedToId: null,
+                            assignedToName: null,
+                            overdue: false,
+                            postponed: false,
+                          }),
+                          new Date().getTime(),
+                        )}
+                        detail={toFilaDetail(planDraft)}
+                      />
+                    )}
+                    {canActOnJourney && journey.key === "agendar_avaliacao" && (
                       <StageActionForm action={scheduleEvaluation.bind(null, patient.id)} submitLabel="Agendar avaliação">
                         <select name="therapist_id" required className="input" disabled={evaluatorTherapists.length === 0}>
                           <option value="">Terapeuta avaliador</option>
@@ -617,41 +681,44 @@ export default async function PacientePage({
                         <input type="time" name="time" required className="input" />
                       </StageActionForm>
                     )}
-                    {stage === 2 && (
+                    {canActOnJourney && journey.key === "avaliacao_agendada" && (
                       <StageActionForm action={markEvaluationDone.bind(null, patient.id)} submitLabel="Marcar avaliação como realizada">
                         <p className="text-sm text-ink-soft">Confirma que a avaliação já aconteceu?</p>
                       </StageActionForm>
                     )}
-                    {stage === 3 && (
-                      <StageActionForm action={registerAuthorization.bind(null, patient.id)} submitLabel="Registrar autorização">
-                        <AuthorizationFormFields insurers={insurers} />
-                      </StageActionForm>
+                    {canActOnJourney && journey.key === "registrar_guia" && (
+                      <GuideStep patientId={patient.id} insurers={insurers} initial={guideInitial} />
                     )}
-                    {stage === 4 && (
-                      <StageActionForm action={activatePatient.bind(null, patient.id)} submitLabel="Montar grade (1ª sessão)">
-                        <select name="therapist_id" required className="input">
-                          <option value="">Terapeuta</option>
-                          {(therapists ?? []).map((t) => (
-                            <option key={t.id} value={t.id}>{t.full_name}</option>
-                          ))}
-                        </select>
-                        <select name="room_id" required className="input">
-                          <option value="">Sala</option>
-                          {(rooms ?? []).map((r) => (
-                            <option key={r.id} value={r.id}>{r.name}</option>
-                          ))}
-                        </select>
-                        <input type="date" name="date" required className="input" />
-                        <input type="time" name="time" required className="input" />
-                        <input type="text" name="discipline" required placeholder="Disciplina" className="input" />
-                      </StageActionForm>
+                    {canActOnJourney && guidePending && journey.key !== "registrar_guia" && !needsPlanRequest && (
+                      <details className="rounded-lg border border-status-pending-text/60 p-3">
+                        <summary className="cursor-pointer text-sm font-semibold text-status-pending-text">
+                          Guia pendente de cadastro: anexar ou preencher
+                        </summary>
+                        <div className="mt-3">
+                          <GuideStep patientId={patient.id} insurers={insurers} initial={guideInitial} />
+                        </div>
+                      </details>
+                    )}
+                    {canNavigateToSupervisao && journey.key === "registrar_guia" && (
+                      <Link href={newPlanHref} className="btn btn-secondary self-start no-underline">
+                        Criar PTS
+                      </Link>
+                    )}
+                    {isPtsStage && viewerProfile?.role === "gestor" && (
+                      <details>
+                        <summary className="cursor-pointer text-sm font-semibold text-ink-soft">Mais ações</summary>
+                        <div className="mt-2">
+                          <StageActionForm action={markPatientActiveDirectly.bind(null, patient.id)} submitLabel="Ativar sem 1ª sessão">
+                            <p className="text-sm text-ink-soft">Ativa o paciente sem PTS aprovado ou sessão realizada.</p>
+                          </StageActionForm>
+                        </div>
+                      </details>
                     )}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Abas Principais do Prontuário */}
             <PatientTabs
               frequency={frequency}
               goals={goalRows}
@@ -669,74 +736,15 @@ export default async function PacientePage({
               patientId={patient.id}
               initialHasPendingPtsNotice={hasPendingPtsNotice}
             />
+            </div>
 
-            {/* Seções Adicionais Operacionais */}
-            {(registrationDrafts ?? []).length > 0 && (
-              <div className="card">
-                <div className="card-kicker">Dados extraídos aguardando validação</div>
-                <ul className="flex flex-col gap-2">
-                  {(registrationDrafts ?? []).map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="text-ink-soft">
-                        {d.status === "extracted"
-                          ? "Documentos lidos pela IA — pronto para conferir"
-                          : d.status === "failed"
-                            ? "Extração falhou — reprocessar ou preencher manualmente"
-                            : "Lendo documentos…"}
-                      </span>
-                      <a href={`/recepcao/pre-cadastros/${d.id}`} className="btn btn-secondary text-xs">
-                        Conferir
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
+            <div className="min-w-0 space-y-6">
             {pendingAbsenceReports.length > 0 && (
               <div className="card">
                 <div className="card-kicker">Faltas informadas pela família</div>
                 <AbsenceReportsList patientId={patient.id} reports={pendingAbsenceReports} />
               </div>
             )}
-
-            <div id="checklist-entrada" className="scroll-mt-6 card">
-              <div className="card-kicker">Checklist operacional de entrada</div>
-              <IntakeChecklist
-                patientId={patient.id}
-                steps={intakeSteps}
-                manualSteps={{
-                  primeiro_contato: "Registrar contato",
-                  contrato_enviado: "Marcar contrato enviado",
-                  pagamento_confirmado: "Confirmar pagamento",
-                  grupo_whatsapp: "Incluído no grupo",
-                }}
-                links={{
-                  anamnese_realizada: {
-                    label: "Registrar 1ª avaliação (anamnese)",
-                    href: `/supervisao/pacientes/${patient.id}/anamnese`,
-                    navigable: canNavigateToSupervisao,
-                  },
-                  equipe_definida: { label: "Definir equipe", href: `/recepcao/pacientes/${patient.id}/gestao#equipe` },
-                  reuniao_interdisciplinar: {
-                    label: "Nova reunião",
-                    href: `/supervisao/reunioes/nova?paciente=${patient.id}&tipo=interdisciplinar`,
-                    navigable: canNavigateToSupervisao,
-                  },
-                  pts_construido: {
-                    label: "Montar PTS",
-                    href: `/supervisao/planos/novo?paciente=${patient.id}`,
-                    navigable: canNavigateToSupervisao,
-                  },
-                  pts_validado: { label: "Fila de aprovação", href: `/supervisao`, navigable: canNavigateToSupervisao },
-                  devolutiva_familia: {
-                    label: "Registrar devolutiva",
-                    href: `/supervisao/reunioes/nova?paciente=${patient.id}&tipo=devolutiva`,
-                    navigable: canNavigateToSupervisao,
-                  },
-                }}
-              />
-            </div>
 
             <div id="guias" className="scroll-mt-6 card">
               <div className="mb-3.5 flex items-center justify-between gap-3">
@@ -746,7 +754,7 @@ export default async function PacientePage({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Convênio</th>
+                    <th>Plano de Saúde</th>
                     <th>Nº guia / senha</th>
                     <th>Procedimento</th>
                     <th>Sessões</th>
@@ -834,6 +842,8 @@ export default async function PacientePage({
                   <FeedPostForm patientId={patient.id} />
                 </div>
               )}
+            </div>
+            </div>
             </div>
           </div>
         </div>

@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { DoorOpen, UserCheck, X, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/toast-provider";
-import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { formatTime } from "../today-agenda-format";
 import { confirmCheckinRequest, discardCheckinRequest } from "./actions";
 import { printCoupon } from "@/lib/print-coupon";
 import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
 
-export type ChegadaAppointmentInfo = {
+type ChegadaAppointmentInfo = {
   id: string;
   startsAt: string;
   status: string;
@@ -52,10 +52,6 @@ const NEGATIVE_APPOINTMENT_STATUSES = [
   "cancelada_terapeuta",
   "cancelada_clinica",
 ];
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: CLINIC_TIMEZONE });
-}
 
 function minutesAgo(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -134,7 +130,7 @@ function ChegadaCard({ item }: { item: ChegadaItem }) {
 
   // Contagem discreta antes da entrada automática — só roda enquanto elegível
   // e não segurada pela recepção. Um único intervalo por card, sem depender
-  // de re-render (router.refresh() a cada 60s não reinicia a contagem porque
+  // de re-render (o router.refresh() periódico não reinicia a contagem porque
   // a instância do componente é a mesma, mantida pela key={item.id}).
   useEffect(() => {
     if (!autoConfirmActive) return;
@@ -307,6 +303,8 @@ function ChegadaCard({ item }: { item: ChegadaItem }) {
   );
 }
 
+const REALTIME_REFRESH_DEBOUNCE_MS = 5_000;
+
 export function ChegadasList({ initialItems, clinicId }: { initialItems: ChegadaItem[]; clinicId: string }) {
   const router = useRouter();
   const items = initialItems;
@@ -316,6 +314,25 @@ export function ChegadasList({ initialItems, clinicId }: { initialItems: Chegada
   // resolvidos no servidor) + poll de segurança de 60s, porque o painel da
   // recepção pode ficar aberto o dia todo e o websocket cair sem avisar —
   // mesmo raciocínio de components/realtime-appointment-toast.tsx.
+  // Refresh disparado por realtime é agrupado (trailing de 5s): uma rajada de
+  // eventos vira UM router.refresh(), que re-renderiza o layout inteiro da
+  // recepção (dezenas de queries). O som, esse sim, continua imediato.
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleRefresh = useCallback(() => {
+    if (refreshTimerRef.current) return;
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTimerRef.current = null;
+      router.refresh();
+    }, REALTIME_REFRESH_DEBOUNCE_MS);
+  }, [router]);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
@@ -325,23 +342,27 @@ export function ChegadasList({ initialItems, clinicId }: { initialItems: Chegada
         { event: "INSERT", schema: "public", table: "checkin_requests", filter: `clinic_id=eq.${clinicId}` },
         () => {
           playChime();
-          router.refresh();
+          scheduleRefresh();
         },
       )
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "checkin_requests", filter: `clinic_id=eq.${clinicId}` },
-        () => router.refresh(),
+        () => scheduleRefresh(),
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [clinicId, router]);
+  }, [clinicId, scheduleRefresh]);
 
   useEffect(() => {
-    const interval = setInterval(() => router.refresh(), 60_000);
+    // Chegadas vêm pelo Realtime acima; o poll é só rede de segurança.
+    // Aba oculta não precisa de poll; ao voltar, o visibilitychange atualiza.
+    const interval = setInterval(() => {
+      if (!document.hidden) router.refresh();
+    }, 5 * 60_000);
     const onVisibility = () => {
       if (!document.hidden) router.refresh();
     };

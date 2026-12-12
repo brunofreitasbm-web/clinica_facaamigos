@@ -1,21 +1,28 @@
-// lib/registration-drafts-process.ts
 // Executa a extração de verdade (chamada ao Gemini) sobre um rascunho de
 // "cadastro assistido por IA": baixa os arquivos do Storage, chama
 // extractRegistrationFromFiles e normaliza o resultado. Reivindicação
 // atômica via a função SQL `claim_registration_drafts` (migration
 // 20260907000001) evita que duas execuções do cron processem o mesmo
 // rascunho ao mesmo tempo. Usado por app/api/extractions/process/route.ts
-// (cron, em lote) e por app/recepcao/pre-cadastros/actions.ts
-// (reprocessDraft, um rascunho específico).
+// (cron, em lote), por app/recepcao/pre-cadastros/actions.ts (reprocessDraft,
+// um rascunho específico) e, em segundo plano logo após o webhook do WhatsApp,
+// por lib/whatsapp-cold-media.ts (extração imediata, sem esperar o cron).
+// Toda extração bem-sucedida promove o rascunho a lead (promoteDraftToLead).
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extractRegistrationFromFiles, applyNormalization } from "@/lib/document-extraction";
+import { promoteDraftToLead } from "@/lib/whatsapp-lead";
+import { splitSiblingsFromDraft } from "@/lib/draft-split-db";
+import { mergeBotCollectedIntoExtraction } from "@/lib/lead-pendencies";
+import { applyManualOverrides } from "@/lib/draft-adjust-pure";
+import type { Json } from "@/lib/database.types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 // Teto prático de payload inline pro Gemini (base64 de 25MB de arquivos vira
 // ~33MB de JSON) — soma dos arquivos originais antes de virar base64.
 const MAX_TOTAL_INLINE_BYTES = 18 * 1024 * 1024;
 
-export type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
+type ProcessDraftOutcome = { draftId: string; status: "extracted" | "failed"; error?: string };
 
 async function downloadFileAsBase64(
   admin: ReturnType<typeof createAdminClient>,
@@ -42,11 +49,42 @@ async function runExtractionForDraft(
 ): Promise<ProcessDraftOutcome> {
   const { data: files } = await admin
     .from("registration_draft_files")
-    .select("id, storage_path, mime_type, size_bytes")
+    .select("id, storage_path, mime_type, size_bytes, detected_type")
     .eq("draft_id", draft.id)
     .order("created_at", { ascending: true });
 
+  // O que o responsável digitou no bot de agendamento (bot_collected, migration
+  // 20260921060000) — coluna ainda fora de database.types.ts, daí a leitura solta.
+  const { data: botRow } = await (admin as unknown as SupabaseClient)
+    .from("registration_drafts")
+    .select("bot_collected, extracted")
+    .eq("id", draft.id)
+    .maybeSingle();
+  const botCollected = (botRow as { bot_collected: unknown } | null)?.bot_collected ?? null;
+
+  // Correções da recepção ("Ajustar cadastro"): valem por cima da leitura da IA e do bot, em toda releitura.
+  // Leitura à parte e tolerante: sem a coluna (migration 20261114150000), nada é reaplicado e o resto segue igual.
+  const { data: overrideRow, error: overrideError } = await (admin as unknown as SupabaseClient)
+    .from("registration_drafts")
+    .select("manual_overrides")
+    .eq("id", draft.id)
+    .maybeSingle();
+  const manualOverrides = overrideError ? null : ((overrideRow as { manual_overrides: unknown } | null)?.manual_overrides ?? null);
+
   if (!files || files.length === 0) {
+    // Rascunho criado pelo bot sem nenhum arquivo: não há o que a IA ler, mas os
+    // dados digitados já bastam — vira "extraído" sem chamar o Gemini.
+    if (botCollected) {
+      const merged = applyManualOverrides(
+        mergeBotCollectedIntoExtraction((botRow as { extracted: unknown }).extracted, botCollected),
+        manualOverrides,
+      );
+      await admin
+        .from("registration_drafts")
+        .update({ status: "extracted", extracted: merged as Json, error: null, processed_at: new Date().toISOString() })
+        .eq("id", draft.id);
+      return { draftId: draft.id, status: "extracted" };
+    }
     await admin.from("registration_drafts").update({ status: "failed", error: "Rascunho sem arquivos." }).eq("id", draft.id);
     return { draftId: draft.id, status: "failed", error: "Rascunho sem arquivos." };
   }
@@ -103,11 +141,17 @@ async function runExtractionForDraft(
     );
   }
 
+  // Resposta digitada no bot vence a leitura da IA; a correção da recepção vence as duas.
+  const finalExtracted = applyManualOverrides(
+    botCollected ? mergeBotCollectedIntoExtraction(normalized, botCollected) : normalized,
+    manualOverrides,
+  );
+
   await admin
     .from("registration_drafts")
     .update({
       status: "extracted",
-      extracted: normalized,
+      extracted: finalExtracted as Json,
       fields_confidence: normalized.confidence,
       warnings: normalized.warnings,
       model: outcome.model,
@@ -117,10 +161,11 @@ async function runExtractionForDraft(
     .eq("id", draft.id);
 
   // Guarda o tipo de documento sugerido em cada arquivo, pra a UI de
-  // validação já pré-selecionar a categoria.
+  // validação já pré-selecionar a categoria. Arquivo que o bot já classificou
+  // (a etapa em que foi enviado — laudo, guia, carteirinha) mantém o tipo.
   for (const doc of normalized.documents) {
     const file = included[doc.index];
-    if (file) {
+    if (file && !file.detected_type) {
       await admin.from("registration_draft_files").update({ detected_type: doc.kind }).eq("id", file.id);
     }
   }
@@ -132,6 +177,26 @@ async function runExtractionForDraft(
     clinic_id: draft.clinic_id,
     after: { warnings: normalized.warnings.length, files: downloaded.length },
   });
+
+  // Irmãos no mesmo envio: cada criança vira rascunho próprio antes da promoção
+  // a lead — senão o paciente-lead sairia só com a primeira (lib/draft-split.ts).
+  // Os arquivos seguem a numeração que a IA recebeu (`included`, em ordem de envio).
+  const currentExtracted = finalExtracted as Json;
+  await splitSiblingsFromDraft(
+    admin,
+    { id: draft.id, clinic_id: draft.clinic_id, extracted: currentExtracted },
+    included.map((f) => ({ id: f.id, detectedType: f.detected_type })),
+  );
+
+  // Cadastro automático de lead: qualquer caminho que termina em "extracted"
+  // (cron, reprocessamento, execução imediata) promove o rascunho do WhatsApp a
+  // paciente-lead. Falha aqui não desfaz a extração — o rascunho segue na fila
+  // da recepção e o botão "Reprocessar" tenta de novo.
+  try {
+    await promoteDraftToLead(draft.id);
+  } catch (err) {
+    console.error("[Registration Draft] Falha ao promover rascunho a lead:", err);
+  }
 
   return { draftId: draft.id, status: "extracted" };
 }

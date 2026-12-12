@@ -1,46 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { ROLE_HOME, ROLE_ALLOWED_PREFIXES, type Role } from "@/lib/roles";
+import { ROLE_HOME, isPathAllowedForRole, type Role } from "@/lib/roles";
 import { isNextError } from "@/lib/next-utils";
+import { isProfileBlocked } from "@/lib/profile-access";
+import { sessaoVencidaPeloCorte } from "@/lib/session-cutoff";
+import { PUBLIC_PREFIXES, isSessionOnlyPath } from "@/lib/public-paths";
+import {
+  COOKIE_RECADASTRO,
+  decidirRedirecionamentoRecadastro,
+  RECADASTRO_PATH,
+  contaIsentaDeRecadastro,
+} from "@/lib/recadastro";
 
 const LOGIN_PATH = "/login";
 const CHANGE_PASSWORD_PATH = "/trocar-senha";
-
-// Prefixos abertos: a tela pública do check-in por QR (app/checkin), sua
-// API (app/api/checkin), a ficha que a família preenche por link
-// (app/ficha) e a landing page institucional (app/site), que é a porta de
-// entrada de quem ainda nem é paciente. Precisam ser prefixo, não igualdade
-// exata, porque o token vai no path (/checkin/<token>, /ficha/<token>).
-// "/login" continua tratado à parte por igualdade — é o único caminho que
-// também expulsa quem já está logado (ver o uso de LOGIN_PATH abaixo); um
-// recepcionista logado precisa conseguir abrir /checkin para testar o
-// cartaz sem ser redirecionado, /ficha para conferir o link antes de mandar
-// para a família, e /site para revisar a página antes de divulgar o link.
-//
-// /robots.txt e /sitemap.xml (app/robots.ts, app/sitemap.ts) também entram:
-// são pedidos por crawler, sem cookie de sessão — sem isso aqui, o
-// middleware redirecionava os dois para /login e nenhum buscador conseguia
-// ler nem um nem outro (achado real ao testar a indexação da landing).
-//
-// /api/webhooks e /api/twilio também precisam ser públicos: são chamados
-// pelo Twilio (webhook inbound, voice/twiml, voice/status) ou pelo Vercel
-// Cron (rotas */trigger), nenhum dos dois manda cookie de sessão do
-// Supabase. Sem isso o middleware redirecionava pra /login e o Twilio
-// recebia HTML em vez de TwiML (erro 12200 "document parse failure") —
-// mensagens de WhatsApp chegavam no Twilio mas nunca apareciam na Central
-// de Atendimento. Essas rotas já se autenticam por conta própria (assinatura
-// X-Twilio-Signature ou header CRON_SECRET), então ficam abertas com
-// segurança aqui.
-const PUBLIC_PREFIXES = [
-  "/checkin",
-  "/api/checkin",
-  "/ficha",
-  "/site",
-  "/robots.txt",
-  "/sitemap.xml",
-  "/api/webhooks",
-  "/api/twilio",
-];
 
 function isPublicRequestPath(pathname: string): boolean {
   return (
@@ -78,6 +51,17 @@ export async function updateSession(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
+    // Logout automático diário às 19h (Brasília): sessão iniciada antes do último corte cai, em todas as contas.
+    if (user && sessaoVencidaPeloCorte(user.last_sign_in_at)) {
+      await supabase.auth.signOut();
+      if (pathname !== LOGIN_PATH) {
+        const expirada = NextResponse.redirect(new URL("/login?expired=true", request.url));
+        response.cookies.getAll().forEach((cookie) => expirada.cookies.set(cookie));
+        return expirada;
+      }
+      return response;
+    }
+
     if (!user && !isPublicPath) {
       const loginUrl = new URL("/login", request.url);
       return NextResponse.redirect(loginUrl);
@@ -97,9 +81,18 @@ export async function updateSession(request: NextRequest) {
     if (user && !isPublicPath) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role, must_change_password")
+        .select("role, must_change_password, active")
         .eq("id", user.id)
         .maybeSingle();
+
+      // Colaborador desativado (pelo gestor ou pelo Hub de Gestão) não entra nem com sessão aberta:
+      // encerra a sessão e volta ao login com o aviso. O /login é público, então não há laço.
+      if (isProfileBlocked(profile)) {
+        await supabase.auth.signOut();
+        const blocked = NextResponse.redirect(new URL("/login?blocked=true", request.url));
+        response.cookies.getAll().forEach((cookie) => blocked.cookies.set(cookie));
+        return blocked;
+      }
 
       if (profile?.must_change_password && pathname !== CHANGE_PASSWORD_PATH) {
         return NextResponse.redirect(new URL(CHANGE_PASSWORD_PATH, request.url));
@@ -108,16 +101,29 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(new URL("/", request.url));
       }
 
-      if (pathname !== "/" && pathname !== CHANGE_PASSWORD_PATH) {
-        const role = profile?.role as Role | undefined;
-        const home = role ? ROLE_HOME[role] : undefined;
+      // Recadastro obrigatório (só depois do prazo de 7 dias, quando o signIn gravou "bloquear" no cookie).
+      // O cookie é otimização de UX, não controle de acesso: o Hub é a autoridade e nada aqui chama a rede.
+      // Responsáveis e contas de quiosque/estagiário nunca são redirecionados.
+      if (
+        decidirRedirecionamentoRecadastro(request.cookies.get(COOKIE_RECADASTRO)?.value, pathname) &&
+        !contaIsentaDeRecadastro(
+          profile?.role,
+          (user.app_metadata as Record<string, unknown> | undefined)?.role as string | undefined,
+        )
+      ) {
+        return NextResponse.redirect(new URL(RECADASTRO_PATH, request.url));
+      }
 
-        if (role && role !== "gestor" && home) {
-          const allowedPrefixes = [home, ...ROLE_ALLOWED_PREFIXES[role]];
-          const isAllowed = allowedPrefixes.some((prefix) => pathname.startsWith(prefix));
-          if (!isAllowed) {
-            return NextResponse.redirect(new URL(home, request.url));
-          }
+      if (
+        pathname !== "/" &&
+        pathname !== CHANGE_PASSWORD_PATH &&
+        pathname !== RECADASTRO_PATH &&
+        !isSessionOnlyPath(pathname)
+      ) {
+        const role = profile?.role as Role | undefined;
+        // Regra pura em lib/roles.ts (testada): home + prefixos do papel; gestor isento.
+        if (role && !isPathAllowedForRole(role, pathname)) {
+          return NextResponse.redirect(new URL(ROLE_HOME[role], request.url));
         }
       }
     }

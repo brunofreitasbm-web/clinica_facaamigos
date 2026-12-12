@@ -1,9 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { NextResponse } from "next/server";
 import { claimAndProcessDrafts } from "@/lib/registration-drafts-process";
 
 export const maxDuration = 60;
 
 /**
+ * Rede de segurança: a extração dos rascunhos do WhatsApp já roda na hora, em
+ * segundo plano, logo após o webhook (lib/whatsapp-cold-media.ts); esta rota
+ * cobre quem ficou para trás (falha, timeout, envio em rascunho já aberto).
  * Disparado a cada minuto pelo pg_cron configurado em
  * 20260907000001_registration_drafts.sql (mesmo padrão de
  * app/api/twilio/nps/trigger/route.ts: guarda x-cron-secret, service role
@@ -13,13 +17,7 @@ export const maxDuration = 60;
  * reprocessRegistrationDraft, que chama claimAndProcessDrafts diretamente —
  * esta rota GET/POST existe pro cron e para testes manuais com curl).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async (req) => {
   const draftId = req.nextUrl.searchParams.get("draft") || undefined;
 
   try {
@@ -27,10 +25,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ processed: results.length, results });
   } catch (error) {
     console.error("[Extractions Process Route Error]:", error);
-    const errMessage = error instanceof Error ? error.message : "Erro interno";
-    return NextResponse.json({ success: false, error: errMessage }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Erro interno" }, { status: 500 });
   }
-}
+});
 
 export async function GET() {
   return NextResponse.json({ status: "Extraction worker ativo" });

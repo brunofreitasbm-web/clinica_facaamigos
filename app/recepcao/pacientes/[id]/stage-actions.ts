@@ -1,20 +1,25 @@
 "use server";
 
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
+import { findGuideSharedWith } from "@/lib/guide-sharing";
+import { saveGuideDocument } from "@/lib/guide-document";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { CLINIC_TIMEZONE, STANDARD_SESSION_DURATION_MINUTES } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { getActiveAuthorizationId } from "@/lib/active-authorization";
-import { CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-stage";
-import { dispatchAnamnesisPrefillRequest } from "@/lib/anamnesis-prefill";
+import { CANCELLED_APPOINTMENT_STATUSES, promoteToPatient } from "@/lib/patient-stage";
 import { sendEvaluationConfirmationNotification } from "@/lib/evaluation-confirmation";
+import { releaseOfferForManualScheduling } from "@/lib/evaluation-offer";
+import { getSchedulingGates } from "@/lib/evaluation-agenda";
+import { shouldPromoteOnScheduling } from "@/lib/scheduling-promotion-pure";
 
-type ActionResult = { success: true } | { success: false; error: string };
+type ActionResult = { success: true; /** Agendou, mas o responsável não foi avisado por WhatsApp. */ warning?: string } | { success: false; error: string };
 
 export async function getInsurersList(): Promise<{ id: string; name: string }[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("insurers").select("id, name").order("name");
-  return data ?? [];
+  return (data ?? []).filter((i) => !isParticularInsurerName(i.name));
 }
 
 
@@ -32,7 +37,12 @@ export async function scheduleEvaluation(
   }
 
   const startsAt = zonedDateTimeToUtc(date, time, CLINIC_TIMEZONE);
-  const endsAt = new Date(startsAt.getTime() + 50 * 60 * 1000);
+  const endsAt = new Date(startsAt.getTime() + STANDARD_SESSION_DURATION_MINUTES * 60 * 1000);
+
+  // Oferta automática por WhatsApp em andamento: cancela (ou recusa, se o
+  // responsável já escolheu horário) antes de gravar o agendamento manual.
+  const release = await releaseOfferForManualScheduling(patientId);
+  if (!release.success) return { success: false, error: release.error };
 
   const supabase = await createClient();
   const { data: appointment, error: apptError } = await supabase
@@ -57,36 +67,26 @@ export async function scheduleEvaluation(
     return { success: false, error: "Não foi possível agendar a avaliação." };
   }
 
-  const { error: patientError } = await supabase
-    .from("patients")
-    .update({ status: "avaliacao" })
-    .eq("id", patientId);
+  // Agendar não autoriza: só promove a "avaliacao" quem não espera guia/plano. Promover sempre
+  // tirava da tela de Autorizações quem ainda aguardava o plano (e o mostrava como "pronto
+  // para agendar" sem guia). A promoção também só vale para "interessado"/"aguardando":
+  // antes o update forçava "avaliacao" até sobre um paciente já "ativo".
+  const gate = (await getSchedulingGates(supabase, [patientId])).get(patientId);
+  if (shouldPromoteOnScheduling(gate)) await promoteToPatient(supabase, patientId);
 
-  if (patientError) {
-    return { success: false, error: "Avaliação agendada, mas houve erro ao atualizar o status do paciente." };
-  }
-
-  // Convite de anamnese assíncrona por WhatsApp (ver lib/anamnesis-prefill.ts)
-  // — reforço opcional para o terapeuta chegar mais preparado; não bloqueia
-  // o agendamento se falhar (Twilio fora do ar, sem responsável cadastrado
-  // etc.), a anamnese continua acontecendo presencialmente.
-  await dispatchAnamnesisPrefillRequest({
-    patientId,
-    appointmentId: appointment.id,
-    startsAt: startsAt.toISOString(),
-  });
-
-  // Notificar responsável com confirmação de data, horário e orientações do dia via Twilio WhatsApp
-  await sendEvaluationConfirmationNotification({
+  // Ao responsável: confirmação do horário (já com as orientações do dia). É a mensagem final:
+  // o convite da pré-anamnese por WhatsApp foi descontinuado (anamnese é presencial).
+  const notice = await sendEvaluationConfirmationNotification({
     patientId,
     therapistId,
     roomId,
     date,
     time,
+    appointmentId: appointment.id,
   });
 
   revalidatePath(`/recepcao/pacientes/${patientId}`);
-  return { success: true };
+  return notice.sent ? { success: true } : { success: true, warning: notice.reason };
 }
 
 export async function markEvaluationDone(patientId: string): Promise<ActionResult> {
@@ -118,6 +118,9 @@ export async function markEvaluationDone(patientId: string): Promise<ActionResul
     .eq("id", evalAppointment.id);
 
   if (apptError) {
+    if (apptError.message?.includes("checkin_at")) {
+      return { success: false, error: "Falta o check-in: registre a chegada na agenda e marque de novo." };
+    }
     return { success: false, error: "Não foi possível marcar a avaliação como realizada." };
   }
 
@@ -170,10 +173,22 @@ export async function registerAuthorization(
     !validFrom ||
     !validTo
   ) {
-    return { success: false, error: "Preencha convênio, ao menos um procedimento com sessões autorizadas, e vigência." };
+    return { success: false, error: "Preencha plano de saúde, ao menos um procedimento com sessões autorizadas, e vigência." };
   }
 
   const supabase = await createClient();
+
+  // Guia não é compartilhada entre pacientes: avisa e só grava com confirmação
+  // explícita (ex.: guia familiar de fato).
+  if (guideNumber && formData.get("confirm_shared_guide") !== "on") {
+    const sharedWith = await findGuideSharedWith(supabase, { insurerId, guideNumber, patientId });
+    if (sharedWith.length > 0) {
+      return {
+        success: false,
+        error: `A guia ${guideNumber} já está registrada para ${sharedWith.map((s) => s.patientName).join(", ")}. Confira o número; se a guia for mesmo compartilhada, marque "Guia compartilhada — confirmo" e salve de novo.`,
+      };
+    }
+  }
 
   // Reaproveita o vínculo patient_insurance já existente para esse
   // paciente+convênio em vez de duplicar a linha a cada nova guia — uma
@@ -187,7 +202,7 @@ export async function registerAuthorization(
     .maybeSingle();
 
   if (lookupError) {
-    return { success: false, error: "Não foi possível verificar o convênio do paciente." };
+    return { success: false, error: "Não foi possível verificar o plano de saúde do paciente." };
   }
 
   let patientInsuranceId = existingInsurance?.id ?? null;
@@ -200,13 +215,18 @@ export async function registerAuthorization(
       .single();
 
     if (piError || !patientInsurance) {
-      return { success: false, error: "Não foi possível vincular o convênio ao paciente." };
+      return { success: false, error: "Não foi possível vincular o plano de saúde ao paciente." };
     }
     patientInsuranceId = patientInsurance.id;
   }
 
+  const pdf = formData.get("guide_pdf");
+  const userId = pdf ? (await supabase.auth.getUser()).data.user?.id : undefined;
+  const documentId = pdf && userId ? await saveGuideDocument(supabase, patientId, pdf, userId) : null;
+
   const { error: authError } = await supabase.from("authorizations").insert(
     procedures.map((p) => ({
+      ...(documentId ? { document_id: documentId } : {}),
       patient_insurance_id: patientInsuranceId,
       guide_number: guideNumber || null,
       procedure_code: p.code,
@@ -220,8 +240,10 @@ export async function registerAuthorization(
   );
 
   if (authError) {
-    return { success: false, error: "Convênio vinculado, mas houve erro ao registrar a autorização." };
+    return { success: false, error: "Plano de saúde vinculado, mas houve erro ao registrar a autorização." };
   }
+
+  await promoteToPatient(supabase, patientId);
 
   if (cid) {
     const { error: cidError } = await supabase.from("patients").update({ cid }).eq("id", patientId);
@@ -266,53 +288,16 @@ export async function setEmergencyContact(patientId: string, guardianId: string)
   return { success: true };
 }
 
-/**
- * Etapas do checklist de entrada (Módulo 3 MAAIS) sem trigger automático —
- * dependem de uma confirmação manual da recepção/supervisão porque não têm
- * uma coluna/evento próprio no banco para disparar (ex.: "grupo de WhatsApp"
- * é uma ação fora do sistema; "contrato enviado" é um e-mail/mensagem, não um
- * upload). As etapas com trigger (ex.: contrato_assinado ao subir o
- * documento, anamnese_realizada ao salvar a anamnese) não usam esta função —
- * ver supabase/migrations/20260906000001_intake_journey.sql.
- */
-export async function completeIntakeStep(patientId: string, stepKey: string): Promise<ActionResult> {
+export async function markPatientActiveDirectly(patientId: string): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const { error } = await supabase
-    .from("intake_steps")
-    .update({ status: "concluida", completed_at: new Date().toISOString(), completed_by: user.id })
-    .eq("patient_id", patientId)
-    .eq("step_key", stepKey)
-    .eq("status", "pendente");
+    .from("patients")
+    .update({ status: "ativo" })
+    .eq("id", patientId);
 
-  if (error) return { success: false, error: "Não foi possível concluir a etapa." };
-
-  // Atalhos que também gravam a coluna correspondente em `patients`, pra que
-  // o checklist e o cabeçalho do prontuário nunca divirjam.
-  if (stepKey === "grupo_whatsapp") {
-    await supabase
-      .from("patients")
-      .update({ whatsapp_group_added_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("whatsapp_group_added_at", null);
-  }
-  if (stepKey === "contrato_enviado") {
-    await supabase
-      .from("patients")
-      .update({ contract_sent_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("contract_sent_at", null);
-  }
-  if (stepKey === "pagamento_confirmado") {
-    await supabase
-      .from("patients")
-      .update({ payment_confirmed_at: new Date().toISOString() })
-      .eq("id", patientId)
-      .is("payment_confirmed_at", null);
+  if (error) {
+    return { success: false, error: "Não foi possível ativar o paciente." };
   }
 
   revalidatePath(`/recepcao/pacientes/${patientId}`);
@@ -335,7 +320,7 @@ export async function activatePatient(patientId: string, formData: FormData): Pr
   const authorizationId = await getActiveAuthorizationId(supabase, patientId, discipline);
 
   const startsAt = zonedDateTimeToUtc(date, time, CLINIC_TIMEZONE);
-  const endsAt = new Date(startsAt.getTime() + 50 * 60 * 1000);
+  const endsAt = new Date(startsAt.getTime() + STANDARD_SESSION_DURATION_MINUTES * 60 * 1000);
 
   const { error: apptError } = await supabase.from("appointments").insert({
     patient_id: patientId,

@@ -4,6 +4,18 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTwilioSMS, isTwilioConfigured, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { sendWhatsApp } from "@/lib/whatsapp";
+import {
+  OTP_MAX_ATTEMPTS,
+  OTP_TTL_MS,
+  canIssueOtp,
+  generateOtpCode,
+  generateSessionPassword,
+  getOtpHashKey,
+  hashOtpCode,
+  normalizeDigits,
+  otpMatches,
+} from "@/lib/family-otp-pure";
 
 interface FamilyOtpRecord {
   id: string;
@@ -15,18 +27,31 @@ interface FamilyOtpRecord {
   created_at?: string;
 }
 
-function normalizeDigits(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  // Se começar com 55 e tiver 12 ou 13 dígitos, remove o código de país para normalizar busca local
-  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
-    return digits.slice(2);
-  }
-  return digits;
-}
+const INVITE_TOKEN_RE = /^[a-hj-km-zA-HJ-NP-Z2-9]{16}$/;
+const INVITE_VALID_DAYS = 30;
 
 /**
- * Solicita envio de código OTP para telefone de um responsável cadastrado.
+ * Link do convite por WhatsApp (/login?perfil=familia&convite=<token>): devolve o telefone do responsável
+ * convidado para o login abrir já preenchido (só falta digitar o código). O token tem 16 caracteres
+ * aleatórios, só foi enviado para esse telefone e vale 30 dias; token inválido ou vencido devolve null e o
+ * login segue normal. Marca a abertura do convite (`opened_at`).
  */
+export async function resolveInviteToken(token: string): Promise<{ phone: string } | null> {
+  if (!INVITE_TOKEN_RE.test(token)) return null;
+  // portal_invites ainda não está em lib/database.types.ts.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const admin = createAdminClient() as any;
+  const { data } = await admin
+    .from("portal_invites")
+    .select("id, phone_e164, sent_at, opened_at")
+    .eq("token", token)
+    .maybeSingle();
+  if (!data) return null;
+  if (Date.now() - Date.parse(data.sent_at) > INVITE_VALID_DAYS * 24 * 3600 * 1000) return null;
+  if (!data.opened_at) await admin.from("portal_invites").update({ opened_at: new Date().toISOString() }).eq("id", data.id);
+  return { phone: normalizeDigits(data.phone_e164) };
+}
+
 export async function requestFamilyOtp(
   rawPhone: string,
 ): Promise<{ success: boolean; error?: string; message?: string }> {
@@ -41,31 +66,29 @@ export async function requestFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar todos os responsáveis cadastrados na clínica
-  const { data: guardians, error: gError } = await admin
+  // Responsável com esse telefone, direto no índice de guardians.phone_digits (mesma regra de
+  // normalizeDigits, ver migration 20261128120000). Só precisamos saber se existe.
+  const { data: matchingGuardian, error: gError } = await admin
     .from("guardians")
-    .select("id, patient_id, profile_id, full_name, phone, email");
+    .select("id")
+    .eq("phone_digits", digits)
+    .limit(1)
+    .maybeSingle();
 
   if (gError) {
     console.error("Erro ao buscar responsáveis:", gError);
     return { success: false, error: "Erro interno ao buscar cadastro. Tente novamente." };
   }
 
-  // Filtrar responsáveis que coincidem com o número informado
-  const matchingGuardian = (guardians ?? []).find(
-    (g) => normalizeDigits(g.phone) === digits,
-  );
-
   if (!matchingGuardian) {
     // Também verificar na tabela de profiles por segurança
-    const { data: profiles } = await admin
+    const { data: matchingProfile } = await admin
       .from("profiles")
-      .select("id, phone, full_name")
-      .eq("role", "responsavel");
-
-    const matchingProfile = (profiles ?? []).find(
-      (p) => p.phone && normalizeDigits(p.phone) === digits,
-    );
+      .select("id")
+      .eq("role", "responsavel")
+      .eq("phone_digits", digits)
+      .limit(1)
+      .maybeSingle();
 
     if (!matchingProfile) {
       return {
@@ -76,14 +99,26 @@ export async function requestFamilyOtp(
     }
   }
 
-  // Gerar código numérico aleatório de 6 dígitos
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5 minutos
+  // Um código por minuto por telefone: sem isso a ação pública vira disparador de SMS e deixa
+  // chutar 3 códigos novos a cada clique.
+  const { data: lastOtp } = await admin
+    .from("family_otp_codes")
+    .select("created_at")
+    .eq("phone", digits)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!canIssueOtp(lastOtp?.created_at, Date.now())) {
+    return { success: false, error: "Um código acabou de ser enviado. Aguarde 1 minuto para pedir outro." };
+  }
 
-  // Inserir registro de OTP no banco
+  // Código de 6 dígitos de fonte criptográfica; no banco fica só o HMAC (a tabela sozinha não revela o código).
+  const code = generateOtpCode();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+
   const { error: insertError } = await admin.from("family_otp_codes").insert({
     phone: digits,
-    code,
+    code: hashOtpCode(code, getOtpHashKey(), digits),
     expires_at: expiresAt,
   });
 
@@ -103,12 +138,23 @@ export async function requestFamilyOtp(
 
   if (isTwilioConfigured()) {
     const messageText = `Seu código de acesso ao Portal da Família FaçaAmigos é: ${code}\n\nEle expira em 5 minutos. Não compartilhe este código.`;
-    const contentSid = getTwilioContentSidForCategory("otp");
-    await sendTwilioSMS({ 
-      to: digits, 
-      message: messageText,
-      ...(contentSid ? { contentSid, contentVariables: { "1": "FaçaAmigos", "2": code } } : {})
-    });
+
+    // WhatsApp primeiro (template de autenticação, `{{1}}` = código): custa uma fração do SMS no
+    // Brasil. Sem o template configurado, ou se a entrega falhar, cai no SMS.
+    const whatsappSid = getTwilioContentSidForCategory("otp_whatsapp");
+    let delivered = false;
+    if (whatsappSid) {
+      const viaWhatsApp = await sendWhatsApp({
+        to: digits,
+        message: messageText,
+        contentSid: whatsappSid,
+        contentVariables: { "1": code },
+      }).catch(() => null);
+      delivered = Boolean(viaWhatsApp?.success);
+    }
+    if (!delivered) {
+      await sendTwilioSMS({ to: digits, message: messageText });
+    }
   }
 
   return {
@@ -117,9 +163,6 @@ export async function requestFamilyOtp(
   };
 }
 
-/**
- * Valida o código OTP e efetua o login da sessão do responsável.
- */
 export async function verifyFamilyOtp(
   rawPhone: string,
   code: string,
@@ -134,7 +177,6 @@ export async function verifyFamilyOtp(
 
   const admin = createAdminClient();
 
-  // Buscar último OTP ativo para o número
   const { data: otpRecords, error: otpError } = await admin
     .from("family_otp_codes")
     .select("*")
@@ -152,16 +194,14 @@ export async function verifyFamilyOtp(
 
   const otp = (otpRecords as FamilyOtpRecord[])[0];
 
-  // Checar expiração ou limite de tentativas
-  if (new Date(otp.expires_at) < new Date() || otp.attempts >= 3) {
+  if (new Date(otp.expires_at) < new Date() || otp.attempts >= OTP_MAX_ATTEMPTS) {
     return {
       success: false,
       error: "Código expirado ou limite de tentativas excedido. Solicite um novo código.",
     };
   }
 
-  // Validar o código digitado
-  if (otp.code !== cleanCode) {
+  if (!otpMatches(otp.code, cleanCode, getOtpHashKey(), digits)) {
     await admin
       .from("family_otp_codes")
       .update({ attempts: otp.attempts + 1 })
@@ -175,12 +215,17 @@ export async function verifyFamilyOtp(
 
   // Localizar o responsável no sistema — antes de marcar o OTP como usado,
   // pra permitir reenviar/reconferir o CPF (abaixo) sem gastar o código.
-  const { data: guardians } = await admin
+  // Vários responsáveis podem ter o mesmo telefone (ex.: pai e mãe, irmãos). Escolha determinística:
+  // primeiro quem já tem conta vinculada (profile_id), depois o menor id, para o mesmo telefone cair
+  // sempre no mesmo cadastro.
+  const { data: guardian } = await admin
     .from("guardians")
     .select("id, patient_id, profile_id, full_name, email, phone, cpf")
-    .order("created_at", { ascending: true });
-
-  const guardian = (guardians ?? []).find((g) => normalizeDigits(g.phone) === digits);
+    .eq("phone_digits", digits)
+    .order("profile_id", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!guardian) {
     return {
@@ -219,10 +264,8 @@ export async function verifyFamilyOtp(
     }
   }
 
-  // Marcar código como utilizado
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
-  // Buscar dados da clínica vinculada ao paciente
   const { data: patient } = await admin
     .from("patients")
     .select("clinic_id")
@@ -233,16 +276,17 @@ export async function verifyFamilyOtp(
     return { success: false, error: "Paciente vinculado não encontrado." };
   }
 
-  const email = guardian.email
+  let email = guardian.email
     ? guardian.email.toLowerCase().trim()
     : `responsavel_${digits}@familia.clinica.local`;
 
-  // Chave determinística de autenticação segura para o perfil responsavel
-  const secretPassword = `OtpAuth_Resp_${digits}_${patient.clinic_id.slice(0, 8)}`;
+  // Senha da conta de auth: aleatória a cada login e nunca guardada. Antes era montada com telefone +
+  // clinic_id (derivável), o que dava login sem OTP a quem soubesse o telefone. O OTP acima é a única
+  // prova de identidade; a senha só existe para abrir esta sessão e já nasce descartada.
+  const secretPassword = generateSessionPassword();
 
   let targetUserId = guardian.profile_id;
 
-  // Se não possuir profile_id ou usuário auth, obter ou criar
   if (!targetUserId) {
     const { data: userList } = await admin.auth.admin.listUsers();
     const existingUser = userList?.users?.find((u) => u.email === email);
@@ -267,7 +311,6 @@ export async function verifyFamilyOtp(
       targetUserId = newUser.user.id;
     }
 
-    // Criar perfil em `profiles` se não existir
     const { data: existingProfile } = await admin
       .from("profiles")
       .select("id")
@@ -285,13 +328,11 @@ export async function verifyFamilyOtp(
       });
     }
 
-    // Vincular `profile_id` na tabela `guardians`
     await admin
       .from("guardians")
       .update({ profile_id: targetUserId, portal_enabled: true })
       .eq("id", guardian.id);
 
-    // Conceder permissão na tabela `patient_access` se necessário
     const { data: access } = await admin
       .from("patient_access")
       .select("id")
@@ -307,13 +348,28 @@ export async function verifyFamilyOtp(
       });
     }
   } else {
-    // Atualizar senha determinística para garantir login
-    await admin.auth.admin.updateUserById(targetUserId, {
+    // Troca a senha por uma nova aleatória (invalida a anterior, inclusive a derivável de versões antigas).
+    const { error: pwError } = await admin.auth.admin.updateUserById(targetUserId, {
       password: secretPassword,
     });
+    if (pwError) {
+      console.error("Erro ao renovar credencial da família:", pwError);
+      return { success: false, error: "Falha ao iniciar sessão. Tente novamente." };
+    }
+    // O e-mail de login é o da conta de auth, que pode divergir do cadastro do responsável.
+    const { data: authUser } = await admin.auth.admin.getUserById(targetUserId);
+    if (authUser?.user?.email) email = authUser.user.email;
   }
 
-  // Efetuar o login do cliente na sessão da requisição Next.js
+  // Marca o 1º acesso ao Portal (convite por WhatsApp e KPI de adesão). Só a primeira vez grava.
+  // portal_first_login_at ainda não está em lib/database.types.ts.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (admin as any)
+    .from("guardians")
+    .update({ portal_first_login_at: new Date().toISOString() })
+    .eq("id", guardian.id)
+    .is("portal_first_login_at", null);
+
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email,

@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getPatientProtocolTabs } from "@/lib/protocol-assessments";
 import { findProtocolCatalogEntry } from "@/lib/protocol-catalog";
 import { getLatestConcludedByInstrument } from "@/lib/fono-assessments";
@@ -18,8 +16,7 @@ import {
 } from "@/lib/fono-instruments";
 import { getLatestConcludedSociallySavvy } from "@/lib/socially-savvy-assessments";
 import { SOCIALLY_SAVVY_CATALOG, SOCIALLY_SAVVY_LABEL, computeSociallySavvyResults } from "@/lib/socially-savvy";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type SuggestedGoal = {
   key: string;
@@ -72,7 +69,16 @@ export async function getSuggestedGoals(
     const domains = [...new Set(tab.items.map((i) => i.domain))];
     for (const domain of domains) {
       const domainItems = tab.items.filter((i) => i.domain === domain);
-      const pending = domainItems.filter((i) => (latest.scores[i.id] ?? 0) < scaleMax);
+      // Avaliação do playground (preenchida em partes) e protocolos com opção
+      // explícita de "Não verificado" (ex.: Meus Progressos) tratam item sem
+      // pontuação como ainda não sondado — só itens pontuados abaixo do critério
+      // de domínio viram sugestão de meta.
+      const observedOnly = latest.source === "playground" || Boolean(tab.scale.notVerifiedLabel);
+      const pending = domainItems.filter((i) => {
+        const score = latest.scores[i.id];
+        if (score === undefined) return !observedOnly;
+        return score < scaleMax;
+      });
       if (pending.length === 0) continue;
 
       const emergentCount = pending.filter((i) => {

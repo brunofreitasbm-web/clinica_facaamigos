@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { HelpHint } from "@/components/ui/help-hint";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { TwilioChatbotTestPanel } from "@/components/twilio-chatbot-test-panel";
 import { DashboardPanel, type ChatbotDashboardStats } from "./dashboard-panel";
-import { FaqManager, type FaqRow } from "./faq-manager";
+import { FaqManager, type FaqRow, type UnansweredQuestionRow } from "./faq-manager";
 import { QuickResponsesManager, type QuickResponseRow } from "./quick-responses-manager";
 import { TemplatesManager, type TemplateRow } from "./templates-manager";
 import { SettingsPanel, type ChatbotSettingsRow } from "./settings-panel";
@@ -42,6 +43,7 @@ export function ChatbotPanel({
   clinicId,
   stats,
   faqs,
+  unanswered,
   quickResponses,
   templates,
   deliveryHistory,
@@ -50,6 +52,7 @@ export function ChatbotPanel({
   clinicId: string;
   stats: ChatbotDashboardStats;
   faqs: FaqRow[];
+  unanswered: UnansweredQuestionRow[];
   quickResponses: QuickResponseRow[];
   templates: TemplateRow[];
   deliveryHistory: DeliveryHistoryRow[];
@@ -79,20 +82,17 @@ export function ChatbotPanel({
       <div className="flex-1 overflow-y-auto p-6 sm:p-8">
         {section === "painel" && <DashboardPanel stats={stats} />}
 
-        {section === "faq" && <FaqManager faqs={faqs} />}
+        {section === "faq" && <FaqManager faqs={faqs} unanswered={unanswered} />}
 
         {section === "respostas-rapidas" && <QuickResponsesManager clinicId={clinicId} responses={quickResponses} />}
 
         {section === "modelos" && (
           <div className="flex flex-col gap-10">
             <section>
-              <h3 className="mb-1">Modelos de Mensagem</h3>
-              <p className="text-xs text-ink-faint mb-4">
-                Catálogo interno de textos por categoria. A aprovação da Meta é marcada manualmente aqui — não há
-                integração automática com a API de aprovação de templates do WhatsApp Business. Os disparos
-                automáticos (D-1, faltas, NPS) continuam usando o texto fixo já implementado em cada rotina — este
-                catálogo ainda não está religado a eles.
-              </p>
+              <div className="mb-4 flex items-center gap-1">
+                <h3 className="m-0">Modelos de Mensagem</h3>
+                <HelpHint text="Catálogo interno de textos por categoria. A aprovação da Meta é marcada manualmente aqui, sem integração automática com o WhatsApp Business. Os disparos automáticos (D-1, faltas, NPS) continuam usando o texto fixo de cada rotina; este catálogo ainda não está religado a eles." />
+              </div>
               <TemplatesManager templates={templates} />
             </section>
 

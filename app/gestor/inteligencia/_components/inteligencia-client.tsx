@@ -4,36 +4,62 @@ import { useState, useMemo, Fragment } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { InteligenciaMetrics } from "../data";
+import type { DashboardMetrics } from "../operacional/data";
 import { formatMetricValue } from "@/lib/metric-catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/page-container";
+import { GuiasAutorizadasQuadro } from "./guias-autorizadas-quadro";
+import { MetricasOperacionaisTab } from "./metricas-operacionais-tab";
 
 function formatPlural(value: number, singular: string, plural: string) {
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
-interface InteligenciaClientProps {
-  initialMetrics: InteligenciaMetrics;
-  clinicId: string;
-  currentPeriodKey: string;
+function formatDelta(current: number | null, previous: number | null, unit: string) {
+  if (current == null || previous == null) return "sem base no período anterior";
+  const diff = current - previous;
+  return `${diff > 0 ? "▲" : diff < 0 ? "▼" : "="} ${Math.abs(diff)}${unit} vs. período anterior`;
 }
 
-export function InteligenciaClient({ initialMetrics, currentPeriodKey }: InteligenciaClientProps) {
+type InteligenciaTab = "visao_geral" | "operacional" | "funil" | "equipe" | "salas" | "aniversariantes";
+
+interface InteligenciaClientProps {
+  initialMetrics: InteligenciaMetrics;
+  operacionalMetrics: DashboardMetrics;
+  clinicId: string;
+  currentPeriodKey: string;
+  initialTab?: InteligenciaTab;
+}
+
+export function InteligenciaClient({
+  initialMetrics,
+  operacionalMetrics,
+  currentPeriodKey,
+  initialTab = "visao_geral",
+}: InteligenciaClientProps) {
   const router = useRouter();
   const [metrics] = useState<InteligenciaMetrics>(initialMetrics);
-  const [activeTab, setActiveTab] = useState<"visao_geral" | "funil" | "equipe" | "salas" | "aniversariantes">("visao_geral");
+  const [activeTab, setActiveTab] = useState<InteligenciaTab>(initialTab);
   const [dateFilterOpen, setDateFilterOpen] = useState(false);
   const [activeCardMenu, setActiveCardMenu] = useState<number | null>(null);
   const [capacityPeriod, setCapacityPeriod] = useState<"manha" | "tarde" | "dia" | "semana" | "mes">("semana");
 
-  // Período selecionado
+  // "Mês atual" = mês civil corrente em UTC, igual a currentMonthRange() no servidor.
+  const monthRangeLabel = (() => {
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth();
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const mm = String(m + 1).padStart(2, "0");
+    return `01/${mm} - ${String(last).padStart(2, "0")}/${mm} (Mês Atual)`;
+  })();
   const PERIOD_LABELS: Record<string, string> = {
-    month: "06/08 - 05/09 (Mês Atual)",
+    month: monthRangeLabel,
     "30days": "Últimos 30 Dias",
     prev_month: "Mês Anterior",
   };
 
-  const selectedPeriodLabel = PERIOD_LABELS[currentPeriodKey] || "06/08 - 05/09";
+  const selectedPeriodLabel = PERIOD_LABELS[currentPeriodKey] || monthRangeLabel;
 
   const handleSelectPeriod = (periodKey: string) => {
     setDateFilterOpen(false);
@@ -60,7 +86,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
     downloadAnchor.remove();
   };
 
-  // Gráfico Donut SVG para Atendimentos por Status
   const donutItems = metrics.statusDonut;
   const totalDonut = metrics.statusTotalCount || metrics.totalAppointments || 0;
 
@@ -87,14 +112,12 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
 
   return (
     <PageContainer className="bg-paper">
-      {/* Topo / Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">INTELICÊNCIA BI & CLINICAL DASHBOARD</p>
+          <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">INTELIGÊNCIA BI & CLINICAL DASHBOARD</p>
           <h1 className="text-2xl font-bold text-slate-900">Visão Geral Operacional</h1>
         </div>
 
-        {/* Seletor de Período */}
         <div className="relative">
           <button
             onClick={() => setDateFilterOpen(!dateFilterOpen)}
@@ -111,7 +134,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             <div className="absolute right-0 top-10 z-20 w-64 rounded-lg border border-slate-200 bg-white p-2 shadow-xl">
               <p className="px-2 py-1 text-xs font-bold text-slate-400 uppercase">SELECIONE O PERÍODO</p>
               {[
-                { label: "06/08 - 05/09 (Mês Atual)", key: "month" },
+                { label: monthRangeLabel, key: "month" },
                 { label: "Últimos 30 Dias", key: "30days" },
                 { label: "Mês Anterior", key: "prev_month" },
               ].map((item) => (
@@ -132,8 +155,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       </div>
 
-      {/* Abas Superiores */}
-      <div className="mb-6 flex border-b border-slate-200">
+      <div className="mb-6 flex flex-wrap border-b border-slate-200">
         <button
           onClick={() => setActiveTab("visao_geral")}
           className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
@@ -143,6 +165,16 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
           }`}
         >
           Visão Geral
+        </button>
+        <button
+          onClick={() => setActiveTab("operacional")}
+          className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
+            activeTab === "operacional"
+              ? "border-indigo-600 text-indigo-600"
+              : "border-transparent text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          Métricas Operacionais
         </button>
         <button
           onClick={() => setActiveTab("funil")}
@@ -206,12 +238,9 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </button>
       </div>
 
-      {/* ABA: VISÃO GERAL */}
       {activeTab === "visao_geral" && (
         <div className="space-y-6">
-          {/* Linha 1: Cards Principais de Indicadores Operacionais */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Card 1: Total de Atendimentos */}
             <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>📅 Total de Atendimentos</span>
@@ -238,22 +267,34 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
                   {metrics.totalAppointments.toLocaleString("pt-BR")}
                 </span>
-                <p className="mt-1 text-xs text-slate-600">período selecionado</p>
+                <p className="mt-1 text-xs text-slate-600">sessões com check-in no período</p>
+                <p className="text-[11px] text-slate-500">de {metrics.scheduledAppointments} agendadas</p>
               </div>
-              <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                <span>↑ {metrics.growthPct}%</span>
-                <span className="font-normal text-slate-600">vs. período anterior ({metrics.prevMonthAppointments})</span>
-              </div>
+              {metrics.prevMonthAppointments < 5 ? (
+                <div className="mt-3 text-xs text-slate-600">
+                  Base anterior pequena ({metrics.prevMonthAppointments}): variação % não confiável
+                </div>
+              ) : (
+                <div
+                  className={`mt-3 flex items-center gap-1.5 text-xs font-semibold ${
+                    metrics.growthPct >= 0 ? "text-emerald-600" : "text-rose-600"
+                  }`}
+                >
+                  <span>
+                    {metrics.growthPct >= 0 ? "↑" : "↓"} {Math.abs(metrics.growthPct)}%
+                  </span>
+                  <span className="font-normal text-slate-600">vs. período anterior ({metrics.prevMonthAppointments})</span>
+                </div>
+              )}
             </div>
 
-            {/* Card 2: Agendamentos via WhatsApp */}
             <div className="relative rounded-xl border border-indigo-100 bg-linear-to-br from-indigo-50/50 to-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="flex items-center gap-1.5 font-bold text-indigo-800">
-                  <span className="text-sm">💬</span> Primeiros Agendamentos WhatsApp
+                  <span className="text-sm">💬</span> Novos Pacientes via WhatsApp
                 </span>
                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                  {metrics.whatsappStat.whatsappPct}%
+                  {metrics.whatsappStat.whatsappPct}% (Meta ≥ 70%)
                 </span>
               </div>
 
@@ -262,15 +303,17 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                   {metrics.whatsappStat.whatsappCount}
                 </span>
                 <p className="mt-1 text-xs text-slate-600">
-                  de {metrics.whatsappStat.totalFirstAppointments} novos cadastros no período
+                  de {metrics.whatsappStat.totalFirstAppointments} novos pacientes (1º check-in) no período
                 </p>
               </div>
-              <p className="mt-3 text-xs font-semibold text-indigo-600">
-                Entrada via bot WhatsApp (chatbot_whatsapp/acolhimento de convênio)
-              </p>
+              <div className="mt-3 flex items-center justify-between text-xs font-semibold text-indigo-600">
+                <span>Entrada via bot WhatsApp</span>
+                <span className={metrics.whatsappStat.whatsappPct >= 70 ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
+                  {metrics.whatsappStat.whatsappPct >= 70 ? "✓ No Alvo" : "⚠️ Requer Ajuste"}
+                </span>
+              </div>
             </div>
 
-            {/* Card 3: Pacientes Novos por Semana */}
             <div className="relative rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span>📈 Pacientes Novos por Semana</span>
@@ -283,22 +326,21 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
                   +{metrics.newPatientsWeekly.reduce((sum, w) => sum + w.newCount, 0)}
                 </span>
-                <p className="mt-1 text-xs text-slate-600">novos pacientes no período</p>
+                <p className="mt-1 text-xs text-slate-600">novos pacientes (1º check-in) no período</p>
               </div>
               <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 font-medium">
                 <span>Média: {(metrics.newPatientsWeekly.reduce((sum, w) => sum + w.newCount, 0) / Math.max(1, metrics.newPatientsWeekly.length)).toFixed(1)} / sem</span>
-                <span className="font-semibold text-emerald-600">Fluxo ativo</span>
+                <span className="font-semibold text-emerald-600">Meta: ≥ 3/sem</span>
               </div>
             </div>
 
-            {/* Card 4: Pacientes Evadidos */}
             <div className="relative rounded-xl border border-rose-100 bg-linear-to-br from-rose-50/40 to-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="font-bold text-rose-800 flex items-center gap-1">
                   <span>⚠️</span> Pacientes Evadidos
                 </span>
                 <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
-                  {metrics.evadedPatientsStat.evadedRatePct}% evasão
+                  {metrics.evadedPatientsStat.evadedRatePct}% (Meta &lt; 5%)
                 </span>
               </div>
 
@@ -308,15 +350,16 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 </span>
                 <p className="mt-1 text-xs text-slate-600">pacientes inativos / desligados</p>
               </div>
-              <p className="mt-3 text-xs font-semibold text-rose-700">
-                Acompanhamento pós-tratamento
-              </p>
+              <div className="mt-3 flex items-center justify-between text-xs font-semibold text-rose-700">
+                <span>Acompanhamento pós-tratamento</span>
+                <span className={metrics.evadedPatientsStat.evadedRatePct <= 5 ? "text-emerald-600 font-bold" : "text-rose-600 font-bold"}>
+                  {metrics.evadedPatientsStat.evadedRatePct <= 5 ? "✓ Saudável" : "⚠️ Taxa Alta"}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Linha 2: Monitoramento Operacional Tempo Real e Fluxo de Check-in */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* QUADRO 2: Salas em Tempo Real (Top 8 salas com atendimentos agora) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <div className="flex items-center gap-2">
@@ -348,7 +391,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                         className="flex items-center justify-between p-3 rounded-lg border border-slate-100 bg-slate-50/70 hover:bg-slate-50 transition-all"
                       >
                         <div>
-                          <p className="text-xs font-bold text-slate-900">{room.roomName}</p>
+                          <p className="text-xs font-bold text-slate-900">{room.roomName}{room.isEvaluationRoom && <span className="ml-1.5 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">Avaliação</span>}</p>
                           <p className="text-[11px] text-slate-500">Capacidade: {room.capacity} criança(s)</p>
                         </div>
                         <div className="flex flex-col items-end gap-1">
@@ -367,7 +410,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               )}
             </div>
 
-            {/* QUADRO 1: Fluxo de Pacientes por Horário (08:00 às 18:00) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-2">
                 <span className="font-bold text-slate-900 text-sm">⏰ Fluxo de Check-ins por Horário (08h às 18h)</span>
@@ -404,21 +446,25 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 3: Mapa de Calor + Pacientes por Plano de Saúde */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Mapa de Calor Dia × Hora — versão ultra compacta em 2 colunas */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs flex flex-col justify-between overflow-hidden">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-900 text-sm">🗓️ Mapa de Calor · Ocupação</span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span className="font-bold text-slate-900 text-xs sm:text-sm whitespace-nowrap">🗓️ Mapa de Calor · Ocupação</span>
                     {metrics.weekHourHeatmap.idleWindows.length > 0 && (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-semibold text-amber-800 border border-amber-200/60">
-                        Encaixes: {metrics.weekHourHeatmap.idleWindows.map((w) => w.label).join(", ")}
+                      <span
+                        className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-semibold text-amber-800 border border-amber-200/60 max-w-full truncate"
+                        title={`Encaixes vagos: ${metrics.weekHourHeatmap.idleWindows.map((w) => w.label).join(", ")}`}
+                      >
+                        Encaixes:{" "}
+                        {metrics.weekHourHeatmap.idleWindows.length <= 2
+                          ? metrics.weekHourHeatmap.idleWindows.map((w) => w.label).join(", ")
+                          : `${metrics.weekHourHeatmap.idleWindows.slice(0, 2).map((w) => w.label).join(", ")} +${metrics.weekHourHeatmap.idleWindows.length - 2}`}
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium">
+                  <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] text-slate-500 font-medium">
                     <span className="flex items-center gap-0.5">
                       <span className="h-2 w-2 rounded-xs bg-indigo-100 border border-indigo-200" /> Baixo
                     </span>
@@ -431,20 +477,20 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="w-full min-w-0">
                   <div
-                    className="grid gap-1 min-w-[360px]"
-                    style={{ gridTemplateColumns: `36px repeat(${metrics.weekHourHeatmap.hours.length}, minmax(0,1fr))` }}
+                    className="grid gap-0.5 sm:gap-1 w-full"
+                    style={{ gridTemplateColumns: `24px repeat(${metrics.weekHourHeatmap.hours.length}, minmax(0,1fr))` }}
                   >
                     <div />
                     {metrics.weekHourHeatmap.hours.map((h) => (
-                      <div key={h} className="text-center text-[9px] font-semibold text-slate-400">
+                      <div key={h} className="text-center text-[8.5px] sm:text-[9px] font-semibold text-slate-400 truncate">
                         {h}h
                       </div>
                     ))}
                     {metrics.weekHourHeatmap.dayLabels.map((day) => (
                       <Fragment key={day.dow}>
-                        <div className="flex items-center text-[10px] font-semibold text-slate-600">
+                        <div className="flex items-center text-[9px] sm:text-[10px] font-semibold text-slate-600 truncate">
                           {day.label}
                         </div>
                         {metrics.weekHourHeatmap.cells
@@ -453,7 +499,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                             <div
                               key={`${cell.dow}-${cell.hour}`}
                               title={`${day.label} ${String(cell.hour).padStart(2, "0")}h: ${cell.count} sessão(ões)`}
-                              className={`h-5 rounded-xs flex items-center justify-center text-[9px] font-bold transition-all hover:scale-110 hover:z-10 cursor-pointer ${
+                              className={`h-4.5 sm:h-5 rounded-xs flex items-center justify-center text-[8.5px] sm:text-[9px] font-bold transition-all hover:scale-110 hover:z-10 cursor-pointer ${
                                 cell.isIdle ? "ring-1 ring-amber-400 bg-amber-50/50" : ""
                               }`}
                               style={{
@@ -471,12 +517,11 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                   </div>
                 </div>
               </div>
-              <p className="mt-2 text-[10px] text-slate-400">
-                Cor mais forte = maior volume de sessões; borda âmbar = sem sessões no horário.
+              <p className="mt-2 text-[9px] sm:text-[10px] text-slate-400">
+                Cor mais forte = mais check-ins na recepção; borda âmbar = nenhum check-in no horário.
               </p>
             </div>
 
-            {/* QUADRO 4: Pacientes por Plano de Saúde / Convênio */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <span className="font-bold text-slate-900 text-sm">🏥 Pacientes por Plano de Saúde</span>
@@ -487,7 +532,13 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 {metrics.patientsByInsurer.map((ins) => (
                   <div key={ins.insurerId} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-slate-800">{ins.insurerName}</span>
+                      {ins.insurerId === "particular" ? (
+                        <Link href="/supervisao/particulares" className="font-semibold text-indigo-700 underline">
+                          {ins.insurerName} · ver detalhes
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-slate-800">{ins.insurerName}</span>
+                      )}
                       <span className="font-bold text-slate-700">{ins.patientCount} pacientes ({ins.percentage}%)</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -502,9 +553,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 4: Faturamento por Convênio + Atendimento por Status */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* QUADRO 5: Plano de Saúde por Faturamento + Concentração */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-600 mb-3">
                 <span className="font-bold text-slate-900 text-sm">🪙 Plano de Saúde por Faturamento</span>
@@ -548,21 +597,19 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                   );
                 })}
                 {metrics.revenueByInsurer.length === 0 && (
-                  <p className="py-4 text-center text-xs text-slate-400">Sem cobranças de convênio no período.</p>
+                  <p className="py-4 text-center text-xs text-slate-400">Sem cobranças de plano de saúde no período.</p>
                 )}
               </div>
               <p className="mt-3 text-[11px] text-slate-400">
-                Somente cobranças de convênio (billing_items); atendimento particular não é faturado por este módulo.
+                Somente cobranças de plano de saúde; atendimento particular não é faturado por este módulo.
               </p>
             </div>
           </div>
 
-          {/* Linha 4: Tendência e Histórico de Sessões */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Card: Atendimento por Status (SVG Donut Chart) */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
-                <span className="font-bold text-slate-900 text-sm">Atendimento por Status</span>
+                <span className="font-bold text-slate-900 text-sm">Agenda por Status (inclui sem check-in)</span>
                 <button className="shrink-0 text-slate-400 hover:text-slate-600">•••</button>
               </div>
 
@@ -598,13 +645,12 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                     <span className="text-base font-extrabold text-slate-900">
                       {totalDonut.toLocaleString("pt-BR")}
                     </span>
-                    <span className="text-[10px] text-slate-600 font-medium">Total Sessões</span>
+                    <span className="text-[10px] text-slate-600 font-medium">Total agendado</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Card: Atendimento por Semana */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
                 <span className="font-bold text-slate-900 text-sm">📅 Atendimento por Semana</span>
@@ -637,7 +683,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Linha 5: Métricas Gerais */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
@@ -647,7 +692,22 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
                   {metrics.pacientesAtivos}
                 </span>
-                <p className="text-xs text-slate-500 mt-1">Crianças em acompanhamento</p>
+                <p className="text-xs text-slate-500 mt-1">Crianças que já fizeram check-in na recepção</p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs">
+              <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
+                <span className="font-bold text-amber-800">Leads (sem check-in)</span>
+              </div>
+              <div className="mt-3 text-center">
+                <span className="text-3xl font-extrabold text-slate-900 tabular-nums">{metrics.leads.total}</span>
+                <p className="text-xs text-slate-600 mt-1">
+                  {metrics.leads.scheduledNoCheckin} com agendamento · {metrics.leads.noSchedule} sem agendamento
+                </p>
+              </div>
+              <div className="mt-3 text-center text-[11px] font-medium text-slate-600">
+                Novos cadastros no período: {metrics.leads.newInPeriod} (anterior: {metrics.leads.newInPrevPeriod})
               </div>
             </div>
 
@@ -663,22 +723,75 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-start justify-between gap-2 text-xs font-medium text-slate-600">
-                <span>📊 Economizadas com Automações</span>
+          </div>
+
+          <section aria-labelledby="atendimento-automatico">
+            <h3 id="atendimento-automatico" className="mb-3 text-sm font-bold text-slate-900">
+              Atendimento automático
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">Resolvidos só pelo robô</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {metrics.botAttendance.botPct != null ? `${metrics.botAttendance.botPct}%` : "—"}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {metrics.botAttendance.total > 0
+                      ? `${metrics.botAttendance.botOnly} de ${formatPlural(metrics.botAttendance.total, "atendimento", "atendimentos")}`
+                      : "sem atendimentos no período"}
+                  </p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.botAttendance.botPct, metrics.botAttendance.prevBotPct, " p.p.")}
+                  </p>
+                </div>
               </div>
-              <div className="mt-3 text-center">
-                <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
-                  {formatPlural(metrics.horasEconomizadas, "hora", "horas")}
-                </span>
-                <p className="text-xs text-slate-500 mt-1">Otimização administrativa no período</p>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">1ª resposta da equipe</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {metrics.botAttendance.humanMedianMin != null ? `${metrics.botAttendance.humanMedianMin} min` : "—"}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {metrics.botAttendance.humanMedianMin != null ? (
+                      <>
+                        tempo útil típico · meta até {metrics.botAttendance.metaMin} min{" "}
+                        {metrics.botAttendance.humanMedianMin <= metrics.botAttendance.metaMin ? (
+                          <span className="font-bold text-emerald-700">✓ no alvo</span>
+                        ) : (
+                          <span className="font-bold text-amber-700">⚠ acima</span>
+                        )}
+                      </>
+                    ) : (
+                      "sem respostas da equipe no período"
+                    )}
+                  </p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.botAttendance.humanMedianMin, metrics.botAttendance.prevHumanMedianMin, " min")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <span className="text-xs font-medium text-slate-600">Tempo economizado com automações</span>
+                <div className="mt-3 text-center">
+                  <span className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    {formatPlural(metrics.horasEconomizadas, "hora", "horas")}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">estimativa de trabalho manual evitado</p>
+                  <p className="mt-2 text-[11px] font-medium text-slate-600">
+                    {formatDelta(metrics.horasEconomizadas, metrics.horasEconomizadasPrev, " h")}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {/* ABA: FUNIL */}
+      {activeTab === "operacional" && <MetricasOperacionaisTab metrics={operacionalMetrics} />}
+
       {activeTab === "funil" && (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -710,16 +823,21 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
+          <GuiasAutorizadasQuadro rows={metrics.guiasAutorizadas} faturado={metrics.faturadoPorCompetencia} />
+
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h3 className="mb-1 text-base font-bold text-slate-900">Pipeline agora</h3>
-            <p className="mb-4 text-xs text-slate-500">Situação atual de todos os pacientes ainda não ativos, independente do período selecionado.</p>
+            <p className="mb-4 text-xs text-slate-500">
+              Situação atual, independente do período selecionado. Os dois primeiros são leads (nunca fizeram check-in);
+              os demais são pacientes (já fizeram check-in).
+            </p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               {[
-                { label: "Interessados", value: metrics.onboardingFunnel.pipelineNow.interessados },
-                { label: "Aguardando avaliação", value: metrics.onboardingFunnel.pipelineNow.awaitingEvaluation },
-                { label: "Avaliado sem guia", value: metrics.onboardingFunnel.pipelineNow.evaluatedNoGuide },
-                { label: "Guia sem grade", value: metrics.onboardingFunnel.pipelineNow.authorizedNoGrid },
-                { label: "Travados ≥ 3 dias", value: metrics.onboardingFunnel.pipelineNow.stuck3d, alert: true },
+                { label: "Leads sem agendamento", value: metrics.onboardingFunnel.pipelineNow.interessados },
+                { label: "Leads agendados (aguardando 1º check-in)", value: metrics.onboardingFunnel.pipelineNow.awaitingEvaluation },
+                { label: "Paciente avaliado sem guia", value: metrics.onboardingFunnel.pipelineNow.evaluatedNoGuide },
+                { label: "Paciente com guia sem grade", value: metrics.onboardingFunnel.pipelineNow.authorizedNoGrid },
+                { label: "Pacientes travados ≥ 3 dias", value: metrics.onboardingFunnel.pipelineNow.stuck3d, alert: true },
               ].map((tile) => (
                 <div
                   key={tile.label}
@@ -746,7 +864,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: EQUIPE */}
       {activeTab === "equipe" && (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -834,7 +951,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h3 className="mb-1 text-base font-bold text-slate-900">Metas PLR vs. Realizado (últimos 6 meses)</h3>
             <p className="mb-4 text-xs text-slate-500">
-              Fechamentos mensais oficiais (metric_snapshots) comparados à meta cadastrada em cada cargo.
+              Fechamentos mensais oficiais comparados à meta cadastrada em cada cargo.
             </p>
             {metrics.plrTrend.rows.length > 0 ? (
               <div className="space-y-4">
@@ -887,16 +1004,14 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
         </div>
       )}
 
-      {/* ABA: SALAS */}
       {activeTab === "salas" && (
         <div className="space-y-6">
-          {/* Indicador em Destaque: Capacidade Operacional da Clínica */}
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-bold tracking-wider text-indigo-500 uppercase">Indicador em Destaque</span>
                 <h3 className="text-base font-bold text-slate-900">Capacidade Operacional da Clínica</h3>
-                <p className="text-xs text-slate-600">Ocupação combinada de todas as salas (exceto Sala de Avaliação)</p>
+                <p className="text-xs text-slate-600">Ocupação combinada de todas as salas (inclui Sala de Avaliação)</p>
               </div>
               <div className="flex rounded-full border border-indigo-200 bg-white p-1 text-xs font-semibold">
                 {metrics.clinicCapacity.map((item) => (
@@ -948,7 +1063,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             })()}
           </div>
 
-          {/* Alertas */}
           {metrics.roomCapacityAlerts.length > 0 && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
               <div className="flex items-center gap-2">
@@ -979,7 +1093,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           )}
 
-          {/* Cards resumo salas */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <span className="text-xs font-medium text-slate-600">🏆 Sala mais utilizada</span>
@@ -1001,7 +1114,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                 <span className="text-xl font-extrabold text-slate-900 tabular-nums">
                   {metrics.roomRanking.reduce((sum, r) => sum + r.bookedHours, 0).toFixed(1)}h
                 </span>
-                <p className="mt-1 text-xs text-slate-600">soma das horas de sessões por sala</p>
+                <p className="mt-1 text-xs text-slate-600">soma das horas das sessões com check-in, por sala</p>
               </div>
             </div>
 
@@ -1016,7 +1129,6 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
             </div>
           </div>
 
-          {/* Tabela de ranking operacionais das salas */}
           <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between px-5 pt-5">
               <h3 className="text-base font-bold text-slate-900">Ranking de Salas por Ocupação & Atendimentos</h3>
@@ -1049,7 +1161,7 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
                         <tr key={room.roomId} className="border-t border-slate-100 hover:bg-slate-50">
                           <td className="px-5 py-3 font-semibold text-slate-500">{medal ?? idx + 1}</td>
                           <td className="px-5 py-3">
-                            <span className="font-semibold text-slate-900">{room.roomName}</span>
+                            <span className="font-semibold text-slate-900">{room.roomName}</span>{room.isEvaluationRoom && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">Avaliação</span>}
                             <p className="text-xs text-slate-500">capacidade {room.capacity} criança(s)</p>
                           </td>
                           <td className="px-5 py-3 text-right tabular-nums text-slate-900 font-bold">
@@ -1087,13 +1199,12 @@ export function InteligenciaClient({ initialMetrics, currentPeriodKey }: Intelig
               </div>
             )}
             <p className="px-5 py-4 text-[11px] text-slate-400">
-              Taxa de ocupação estimada sobre horário comercial de 08h–18h (10h/dia útil). A Sala de Avaliação possui uso e finalidade diferentes e fica fora deste ranking.
+              Taxa de ocupação estimada sobre horário comercial de 08h–18h (10h/dia útil). A Sala de Avaliação atende 1 paciente por vez e é identificada com a etiqueta "Avaliação".
             </p>
           </div>
         </div>
       )}
 
-      {/* ABA: ANIVERSARIANTES */}
       {activeTab === "aniversariantes" && (
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
           <h3 className="mb-4 text-base font-bold text-slate-900">Aniversariantes do Mês</h3>

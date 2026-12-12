@@ -361,5 +361,3 @@ export const abllsRTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default abllsRTemplate;

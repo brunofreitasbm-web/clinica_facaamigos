@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { ClinicalProtocolOption, CLINICAL_DICTIONARY, searchDictionary } from "@/lib/clinical-dictionary";
+import { ClinicalProtocolOption, searchDictionary } from "@/lib/clinical-dictionary";
 
 export interface GoalFormData {
   discipline: string;
@@ -34,19 +34,16 @@ export function GoalForm({
   const [filteredOptions, setFilteredOptions] = useState<ClinicalProtocolOption[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Sync internal state when goal prop updates externally
   useEffect(() => {
     setSearchTerm(goal.description || "");
     setDomainInput(goal.domain || "");
   }, [goal.description, goal.domain]);
 
-  // Filter dictionary based on search term and discipline
   useEffect(() => {
     const results = searchDictionary(searchTerm, goal.discipline);
     setFilteredOptions(results);
   }, [searchTerm, goal.discipline]);
 
-  // Handle clicking outside to close dropdown
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -62,7 +59,6 @@ export function GoalForm({
     setDomainInput(option.domain);
     setIsOpen(false);
 
-    // Auto-fill connected fields
     onChange({
       domain: option.domain,
       description: option.title,
@@ -85,7 +81,6 @@ export function GoalForm({
 
   return (
     <div className="space-y-3">
-      {/* Domínio & Autocomplete Search */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold uppercase tracking-wide text-ink-soft block mb-1">
@@ -114,7 +109,6 @@ export function GoalForm({
               className={inputClass}
             />
 
-            {/* Dropdown Options */}
             {isOpen && (
               <div className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border border-paper-line-strong bg-white py-1 shadow-lg text-xs">
                 {filteredOptions.length > 0 ? (
@@ -160,7 +154,6 @@ export function GoalForm({
         </div>
       </div>
 
-      {/* Meta (Descrição SMART) */}
       <div>
         <label className="text-xs font-semibold uppercase tracking-wide text-ink-soft block mb-1">
           Meta (Descrição SMART) *
@@ -176,5 +169,3 @@ export function GoalForm({
     </div>
   );
 }
-
-export default GoalForm;

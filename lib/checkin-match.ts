@@ -11,6 +11,8 @@
  * para a recepção decidir no clique. Ver F3/F4 no plano de implementação.
  */
 
+import { stripDiacritics } from "./text-normalize.ts";
+
 export type CheckinCandidateAppointment = {
   appointmentId: string;
   patientId: string;
@@ -47,9 +49,7 @@ const WINDOW_AFTER_MINUTES = 30;
  * então a normalização precisa acontecer em JS. Mesmo padrão de
  * app/gestor/cadastros/especialidades/actions.ts (slugify). */
 function normalizeName(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  return stripDiacritics(value)
     .toLowerCase()
     .trim()
     .replace(/\s+/g, " ");

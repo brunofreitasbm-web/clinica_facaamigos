@@ -1,6 +1,8 @@
 import twilio from "twilio";
+import type { NextRequest } from "next/server";
 
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { lastPhoneDigits8, normalizeBrLocalPhone } from "@/lib/phone";
 
 /**
  * Cliente Twilio configurado via variáveis de ambiente.
@@ -41,8 +43,51 @@ export function isTwilioConfigured(): boolean {
 }
 
 /**
- * Formata número de telefone para o padrão E.164 (ex: +5511999999999)
+ * Confere a assinatura X-Twilio-Signature contra o Auth Token da conta —
+ * sem isso qualquer pessoa pode POSTar num webhook Twilio se passando pelo
+ * Twilio. Compartilhado por todos os webhooks (mensagens, status de entrega,
+ * voz): nenhum deles deve processar uma requisição sem essa checagem.
+ *
+ * `TWILIO_WEBHOOK_URL` cobre o caso comum de dev atrás de proxy/túnel (ngrok
+ * etc.), onde a URL pública configurada no console Twilio difere de
+ * `req.url`; em produção, deixe a variável vazia e a própria URL da
+ * requisição é usada.
+ *
+ * `TWILIO_SKIP_SIGNATURE_VALIDATION=true` existe só para dev local sem túnel
+ * (o Twilio nunca alcança localhost pra assinar de verdade) — nunca deve
+ * valer "true" em produção.
  */
+export function isValidTwilioSignature(req: NextRequest, params: Record<string, string>): boolean {
+  if (process.env.TWILIO_SKIP_SIGNATURE_VALIDATION === "true") {
+    if (process.env.NODE_ENV === "production") {
+      console.error(
+        "[Twilio Signature] TWILIO_SKIP_SIGNATURE_VALIDATION=true ignorado em produção — validando assinatura normalmente.",
+      );
+    } else {
+      return true;
+    }
+  }
+
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+  const signature = req.headers.get("x-twilio-signature");
+  if (!authToken || !signature) return false;
+
+  const publicUrl = process.env.TWILIO_WEBHOOK_URL || req.url;
+  return twilio.validateRequest(authToken, signature, publicUrl, params);
+}
+
+/**
+ * Recorte para `twilio_conversations.last_message_preview` — texto puro
+ * (sem quebras de linha) truncado, usado pela lista de conversas da inbox
+ * pra não precisar reconsultar `messages`. `[mídia]` cobre o caso comum de
+ * anexo sem legenda, que senão apareceria como prévia vazia.
+ */
+export function buildMessagePreview(body: string | null | undefined, hasMedia = false): string {
+  const trimmed = (body ?? "").replace(/\s+/g, " ").trim();
+  if (!trimmed) return hasMedia ? "[mídia]" : "";
+  return trimmed.length > 120 ? `${trimmed.slice(0, 120)}…` : trimmed;
+}
+
 export function formatE164Phone(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
   if (!digits) return "";
@@ -77,8 +122,17 @@ export interface SendMessageResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  /** Código de erro da Twilio (ex.: 63016 = fora da janela de 24h do
+   * WhatsApp) — a RestException do SDK expõe isso em `.code`, mais
+   * confiável que tentar casar substring na mensagem. */
+  errorCode?: number;
   channel: "sms" | "whatsapp";
 }
+
+/** 63016/63024: mensagem livre bloqueada por estar fora da janela de 24h de
+ * serviço do WhatsApp — só um template aprovado (Content API) pode reabrir a
+ * conversa. */
+export const WHATSAPP_WINDOW_CLOSED_ERROR_CODES = [63016, 63024];
 
 /**
  * Mapeia a categoria do fluxo de comunicação para a variável de ambiente do Content SID correspondente na Twilio/Meta.
@@ -87,6 +141,9 @@ export function getTwilioContentSidForCategory(category: string): string | undef
   switch (category) {
     case "otp":
       return process.env.TWILIO_OTP_TEMPLATE_CONTENT_SID;
+    // OTP do portal da família por WhatsApp (template de autenticação; `{{1}}` = código). SMS é o reserva.
+    case "otp_whatsapp":
+      return process.env.TWILIO_OTP_WHATSAPP_TEMPLATE_CONTENT_SID;
     case "falta":
       return process.env.TWILIO_ABSENCE_TEMPLATE_CONTENT_SID;
     case "pre_anamnese":
@@ -97,20 +154,30 @@ export function getTwilioContentSidForCategory(category: string): string | undef
       return process.env.TWILIO_NPS_TEMPLATE_CONTENT_SID;
     case "renovacao_guia":
       return process.env.TWILIO_RENEWAL_TEMPLATE_CONTENT_SID;
-    case "cobranca":
-      return process.env.TWILIO_BILLING_TEMPLATE_CONTENT_SID;
+    // Abertura de contato genérica (janela de 24h fechada, assunto livre).
+    case "abertura_contato":
+      return process.env.TWILIO_CONTACT_OPENER_TEMPLATE_CONTENT_SID;
     case "reuniao_responsavel":
       return process.env.TWILIO_MEETING_TEMPLATE_CONTENT_SID;
     case "devolutiva_paciente":
       return process.env.TWILIO_PATIENT_FEEDBACK_TEMPLATE_CONTENT_SID;
+    case "abertura_documentos":
+      return process.env.TWILIO_DOCUMENTS_OPENER_TEMPLATE_CONTENT_SID;
+    // Oferta automática de horários da 1ª avaliação (lib/evaluation-offer.ts).
+    case "agendamento_avaliacao":
+      return process.env.TWILIO_EVAL_OFFER_TEMPLATE_CONTENT_SID;
+    case "lembrete_avaliacao":
+      return process.env.TWILIO_EVAL_REMINDER_TEMPLATE_CONTENT_SID;
+    case "confirmacao_d1":
+      return process.env.TWILIO_EVAL_CONFIRM_TEMPLATE_CONTENT_SID;
+    // Convite ao Portal da Família + cupom de boas-vindas (lib/portal-invite.ts). Template de marketing.
+    case "convite_portal":
+      return process.env.TWILIO_PORTAL_INVITE_TEMPLATE_CONTENT_SID;
     default:
       return undefined;
   }
 }
 
-/**
- * Envia mensagem SMS via Twilio
- */
 export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   const fromNumber = process.env.TWILIO_PHONE_NUMBER;
@@ -146,6 +213,7 @@ export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMe
       from: fromNumber,
       to: formattedTo,
       mediaUrl: options.mediaUrl,
+      ...(process.env.APP_URL ? { statusCallback: `${process.env.APP_URL}/api/webhooks/twilio/status` } : {}),
     });
 
     return {
@@ -164,9 +232,6 @@ export async function sendTwilioSMS(options: SendMessageOptions): Promise<SendMe
   }
 }
 
-/**
- * Envia mensagem via WhatsApp usando o Twilio WhatsApp API / Sandbox
- */
 export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<SendMessageResult> {
   const client = getTwilioClient();
   let fromNumber = process.env.TWILIO_WHATSAPP_NUMBER || process.env.TWILIO_PHONE_NUMBER;
@@ -187,7 +252,6 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
     };
   }
 
-  // Garantir prefixo 'whatsapp:' no remetente e destinatário
   if (!fromNumber.startsWith("whatsapp:")) {
     const cleanFrom = formatE164Phone(fromNumber);
     fromNumber = `whatsapp:${cleanFrom}`;
@@ -213,6 +277,7 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
       ...(options.contentSid
         ? { contentSid: options.contentSid, contentVariables: JSON.stringify(options.contentVariables ?? {}) }
         : { body: options.message }),
+      ...(process.env.APP_URL ? { statusCallback: `${process.env.APP_URL}/api/webhooks/twilio/status` } : {}),
     });
 
     return {
@@ -222,64 +287,18 @@ export async function sendTwilioWhatsApp(options: SendMessageOptions): Promise<S
     };
   } catch (error: unknown) {
     const errMessage = error instanceof Error ? error.message : String(error);
+    const errCode = typeof (error as { code?: unknown })?.code === "number" ? (error as { code: number }).code : undefined;
     console.error("[Twilio WhatsApp Error]:", errMessage);
     return {
       success: false,
       channel: "whatsapp",
       error: errMessage,
+      errorCode: errCode,
     };
   }
 }
 
-/**
- * Consulta no banco os convênios cadastrados na clínica e formata a resposta para o WhatsApp/SMS.
- */
-export async function getAcceptedInsurersFormatted(clinicId = DEV_CLINIC_ID): Promise<string> {
-  try {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
-
-    const { data: insurers, error } = await supabase
-      .from("insurers")
-      .select("id, name, ans_code")
-      .eq("clinic_id", clinicId)
-      .eq("active", true)
-      .order("name");
-
-    if (error) {
-      console.error("[Twilio Chatbot] Erro ao buscar convênios:", error);
-    }
-
-    if (!insurers || insurers.length === 0) {
-      return (
-        "Olá! 💙 Seja muito bem-vindo(a) ao *FaçaAmigos - Centro de Terapia Comportamental*!\n\n" +
-        "Atualmente nossos atendimentos multidisciplinares para crianças e adolescentes são realizados na modalidade *Particular* com emissão de nota fiscal para *Reembolso* junto ao seu plano de saúde.\n\n" +
-        "Caso precise de auxílio com a documentação para reembolso ou queira agendar uma avaliação, por favor nos responda por aqui! 🧩✨"
-      );
-    }
-
-    const planList = insurers
-      .map((ins) => `🔹 *${ins.name.trim()}*${ins.ans_code ? ` (ANS: ${ins.ans_code})` : ""}`)
-      .join("\n");
-
-    return (
-      "Olá! 💙 Seja muito bem-vindo(a) ao *FaçaAmigos - Centro de Terapia Comportamental*!\n\n" +
-      "Aceitamos e atendemos os seguintes planos e convênios para o acompanhamento da sua criança ou adolescente:\n\n" +
-      `${planList}\n\n` +
-      "Também emitimos relatórios e notas fiscais para *Reembolso* caso o seu plano não esteja na lista.\n\n" +
-      "Como podemos te ajudar hoje na jornada do seu pequeno(a) ou jovem? 🧩✨"
-    );
-  } catch (err) {
-    console.error("[Twilio Chatbot Exception]:", err);
-    return (
-      "Olá! 💙 Seja muito bem-vindo(a) ao *FaçaAmigos - Centro de Terapia Comportamental*!\n\n" +
-      "Nossos atendimentos contemplam convênios parceiros e modalidade particular com reembolso para crianças e adolescentes.\n\n" +
-      "Um de nossos atendentes responderá em instantes com as informações detalhadas para a sua família! 🤝✨"
-    );
-  }
-}
-
-export interface FindOrCreateConversationParams {
+interface FindOrCreateConversationParams {
   phoneNumber: string;
   /** Ausente quando o número ainda não casa com nenhum `guardians.phone` — a
    * conversa nasce como `kind='lead'` para a recepção enxergar quem procurou a
@@ -341,25 +360,6 @@ export async function findOrCreateConversation(params: FindOrCreateConversationP
 }
 
 /**
- * Normaliza um telefone BR para DDD + 8 dígitos, descartando o "9" extra que
- * o celular ganhou por convenção (ex: (11) 98888-7777 e (11) 8888-7777 são o
- * mesmo número). Sem isso, um cadastro antigo sem o 9 nunca reconhece a
- * mensagem do WhatsApp (que sempre manda com o 9), e a conversa cai como
- * lead mesmo sendo paciente.
- */
-function normalizeBrLocalPhone(rawPhone: string): string {
-  let digits = rawPhone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length > 11) {
-    digits = digits.slice(2);
-  }
-  if (digits.length === 11) {
-    // DDD (2 dígitos) + 9 + número (8 dígitos) -> descarta o 9.
-    return digits.slice(0, 2) + digits.slice(3);
-  }
-  return digits;
-}
-
-/**
  * Resolve o paciente (e responsável, quando possível) a partir de um número
  * de telefone — mesma lógica de resolução já usada pela máquina de estados de
  * anamnese (busca em `guardians.phone`).
@@ -375,7 +375,7 @@ export async function resolvePatientFromPhone(phone: string): Promise<{ patientI
   // DDD + 8 dígitos, ignorando o "9" opcional de celular dos dois lados, pra
   // não colar números diferentes que só coincidem no sufixo nem perder um
   // cadastro antigo sem o 9.
-  const last8 = phone.replace(/\D/g, "").slice(-8);
+  const last8 = lastPhoneDigits8(phone);
   if (last8.length < 8) return null;
 
   const { data: guardians } = await supabase
@@ -389,257 +389,3 @@ export async function resolvePatientFromPhone(phone: string): Promise<{ patientI
 
   return { patientId: guardian.patient_id, guardianId: guardian.id };
 }
-
-// Etapas de chatbot_sessions em que outro bot já está esperando um anexo
-// (PDF/foto) do telefone — se estiver numa delas, a ingestão de "cadastro
-// assistido por IA" (passo 0.7) não deve interceptar a mensagem, senão o
-// anexo nunca chega ao fluxo que o pediu. `awaiting_laudo_pdf`/
-// `awaiting_guia_pdf` são do bot de anamnese (lib/twilio-anamnesis-bot.ts);
-// os steps `intake_*` (bot de acolhimento de plano de saúde,
-// lib/twilio-intake-bot.ts) já são tratados antes disso no passo 0.6, mas o
-// prefixo entra aqui também como segunda trava, caso a ordem mude no futuro.
-const ANAMNESIS_AWAITING_ATTACHMENT_STEPS = ["awaiting_laudo_pdf", "awaiting_guia_pdf"];
-
-async function isAwaitingAnamnesisPdf(phone: string): Promise<boolean> {
-  try {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
-    const { data } = await supabase
-      .from("chatbot_sessions")
-      .select("current_step")
-      .eq("phone_number", phone)
-      .maybeSingle();
-    const step = data?.current_step ?? "";
-    return Boolean(data && (ANAMNESIS_AWAITING_ATTACHMENT_STEPS.includes(step) || step.startsWith("intake_")));
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Processa a mensagem recebida e retorna a resposta gerada pelo Chatbot.
- */
-export async function handleTwilioIncomingMessage(params: {
-  from: string;
-  body: string;
-  mediaUrl0?: string;
-  mediaContentType0?: string;
-  /** Todos os anexos da mensagem (NumMedia/MediaUrl{i}), não só o primeiro —
-   * usado pela ingestão de documentos do "cadastro assistido por IA" (ver
-   * passo 0.7 abaixo). Opcional: quem chama sem media (ex.: o painel de
-   * teste do chatbot) simplesmente não aciona esse fluxo. */
-  media?: { url: string; contentType?: string }[];
-}): Promise<{ replyMessage: string; intent: string }> {
-  const { from, body, mediaUrl0, mediaContentType0, media } = params;
-  const phone = formatE164Phone(from.replace("whatsapp:", ""));
-
-  // 0. Central Multicanal: resolve/cria a conversa e, se um humano já assumiu
-  // a conversa, não deixa o bot responder. NPS Externo agora é só via portal
-  // da família (submit_nps_response), não há mais resposta de NPS por
-  // WhatsApp a interceptar aqui.
-  //
-  // Desde a migration 20260909100000 isto roda para TODO mundo, não só para
-  // quem já é paciente: número sem cadastro abre uma conversa `kind='lead'`,
-  // que é justamente quem pergunta sobre convênios e valores. Antes essas
-  // mensagens não eram persistidas e a recepção nunca via quem procurou a
-  // clínica.
-  let conversationId: string | null = null;
-  let patientId: string | null = null;
-  let guardianId: string | null = null;
-
-  try {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
-
-    const resolved = await resolvePatientFromPhone(phone);
-    patientId = resolved?.patientId ?? null;
-    guardianId = resolved?.guardianId ?? null;
-    const conversation = await findOrCreateConversation({
-      phoneNumber: phone,
-      patientId,
-      guardianId: resolved?.guardianId,
-    });
-    conversationId = conversation.id;
-
-    await supabase
-      .from("twilio_conversations")
-      .update({
-        last_message_at: new Date().toISOString(),
-        unread_count: (conversation.unread_count ?? 0) + 1,
-        // Conversa encerrada pela Central volta para a fila quando o contato
-        // escreve de novo — senão a mensagem ficaria escondida no filtro
-        // "Encerradas".
-        ...(conversation.status === "closed" ? { status: "open" } : {}),
-      })
-      .eq("id", conversation.id);
-
-    await supabase.from("messages").insert({
-      patient_id: resolved?.patientId ?? null,
-      guardian_id: resolved?.guardianId ?? null,
-      conversation_id: conversation.id,
-      sender_type: "user",
-      channel: "whatsapp",
-      direction: "inbound",
-      body,
-      media_url: mediaUrl0 || null,
-      sent_at: new Date().toISOString(),
-    });
-
-    // 0.6 Máquina de estados do bot de ACOLHIMENTO DE PLANO DE SAÚDE
-    // (lib/twilio-intake-bot.ts) — roda antes da ingestão genérica de
-    // "cadastro assistido por IA" porque os documentos que ele coleta
-    // (laudo/guia) têm um destino próprio (insurance_intake_lead_files,
-    // vinculados ao lead) e uma resposta guiada (perguntando o que falta,
-    // recebendo PRONTO). Roda mesmo com a conversa assumida por um
-    // humano, mesma justificativa da ingestão de rascunhos: o documento
-    // precisa entrar na fila de qualquer forma.
-    try {
-      const { processIntakeBotStep } = await import("./twilio-intake-bot");
-      const intakeResult = await processIntakeBotStep({ from, body, media });
-      if (intakeResult.handled) {
-        return { intent: "acolhimento_plano_saude", replyMessage: intakeResult.replyMessage };
-      }
-    } catch (err) {
-      console.error("[Twilio Intake Bot Error]:", err);
-    }
-
-    // 0.7 Ingestão de documentos do "cadastro assistido por IA" — roda
-    // mesmo que um humano já tenha assumido a conversa (a família pode
-    // mandar a carteirinha enquanto fala com a recepção; o item só entra
-    // na fila de validação, não substitui a conversa humana). Só desvia
-    // se o telefone NÃO estiver numa etapa do bot de anamnese que também
-    // consome anexo (awaiting_laudo_pdf/awaiting_guia_pdf/intake_*) —
-    // nesse caso o passo acima (ou o passo 1 abaixo) já tratou o anexo.
-    if (media && media.length > 0) {
-      const isAwaitingAnamnesisAttachment = await isAwaitingAnamnesisPdf(phone);
-      if (!isAwaitingAnamnesisAttachment) {
-        try {
-          const { ingestWhatsappMedia } = await import("./registration-drafts-ingest");
-          const ingestResult = await ingestWhatsappMedia({ from, media, body });
-          return { intent: "cadastro_documentos", replyMessage: ingestResult.replyMessage };
-        } catch (err) {
-          console.error("[Twilio Registration Draft Ingest Error]:", err);
-        }
-      }
-    }
-
-    if (!conversation.is_bot_active) {
-      return { replyMessage: "", intent: "human_handled" };
-    }
-
-    // Chave-geral do bot (aba Chatbot > Configurações, restrita a
-    // Supervisão/Gestão) — pausa TODO o atendimento automático de uma vez,
-    // mesmo comportamento do toggle por conversa acima. Documentos e o
-    // acolhimento de plano de saúde já foram tratados nos passos 0.6/0.7
-    // antes deste ponto, então continuam funcionando mesmo com o bot
-    // pausado (mesma exceção que já valia para is_bot_active).
-    const { getChatbotSettings } = await import("./twilio-faq-bot");
-    const settings = await getChatbotSettings(DEV_CLINIC_ID);
-    if (!settings.botEnabled) {
-      return { replyMessage: "", intent: "human_handled" };
-    }
-  } catch (err) {
-    console.error("[Twilio Central Multicanal Error]:", err);
-  }
-
-  // 0.4 Tentar processar via Máquina de Estados de Faltas (Remarcação Automática)
-  try {
-    const { processAbsenceBotStep } = await import("./twilio-absence-bot");
-    const sessionRes = await (await import("@/lib/supabase/admin")).createAdminClient().from("chatbot_sessions").select("current_step, collected_data").eq("phone_number", phone).maybeSingle();
-    
-    if (sessionRes.data && sessionRes.data.current_step?.startsWith("absence_")) {
-      const absenceResult = await processAbsenceBotStep(phone, body, sessionRes.data);
-      if (absenceResult.handled) {
-        return {
-          intent: "remarcacao_falta",
-          replyMessage: absenceResult.replyMessage,
-        };
-      }
-    }
-  } catch (err) {
-    console.error("[Twilio Absence Bot Error]:", err);
-  }
-
-  // 0.5 Tentar processar via Máquina de Estados do PRÉ-preenchimento de
-  // Anamnese assíncrona (disparado no agendamento da avaliação, ver
-  // lib/anamnesis-prefill.ts). Roda antes do fluxo de agendamento porque os
-  // dois compartilham `chatbot_sessions` por telefone — só um fluxo ativo
-  // por vez, e este só "pega" a mensagem se o telefone já estiver numa
-  // sessão pre_anamnesis_*.
-  try {
-    const { processPreAnamnesisStep } = await import("./twilio-preanamnesis-bot");
-    const preAnamnesisResult = await processPreAnamnesisStep({ from, body });
-
-    if (preAnamnesisResult.handled) {
-      return {
-        intent: "pre_anamnese_assincrona",
-        replyMessage: preAnamnesisResult.replyMessage,
-      };
-    }
-  } catch (err) {
-    console.error("[Twilio Pre-Anamnesis Bot Error]:", err);
-  }
-
-  // 1. Tentar processar via Máquina de Estados do Agendamento de Anamnese (WhatsApp)
-  try {
-    const { processAnamnesisChatbotStep } = await import("./twilio-anamnesis-bot");
-    const anamnesisResult = await processAnamnesisChatbotStep({
-      from,
-      body,
-      mediaUrl0,
-      mediaContentType0,
-    });
-
-    if (anamnesisResult.handled) {
-      return {
-        intent: "agendamento_anamnese",
-        replyMessage: anamnesisResult.replyMessage,
-      };
-    }
-  } catch (err) {
-    console.error("[Twilio Anamnesis Bot Error]:", err);
-  }
-
-  // 2. Agente conversacional de FAQ (lib/twilio-faq-bot.ts): responde dúvidas
-  // recorrentes (convênios, terapias, valores, endereço) com base na tabela
-  // `clinic_faq` e no histórico da thread, e escala para a recepção quando a
-  // informação não está na base, o assunto é clínico ou pedem um humano.
-  //
-  // Substituiu um matcher de palavra-chave + prompt fixo que existiam aqui: o
-  // matcher era largo demais (bastava "quais" ou "atende" na frase) e o prompt
-  // não recebia histórico, então cada mensagem era tratada isoladamente.
-  try {
-    const { processFaqBotStep } = await import("./twilio-faq-bot");
-    const faqResult = await processFaqBotStep({ phone, body, conversationId, patientId, guardianId });
-    if (faqResult.handled) {
-      return { intent: faqResult.intent, replyMessage: faqResult.replyMessage };
-    }
-  } catch (faqErr) {
-    console.error("[Twilio FAQ Bot Error]:", faqErr);
-  }
-
-  // 3. Resposta padrão amigável (fallback estático — Gemini indisponível,
-  // sem chave configurada ou teto diário de respostas atingido). Editável
-  // na aba Chatbot > Configurações (chatbot_settings.greeting_fallback);
-  // em branco, usa o texto padrão abaixo.
-  try {
-    const { getChatbotSettings } = await import("./twilio-faq-bot");
-    const settings = await getChatbotSettings(DEV_CLINIC_ID);
-    if (settings.greetingFallback) {
-      return { intent: "atendimento_geral", replyMessage: settings.greetingFallback };
-    }
-  } catch (err) {
-    console.error("[Twilio Greeting Fallback Settings Error]:", err);
-  }
-
-  return {
-    intent: "atendimento_geral",
-    replyMessage:
-      "Olá! 💙 Seja muito bem-vindo(a) ao *FaçaAmigos - Centro de Terapia Comportamental*! É uma alegria acolher você e sua família.\n\n" +
-      "• Digite *AGENDAR* para iniciar o agendamento da *Avaliação / Anamnese* da sua criança ou adolescente pelo plano de saúde.\n" +
-      "• Pergunte sobre *PLANOS DE SAÚDE* para consultar a lista de convênios aceitos.\n\n" +
-      "Como podemos te ajudar hoje no desenvolvimento do seu pequeno(a) ou jovem? 🧩✨",
-  };
-}
-
-

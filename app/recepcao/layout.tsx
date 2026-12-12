@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
-import { getReceptionQueue } from "@/lib/reception-queue";
+import { getReceptionQueue, isAuthorizationQueueItem } from "@/lib/reception-queue";
+import { dropLeadsWithClosedChat } from "@/lib/closed-chat-filter";
 import { RecepcaoNav } from "@/components/recepcao-nav";
-import { KnowledgeBaseDrawer } from "@/components/knowledge-base-drawer";
 import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
+import { DoorListAutoPrint } from "@/components/door-list-auto-print";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,22 @@ export const dynamic = "force-dynamic";
  * Layout do módulo Recepção — monta o cabeçalho (RecepcaoNav) em toda tela
  * do módulo. Cada página sob app/recepcao só entrega o conteúdo daquela tela.
  */
-export default async function RecepcaoLayout({ children }: { children: React.ReactNode }) {
+export default function RecepcaoLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Os selos custam a fila inteira: a barra aparece na hora e eles preenchem depois. */}
+      <Suspense fallback={<RecepcaoNav />}>
+        <RecepcaoNavComSelos />
+      </Suspense>
+      {children}
+      {modal}
+      <BonusFloatingWidget />
+      <DoorListAutoPrint />
+    </div>
+  );
+}
+
+async function RecepcaoNavComSelos() {
   const supabase = await createClient();
   const today = todayInTimeZone(CLINIC_TIMEZONE);
 
@@ -29,13 +46,7 @@ export default async function RecepcaoLayout({ children }: { children: React.Rea
       .eq("status", "aguardando"),
   ]);
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <RecepcaoNav pendingCount={queue.length} chegadasCount={chegadasCount ?? 0} />
-      {children}
-      <KnowledgeBaseDrawer />
-      <BonusFloatingWidget />
-    </div>
-  );
-}
+  const toAuthorizeCount = (await dropLeadsWithClosedChat(supabase, queue.filter(isAuthorizationQueueItem))).visible.length;
 
+  return <RecepcaoNav chegadasCount={chegadasCount ?? 0} toAuthorizeCount={toAuthorizeCount} />;
+}

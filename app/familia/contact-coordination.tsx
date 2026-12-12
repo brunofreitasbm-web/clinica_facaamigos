@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { sendCoordinationMessage } from "./actions";
+import { useBackLayers } from "@/lib/use-back-handler";
 
 /**
  * Valida o texto da mensagem impedindo envios com lixo semântico,
@@ -35,10 +36,6 @@ function getMessageValidationError(text: string): string | null {
   return null;
 }
 
-/**
- * "Fale com a Coordenação" — formulário modal com validação rigorosa de input
- * para impedir envio de "lixo" e caracteres repetidos.
- */
 export function ContactCoordination({
   patientId,
   guardianId,
@@ -47,6 +44,10 @@ export function ContactCoordination({
   guardianId: string | null;
 }) {
   const [open, setOpen] = useState(false);
+
+
+  // Botão/gesto voltar do celular fecha o diálogo em vez de sair da página.
+  useBackLayers([{ active: open, back: () => close() }]);
   const [body, setBody] = useState("");
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);

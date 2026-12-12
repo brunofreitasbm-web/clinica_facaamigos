@@ -1,4 +1,3 @@
-// lib/insurance-intake-stale.ts
 // Sinaliza acolhimentos "parados" no meio do fluxo automático (bot
 // aguardando resposta da família, ou supervisor com uma validação
 // pendente) — usado pela planilha de supervisão para avisar quando uma

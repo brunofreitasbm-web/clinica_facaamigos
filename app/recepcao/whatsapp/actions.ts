@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 
-export interface WhatsappHistoryItem {
+interface WhatsappHistoryItem {
   id: string;
   patientName: string;
   guardianName: string;

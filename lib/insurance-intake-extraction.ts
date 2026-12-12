@@ -1,4 +1,3 @@
-// lib/insurance-intake-extraction.ts
 // Extração de "acolhimentos oriundos de plano de saúde": um único PDF do
 // convênio pode listar dezenas de pacientes encaminhados — diferente de
 // lib/document-extraction.ts (um cadastro por chamada), aqui uma chamada ao
@@ -7,7 +6,7 @@
 // { success: false, error }, nunca um resultado inventado. Os normalizadores
 // de lib/document-extraction.ts (CPF, data, telefone, UF, CEP, convênio) são
 // reaproveitados linha a linha em vez de duplicados aqui.
-import { GEMINI_BASE_URL, isGeminiConfigured } from "@/lib/gemini";
+import { geminiFetch, isGeminiConfigured } from "@/lib/gemini";
 import { normalizeCpf, parseBrDate, normalizePhone, matchInsurer } from "@/lib/document-extraction";
 import type { IntakeExtractionProfile } from "@/lib/insurance-intake-profile";
 
@@ -171,10 +170,53 @@ function coerceIntakeExtraction(raw: unknown): IntakeExtraction {
 export type IntakeFileInput = { base64: string; mimeType: string };
 
 import { extractText } from "unpdf";
+import { parseNauRows, type NauParseResult } from "@/lib/insurance-intake-nau-parser";
 
-/**
- * Tenta extrair nativamente via texto e Regex os beneficiários do PDF digital da Unimed.
- */
+/** Converte as linhas do parser determinístico NAU/Porto no formato comum do pipeline. */
+function nauToIntakeExtraction(parsed: NauParseResult, insurerNames: string[]): IntakeExtraction {
+  const insurer = insurerNames.find((i) => /unimed/i.test(i)) ?? "Unimed";
+  const generalWarnings = ["Lido pelo parser determinístico da planilha NAU/Porto (sem IA) — confira antes de aprovar."];
+  if (parsed.missingSeqs.length > 0) {
+    generalWarnings.push(`Numeração (SEQ.) com lacunas: ${parsed.missingSeqs.join(", ")} — linhas possivelmente não lidas.`);
+  }
+  return {
+    detected_insurer_name: insurer,
+    truncated: false,
+    warnings: generalWarnings,
+    rows: parsed.rows.map((r) => {
+      const warnings: string[] = [];
+      if (r.therapies.length === 0) {
+        warnings.push("Terapias não identificadas (célula quebrada em várias linhas no PDF) — confira no documento.");
+      }
+      if (!r.phone) warnings.push("Telefone não encontrado nesta linha.");
+      return {
+        patient_full_name: r.name,
+        patient_birth_date: r.birthDate,
+        patient_cpf: null,
+        patient_sexo: null,
+        patient_cid: null,
+        guardian_full_name: null,
+        guardian_cpf: null,
+        guardian_relationship: null,
+        guardian_email: null,
+        guardian_phones: r.phone ? [r.phone] : [],
+        card_number: r.card,
+        plan_name: insurer,
+        card_valid_until: null,
+        guide_number: r.guide,
+        procedure_code: r.therapies.join(", ") || null,
+        sessions_authorized: null,
+        valid_from: null,
+        valid_to: null,
+        authorization_password: r.password,
+        extra: { source: "native_nau", seq: r.seq, age: r.age, therapies_list: r.therapies.join("; ") || null },
+        confidence: {},
+        warnings,
+      };
+    }),
+  };
+}
+
 async function tryNativePdfRegexExtraction(
   base64: string,
   insurerNames: string[]
@@ -188,10 +230,13 @@ async function tryNativePdfRegexExtraction(
       return null; // PDF é imagem ou scanned (sem texto extraível)
     }
 
+    // Layout conhecido (NAU/Porto): parser dedicado, com guia/senha/cartão nas colunas certas.
+    const nau = parseNauRows(fullText);
+    if (nau.rows.length > 0) return nauToIntakeExtraction(nau, insurerNames);
+
     const rows: IntakeRow[] = [];
     const lines = fullText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-    // Expressões regulares para padrões de relatórios Unimed / Guias TISS
     const cardRegex = /\b(0\s*\d{3}\s*\d{8,12}\s*\d|\d{13,17})\b/;
     const cpfRegex = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
     const phoneRegex = /\(?\d{2}\)?\s*9?\d{4}-?\d{4}/g;
@@ -213,20 +258,17 @@ async function tryNativePdfRegexExtraction(
     ];
     const leadingTherapyRegex = new RegExp(`^\\s*(${therapyNames.join("|")})\\b\\s*[-.)]?\\s*`, "i");
 
-    // Procura o nome do convênio no texto
     let detectedInsurer: string | null = null;
     if (/unimed/i.test(fullText)) {
       detectedInsurer = insurerNames.find((i) => /unimed/i.test(i)) ?? "Unimed";
     }
 
-    // Bloca linhas ou agrupamentos por paciente
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const cardMatch = line.match(cardRegex);
       const cpfMatch = line.match(cpfRegex);
 
       if (cardMatch || cpfMatch) {
-        // Encontrou um registro de paciente
         const phones = line.match(phoneRegex) || [];
         const dates = line.match(dateRegex) || [];
 
@@ -310,7 +352,7 @@ export async function extractIntakeRowsFromPdf(
   // 1ª Tentativa: Parser Nativo com Regex (Super Rápido, 0ms latency, sem custo de API)
   const nativeResult = await tryNativePdfRegexExtraction(file.base64, insurerNames);
   if (nativeResult && nativeResult.rows.length > 0) {
-    return { success: true, result: nativeResult, model: "native-regex" };
+    return { success: true, result: nativeResult, model: nativeResult.rows[0]?.extra.source === "native_nau" ? "native-nau" : "native-regex" };
   }
 
   // 2ª Tentativa: Chamada IA Gemini (Fallback para PDFs escaneados / imagens)
@@ -336,11 +378,7 @@ export async function extractIntakeRowsFromPdf(
   };
 
   try {
-    const url = `${GEMINI_BASE_URL}?key=${apiKey.trim()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+    const res = await geminiFetch("importacao_convenio", payload, {
       signal: AbortSignal.timeout(opts?.timeoutMs ?? 90_000),
     });
 

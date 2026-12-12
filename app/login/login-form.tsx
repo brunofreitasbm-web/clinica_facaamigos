@@ -1,18 +1,31 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { signIn } from "./actions";
-import { requestFamilyOtp, verifyFamilyOtp } from "./otp-actions";
+import { requestFamilyOtp, verifyFamilyOtp, resolveInviteToken } from "./otp-actions";
 import { formatCpfMask, formatPhoneMask } from "@/lib/masks";
+import { RecoverPassword } from "./recover-password";
 
 export function LoginForm() {
-  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  // /login?blocked=true: o middleware encerrou a sessão de um colaborador desativado (ver lib/profile-access.ts).
+  const [error, setError] = useState<string | null>(() =>
+    searchParams?.get("blocked") === "true"
+      ? "Seu acesso está desativado. Fale com o gestor da clínica."
+      : searchParams?.get("expired") === "true"
+        ? "Sessão encerrada automaticamente às 19h. Entre novamente."
+        : null,
+  );
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [mode, setMode] = useState<"email" | "otp">("email");
+  // /login?perfil=familia abre direto na aba Família (link do convite por WhatsApp e do QR da TV).
+  const [mode, setMode] = useState<"email" | "otp">(() =>
+    searchParams?.get("perfil") === "familia" || searchParams?.get("convite") ? "otp" : "email",
+  );
+  const [recovering, setRecovering] = useState(() => searchParams?.get("mode") === "recovery");
 
-  // Estados do formulário OTP da Família
   const [phone, setPhone] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [cpf, setCpf] = useState("");
@@ -21,10 +34,33 @@ export function LoginForm() {
   const [resendTimer, setResendTimer] = useState(0);
 
   useEffect(() => {
+    if (searchParams?.get("expired") === "true") {
+      setError("Sua sessão expirou por inatividade. Por favor, faça login novamente.");
+    }
+    if (searchParams?.get("mode") === "recovery") {
+      setRecovering(true);
+      setMode("email");
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!phoneSubmitted || resendTimer <= 0) return;
     const interval = setInterval(() => setResendTimer((t) => t - 1), 1000);
     return () => clearInterval(interval);
   }, [phoneSubmitted, resendTimer]);
+
+  // Convite por WhatsApp: o token devolve o telefone, o campo já vem preenchido e basta 1 toque para receber o código.
+  const inviteToken = searchParams?.get("convite") ?? null;
+  useEffect(() => {
+    if (!inviteToken) return;
+    let cancelled = false;
+    resolveInviteToken(inviteToken).then((r) => {
+      if (!cancelled && r) setPhone(formatPhoneMask(r.phone));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteToken]);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPhone(formatPhoneMask(e.target.value));
@@ -84,11 +120,12 @@ export function LoginForm() {
           type="button"
           onClick={() => {
             setMode("email");
+            setRecovering(false);
             setError(null);
             setSuccessMsg(null);
           }}
           className={`flex-1 py-1.5 rounded-sm font-medium transition-colors ${
-            mode === "email" ? "bg-paper text-ink shadow-sm" : "text-ink-soft"
+            mode === "email" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink"
           }`}
         >
           Equipe
@@ -97,18 +134,21 @@ export function LoginForm() {
           type="button"
           onClick={() => {
             setMode("otp");
+            setRecovering(false);
             setError(null);
             setSuccessMsg(null);
           }}
           className={`flex-1 py-1.5 rounded-sm font-medium transition-colors ${
-            mode === "otp" ? "bg-paper text-ink shadow-sm" : "text-ink-soft"
+            mode === "otp" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink"
           }`}
         >
           Família (SMS / OTP)
         </button>
       </div>
 
-      {mode === "email" ? (
+      {mode === "email" && recovering ? (
+        <RecoverPassword onBack={() => setRecovering(false)} />
+      ) : mode === "email" ? (
         <form
           className="flex flex-col gap-4"
           action={(formData) => {
@@ -130,19 +170,31 @@ export function LoginForm() {
               id="identifier"
               name="identifier"
               type="text"
-              placeholder="000.000.000-00"
+              placeholder="000.000.000-00 ou seu@email.com"
               autoComplete="username"
               required
               className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
             />
-            <span className="mt-1 block text-[11px] text-ink-soft">
+            <span className="mt-1 block text-[11px] text-ink-soft text-left">
               Colaboradores novos entram com CPF; contas antigas ainda podem usar e-mail.
             </span>
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="password">
-              Senha
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="password">
+                Senha
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setRecovering(true);
+                }}
+                className="text-[11px] text-ink-soft hover:text-ink transition-colors underline-offset-2 hover:underline"
+              >
+                Esqueci / Primeiro acesso
+              </button>
+            </div>
             <input
               id="password"
               name="password"
@@ -161,16 +213,29 @@ export function LoginForm() {
             {isPending ? "Entrando…" : "Entrar"}
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setRecovering(true);
+            }}
+            className="text-xs text-ink-soft hover:text-ink underline"
+          >
+            Esqueci minha senha / Primeiro acesso
+          </button>
+
           {error && (
-            <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">
+            <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200 text-left">
               {error}
             </div>
           )}
         </form>
-      ) : (
+      ) : null}
+
+      {mode === "otp" && (
         <div className="flex flex-col gap-4">
           {!phoneSubmitted ? (
-            <form onSubmit={handleRequestOtp} className="flex flex-col gap-4">
+            <form onSubmit={handleRequestOtp} className="flex flex-col gap-4 text-left">
               <div>
                 <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="phone">
                   Telefone (SMS) do Responsável
@@ -207,7 +272,7 @@ export function LoginForm() {
               )}
             </form>
           ) : (
-            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
+            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4 text-left">
               <div>
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="otp_code">

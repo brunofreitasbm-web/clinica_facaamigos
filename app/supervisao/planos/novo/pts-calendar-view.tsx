@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { CalendarSessionEvent, ConflictStatus } from "./pts-printable-calendar";
-import { MonthlyTabs, type MonthlyTabItem } from "@/components/Tabs/MonthlyTabs";
+import { MonthlyTabs } from "@/components/Tabs/MonthlyTabs";
 import { generate40MinSlotsForShift } from "@/lib/pts-slots";
 
 type Therapist = { id: string; full_name: string };
@@ -27,7 +27,6 @@ export function PTSCalendarView({
   onOpenPrintModal,
   onUpdateSession,
 }: PTSCalendarViewProps) {
-  // Agrupar sessões por mês (YYYY-MM)
   const monthlyGroups = React.useMemo(() => {
     const groups: Record<string, CalendarSessionEvent[]> = {};
     sessions.forEach((s) => {
@@ -41,7 +40,6 @@ export function PTSCalendarView({
   const monthKeys = Object.keys(monthlyGroups).sort();
   const [activeMonthKey, setActiveMonthKey] = useState<string>(monthKeys[0] || "");
 
-  // Estado da edição manual
   const [editingSession, setEditingSession] = useState<CalendarSessionEvent | null>(null);
 
   React.useEffect(() => {
@@ -125,7 +123,6 @@ export function PTSCalendarView({
 
   return (
     <div className="mt-6 border border-paper-line-strong bg-white rounded-lg p-5 shadow-sm space-y-4">
-      {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-paper-line">
         <div>
           <div className="flex items-center gap-2">
@@ -159,7 +156,6 @@ export function PTSCalendarView({
         </button>
       </div>
 
-      {/* Navegação por Meses */}
       <MonthlyTabs
         tabs={monthKeys.map((mKey, idx) => {
           const [year, month] = mKey.split("-");
@@ -184,7 +180,6 @@ export function PTSCalendarView({
       />
 
 
-      {/* Tabela do Mês Selecionado */}
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-xs text-ink border-collapse">
           <thead>
@@ -238,7 +233,6 @@ export function PTSCalendarView({
         </table>
       </div>
 
-      {/* MODAL DE EDIÇÃO/AGENDAMENTO MANUAL PELO SUPERVISOR */}
       {editingSession && (
         <div className="dialog-backdrop z-50">
           <div className="dialog max-w-md bg-white border border-paper-line-strong rounded-xl p-6 shadow-lg space-y-4">

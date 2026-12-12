@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   content: { marginTop: 16, fontSize: 9, lineHeight: 1.5, whiteSpace: "pre-wrap" },
 });
 
-export type SignatureReceiptProps = {
+type SignatureReceiptProps = {
   clinic: ClinicIdentity;
   documentTitle: string;
   categoryLabel: string;

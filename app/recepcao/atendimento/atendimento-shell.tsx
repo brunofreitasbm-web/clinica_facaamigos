@@ -1,81 +1,42 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { sectionConversations, waitAlertMinutes } from "@/lib/atendimento/sections-pure";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { DEV_CLINIC_ID } from "@/lib/constants";
 import { ConversationList, type ConversationFilter } from "./conversation-list";
 import { ChatWindow } from "./chat-window";
 import { PatientContextPanel } from "./patient-context-panel";
 import { LeadContextPanel } from "./lead-context-panel";
 import { formatConversationPhone } from "./format-phone";
 import { ChatbotPanel } from "./chatbot/chatbot-panel";
+import { ChatLayout } from "@/src/components/Reception/Chat/ChatLayout";
+import { assignConversation, markConversationRead, setConversationClosed } from "./actions";
+import { matchesFilter, matchesSearch } from "@/lib/atendimento/filters";
 import type { ChatbotDashboardStats } from "./chatbot/dashboard-panel";
 import type { FaqRow } from "./chatbot/faq-manager";
 import type { QuickResponseRow } from "./chatbot/quick-responses-manager";
 import type { TemplateRow } from "./chatbot/templates-manager";
 import type { ChatbotSettingsRow } from "./chatbot/settings-panel";
+import type { UnansweredQuestionRow } from "./chatbot/faq-manager";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
 
-export type ConversationRow = {
-  id: string;
-  /** Nulo em conversa de lead — número que ainda não casa com nenhum
-   * responsável cadastrado (ver migration 20260909100000). */
-  patientId: string | null;
-  guardianId: string | null;
-  phoneNumber: string;
-  isBotActive: boolean;
-  status: string;
-  unreadCount: number;
-  lastMessageAt: string | null;
-  kind: "patient" | "lead";
-  escalationReason: string | null;
-  /** Quem da equipe assumiu a conversa (botão "Assumir" no cabeçalho). */
-  assignedTo: string | null;
-  /** Nome informado pelo contato ou editado pela recepção — só é o rótulo
-   * principal quando não há paciente vinculado. */
-  contactName: string | null;
-  displayName: string;
-  guardianName: string | null;
-  /** Convênio/plano do paciente vinculado — nulo em lead ou paciente particular. */
-  planName: string | null;
-  planColor: string | null;
-  lastMessagePreview?: string | null;
-};
-
-export type ConversationPatch = Partial<Omit<ConversationRow, "id">>;
+import type { ConversationRow, ConversationPatch, InsurerPill } from "@/lib/atendimento/types";
+import { hasPatientRecord, toLastMessageSender } from "@/lib/atendimento/types";
 
 export type ChatbotAdminData = {
   clinicId: string;
   stats: ChatbotDashboardStats;
   faqs: FaqRow[];
+  unanswered: UnansweredQuestionRow[];
   quickResponses: QuickResponseRow[];
   templates: TemplateRow[];
   deliveryHistory: DeliveryHistoryRow[];
   settings: ChatbotSettingsRow;
 };
 
-function matchesFilter(c: ConversationRow, filter: ConversationFilter, currentUserId: string | null): boolean {
-  if (filter === "encerradas") return c.status === "closed";
-  if (c.status === "closed") return false;
-  switch (filter) {
-    case "aguardando":
-      return c.status === "pending";
-    case "nao_lidas":
-      return c.unreadCount > 0;
-    case "leads":
-      return c.kind === "lead";
-    case "minhas":
-      return Boolean(currentUserId) && c.assignedTo === currentUserId;
-    default:
-      return true;
-  }
-}
-
-function matchesSearch(c: ConversationRow, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const digits = q.replace(/\D/g, "");
-  if (digits.length >= 3 && c.phoneNumber.replace(/\D/g, "").includes(digits)) return true;
-  return [c.displayName, c.guardianName, c.contactName].some((v) => v?.toLowerCase().includes(q));
+function ChatbotTab({ data }: { data: Promise<ChatbotAdminData> }) {
+  return <ChatbotPanel {...use(data)} />;
 }
 
 export function AtendimentoShell({
@@ -83,19 +44,59 @@ export function AtendimentoShell({
   chatbotAdmin,
   currentUserId,
   staffNames,
+  insurerById,
+  loadError = null,
+  pendingSlaMinutes = null,
+  initialSelectedId = null,
 }: {
   initialConversations: ConversationRow[];
-  /** Só vem preenchido quando o usuário logado é supervisor ou gestor — ver
-   * app/recepcao/atendimento/page.tsx. Recepção não vê a aba Chatbot. */
-  chatbotAdmin: ChatbotAdminData | null;
+  /** null = papel sem acesso à aba Chatbot. */
+  chatbotAdmin: Promise<ChatbotAdminData> | null;
   currentUserId: string | null;
   staffNames: Record<string, string>;
+  insurerById: Record<string, InsurerPill>;
+  loadError?: string | null;
+  /** `chatbot_settings.pending_sla_minutes`: minutos para o item de espera ficar vermelho. */
+  pendingSlaMinutes?: number | null;
+  /** Conversa pedida por link (?c= / ?tel=); vence a seleção padrão e abre direto no chat no celular. */
+  initialSelectedId?: string | null;
 }) {
   const [conversations, setConversations] = useState<ConversationRow[]>(initialConversations);
-  const [selectedId, setSelectedId] = useState<string | null>(initialConversations[0]?.id ?? null);
+  // Começa na primeira conversa EXIBIDA (topo de "Precisa de você"), não na mais recente.
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () =>
+      initialSelectedId ??
+      sectionConversations(
+        initialConversations.filter((c) => c.status !== "closed"),
+        currentUserId,
+      )[0]?.rows[0]?.id ??
+      initialConversations[0]?.id ??
+      null,
+  );
   const [activeTab, setActiveTab] = useState<"conversas" | "chatbot">("conversas");
   const [filter, setFilter] = useState<ConversationFilter>("abertas");
   const [search, setSearch] = useState("");
+  // Mobile: lista e conversa viram telas separadas (master-detail), em vez
+  // de três painéis empilhados com o chat abaixo da dobra.
+  const [mobileView, setMobileView] = useState<"list" | "chat">(initialSelectedId ? "chat" : "list");
+  const [showContextMobile, setShowContextMobile] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [closedToast, setClosedToast] = useState<{ id: string; name: string } | null>(null);
+  // Vizinha da conversa no momento em que o encerramento é pedido: depois do
+  // patch otimista ela já saiu da lista e o índice se perderia.
+  const closeNeighborRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!closedToast) return;
+    const timer = setTimeout(() => setClosedToast(null), 8000);
+    return () => clearTimeout(timer);
+  }, [closedToast]);
+
+  useEffect(() => {
+    if (!actionError) return;
+    const timer = setTimeout(() => setActionError(null), 8000);
+    return () => clearTimeout(timer);
+  }, [actionError]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -103,7 +104,7 @@ export function AtendimentoShell({
       .channel("atendimento-conversations")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "twilio_conversations" },
+        { event: "*", schema: "public", table: "twilio_conversations", filter: `clinic_id=eq.${DEV_CLINIC_ID}` },
         (payload) => {
           if (payload.eventType === "DELETE") return;
           const row = payload.new as {
@@ -119,13 +120,24 @@ export function AtendimentoShell({
             contact_name: string | null;
             escalation_reason: string | null;
             assigned_to: string | null;
+            insurer_id: string | null;
+            last_inbound_at: string | null;
+            last_message_preview: string | null;
+            last_message_sender: string | null;
           };
+          // Plano identificado pelo bot durante a conversa (a linha do realtime só traz ids).
+          const detected: InsurerPill | null = row.insurer_id ? (insurerById[row.insurer_id] ?? null) : null;
           setConversations((prev) => {
             const existing = prev.find((c) => c.id === row.id);
             const updated: ConversationRow = existing
               ? {
                   ...existing,
                   patientId: row.patient_id,
+                  // O realtime de twilio_conversations não traz o status do
+                  // paciente (patients.status) — se o vínculo mudou, mantém
+                  // o status conhecido até a próxima carga via server; não
+                  // existe aqui dado melhor para decidir.
+                  patientStatus: row.patient_id === existing.patientId ? existing.patientStatus : null,
                   guardianId: row.guardian_id,
                   kind: row.kind === "lead" ? "lead" : "patient",
                   isBotActive: row.is_bot_active,
@@ -135,15 +147,22 @@ export function AtendimentoShell({
                   escalationReason: row.escalation_reason,
                   assignedTo: row.assigned_to,
                   contactName: row.contact_name,
-                  // Sem paciente, o rótulo acompanha o nome editado; com
-                  // paciente, o payload não traz o join e o nome atual fica.
                   displayName: row.patient_id
                     ? existing.displayName
                     : (row.contact_name ?? formatConversationPhone(row.phone_number)),
+                  insurerId: row.insurer_id,
+                  lastInboundAt: row.last_inbound_at,
+                  lastMessagePreview: row.last_message_preview,
+                  lastMessageSender: toLastMessageSender(row.last_message_sender),
+                  // Com paciente, o plano do cadastro (carregado no servidor) prevalece.
+                  ...(!row.patient_id || !existing.planName
+                    ? { planName: detected?.name ?? null, planColor: detected?.color ?? null }
+                    : {}),
                 }
               : {
                   id: row.id,
                   patientId: row.patient_id,
+                  patientStatus: null,
                   guardianId: row.guardian_id,
                   phoneNumber: row.phone_number,
                   isBotActive: row.is_bot_active,
@@ -154,14 +173,14 @@ export function AtendimentoShell({
                   escalationReason: row.escalation_reason,
                   assignedTo: row.assigned_to,
                   contactName: row.contact_name,
-                  // O payload do Realtime não traz o join com `patients`;
-                  // sem recarregar, o telefone é o melhor rótulo disponível.
                   displayName: row.contact_name ?? formatConversationPhone(row.phone_number),
                   guardianName: null,
-                  // Idem: convênio vem só do carregamento inicial (join com
-                  // `patient_insurance`/`insurers`), não do payload do Realtime.
-                  planName: null,
-                  planColor: null,
+                  planName: detected?.name ?? null,
+                  planColor: detected?.color ?? null,
+                  insurerId: row.insurer_id,
+                  lastInboundAt: row.last_inbound_at,
+                  lastMessagePreview: row.last_message_preview,
+                  lastMessageSender: toLastMessageSender(row.last_message_sender),
                 };
             const rest = prev.filter((c) => c.id !== row.id);
             return [updated, ...rest].sort((a, b) => {
@@ -177,7 +196,7 @@ export function AtendimentoShell({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [insurerById]);
 
   const patchConversation = (id: string, patch: ConversationPatch) => {
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -200,97 +219,244 @@ export function AtendimentoShell({
     return result;
   }, [conversations, currentUserId]);
 
-  const visibleConversations = useMemo(
+  const matching = useMemo(
     () => conversations.filter((c) => matchesFilter(c, filter, currentUserId) && matchesSearch(c, search)),
     [conversations, filter, search, currentUserId],
   );
 
+  // Conversas abertas aparecem em seções (Precisa de você / Em atendimento / Com o bot).
+  // "Encerradas" não tem o que priorizar e fica plana, por última mensagem.
+  const sections = useMemo(
+    () => (filter === "encerradas" ? null : sectionConversations(matching, currentUserId)),
+    [matching, filter, currentUserId],
+  );
+
+  // Lista plana NA ORDEM EXIBIDA: Alt+↑/↓ e "próxima conversa ao encerrar" andam por ela.
+  const visibleConversations = useMemo(
+    () => (sections ? sections.flatMap((section) => section.rows) : matching),
+    [sections, matching],
+  );
+
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
+  const selectConversation = useCallback((id: string) => {
+    setSelectedId(id);
+    setMobileView("chat");
+    setShowContextMobile(false);
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)));
+    // Persiste no banco — sem isto o contador de não lidas voltava ao
+    // recarregar a página, porque só o estado local em memória era
+    // zerado (markConversationRead nunca era chamada).
+    void markConversationRead(id);
+  }, []);
+
+  const handlePatchSelected = (patch: ConversationPatch) => {
+    if (!selected) return;
+    if (patch.status === "closed") {
+      const idx = visibleConversations.findIndex((c) => c.id === selected.id);
+      const neighbor = visibleConversations[idx + 1] ?? visibleConversations[idx - 1] ?? null;
+      closeNeighborRef.current = neighbor?.id ?? null;
+    }
+    patchConversation(selected.id, patch);
+  };
+
+  // Confirmado pelo servidor: avisa e leva a recepção à próxima conversa da
+  // fila, em vez de deixá-la num painel órfão (Peak-end).
+  const handleClosed = () => {
+    if (!selected) return;
+    setClosedToast({ id: selected.id, name: selected.displayName });
+    const nextId = closeNeighborRef.current;
+    closeNeighborRef.current = null;
+    if (filter !== "encerradas" && nextId) selectConversation(nextId);
+    else setMobileView("list");
+  };
+
+  const handleUndoClose = async () => {
+    if (!closedToast) return;
+    const { id } = closedToast;
+    setClosedToast(null);
+    patchConversation(id, { status: "open" });
+    const result = await setConversationClosed(id, false);
+    if (!result.success) {
+      patchConversation(id, { status: "closed" });
+      setActionError(result.error || "Não foi possível reabrir a conversa.");
+    }
+  };
+
+  const handleAssignActiveConversation = async () => {
+    if (!selected) return;
+    const isMine = Boolean(currentUserId) && selected.assignedTo === currentUserId;
+    const shouldAssign = !isMine;
+    const previous = { assignedTo: selected.assignedTo, isBotActive: selected.isBotActive };
+    patchConversation(selected.id, {
+      assignedTo: shouldAssign ? currentUserId : null,
+      isBotActive: shouldAssign ? false : selected.isBotActive,
+    });
+    const result = await assignConversation(selected.id, shouldAssign);
+    // Atalho Alt+A não mostrava nada em erro (sessão expirada, RLS) — a
+    // recepção via a conversa marcada como "com Fulana" mesmo sem ter
+    // gravado no banco. Desfaz o otimismo e avisa.
+    if (!result.success) {
+      patchConversation(selected.id, previous);
+      setActionError(result.error || "Não foi possível assumir/liberar a conversa.");
+    }
+  };
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {chatbotAdmin && (
-        <div className="flex gap-1 border-b border-paper-line-strong bg-paper px-4 pt-2">
-          {(
-            [
-              { key: "conversas", label: "Conversas" },
-              { key: "chatbot", label: "Chatbot" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`rounded-t-md px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === tab.key ? "border-b-2 border-accent text-ink" : "text-ink-faint hover:text-ink"
+    <ChatLayout
+      conversations={visibleConversations}
+      selectedId={selectedId}
+      onSelectConversation={selectConversation}
+      onAssignActiveConversation={handleAssignActiveConversation}
+    >
+      <div className="flex min-h-0 flex-1 flex-col">
+        {chatbotAdmin && (
+          <div className="flex gap-1 border-b border-paper-line-strong bg-paper px-4 pt-2">
+            {(
+              [
+                { key: "conversas", label: "Conversas" },
+                { key: "chatbot", label: "Chatbot" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`rounded-t-md px-4 py-2 text-sm font-medium transition-colors ${
+                  activeTab === tab.key ? "border-b-2 border-accent text-ink" : "text-ink-faint hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loadError && (
+          <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+            Não foi possível carregar as conversas: {loadError}
+          </div>
+        )}
+
+        {actionError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800"
+          >
+            <span>{actionError}</span>
+            <button type="button" onClick={() => setActionError(null)} className="ml-3 text-xs font-semibold underline">
+              Fechar
+            </button>
+          </div>
+        )}
+
+        {activeTab === "chatbot" && chatbotAdmin ? (
+          <Suspense
+            fallback={
+              <p role="status" className="flex-1 animate-pulse p-6 text-sm text-ink-faint sm:p-8">
+                Carregando o chatbot…
+              </p>
+            }
+          >
+            <ChatbotTab data={chatbotAdmin} />
+          </Suspense>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <div
+              className={`min-h-0 w-full border-b border-paper-line-strong md:block md:w-80 md:border-b-0 md:border-r ${
+                mobileView === "chat" ? "hidden" : "block"
               }`}
             >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {activeTab === "chatbot" && chatbotAdmin ? (
-        <ChatbotPanel
-          clinicId={chatbotAdmin.clinicId}
-          stats={chatbotAdmin.stats}
-          faqs={chatbotAdmin.faqs}
-          quickResponses={chatbotAdmin.quickResponses}
-          templates={chatbotAdmin.templates}
-          deliveryHistory={chatbotAdmin.deliveryHistory}
-          settings={chatbotAdmin.settings}
-        />
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div className="w-full border-b border-paper-line-strong md:w-80 md:border-b-0 md:border-r">
-            <ConversationList
-              conversations={visibleConversations}
-              selectedId={selectedId}
-              filter={filter}
-              counts={counts}
-              search={search}
-              staffNames={staffNames}
-              currentUserId={currentUserId}
-              onFilterChange={setFilter}
-              onSearchChange={setSearch}
-              onSelect={(id) => {
-                setSelectedId(id);
-                patchConversation(id, { unreadCount: 0 });
-              }}
-            />
-          </div>
-
-          <div className="flex min-h-[60vh] flex-1 flex-col md:min-h-0">
-            {selected ? (
-              <ChatWindow
-                conversation={selected}
-                currentUserId={currentUserId}
+              <ConversationList
+                conversations={visibleConversations}
+                sections={sections}
+                waitAlertMinutes={waitAlertMinutes(pendingSlaMinutes)}
+                selectedId={selectedId}
+                filter={filter}
+                counts={counts}
+                search={search}
                 staffNames={staffNames}
-                onPatch={(patch) => patchConversation(selected.id, patch)}
+                currentUserId={currentUserId}
+                onFilterChange={setFilter}
+                onSearchChange={setSearch}
+                onSelect={selectConversation}
               />
-            ) : (
-              <div className="flex flex-1 items-center justify-center text-sm text-ink-faint">
-                Selecione uma conversa para começar.
+            </div>
+
+            <div
+              className={`min-h-[60vh] flex-1 flex-col md:flex md:min-h-0 ${mobileView === "chat" ? "flex" : "hidden"}`}
+            >
+              {selected && (
+                <div className="flex items-center justify-between gap-2 border-b border-paper-line-strong bg-white px-3 py-2 md:hidden dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => setMobileView("list")}
+                    className="min-h-10 rounded-md px-3 text-sm font-semibold text-teal-700 hover:bg-slate-100 dark:text-teal-300"
+                  >
+                    ← Conversas
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={showContextMobile}
+                    onClick={() => setShowContextMobile((v) => !v)}
+                    className="min-h-10 rounded-md px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200"
+                  >
+                    {showContextMobile ? "Ocultar dados" : "Dados do contato"}
+                  </button>
+                </div>
+              )}
+              {selected ? (
+                <ChatWindow
+                  key={selected.id}
+                  conversation={selected}
+                  currentUserId={currentUserId}
+                  staffNames={staffNames}
+                  onPatch={handlePatchSelected}
+                  onClosed={handleClosed}
+                />
+              ) : (
+                <div className="flex flex-1 items-center justify-center text-sm text-ink-faint">
+                  Selecione uma conversa para começar.
+                </div>
+              )}
+            </div>
+
+            {selected && (
+              <div
+                className={`w-full border-t border-paper-line-strong md:block md:w-80 md:border-t-0 md:border-l ${
+                  mobileView === "chat" && showContextMobile ? "block" : "hidden"
+                }`}
+              >
+                {hasPatientRecord(selected) ? (
+                  <PatientContextPanel key={selected.id} conversation={selected} />
+                ) : (
+                  <LeadContextPanel
+                    key={selected.id}
+                    conversation={selected}
+                    onPatch={(patch) => patchConversation(selected.id, patch)}
+                  />
+                )}
               </div>
             )}
           </div>
+        )}
+      </div>
 
-          {selected && (
-            <div className="w-full border-t border-paper-line-strong md:w-80 md:border-t-0 md:border-l">
-              {selected.patientId ? (
-                <PatientContextPanel key={selected.id} conversation={selected} />
-              ) : (
-                <LeadContextPanel
-                  key={selected.id}
-                  conversation={selected}
-                  onPatch={(patch) => patchConversation(selected.id, patch)}
-                />
-              )}
-            </div>
-          )}
+      {closedToast && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-xl"
+        >
+          <span>Conversa com {closedToast.name} encerrada.</span>
+          <button
+            type="button"
+            onClick={handleUndoClose}
+            className="font-semibold text-teal-300 underline hover:text-teal-200"
+          >
+            Desfazer
+          </button>
         </div>
       )}
-    </div>
+    </ChatLayout>
   );
 }

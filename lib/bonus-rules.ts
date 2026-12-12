@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { findMetricDef } from "@/lib/metric-catalog";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type BonusModule = "plr" | "bonificacao" | "faixa_pj";
 export const BONUS_MODULES: { value: BonusModule; label: string }[] = [

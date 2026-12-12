@@ -1,15 +1,18 @@
-// app/recepcao/pacientes/[id]/documents-actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DOCUMENT_CATEGORIES, isSignableCategory } from "@/lib/document-categories";
 import { CLINIC_WEBSITE } from "@/lib/clinic-identity";
 import { sendTwilioWhatsApp } from "@/lib/twilio";
+import { sanitizeFileName } from "@/lib/file-name";
+import { DOCUMENT_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 type SendSignatureResult =
   | { success: true; message: string }
@@ -18,13 +21,6 @@ type SendSignatureResult =
 // Mesmo limite do bucket `clinic-documents` (25MB, já configurado no Storage).
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 // Teto do PRD §11 — nunca aumentar.
-const SIGNED_URL_TTL_SECONDS = 900;
-
-function sanitizeFileName(name: string): string {
-  const trimmed = name.trim().slice(-120);
-  const cleaned = trimmed.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return cleaned || "arquivo";
-}
 
 /**
  * Remove a linha de `documents` criada nesta mesma requisição quando o
@@ -49,6 +45,8 @@ export async function uploadDocument(
   patientId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!patientId) return { success: false, error: "Paciente inválido." };
 
   const file = formData.get("file");
@@ -66,6 +64,15 @@ export async function uploadDocument(
     return { success: false, error: "Selecione uma categoria válida." };
   }
 
+  // O tipo vem dos bytes, não de `file.type`/`accept` (controlados pelo
+  // cliente): `documents` não tem coluna de mime — o tipo servido depois sai
+  // da extensão do `storage_path`, que por isso também vem do tipo real.
+  const arrayBuffer = await file.arrayBuffer();
+  const sniffed = sniffAllowed(new Uint8Array(arrayBuffer), DOCUMENT_UPLOAD_MIMES);
+  if (!sniffed) {
+    return { success: false, error: "Formato não suportado — envie PDF, JPG, PNG, WEBP ou HEIC." };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -80,7 +87,7 @@ export async function uploadDocument(
   // `storage_path` e inserir tudo de uma vez, sem um UPDATE posterior (que
   // exigiria uma policy de UPDATE que o terapeuta não tem em `documents`).
   const documentId = randomUUID();
-  const storagePath = `${patientId}/${documentId}/${sanitizeFileName(file.name)}`;
+  const storagePath = `${patientId}/${documentId}/${sanitizeFileName(file.name, { ext: sniffed.ext })}`;
 
   // 1) INSERT primeiro, com o client de sessão: a RLS de `documents` é o
   // portão real. Se este usuário não puder anexar documento a este
@@ -115,11 +122,10 @@ export async function uploadDocument(
     };
   }
 
-  const arrayBuffer = await file.arrayBuffer();
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
-      contentType: file.type || "application/octet-stream",
+      contentType: sniffed.mime,
       upsert: false,
     });
 
@@ -137,6 +143,8 @@ export async function uploadDocument(
 }
 
 export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();
@@ -172,7 +180,7 @@ export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {
@@ -201,6 +209,8 @@ export async function getDocumentUrl(documentId: string): Promise<UrlResult> {
  * quando mandar, em vez de sair automaticamente no upload.
  */
 export async function sendSignatureRequestWhatsApp(documentId: string): Promise<SendSignatureResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();

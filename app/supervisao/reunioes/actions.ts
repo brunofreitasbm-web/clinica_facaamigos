@@ -2,8 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 const MEETING_KINDS = ["interdisciplinar", "devolutiva", "revisao_pts", "visita_escolar"] as const;
 

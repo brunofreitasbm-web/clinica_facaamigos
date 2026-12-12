@@ -1,10 +1,11 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
-import { GRID_EXCLUDED_STATUSES } from "@/app/supervisao/grade-data";
+import { GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { EMERGENCY_MESSAGE_TEMPLATE, buildEmergencyMessage, createEmergencyVoiceCall } from "@/lib/twilio-voice";
 
 export type EmergencyShift = "manha" | "tarde";
@@ -58,6 +59,8 @@ export async function loadAffectedAppointments(
   date: string,
   shift: EmergencyShift,
 ): Promise<AffectedAppointment[]> {
+  const staff = await requireStaff();
+  if (!staff.ok) return [];
   const supabase = await createClient();
   const { start, end } = shiftBounds(date, shift);
 
@@ -98,7 +101,7 @@ export async function loadAffectedAppointments(
     });
 }
 
-export type DispatchEmergencyCallsResult =
+type DispatchEmergencyCallsResult =
   | { success: true; broadcastId: string; dispatched: number; skipped: number }
   | { success: false; error: string };
 
@@ -115,6 +118,8 @@ export async function dispatchEmergencyCalls(input: {
   shift: EmergencyShift;
   appointmentIds: string[];
 }): Promise<DispatchEmergencyCallsResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const { therapistId, occurrenceDate, shift, appointmentIds } = input;
   if (appointmentIds.length === 0) {
     return { success: false, error: "Selecione ao menos um paciente afetado." };

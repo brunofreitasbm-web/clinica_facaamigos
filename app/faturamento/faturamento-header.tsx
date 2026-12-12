@@ -9,10 +9,6 @@ const NAV_ITEMS = [
   { key: "metricas", label: "Minha bonificação", href: "/faturamento/metricas" },
 ] as const;
 
-/**
- * Cabeçalho do módulo Faturamento — o <ModuleHeader> compartilhado (ver
- * components/module-header.tsx).
- */
 export function FaturamentoHeader() {
   return <ModuleHeader module="Faturamento" homeHref="/faturamento" navLabel="Seções do faturamento" items={NAV_ITEMS} />;
 }

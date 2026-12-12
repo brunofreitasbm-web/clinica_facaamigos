@@ -1,5 +1,3 @@
-// lib/aba-training.ts
-//
 // Regras do Treino ABA compartilhadas entre o cadastro (gestor), o
 // agendamento (recepção) e o cálculo de saldo. O banco é a autoridade —
 // supabase/migrations/20260910020000_aba_training.sql tem os mesmos limites
@@ -8,8 +6,6 @@
 
 /** Horários fechados de entrada de turma (CHECK em aba_training_classes.start_time). */
 export const ABA_CLASS_START_TIMES = ["08:00", "10:00", "14:00", "16:00"] as const;
-
-export type AbaClassStartTime = (typeof ABA_CLASS_START_TIMES)[number];
 
 /** 0=domingo..6=sábado — mesma convenção de `extract(dow)` e `Date.getUTCDay()`. */
 export const WEEKDAY_LABELS = [

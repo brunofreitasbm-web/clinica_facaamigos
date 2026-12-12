@@ -1,22 +1,33 @@
 import { SupervisaoTabProvider } from "./supervisao-tab-context";
 import { SupervisaoHeader } from "@/components/supervisao-header";
-import { SupervisaoKnowledgeBaseDrawer } from "@/components/supervisao-knowledge-base-drawer";
 import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
+import { FamiliaFab } from "@/components/familia-fab";
+import { getSessionProfile } from "@/lib/session-profile";
+import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 
-/**
- * Layout do módulo Coordenação — monta o cabeçalho (SupervisaoHeader) em
- * toda tela do módulo.
- */
-export default function SupervisaoLayout({ children }: { children: React.ReactNode }) {
+export default async function SupervisaoLayout({ children }: { children: React.ReactNode }) {
+  let userName: string | null = null;
+  let temIncentivo = false;
+  try {
+    const { user, profile } = await getSessionProfile();
+    if (user) {
+      const participa = await participaDoIncentivo(user.id);
+      temIncentivo = participa || profile?.role === "gestor";
+      userName = profile?.full_name?.trim() || user.email || null;
+    }
+  } catch {
+    // Sem nome o cabeçalho cai no rótulo genérico; nunca derruba o módulo.
+    userName = null;
+  }
+
   return (
     <SupervisaoTabProvider>
       <div className="flex min-h-0 flex-1 flex-col">
-        <SupervisaoHeader />
+        <SupervisaoHeader userName={userName} temIncentivo={temIncentivo} />
         {children}
-        <SupervisaoKnowledgeBaseDrawer />
         <BonusFloatingWidget />
+        <FamiliaFab />
       </div>
     </SupervisaoTabProvider>
   );
 }
-

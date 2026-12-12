@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
+import { EMAIL_RE } from "@/lib/email-format-pure";
+import { setPatientParticular } from "@/app/actions/patient-particular";
 
 function revalidatePatient(patientId: string) {
   revalidatePath(`/recepcao/pacientes/${patientId}/gestao`);
@@ -15,6 +17,8 @@ function revalidatePatient(patientId: string) {
 }
 
 export async function addPatientTag(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const label = String(formData.get("label") ?? "").trim();
   if (!label) return { success: false, error: "Digite um nome para a tag." };
 
@@ -34,6 +38,8 @@ export async function addPatientTag(patientId: string, formData: FormData): Prom
 }
 
 export async function removePatientTag(patientId: string, tagId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_tags").delete().eq("id", tagId);
   if (error) return { success: false, error: "Não foi possível remover a tag." };
@@ -43,11 +49,19 @@ export async function removePatientTag(patientId: string, tagId: string): Promis
 }
 
 export async function addPatientInsurance(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const insurerId = String(formData.get("insurer_id") ?? "");
   const planName = String(formData.get("plan_name") ?? "").trim();
   const cardNumber = String(formData.get("card_number") ?? "").trim();
 
-  if (!insurerId) return { success: false, error: "Selecione um convênio." };
+  if (!insurerId) return { success: false, error: "Selecione um plano de saúde." };
+
+  if (insurerId === "particular") {
+    const result = await setPatientParticular(patientId, true);
+    revalidatePatient(patientId);
+    return result;
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.from("patient_insurance").insert({
@@ -58,18 +72,35 @@ export async function addPatientInsurance(patientId: string, formData: FormData)
     is_private: false,
   });
 
-  if (error) return { success: false, error: "Não foi possível adicionar o convênio." };
+  if (error) return { success: false, error: "Não foi possível adicionar o plano de saúde." };
+  // Passou a ter convênio: deixa de ser particular.
+  await supabase.from("patient_insurance").delete().eq("patient_id", patientId).eq("is_private", true);
 
   revalidatePatient(patientId);
   return { success: true };
 }
 
+export async function updatePrivateSpecialties(patientId: string, values: string[]): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
+  if (!values.length) return { success: false, error: "Marque o que o paciente fechou." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("patients").update({ private_specialties: values }).eq("id", patientId).select("id");
+  if (error || !data?.length) return { success: false, error: "Não foi possível salvar. Peça à recepção." };
+
+  revalidatePatient(patientId);
+  revalidatePath("/supervisao/particulares");
+  return { success: true };
+}
+
 export async function updatePatientInsurance(patientId: string, patientInsuranceId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const insurerId = String(formData.get("insurer_id") ?? "");
   const planName = String(formData.get("plan_name") ?? "").trim();
   const cardNumber = String(formData.get("card_number") ?? "").trim();
 
-  if (!insurerId) return { success: false, error: "Selecione um convênio." };
+  if (!insurerId) return { success: false, error: "Selecione um plano de saúde." };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -77,20 +108,22 @@ export async function updatePatientInsurance(patientId: string, patientInsurance
     .update({ insurer_id: insurerId, plan_name: planName || null, card_number: cardNumber || null })
     .eq("id", patientInsuranceId);
 
-  if (error) return { success: false, error: "Não foi possível atualizar o convênio." };
+  if (error) return { success: false, error: "Não foi possível atualizar o plano de saúde." };
 
   revalidatePatient(patientId);
   return { success: true };
 }
 
 export async function deletePatientInsurance(patientId: string, patientInsuranceId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_insurance").delete().eq("id", patientInsuranceId);
 
   if (error) {
     return {
       success: false,
-      error: "Não foi possível remover o convênio (pode haver autorizações vinculadas a ele).",
+      error: "Não foi possível remover o plano de saúde (pode haver autorizações vinculadas a ele).",
     };
   }
 
@@ -99,6 +132,8 @@ export async function deletePatientInsurance(patientId: string, patientInsurance
 }
 
 export async function addPatientCharge(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const description = String(formData.get("description") ?? "").trim();
   const amountRaw = String(formData.get("amount") ?? "").replace(",", ".");
   const amount = Number(amountRaw);
@@ -128,6 +163,8 @@ export async function addPatientCharge(patientId: string, formData: FormData): P
 }
 
 export async function markChargePaid(patientId: string, chargeId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase
     .from("patient_charges")
@@ -141,6 +178,8 @@ export async function markChargePaid(patientId: string, chargeId: string): Promi
 }
 
 export async function cancelCharge(patientId: string, chargeId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase.from("patient_charges").update({ status: "cancelado" }).eq("id", chargeId);
 
@@ -151,6 +190,8 @@ export async function cancelCharge(patientId: string, chargeId: string): Promise
 }
 
 export async function updatePatientBasics(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const fullName = String(formData.get("full_name") ?? "").trim();
   const birthDate = String(formData.get("birth_date") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
@@ -162,9 +203,20 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
   const allergies = String(formData.get("allergies") ?? "").trim();
   const comorbidities = String(formData.get("comorbidities") ?? "").trim();
   const entrySource = String(formData.get("entry_source") ?? "").trim();
+  const addressCep = String(formData.get("address_cep") ?? "").trim();
+  const addressLogradouro = String(formData.get("address_logradouro") ?? "").trim();
+  const addressNumero = String(formData.get("address_numero") ?? "").trim();
+  const addressComplemento = String(formData.get("address_complemento") ?? "").trim();
+  const addressBairro = String(formData.get("address_bairro") ?? "").trim();
+  const addressCidade = String(formData.get("address_cidade") ?? "").trim();
+  const addressUf = String(formData.get("address_uf") ?? "").trim().toUpperCase();
 
   if (!fullName || !birthDate) {
     return { success: false, error: "Preencha nome e data de nascimento." };
+  }
+
+  if (addressUf && !/^[A-Z]{2}$/.test(addressUf)) {
+    return { success: false, error: "UF do endereço deve ter 2 letras (ex.: PA)." };
   }
 
   const supabase = await createClient();
@@ -181,6 +233,13 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
       allergies: allergies || null,
       comorbidities: comorbidities || null,
       entry_source: entrySource || null,
+      address_cep: addressCep || null,
+      address_logradouro: addressLogradouro || null,
+      address_numero: addressNumero || null,
+      address_complemento: addressComplemento || null,
+      address_bairro: addressBairro || null,
+      address_cidade: addressCidade || null,
+      address_uf: addressUf || null,
     })
     .eq("id", patientId);
 
@@ -205,6 +264,8 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
  * terapeuta_avaliador e 1 supervisor_area ativos.
  */
 export async function addTeamMember(patientId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const profileId = String(formData.get("profile_id") ?? "");
   const roleInTeam = String(formData.get("role_in_team") ?? "");
   const discipline = String(formData.get("discipline") ?? "").trim();
@@ -235,6 +296,8 @@ export async function addTeamMember(patientId: string, formData: FormData): Prom
 }
 
 export async function revokeTeamMember(patientId: string, patientAccessId: string): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { error } = await supabase
     .from("patient_access")
@@ -249,6 +312,8 @@ export async function revokeTeamMember(patientId: string, patientAccessId: strin
 }
 
 export async function setPatientArchived(patientId: string, archived: boolean): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   if (archived) {
@@ -301,6 +366,8 @@ export async function setPatientArchived(patientId: string, archived: boolean): 
 export async function createIntakeFormLink(
   patientId: string,
 ): Promise<{ success: true; path: string } | { success: false; error: string }> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -340,8 +407,10 @@ export async function updateGuardianEmail(
   guardianId: string,
   email: string,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const trimmed = email.trim();
-  if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  if (trimmed && !EMAIL_RE.test(trimmed)) {
     return { success: false, error: "E-mail inválido." };
   }
 
@@ -369,6 +438,8 @@ export async function updateGuardianCalendarOptIn(
   guardianId: string,
   optIn: boolean,
 ): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
 
   if (optIn) {
@@ -396,19 +467,3 @@ export async function updateGuardianCalendarOptIn(
   return { success: true };
 }
 
-export async function revokeIntakeFormLink(
-  patientId: string,
-  tokenId: string,
-): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("patient_intake_form_tokens")
-    .update({ active: false, revoked_at: new Date().toISOString() })
-    .eq("id", tokenId)
-    .eq("patient_id", patientId);
-
-  if (error) return { success: false, error: "Não foi possível revogar o link." };
-
-  revalidatePatient(patientId);
-  return { success: true };
-}

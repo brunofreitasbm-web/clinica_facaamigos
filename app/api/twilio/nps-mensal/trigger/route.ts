@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentMonthlyNpsPeriod } from "@/lib/survey-period";
 
@@ -16,13 +18,7 @@ import { currentMonthlyNpsPeriod } from "@/lib/survey-period";
  * da família (app/familia) via submit_nps_response
  * (supabase/migrations/20260908030000_nps_externo_portal_only.sql).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const admin = createAdminClient();
   const period = currentMonthlyNpsPeriod();
 
@@ -52,7 +48,7 @@ export async function POST(req: NextRequest) {
         .select("id, phone, is_financial")
         .eq("patient_id", patientId);
 
-      const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+      const guardian = pickFinancialOrFirst(guardians);
       if (!guardian) continue;
 
       const { error: insertError } = await (admin as any).from("nps_surveys").insert({
@@ -71,4 +67,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ dispatched, period });
-}
+});

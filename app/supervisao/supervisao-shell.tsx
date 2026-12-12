@@ -3,10 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { PageContainer } from "@/components/page-container";
-import { useSupervisaoTab, type SupervisaoTabKey } from "./supervisao-tab-context";
-
-export type { SupervisaoTabKey };
-export { useSupervisaoTab };
+import { useSupervisaoTab } from "./supervisao-tab-context";
 
 /**
  * Troca de conteúdo entre as 4 abas de dados de /supervisao. O cabeçalho
@@ -16,42 +13,44 @@ export { useSupervisaoTab };
  * o contexto compartilhado, porque só a page.tsx raiz tem os dados pra
  * calculá-las.
  *
- * "Planilha de Pacientes" não tem mais aba própria (13/09/2026) — o badge
- * dela (nAcolhimentos/nAcolhimentosUrgent) é somado ao badge de
- * "Agenda 1ª Avaliação", já que o conteúdo virou sub-aba de lá; ver
- * agenda-avaliacoes-panel.tsx.
+ * O badge de nAcolhimentos/nAcolhimentosUrgent é somado ao de "Agenda 1ª
+ * Avaliação", porque a Planilha de Pacientes é sub-aba de lá (ver
+ * agenda-avaliacoes-panel.tsx).
  */
 export function SupervisaoShell({
   nPlanos,
-  nInbox,
-  nFluxos,
   nAcolhimentos = 0,
   nAcolhimentosUrgent = false,
   nAgenda1a = 0,
+  nPendencias = 0,
   gradeTab,
   agenda1aTab,
-  fluxosTab,
   planosTab,
-  inboxTab,
+  pendenciasTab,
+  initialTab,
 }: {
+  /** `?tab=` da URL: links de fora abrem direto na aba certa. */
+  initialTab?: string;
   nPlanos: number;
-  nInbox: number;
-  nFluxos: number;
   nAcolhimentos?: number;
-  /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora, agenda 13/09/2026). */
+  /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora). */
   nAcolhimentosUrgent?: boolean;
   nAgenda1a?: number;
+  nPendencias?: number;
+  pendenciasTab?: ReactNode;
   gradeTab: ReactNode;
   agenda1aTab?: ReactNode;
-  fluxosTab: ReactNode;
   planosTab: ReactNode;
-  inboxTab: ReactNode;
 }) {
-  const { tab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
+  const { tab, setTab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
 
   useEffect(() => {
-    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, fluxos: nFluxos, planos: nPlanos, inbox: nInbox });
-  }, [nAgenda1a, nAcolhimentos, nFluxos, nPlanos, nInbox, setCounts]);
+    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "pendencias") setTab(initialTab);
+  }, [initialTab, setTab]);
+
+  useEffect(() => {
+    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, pendencias: nPendencias });
+  }, [nAgenda1a, nAcolhimentos, nPlanos, nPendencias, setCounts]);
 
   useEffect(() => {
     setUrgent({ agenda1a: nAcolhimentosUrgent });
@@ -59,18 +58,13 @@ export function SupervisaoShell({
 
   return (
     <PageContainer>
-      {/* "Grade" não é mais uma aba (14/09/2026) — gradeTab só aparece dentro
-       * do overlay "Agenda" abaixo, que é agora o único ponto de entrada pra
-       * grade semanal completa. */}
       {!manualScheduleOpen && tab === "agenda1a" ? <div key="tab-agenda1a">{agenda1aTab}</div> : null}
-      {!manualScheduleOpen && tab === "fluxos" ? <div key="tab-fluxos">{fluxosTab}</div> : null}
       {!manualScheduleOpen && tab === "planos" ? <div key="tab-planos">{planosTab}</div> : null}
-      {!manualScheduleOpen && tab === "inbox" ? <div key="tab-inbox">{inboxTab}</div> : null}
+      {!manualScheduleOpen && tab === "pendencias" ? <div key="tab-pendencias">{pendenciasTab}</div> : null}
 
       {/* Agenda — grade semanal completa (todos terapeutas/salas/crianças da
        * semana) em tela cheia, acionada pelo botão do cabeçalho a partir de
-       * qualquer rota do módulo (13/09/2026, renomeado de "Agenda Manual"
-       * em 14/09/2026). Reaproveita o mesmo gradeTab já carregado por esta
+       * qualquer rota do módulo. Reaproveita o mesmo gradeTab já carregado por esta
        * page.tsx, então não refaz nenhuma busca ao servidor. O botão
        * "Editar" (permuta manual de pacientes) vive dentro do gradeTab —
        * ver grade-panel.tsx. */}

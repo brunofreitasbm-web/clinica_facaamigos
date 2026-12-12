@@ -1,5 +1,3 @@
-// lib/checkin-coupon.ts
-//
 // Módulo puro do cupom de check-in 80mm/58mm (sem React, sem Supabase) —
 // roda tanto no server action que monta o cupom de verdade
 // (app/recepcao/agenda/coupon-actions.ts) quanto no client, na prévia da
@@ -245,7 +243,7 @@ export const SAMPLE_COUPON_INPUT: CouponInput = {
       roomName: "Sala 4",
       disciplineLabel: "Fonoaudiologia",
       therapistName: "Carlos Eduardo",
-      warning: "Sessão sem guia de convênio vinculada.",
+      warning: "Sessão sem guia de plano de saúde vinculada.",
     },
   ],
 };

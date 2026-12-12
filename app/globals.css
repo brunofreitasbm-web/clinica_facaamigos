@@ -4,7 +4,10 @@
   Direção visual: FaçaAmigos — retematizado a partir do design system oficial
   da marca (Centro de Terapia Comportamental), ver
   C:\Users\bruno\Documents\Projetos\Faça Amigos\Branding\fa-aamigos-design-system.
-  Rosa (#F0196B) como accent primário, teal (#2ECFB5) como secundário, âmbar
+  Petróleo (#065264) como accent primário — trocado do rosa (#F0196B) em
+  16/09/2026 pra alinhar a UI ao uso de cor descrito em brand/README.md e
+  brand/cores.json (petróleo = CTAs/ação; rosa fica reservado à assinatura
+  "Amigos" e a usos pontuais de marca) —, teal (#2ECFB5) como secundário, âmbar
   (#C99020, tom da marca-mãe) como accent raro, Fredoka nos títulos grandes,
   Nunito no resto da UI, cantos sempre arredondados (pill em botão/tag/badge,
   24px em cartão), sombra sempre (nunca só fio de 1px).
@@ -23,6 +26,9 @@
   --color-pink: #f0196b;
   --color-pink-hover: #c8155a;
   --color-pink-active: #a01248;
+  --color-petroleo: #065264;
+  --color-petroleo-hover: #054452;
+  --color-petroleo-active: #043540;
   --color-teal: #2ecfb5;
   --color-teal-hover: #26b09b;
   --color-amber: #c99020;
@@ -34,10 +40,14 @@
 
   --color-bg: #f7f5f2;
   --color-surface: #ffffff;
+  /* fundo do painel de mensagens do Atendimento mobile (app/m/atendimento) —
+     tom quente ligeiramente mais escuro que --color-bg, pra destacar as
+     bolhas brancas/teal por cima. */
+  --color-chat-bg: #f3efe8;
   --color-text: var(--color-dark);
   --text-secondary: #595959;
   --color-text-secondary: #595959;
-  --color-accent: var(--color-pink);
+  --color-accent: var(--color-petroleo);
   --color-accent-2: var(--color-amber);
   --color-divider: color-mix(in srgb, var(--color-text) 14%, transparent);
 
@@ -51,16 +61,16 @@
   --color-neutral-800: #1e2328;
   --color-neutral-900: #141719;
 
-  /* rampa rosa — accent primário (interação/chrome) */
-  --color-accent-100: #fde6ef;
-  --color-accent-200: #fbc7da;
-  --color-accent-300: #f58fb4;
-  --color-accent-400: #f35995;
-  --color-accent-500: var(--color-pink);
-  --color-accent-600: var(--color-pink-hover);
-  --color-accent-700: var(--color-pink-active);
-  --color-accent-800: #7a0d37;
-  --color-accent-900: #4d0824;
+  /* rampa petróleo — accent primário (interação/chrome) */
+  --color-accent-100: #e1eef0;
+  --color-accent-200: #b8d6dc;
+  --color-accent-300: #7fb3bd;
+  --color-accent-400: #3d8998;
+  --color-accent-500: var(--color-petroleo);
+  --color-accent-600: var(--color-petroleo-hover);
+  --color-accent-700: var(--color-petroleo-active);
+  --color-accent-800: #03262e;
+  --color-accent-900: #01161a;
 
   /* rampa âmbar — accent raro (marco, destaque de card) */
   --color-accent-2-100: #faf1de;
@@ -116,10 +126,11 @@
   --shadow-sm: 0 1px 4px color-mix(in srgb, var(--color-text) 12%, transparent);
   --shadow-md: 0 4px 16px color-mix(in srgb, var(--color-text) 16%, transparent);
   --shadow-lg: 0 12px 32px color-mix(in srgb, var(--color-text) 20%, transparent);
+  --shadow-accent: 0 4px 20px color-mix(in srgb, var(--color-accent) 35%, transparent);
   --shadow-pink: 0 4px 20px rgba(240, 25, 107, 0.35);
   --shadow-teal: 0 4px 20px rgba(46, 207, 181, 0.3);
 
-  /* texto sobre fundo saturado (header rosa/teal/âmbar) — nunca usar
+  /* texto sobre fundo saturado (header petróleo/teal/âmbar) — nunca usar
      --color-bg/--color-accent-2 pra texto aqui: contra um fundo já
      saturado eles caem abaixo de AA (achado real: rótulo "· Gestão" em
      âmbar sobre rosa ficava quase ilegível). */
@@ -285,9 +296,60 @@ select:focus-visible {
 .nav a,
 .table tbody tr,
 a {
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease,
-    transform var(--transition-bounce);
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+    color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease,
+    transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── UX Laws: Fitts's Law (alvo de toque mínimo 44x44px em telas de toque) ── */
+@media (pointer: coarse) {
+  button,
+  .btn,
+  .input,
+  .seg-opt,
+  .seg-btn,
+  a[role="button"],
+  .touch-target-min {
+    min-height: 44px;
+  }
+}
+
+/* ── UX Laws: Doherty Threshold (<400ms feedback instantâneo tátil) ── */
+.btn:active,
+.seg-opt:active,
+.seg-btn:active,
+.clickable-card:active {
+  transform: scale(0.97) !important;
+}
+
+.table tbody tr:active {
+  background-color: color-mix(in srgb, var(--color-accent-100) 80%, var(--color-surface));
+}
+
+/* ── UX Laws: Law of Common Region & Law of Proximity ── */
+.ux-common-region {
+  background: var(--color-surface);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  padding: calc(var(--space-4) * 1.15);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── UX Laws: Goal-Gradient Effect & Law of Uniform Connectedness ── */
+.ux-stepper-line {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 12px;
+  width: 2px;
+  background: var(--color-neutral-300);
+  transform: translateX(-50%);
+  z-index: 0;
+}
+
+.ux-stepper-line-active {
+  background: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -336,6 +398,24 @@ a {
 }
 
 /* números medidos — contagens, percentuais, valores monetários */
+/* Etapa "na vez" do pipeline de pré-cadastro (autorização exige leitura atenta):
+   fundo branco, texto preto e corpo maior. Sem camada → vence os utilitários. */
+.step-current {
+  background: #fff;
+  color: #000;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.step-current .text-ink,
+.step-current .text-ink-soft,
+.step-current .text-ink-faint {
+  color: #000;
+}
+.step-current .text-sm,
+.step-current .text-\[13px\] {
+  font-size: 15px;
+}
+
 .tabular-figure {
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -364,7 +444,7 @@ a {
 .btn:active { transform: scale(0.96); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: scale(1); }
 .btn-primary { background: var(--color-accent); color: #fff; }
-.btn-primary:hover { background: var(--color-accent-600); box-shadow: var(--shadow-pink); }
+.btn-primary:hover { background: var(--color-accent-600); box-shadow: var(--shadow-accent); }
 .btn-primary:active { background: var(--color-accent-700); }
 .btn-secondary { background: transparent; color: var(--color-accent); border: 2px solid var(--color-accent); padding: calc(var(--space-3) * 0.8 - 2px) calc(var(--space-4) * 1.2 - 2px); }
 .btn-secondary:hover { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
@@ -481,6 +561,15 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
 .st-realizada { background: var(--status-realizada-bg); color: var(--color-status-realizada-text); }
 .st-falta { background: var(--status-falta-bg); color: var(--color-status-negative-text); }
 .st-cancelada { background: var(--status-cancelada-bg); color: var(--color-status-neutral-text); }
+
+/* Foco de teclado pras células/cards interativos da grade de agendamento
+   (ver app/supervisao/evaluation-calendar.tsx) — outline inset pra não
+   deslocar o layout da grade, cor com contraste suficiente sobre qualquer
+   um dos fundos de status da célula. */
+.grid-cell-focusable:focus-visible {
+  outline: 2px solid #0e7490;
+  outline-offset: -2px;
+}
 
 .nav {
   display: flex; align-items: center; gap: var(--space-4);
@@ -672,5 +761,78 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
   animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
 }
 
+/* Prioridade "Particular": pisca mais rápido (0,7 s ≈ 1,4 Hz, abaixo do limite de 3 Hz do WCAG 2.3.1) que o "Pediu humano" (1,8 s). */
+@keyframes priority-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.animate-priority-blink {
+  animation: priority-blink 0.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-priority-blink { animation: none; }
+}
 
 
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   Site público da Clínica (app/site) = marca FaçaAmigos do hub, com a
+   Clínica como submarca (petróleo + selo "Clínica"). Escopado em
+   .site-brand: o sistema interno (agenda, prontuário...) continua igual.
+   Hub: fundo creme, Fredoka nos títulos, CTA rosa em pílula, amarelo solar.
+   ══════════════════════════════════════════════════════════════════════ */
+.site-brand {
+  --color-bg: #fff9f1;
+  --color-accent-2: var(--color-yellow);
+  --shadow-sm: 0 4px 10px rgba(26, 63, 53, 0.08);
+  --shadow-lg: 0 18px 40px rgba(26, 63, 53, 0.14);
+  display: contents;
+}
+.site-brand :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+.site-brand .btn-primary { background: var(--color-pink); box-shadow: var(--shadow-pink); }
+.site-brand .btn-primary:hover { background: var(--color-pink-hover); box-shadow: var(--shadow-pink); }
+.site-brand .btn-primary:active { background: var(--color-pink-active); }
+.site-brand .btn-secondary { color: var(--color-dark); border-color: var(--color-dark); }
+.site-brand .btn-secondary:hover { background: var(--color-yellow); }
+
+/* ── Gamificação da fila de pendências (draft-pipeline.tsx) ── */
+@keyframes quest-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent-2) 55%, transparent), 0 6px 18px color-mix(in srgb, var(--color-accent-2) 45%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent-2) 0%, transparent), 0 8px 26px color-mix(in srgb, var(--color-accent-2) 60%, transparent); }
+}
+@keyframes quest-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes quest-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.quest-cta {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 14px 18px; border: 0; border-radius: 10px; cursor: pointer;
+  font-size: 15px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
+  background: linear-gradient(135deg, var(--color-accent-2-600), var(--color-accent-2) 45%, var(--color-accent-2-400));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  animation: quest-glow 1.8s ease-in-out infinite;
+  transition: transform 0.15s ease;
+}
+.quest-cta::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: quest-shine 2.8s ease-in-out infinite;
+}
+.quest-cta:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); }
+.quest-cta:active:not(:disabled) { transform: scale(0.98); }
+.quest-cta:disabled { opacity: 0.6; animation: none; cursor: progress; }
+.quest-pop { animation: quest-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }

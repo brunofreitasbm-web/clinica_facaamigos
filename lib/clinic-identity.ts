@@ -15,7 +15,9 @@ export const CLINIC_BRAND = "FaçaAmigos";
 export const CLINIC_TAGLINE = "Centro de Terapia Comportamental";
 export const CLINIC_NAME = `${CLINIC_BRAND} - ${CLINIC_TAGLINE}`;
 export const CLINIC_NAME_DISPLAY = `${CLINIC_BRAND} — ${CLINIC_TAGLINE}`;
-export const CLINIC_SUPPORT_EMAIL = "contato@clinicafacaamigos.com.br";
+/** Link de localização da clínica no Google Maps (abre também no Waze pelo celular). */
+export const CLINIC_MAPS_URL = "https://share.google/WxMGfhG3nXPVy78Q1";
+export const CLINIC_SUPPORT_EMAIL = "institutofacaamigos@gmail.com";
 /**
  * Endereço público DESTE app — a clínica tem subdomínio próprio dentro do
  * ecossistema (hub em institutofacaamigos.com.br, playground em
@@ -29,6 +31,28 @@ export const CLINIC_SUPPORT_EMAIL = "contato@clinicafacaamigos.com.br";
  * engano.
  */
 export const CLINIC_WEBSITE = "https://clinica.institutofacaamigos.com.br";
+
+/**
+ * Desde 18/10/2026 a página pública da Clínica mora no HUB (institutofacaamigos.com.br/clinica,
+ * HTML estático no repositório do hub). Este app não serve mais landing: clinica.… só redireciona (301)
+ * para cá e o resto dele é o sistema (sistema.…). CLINIC_WEBSITE ficou como host legado.
+ */
+export const CLINIC_PUBLIC_URL = "https://institutofacaamigos.com.br/clinica";
+
+/**
+ * Origem de onde ESTE deploy é servido de fato — hoje o domínio do sistema
+ * de gestão. É o que resolve URL relativa em metadata (Open Graph, Twitter,
+ * canonical). CLINIC_WEBSITE e CLINIC_PUBLIC_URL são endereços da página pública
+ * (hoje no hub); aqui é onde o app responde.
+ *
+ * Sem isto, o Next resolve as imagens sociais contra http://localhost:3000 —
+ * o build avisa, mas a prévia de link só quebra em produção, em silêncio.
+ */
+export const APP_ORIGIN =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : "https://sistema.institutofacaamigos.com.br");
 
 /**
  * Identidade institucional da clínica para uso em timbre de documento

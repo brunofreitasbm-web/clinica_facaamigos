@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { HelpHint } from "@/components/ui/help-hint";
 import { createFaq, updateFaq, toggleFaqActive, deleteFaq, type FaqCategory } from "./faq-actions";
 
 export type FaqRow = {
@@ -10,10 +11,32 @@ export type FaqRow = {
   keywords: string[];
   category: string | null;
   active: boolean;
+  audience: "ambos" | "lead" | "paciente";
+};
+
+/** Pergunta real de família que o bot não soube responder (fallback, IA fora do ar
+ * ou escalonamento "fora da base" nos últimos 30 dias), agrupada por texto. */
+export type UnansweredQuestionRow = {
+  text: string;
+  count: number;
+  lastAt: string | null;
+  intent: string | null;
+};
+
+const AUDIENCE_LABELS: Record<FaqRow["audience"], string> = {
+  ambos: "Leads e pacientes",
+  lead: "Só leads",
+  paciente: "Só pacientes",
+};
+
+const UNANSWERED_REASON: Record<string, string> = {
+  atendimento_geral: "Resposta genérica",
+  ia_indisponivel: "IA fora do ar",
+  escalado_fora_da_base: "Escalada: fora da base",
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  convenios: "Convênios",
+  convenios: "Planos de Saúde",
   valores: "Valores",
   local: "Local",
   terapias: "Terapias",
@@ -29,6 +52,7 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
   const [question, setQuestion] = useState(faq.question);
   const [answer, setAnswer] = useState(faq.answer);
   const [category, setCategory] = useState(faq.category ?? "outro");
+  const [audience, setAudience] = useState<FaqRow["audience"]>(faq.audience);
   const [keywords, setKeywords] = useState(faq.keywords.join(", "));
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -56,11 +80,24 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
                   </option>
                 ))}
               </select>
+              <select
+                className="input"
+                style={{ maxWidth: 200 }}
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as FaqRow["audience"])}
+                aria-label="Quem recebe esta resposta"
+              >
+                {(Object.keys(AUDIENCE_LABELS) as FaqRow["audience"][]).map((a) => (
+                  <option key={a} value={a}>
+                    {AUDIENCE_LABELS[a]}
+                  </option>
+                ))}
+              </select>
               <input
                 className="input flex-1"
                 value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
-                placeholder="Sinônimos separados por vírgula (ex.: convenio, carteirinha)"
+                placeholder="Sinônimos separados por vírgula (ex.: plano de saúde, carteirinha)"
               />
             </div>
             <div className="flex gap-2">
@@ -75,6 +112,7 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
                     fd.set("question", question);
                     fd.set("answer", answer);
                     fd.set("category", category);
+                    fd.set("audience", audience);
                     fd.set("keywords", keywords);
                     const result = await updateFaq(faq.id, fd);
                     if (!result.success) {
@@ -106,18 +144,21 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
           {isPlaceholder ? <span className="text-status-negative-text">⚠️ Resposta pendente de preencher</span> : faq.answer}
         </div>
       </td>
-      <td>{CATEGORY_LABELS[faq.category ?? "outro"]}</td>
+      <td>
+        {CATEGORY_LABELS[faq.category ?? "outro"]}
+        {faq.audience !== "ambos" && <div className="text-xs text-ink-faint">{AUDIENCE_LABELS[faq.audience]}</div>}
+      </td>
       <td className="text-ink-faint">
         <span className="text-xs">{faq.keywords.join(", ") || "—"}</span>
       </td>
       <td className="text-right">
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-ghost text-xs" onClick={() => setEditing(true)}>
+        <div className="flex justify-end">
+          <button type="button" className="text-xs text-chart" onClick={() => setEditing(true)}>
             Editar
           </button>
           <button
             type="button"
-            className="btn btn-ghost text-xs"
+            className="ml-3 text-xs text-chart"
             disabled={isPending}
             onClick={() =>
               startTransition(async () => {
@@ -129,7 +170,7 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
           </button>
           <button
             type="button"
-            className="btn btn-ghost text-xs text-status-negative-text"
+            className="ml-3 text-xs text-status-negative-text"
             disabled={isPending}
             onClick={() => {
               if (confirm(`Excluir a pergunta "${faq.question}"?`)) {
@@ -147,27 +188,71 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
   );
 }
 
-export function FaqManager({ faqs }: { faqs: FaqRow[] }) {
+export function FaqManager({ faqs, unanswered }: { faqs: FaqRow[]; unanswered: UnansweredQuestionRow[] }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
   const pendingCount = faqs.filter((f) => f.answer.startsWith("⚠️")).length;
 
+  // Leva a pergunta real da família para o formulário de nova pergunta.
+  function draftFromQuestion(text: string) {
+    const form = formRef.current;
+    if (!form) return;
+    const field = form.elements.namedItem("question");
+    if (field instanceof HTMLInputElement) field.value = text.slice(0, 200);
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    const answer = form.elements.namedItem("answer");
+    if (answer instanceof HTMLTextAreaElement) answer.focus();
+  }
+
   return (
     <div>
-      <h3 className="mb-1">FAQ do WhatsApp</h3>
-      <p className="mb-2 text-sm text-ink-soft">
-        Base de conhecimento do assistente de WhatsApp: cada pergunta cadastrada aqui é o que a IA (Gemini) usa para
-        responder às famílias sobre convênios, terapias, valores e regras. Quando a dúvida não estiver aqui, o bot
-        escala automaticamente para a recepção em vez de inventar uma resposta.
-      </p>
+      <div className="mb-2 flex items-center gap-1">
+        <h3 className="m-0">FAQ do WhatsApp</h3>
+        <HelpHint text="Base de conhecimento do assistente de WhatsApp: cada pergunta cadastrada aqui é o que a IA (Gemini) usa para responder às famílias sobre planos, terapias, valores e regras. Quando a dúvida não está aqui, o bot escala para a recepção em vez de inventar uma resposta." />
+      </div>
       {pendingCount > 0 && (
         <p className="mb-6 text-sm font-semibold text-status-negative-text">
           ⚠️ {pendingCount} pergunta(s) com resposta pendente de preencher (endereço, horário, valores, telefone) — o
           bot vai escalar essas dúvidas até você completar.
         </p>
       )}
+
+      <section className="mb-8">
+        <h4 className="mb-3 flex items-center gap-1 text-sm font-semibold">
+          Perguntas que o bot não soube responder (últimos 30 dias)
+          <HelpHint text="Mensagens reais das famílias que caíram em resposta genérica, IA fora do ar ou escalonamento “fora da base”. As mais repetidas primeiro: cada uma é uma resposta que falta nesta base." />
+        </h4>
+        {unanswered.length === 0 ? (
+          <p className="text-sm text-ink-faint">Nenhuma pergunta sem resposta nos últimos 30 dias.</p>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Pergunta da família</th>
+                <th>Vezes</th>
+                <th>O que o bot fez</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {unanswered.map((q) => (
+                <tr key={q.text}>
+                  <td className="max-w-md text-sm">{q.text}</td>
+                  <td className="tabular-figure">{q.count}</td>
+                  <td className="text-xs text-ink-faint">{UNANSWERED_REASON[q.intent ?? ""] ?? q.intent ?? "—"}</td>
+                  <td className="text-right">
+                    <button type="button" className="text-xs text-chart" onClick={() => draftFromQuestion(q.text)}>
+                      Criar resposta
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <table className="table mb-6">
         <thead>
@@ -220,6 +305,13 @@ export function FaqManager({ faqs }: { faqs: FaqRow[] }) {
             {CATEGORY_OPTIONS.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+          <select name="audience" className="input" style={{ maxWidth: 200 }} defaultValue="ambos" aria-label="Quem recebe esta resposta">
+            {(Object.keys(AUDIENCE_LABELS) as FaqRow["audience"][]).map((a) => (
+              <option key={a} value={a}>
+                {AUDIENCE_LABELS[a]}
               </option>
             ))}
           </select>

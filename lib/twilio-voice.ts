@@ -1,4 +1,6 @@
-import { formatE164Phone, getTwilioClient, sendTwilioWhatsApp, type SendMessageResult } from "./twilio";
+import { formatE164Phone, getTwilioClient, type SendMessageResult } from "./twilio";
+import { sendWhatsApp } from "./whatsapp";
+import { CLINIC_NAME } from "./clinic-identity";
 
 /**
  * Template PT-BR da mensagem de emergência, com placeholders — é o valor
@@ -8,7 +10,7 @@ import { formatE164Phone, getTwilioClient, sendTwilioWhatsApp, type SendMessageR
  * clínica inteira parou.
  */
 export const EMERGENCY_MESSAGE_TEMPLATE =
-  "Olá, aqui é da equipe do FaçaAmigos - Centro de Terapia Comportamental. Informamos que o(a) terapeuta responsável pela sessão do(a) paciente {NOME_PACIENTE}, agendada para hoje às {HORARIO}, está ausente e essa sessão precisará ser reagendada. Os demais atendimentos da clínica seguem normalmente, conforme agendado. Por favor, entre em contato com nossa recepção para reagendar.";
+  `Olá, aqui é da equipe do ${CLINIC_NAME}. Informamos que o(a) terapeuta responsável pela sessão do(a) paciente {NOME_PACIENTE}, agendada para hoje às {HORARIO}, está ausente e essa sessão precisará ser reagendada. Os demais atendimentos da clínica seguem normalmente, conforme agendado. Por favor, entre em contato com nossa recepção para reagendar.`;
 
 /**
  * Monta a mensagem PT-BR de emergência (usada tanto na fala do TwiML quanto
@@ -18,14 +20,14 @@ export function buildEmergencyMessage(patientName: string, time: string): string
   return EMERGENCY_MESSAGE_TEMPLATE.replace("{NOME_PACIENTE}", patientName).replace("{HORARIO}", time);
 }
 
-export interface CreateEmergencyVoiceCallOptions {
+interface CreateEmergencyVoiceCallOptions {
   to: string;
   logId: string;
   patientName: string;
   time: string;
 }
 
-export interface VoiceCallResult {
+interface VoiceCallResult {
   success: boolean;
   callSid?: string;
   error?: string;
@@ -106,7 +108,7 @@ export async function createEmergencyVoiceCall(
   }
 }
 
-export interface SendEmergencyFallbackOptions {
+interface SendEmergencyFallbackOptions {
   to: string;
   patientName: string;
   time: string;
@@ -121,7 +123,7 @@ export async function sendEmergencyFallback(
   options: SendEmergencyFallbackOptions,
 ): Promise<SendMessageResult> {
   const { to, patientName, time } = options;
-  return sendTwilioWhatsApp({
+  return sendWhatsApp({
     to,
     message: buildEmergencyMessage(patientName, time),
   });

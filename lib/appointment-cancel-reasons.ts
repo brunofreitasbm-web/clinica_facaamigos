@@ -1,4 +1,3 @@
-// lib/appointment-cancel-reasons.ts
 /**
  * Lista fechada de motivos de falta/cancelamento — PRD §9.2. Usada tanto na
  * validação server-side (session-actions.ts) quanto no formulário

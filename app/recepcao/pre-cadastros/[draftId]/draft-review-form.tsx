@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { validateRegistrationDraft, rejectRegistrationDraft, reprocessRegistrationDraft, getDraftFileUrl } from "../actions";
+import { validateRegistrationDraft, rejectRegistrationDraft, reprocessRegistrationDraft } from "../actions";
 import { DOCUMENT_CATEGORIES } from "@/lib/document-categories";
 import type { DocumentExtraction } from "@/lib/document-extraction";
 
@@ -13,7 +13,7 @@ type DuplicateCandidate = { id: string; full_name: string; birth_date: string };
 const CONFIDENCE_THRESHOLD = 0.7;
 
 function fieldClass(key: string, extracted: DocumentExtraction | null): string {
-  if (!extracted) return "input mt-1";
+  if (!extracted?.confidence) return "input mt-1";
   const conf = extracted.confidence[key];
   if (conf !== undefined && conf < CONFIDENCE_THRESHOLD) {
     return "input mt-1 border-status-negative-text bg-status-negative-text/5";
@@ -46,22 +46,18 @@ function Field({
   );
 }
 
+// Link real (não window.open depois de um await): o navegador bloqueia como
+// pop-up qualquer janela aberta fora do gesto do usuário. Ver /api/arquivos.
 function FileViewButton({ fileId }: { fileId: string }) {
-  const [isPending, startTransition] = useTransition();
   return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={() =>
-        startTransition(async () => {
-          const result = await getDraftFileUrl(fileId);
-          if (result.success) window.open(result.url, "_blank", "noopener,noreferrer");
-        })
-      }
-      className="rounded-md border border-paper-line-strong px-2 py-1 text-xs text-ink hover:border-chart disabled:opacity-50"
+    <a
+      href={`/api/arquivos/rascunho/${fileId}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-md border border-paper-line-strong px-2 py-1 text-xs text-ink hover:border-chart"
     >
-      {isPending ? "Abrindo…" : "Ver arquivo"}
-    </button>
+      Ver arquivo
+    </a>
   );
 }
 
@@ -227,12 +223,12 @@ export function DraftReviewForm({
         <fieldset className="rounded-md border border-paper-line-strong p-4">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="apply_insurance" defaultChecked={Boolean(ins?.insurer_name)} /> Convênio
+              <input type="checkbox" name="apply_insurance" defaultChecked={Boolean(ins?.insurer_name)} /> Plano de Saúde
             </label>
           </legend>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Convênio</label>
+              <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Plano de Saúde</label>
               <select name="insurer_id" defaultValue={ins?.insurer_id ?? ""} className="input mt-1">
                 <option value="">
                   {ins?.insurer_name ? `— não identificado ("${ins.insurer_name}") —` : "Selecione"}
@@ -330,7 +326,7 @@ export function DraftReviewForm({
                 startTransition(async () => {
                   const result = await rejectRegistrationDraft(draftId, rejectReason);
                   if (!result.success) setFormError(result.error);
-                  else router.push("/recepcao/pre-cadastros");
+                  else router.push("/recepcao/pacientes/pendencias");
                 })
               }
             >

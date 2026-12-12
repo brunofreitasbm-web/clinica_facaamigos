@@ -1,44 +1,14 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatE164Phone } from "@/lib/twilio";
+import { resetChatbotSession } from "@/lib/chatbot-session";
+import { CLINIC_MAPS_URL, CLINIC_NAME, getClinicIdentity } from "@/lib/clinic-identity";
+import { PRE_ANAMNESIS_QUESTIONS as QUESTIONS, PREANAM_BUTTON_NO } from "@/lib/pre-anamnesis-questions";
+import { normalizeSearchText } from "@/lib/text-normalize";
 
-/**
- * Perguntas do pré-preenchimento assíncrono de anamnese (disparado por
- * lib/anamnesis-prefill.ts::dispatchAnamnesisPrefillRequest). Deliberadamente
- * curto e sem perguntas que exijam julgamento clínico — o objetivo é coletar
- * dado bruto para o terapeuta revisar e aprofundar na consulta, não
- * substituir a anamnese oficial (`anamneses`, preenchida pelo profissional
- * em app/supervisao/pacientes/[id]/anamnese).
- */
-const QUESTIONS: { key: string; prompt: string }[] = [
-  {
-    key: "queixa_principal",
-    prompt: "Qual é a principal queixa ou motivo que trouxe vocês à avaliação?",
-  },
-  {
-    key: "historico_gestacao_desenvolvimento",
-    prompt:
-      "Há alguma informação sobre gestação, parto ou desenvolvimento (motor, fala, marcos) que considere importante?",
-  },
-  {
-    key: "diagnosticos_medicamentos",
-    prompt: "A criança possui algum diagnóstico médico e/ou faz uso de medicação? Se sim, quais?",
-  },
-  {
-    key: "alergias",
-    prompt: "Há alergias alimentares ou a medicamentos que devemos saber?",
-  },
-  {
-    key: "expectativas",
-    prompt: "Por fim, o que vocês esperam desse primeiro atendimento?",
-  },
-];
+// As perguntas moram em lib/pre-anamnesis-questions.ts (puro, também usado pelas telas de 1ª avaliação).
 
 function normalize(text: string): string {
-  return (text || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  return normalizeSearchText(text || "");
 }
 
 /**
@@ -50,6 +20,8 @@ function normalize(text: string): string {
 export async function processPreAnamnesisStep(params: {
   from: string;
   body: string;
+  /** Toque no botão do template de convite (`ButtonPayload`). */
+  buttonPayload?: string | null;
 }): Promise<{ handled: boolean; replyMessage: string }> {
   const phone = formatE164Phone(params.from.replace("whatsapp:", ""));
   const rawBody = (params.body || "").trim();
@@ -78,7 +50,7 @@ export async function processPreAnamnesisStep(params: {
     return { handled: false, replyMessage: "" };
   }
 
-  const isDecline = normBody === "pular" || normBody.includes("nao quero") || normBody === "nao" || normBody === "n";
+  const isDecline = params.buttonPayload === PREANAM_BUTTON_NO || normBody === "pular" || normBody.includes("nao quero") || normBody === "nao" || normBody === "n";
 
   if (session.current_step === "pre_anamnesis_consent") {
     if (isDecline) {
@@ -87,10 +59,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -132,10 +101,7 @@ export async function processPreAnamnesisStep(params: {
           .from("anamnesis_prefill_requests")
           .update({ status: "recusado", declined_at: new Date().toISOString() })
           .eq("id", requestId),
-        db
-          .from("chatbot_sessions")
-          .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-          .eq("phone_number", phone),
+        resetChatbotSession(db, phone, "keepFlow"),
       ]);
 
       return {
@@ -165,23 +131,38 @@ export async function processPreAnamnesisStep(params: {
       return { handled: true, replyMessage: nextQuestion.prompt };
     }
 
-    // Última pergunta respondida: grava e encerra o fluxo.
     await Promise.all([
       db
         .from("anamnesis_prefill_requests")
         .update({ status: "respondido", structured: answers, responded_at: new Date().toISOString() })
         .eq("id", requestId),
-      db
-        .from("chatbot_sessions")
-        .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
-        .eq("phone_number", phone),
+      resetChatbotSession(db, phone, "keepFlow"),
     ]);
+
+    // Endereço vem do cadastro da clínica do paciente; sem endereço, a
+    // mensagem sai sem o bloco de localização (nada é inventado).
+    let locationBlock = "";
+    try {
+      const { data: prefill } = await db
+        .from("anamnesis_prefill_requests")
+        .select("patients(clinic_id)")
+        .eq("id", requestId)
+        .maybeSingle();
+      const patient = prefill?.patients as { clinic_id?: string | null } | null | undefined;
+      const clinic = await getClinicIdentity(admin, patient?.clinic_id);
+      if (clinic.endereco) {
+        locationBlock = `\n\n📍 *${CLINIC_NAME}*\n${clinic.endereco}\nComo chegar: ${CLINIC_MAPS_URL}`;
+      }
+    } catch (error) {
+      console.error("[Pre-anamnesis] Falha ao montar endereço da clínica:", error);
+    }
 
     return {
       handled: true,
       replyMessage:
         `Muito obrigado! 🙏 Recebemos as informações sobre *${childName}*.\n\n` +
-        "O terapeuta vai revisar tudo com vocês presencialmente na consulta — até breve!",
+        `Nossa equipe revisará tudo para a consulta. Aguardamos vocês no ${CLINIC_NAME} no dia agendado! 💙` +
+        locationBlock,
     };
   }
 

@@ -1,15 +1,14 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { PROTOCOL_LABEL as CATALOG_PROTOCOL_LABEL, AREA_LABEL } from "@/lib/protocol-catalog";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 export type ProtocolRow = {
   id: string;
+  slug: string;
   name: string;
   area: string | null;
   version: string | null;
   isGeneric: boolean;
+  active: boolean;
   licensePurchasedAtLabel: string;
   riskAcceptedLabel: string;
   itemCount: number;
@@ -24,7 +23,7 @@ export const PROTOCOL_LABEL = CATALOG_PROTOCOL_LABEL;
 export async function getProtocolRows(supabase: Supa, clinicId: string): Promise<ProtocolRow[]> {
   const { data: protocols } = await supabase
     .from("protocols")
-    .select("id, name, area, version, is_generic, license_purchased_at, digitization_risk_accepted_at, digitization_risk_accepted_by")
+    .select("id, name, area, version, is_generic, active, license_purchased_at, digitization_risk_accepted_at, digitization_risk_accepted_by")
     .eq("clinic_id", clinicId)
     .order("name");
   const list = protocols ?? [];
@@ -41,10 +40,12 @@ export async function getProtocolRows(supabase: Supa, clinicId: string): Promise
 
   return list.map((p) => ({
     id: p.id,
+    slug: p.name,
     name: PROTOCOL_LABEL[p.name] ?? p.name,
     area: p.area ? (AREA_LABEL[p.area] ?? p.area) : null,
     version: p.version,
     isGeneric: p.is_generic ?? false,
+    active: p.active ?? true,
     licensePurchasedAtLabel: p.license_purchased_at ? new Date(`${p.license_purchased_at}T00:00:00`).toLocaleDateString("pt-BR") : "—",
     riskAcceptedLabel: `${nameById.get(p.digitization_risk_accepted_by) ?? "—"} · ${new Date(p.digitization_risk_accepted_at).toLocaleDateString("pt-BR")}`,
     itemCount: itemCountByProtocol.get(p.id) ?? 0,
@@ -55,7 +56,9 @@ export type PatientRow = {
   id: string;
   name: string;
   guardianName: string;
+  birthDate: string | null;
   birthDateLabel: string;
+  sexo: string | null;
   insurerName: string;
   primaryTherapistName: string;
   status: string;
@@ -64,8 +67,9 @@ export type PatientRow = {
 export async function getPatientRows(supabase: Supa, clinicId: string): Promise<PatientRow[]> {
   const { data: patients } = await supabase
     .from("patients")
-    .select("id, full_name, birth_date, status")
+    .select("id, full_name, birth_date, sexo, status")
     .eq("clinic_id", clinicId)
+    .neq("status", "interessado") // interessado ainda não é paciente (sem prontuário)
     .order("full_name");
   const list = patients ?? [];
   if (list.length === 0) return [];
@@ -92,7 +96,7 @@ export async function getPatientRows(supabase: Supa, clinicId: string): Promise<
   for (const row of insuranceRows ?? []) {
     if (insurerByPatient.has(row.patient_id)) continue;
     const insurerName = Array.isArray(row.insurers) ? row.insurers[0]?.name : row.insurers?.name;
-    insurerByPatient.set(row.patient_id, row.is_private ? "Particular" : (insurerName ?? "Convênio"));
+    insurerByPatient.set(row.patient_id, row.is_private ? "Particular" : (insurerName ?? "Plano de Saúde"));
   }
 
   const therapistByPatient = new Map<string, string>();
@@ -106,7 +110,9 @@ export async function getPatientRows(supabase: Supa, clinicId: string): Promise<
     id: p.id,
     name: p.full_name,
     guardianName: guardianByPatient.get(p.id) ?? "—",
-    birthDateLabel: new Date(`${p.birth_date}T00:00:00`).toLocaleDateString("pt-BR"),
+    birthDate: p.birth_date ?? null,
+    birthDateLabel: p.birth_date ? new Date(`${p.birth_date}T00:00:00`).toLocaleDateString("pt-BR") : "—",
+    sexo: p.sexo ?? null,
     insurerName: insurerByPatient.get(p.id) ?? "Particular",
     primaryTherapistName: therapistByPatient.get(p.id) ?? "—",
     status: p.status,

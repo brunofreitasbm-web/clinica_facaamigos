@@ -1,21 +1,25 @@
-// app/recepcao/pre-cadastros/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { claimAndProcessDrafts } from "@/lib/registration-drafts-process";
 import { normalizeCpf, parseBrDate, normalizeUf, normalizeCep, normalizePhone } from "@/lib/document-extraction";
-import { sendTwilioWhatsApp } from "@/lib/twilio";
+import { sendWhatsApp } from "@/lib/whatsapp";
+import { parseGuideProcedures } from "@/lib/reception-queue";
+import { promoteToPatient } from "@/lib/patient-stage";
+import { mergeDuplicatesOf } from "@/lib/patient-merge";
+import { startEvaluationOffer } from "@/lib/evaluation-offer";
+import { isWhatsAppWindowOpen } from "@/lib/whatsapp-window";
 
 type ActionResult = { success: true; patientId: string; warnings: string[] } | { success: false; error: string };
 type SimpleResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
-const SIGNED_URL_TTL_SECONDS = 900;
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -32,6 +36,8 @@ function str(formData: FormData, key: string): string {
  * sozinha.
  */
 export async function validateRegistrationDraft(draftId: string, formData: FormData): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -40,7 +46,7 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
 
   const { data: draft } = await supabase
     .from("registration_drafts")
-    .select("id, patient_id, guardian_id, source_phone, clinic_id")
+    .select("id, patient_id, guardian_id, source_phone, clinic_id, authorization_id, authorized_guide")
     .eq("id", draftId)
     .maybeSingle();
   if (!draft) return { success: false, error: "Rascunho não encontrado." };
@@ -48,7 +54,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
   const warnings: string[] = [];
   const linkPatientId = str(formData, "link_patient_id") || draft.patient_id || null;
 
-  // --- Paciente -----------------------------------------------------
   let patientId = linkPatientId;
   if (formData.get("apply_patient") === "on") {
     const fullName = str(formData, "patient_full_name");
@@ -127,7 +132,6 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     if (error) warnings.push("Não foi possível salvar o endereço.");
   }
 
-  // --- Responsável ----------------------------------------------------
   let guardianId = draft.guardian_id;
   if (formData.get("apply_guardian") === "on") {
     const fullName = str(formData, "guardian_full_name");
@@ -176,7 +180,7 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     }
   }
 
-  // --- Convênio ---------------------------------------------------------
+  let authorizationId: string | null = null;
   const insurerId = str(formData, "insurer_id");
   if (formData.get("apply_insurance") === "on" && insurerId) {
     const cardNumber = str(formData, "insurance_card_number") || null;
@@ -205,7 +209,7 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
         .select("id")
         .single();
       if (error || !created) {
-        warnings.push("Não foi possível vincular o convênio ao paciente.");
+        warnings.push("Não foi possível vincular o plano de saúde ao paciente.");
       } else {
         patientInsuranceId = created.id;
       }
@@ -220,15 +224,42 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
         .eq("id", patientInsuranceId);
     }
 
-    // --- Guia de autorização ---------------------------------------
     if (formData.get("apply_authorization") === "on" && patientInsuranceId) {
       const procedureCode = str(formData, "authorization_procedure_code");
       const sessionsAuthorized = Number(str(formData, "authorization_sessions_authorized") || "0");
       const validFrom = parseBrDate(str(formData, "authorization_valid_from")) || str(formData, "authorization_valid_from");
       const validTo = parseBrDate(str(formData, "authorization_valid_to")) || str(formData, "authorization_valid_to");
 
-      if (procedureCode && sessionsAuthorized > 0 && validFrom && validTo) {
-        const { error } = await supabase.from("authorizations").insert({
+      const guideProcedures = parseGuideProcedures((draft.authorized_guide as Record<string, unknown> | null)?.procedures);
+
+      if (draft.authorization_id) {
+        // A guia já foi gravada na etapa "autorização do plano" da fila de
+        // pendências (draft-pipeline-actions.ts) — inserir de novo duplicaria.
+      } else if (guideProcedures.length > 0 && validFrom && validTo) {
+        // Guia autorizada com várias terapias (etapa 3 da fila): uma linha por procedimento, cada uma com o seu saldo.
+        const { data: createdRows, error } = await supabase
+          .from("authorizations")
+          .insert(
+            guideProcedures.map((p) => ({
+              patient_insurance_id: patientInsuranceId,
+              guide_number: str(formData, "authorization_guide_number") || null,
+              procedure_code: p.code,
+              sessions_authorized: p.quantity,
+              valid_from: validFrom,
+              valid_to: validTo,
+              status: "ativa",
+              authorization_password: str(formData, "authorization_password") || null,
+              password_valid_until: parseBrDate(str(formData, "authorization_password_valid_until")),
+            })),
+          )
+          .select("id");
+        if (error || !createdRows || createdRows.length === 0) {
+          warnings.push("Plano de saúde vinculado, mas não foi possível registrar a guia de autorização.");
+        } else {
+          authorizationId = createdRows[0].id;
+        }
+      } else if (procedureCode && sessionsAuthorized > 0 && validFrom && validTo) {
+        const { data: createdAuthorization, error } = await supabase.from("authorizations").insert({
           patient_insurance_id: patientInsuranceId,
           guide_number: str(formData, "authorization_guide_number") || null,
           procedure_code: procedureCode,
@@ -238,11 +269,43 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
           status: "ativa",
           authorization_password: str(formData, "authorization_password") || null,
           password_valid_until: parseBrDate(str(formData, "authorization_password_valid_until")),
-        });
-        if (error) warnings.push("Convênio vinculado, mas não foi possível registrar a guia de autorização.");
+        }).select("id").single();
+        if (error || !createdAuthorization) {
+          warnings.push("Plano de saúde vinculado, mas não foi possível registrar a guia de autorização.");
+        } else {
+          authorizationId = createdAuthorization.id;
+        }
       } else {
         warnings.push("Guia não cadastrada: faltou procedimento, sessões autorizadas ou vigência.");
       }
+    }
+  }
+
+  // Mesma criança já cadastrada por outro caminho (WhatsApp, presencial...)? Funde
+  // no cadastro mais avançado ANTES de promover/ofertar, para guia, oferta e
+  // agendamento ficarem todos no mesmo paciente.
+  patientId = await mergeDuplicatesOf(patientId);
+
+  // Oferta de horários enviada (ou já em andamento): ela já avisa a família, então o
+  // "cadastro conferido" abaixo seria uma 2ª mensagem seguida, e ainda fora de ordem.
+  let offerReachedFamily = false;
+  if (authorizationId || draft.authorization_id) {
+    await promoteToPatient(supabase, patientId);
+
+    // Guia autorizada + paciente agora existe: oferece os 3 horários da 1ª
+    // avaliação pelo WhatsApp. Cobre o contato que foi autorizado na fila de
+    // pendências ANTES de ter paciente (lá o disparo não tinha patient_id).
+    // Idempotente (uma oferta viva por criança); falha só vira aviso.
+    try {
+      const started = await startEvaluationOffer({ patientId, draftId });
+      if (started.status !== "sent" && started.status !== "duplicate") {
+        warnings.push(`Oferta automática de horários não enviada: ${started.error}`);
+      } else {
+        offerReachedFamily = true;
+      }
+    } catch (err) {
+      console.error("[pre-cadastros] oferta de horários:", err);
+      warnings.push("Oferta automática de horários não enviada. Avise a família pelo WhatsApp.");
     }
   }
 
@@ -296,7 +359,14 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
 
   await admin
     .from("registration_drafts")
-    .update({ status: "validated", validated_at: new Date().toISOString(), validated_by: user.id, patient_id: patientId, guardian_id: guardianId })
+    .update({
+      status: "validated",
+      validated_at: new Date().toISOString(),
+      validated_by: user.id,
+      patient_id: patientId,
+      guardian_id: guardianId,
+      ...(authorizationId ? { authorization_id: authorizationId } : {}),
+    })
     .eq("id", draftId);
 
   await admin.from("audit_log").insert({
@@ -308,9 +378,10 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
     after: { patient_id: patientId, warnings },
   });
 
-  if (draft.source_phone) {
+  // Texto livre só chega com a janela de 24h aberta; fora dela seria um envio recusado pela Meta.
+  if (draft.source_phone && !offerReachedFamily && (await isWhatsAppWindowOpen(draft.source_phone))) {
     const { data: patient } = await supabase.from("patients").select("full_name").eq("id", patientId).maybeSingle();
-    await sendTwilioWhatsApp({
+    await sendWhatsApp({
       to: draft.source_phone,
       message: `Cadastro de *${patient?.full_name ?? "seu(sua) filho(a)"}* conferido pela recepção. ✅ Os documentos foram guardados com segurança. Qualquer dúvida, é só responder aqui.`,
     }).catch(() => null);
@@ -331,6 +402,8 @@ export async function validateRegistrationDraft(draftId: string, formData: FormD
  * document_id) permanecem como estavam.
  */
 export async function rejectRegistrationDraft(draftId: string, reason: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },
@@ -370,18 +443,20 @@ export async function rejectRegistrationDraft(draftId: string, reason: string): 
   });
 
   if (draft.source_phone) {
-    await sendTwilioWhatsApp({
+    await sendWhatsApp({
       to: draft.source_phone,
       message: `Olá! Não conseguimos aproveitar os documentos enviados${reason ? `: ${reason}` : "."} Se puder, reenvie com boa iluminação e o documento inteiro na foto. 🙏`,
     }).catch(() => null);
   }
 
-  revalidatePath("/recepcao/pre-cadastros");
+  revalidatePath("/recepcao/pacientes/pendencias");
   return { success: true };
 }
 
 /** Reprocessa um rascunho específico (botão "Reprocessar com IA" da tela de revisão). */
 export async function reprocessRegistrationDraft(draftId: string): Promise<SimpleResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const { data: draft } = await supabase.from("registration_drafts").select("id").eq("id", draftId).maybeSingle();
   if (!draft) return { success: false, error: "Rascunho não encontrado." };
@@ -398,6 +473,8 @@ export async function reprocessRegistrationDraft(draftId: string): Promise<Simpl
 
 /** Link assinado de um arquivo do rascunho — mesmo padrão de getDocumentUrl. */
 export async function getDraftFileUrl(fileId: string): Promise<UrlResult> {
+  const staff = await requireStaff();
+  if (!staff.ok) return { success: false, error: staff.error };
   const supabase = await createClient();
   const {
     data: { user },

@@ -1,4 +1,3 @@
-// lib/insurance-intake-process.ts
 // Executa a extração de verdade (chamada ao Gemini) sobre um lote de
 // "acolhimento oriundo de plano de saúde": baixa o PDF do Storage, chama
 // extractIntakeRowsFromPdf, normaliza cada linha e cria um
@@ -6,12 +5,13 @@
 // via a função SQL `claim_insurance_intake_batches` (migration
 // 20260907170006) evita que duas execuções do cron processem o mesmo lote
 // ao mesmo tempo. Mesmo desenho de lib/registration-drafts-process.ts.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extractIntakeRowsFromPdf, normalizeIntakeRow, type IntakeExtraction, type IntakeRow } from "@/lib/insurance-intake-extraction";
 import { parseIntakeProfile } from "@/lib/insurance-intake-profile";
 import { formatE164Phone } from "@/lib/twilio";
+import { lastPhoneDigits8 } from "@/lib/phone";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 export type ProcessBatchOutcome = { batchId: string; status: "extracted" | "failed"; error?: string; leadsCount?: number };
 
@@ -26,7 +26,7 @@ async function findDuplicatePatient(
   }
 
   if (row.phone_e164) {
-    const last8 = row.phone_e164.replace(/\D/g, "").slice(-8);
+    const last8 = lastPhoneDigits8(row.phone_e164);
     if (last8.length === 8) {
       const { data: guardians } = await admin
         .from("guardians")
@@ -69,8 +69,6 @@ async function downloadFileAsBase64(
  * Passo comum a qualquer origem de extração (Gemini/regex nativo sobre o PDF,
  * ou linhas já estruturadas vindas de `ingestPreExtractedIntakeBatch`):
  * normaliza cada linha, detecta duplicidade de paciente e grava os leads.
- * Extraído de `runExtractionForBatch` para ser reaproveitado sem duplicar a
- * lógica de normalização/duplicidade/gravação.
  */
 async function persistIntakeExtractionResult(
   admin: ReturnType<typeof createAdminClient>,
@@ -285,8 +283,8 @@ export async function sweepIntakeLeadsAwaitingDocuments(): Promise<number> {
       .update({ status: "pending_supervisor", updated_at: new Date().toISOString() })
       .eq("id", lead.id);
     if (lead.phone_e164) {
-      const { sendTwilioWhatsApp } = await import("@/lib/twilio");
-      await sendTwilioWhatsApp({
+      const { sendWhatsApp } = await import("@/lib/whatsapp");
+      await sendWhatsApp({
         to: lead.phone_e164,
         message: "Recebemos os documentos enviados até agora e já colocamos na fila de conferência da nossa equipe. Se quiser enviar mais algum, pode mandar por aqui a qualquer momento. 🙏",
       }).catch(() => null);

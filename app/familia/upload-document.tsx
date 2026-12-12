@@ -2,6 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { uploadFamilyDocument } from "./actions";
+import { prepareFormDataFile } from "@/lib/compress-image";
+import { useBackLayers } from "@/lib/use-back-handler";
 
 /**
  * "Enviar documento" (PRD §3.6) — carteirinha atualizada, pedido médico
@@ -11,6 +13,10 @@ import { uploadFamilyDocument } from "./actions";
  */
 export function UploadDocument({ patientId }: { patientId: string }) {
   const [open, setOpen] = useState(false);
+
+
+  // Botão/gesto voltar do celular fecha o diálogo em vez de sair da página.
+  useBackLayers([{ active: open, back: () => close() }]);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
@@ -71,6 +77,7 @@ export function UploadDocument({ patientId }: { patientId: string }) {
                   }
                   setError(null);
                   startTransition(async () => {
+                    await prepareFormDataFile(formData, "file", "documento");
                     const result = await uploadFamilyDocument(patientId, formData);
                     if (!result.success) {
                       setError(result.error);
@@ -93,7 +100,7 @@ export function UploadDocument({ patientId }: { patientId: string }) {
                     name="note"
                     type="text"
                     className="input text-xs"
-                    placeholder="Ex.: Carteirinha do convênio atualizada"
+                    placeholder="Ex.: Carteirinha do plano de saúde atualizada"
                     maxLength={200}
                     disabled={isPending}
                   />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/page-container";
@@ -32,6 +33,8 @@ export default async function DisponibilidadePage() {
       .select("id, full_name")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("role", "terapeuta")
+      .eq("hidden_in_app", false)
+      .eq("active", true)
       .order("full_name"),
     supabase
       .from("professional_availability")
@@ -50,6 +53,11 @@ export default async function DisponibilidadePage() {
         description="Dias e horários em que cada terapeuta atende — cadastro exclusivo da supervisão e da gestão; o terapeuta apenas visualiza a própria janela. Um agendamento fora dela é bloqueado automaticamente na recepção, na grade recorrente e no calendário do PTS."
       />
       <PageContainer>
+        <p className="mb-4 text-xs">
+          <Link href="/supervisao/feriados" className="font-semibold text-chart underline">
+            Feriados e fechamentos
+          </Link>
+        </p>
         <AvailabilityManager
           therapists={(therapists ?? []) as TherapistOption[]}
           blocks={(blocks ?? []) as AvailabilityBlock[]}

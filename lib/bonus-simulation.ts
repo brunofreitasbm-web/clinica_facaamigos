@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { findMetricDef, formatMetricValue, type MetricDef } from "@/lib/metric-catalog";
 import { computeMetricActual } from "@/lib/metric-compute";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 /**
  * Motor de simulação de PLR/bonificação (§10.6 do PRD). Recebe um conjunto
@@ -80,7 +77,15 @@ export async function simulateBonusRuleSet(
   overrides: Record<string, number> = {},
 ): Promise<SimResult> {
   const results: SimItemResult[] = [];
-  for (const item of items) {
+  // As consultas de cada métrica são independentes: dispara todas em paralelo.
+  const computedByIndex = await Promise.all(
+    items.map((item) =>
+      Object.prototype.hasOwnProperty.call(overrides, item.metricKey) && Number.isFinite(overrides[item.metricKey])
+        ? Promise.resolve(null)
+        : computeMetricActual(supabase, clinicId, role, item.metricKey, periodStartISO, periodEndISO),
+    ),
+  );
+  for (const [index, item] of items.entries()) {
     const def = findMetricDef(role, item.metricKey);
     const direction = def?.direction ?? "min";
     const unit = def?.unit ?? "pct";
@@ -93,7 +98,7 @@ export async function simulateBonusRuleSet(
       actual = overrides[item.metricKey];
       source = "override";
     } else {
-      const computed = await computeMetricActual(supabase, clinicId, role, item.metricKey, periodStartISO, periodEndISO);
+      const computed = computedByIndex[index]!;
       actual = computed.actual;
       source = computed.source;
     }

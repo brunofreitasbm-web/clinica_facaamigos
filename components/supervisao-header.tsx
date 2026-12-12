@@ -1,26 +1,69 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ShieldCheck, UserX, ListOrdered, Users, CalendarClock, Trophy, Boxes, CalendarDays } from "lucide-react";
+import Link from "next/link";
+import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
+import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
 
 const TABS: { key: SupervisaoTabKey; label: string }[] = [
-  { key: "agenda1a", label: "Agenda 1ª Avaliação" },
-  { key: "fluxos", label: "Fluxos" },
+  { key: "agenda1a", label: "Agenda de Anamnese" },
   { key: "planos", label: "PTS" },
-  { key: "inbox", label: "Caixa de entrada" },
+  { key: "pendencias", label: "Pendências" },
 ];
 
-const LINKS = [
-  { key: "pacientes", label: "Pacientes", href: "/recepcao/pacientes", icon: Users },
-  { key: "lista-espera", label: "Lista de Espera", href: "/supervisao/lista-espera", icon: ListOrdered },
-  { key: "prontuario-unificado", label: "Prontuário Unificado", href: "/supervisao/prontuario-unificado", icon: ShieldCheck },
+/**
+ * Antes 7 links soltos lado a lado na barra (achado real: 11 abas/links
+ * espremidos junto com as 4 TABS, sem agrupamento nenhum). Agora agrupados
+ * por contexto em dropdowns — ver NavGroupDropdown — deixando na barra
+ * primária só as abas de fluxo ativo.
+ */
+/** Link direto (sem submenu) pro Prontuário Unificado — antes vivia dentro do dropdown "Operação Clínica". */
+const PRONTUARIO_LINK = { key: "prontuario-unificado", label: "Prontuário Unificado", href: "/supervisao/prontuario-unificado", icon: ShieldCheck } as const;
+
+/** Menu próprio da Supervisão (rota e tabelas mantêm o nome antigo "playground"). */
+const PLAYGROUND_LINK = { key: "playground", label: "Avaliação em Ambiente Naturalístico", href: "/supervisao/playground", icon: Trees } as const;
+
+/** Contratos particulares vivem dentro de Particulares (aba "Contratos e cobranças"). */
+const PARTICULARES_LINK = { key: "particulares", label: "Particulares", href: "/supervisao/particulares", icon: Wallet } as const;
+
+const GESTAO_LINKS = [
+  { key: "reagendamentos", label: "Reagendamentos a aprovar", href: "/supervisao/reagendamentos", icon: CalendarRange },
   { key: "disponibilidade", label: "Disponibilidade", href: "/supervisao/disponibilidade", icon: CalendarClock },
-  { key: "recursos", label: "Salas e recursos", href: "/supervisao/recursos", icon: Boxes },
+  { key: "recursos", label: "Recursos e reservas", href: "/supervisao/recursos", icon: Boxes },
   { key: "emergencias", label: "Aviso Falta Terapeuta", href: "/recepcao/emergencias", icon: UserX },
-  { key: "metricas", label: "Minha bonificação", href: "/supervisao/metricas", icon: Trophy },
 ] as const;
+
+/** Links pessoais no menu do operador (barra), junto de foto, senha e sair. */
+const PESSOAL_LINKS = [
+  { key: "incentivo", label: "Incentivo da equipe", href: "/supervisao/incentivo", icon: Trophy },
+] as const;
+
+/**
+ * Link simples na barra (sem dropdown), com o mesmo visual de estado ativo
+ * dos triggers de NavGroupDropdown, pra manter a barra consistente.
+ */
+function HeaderLink({ link, also = [] }: { link: { href: string; label: string; icon: typeof ShieldCheck }; also?: string[] }) {
+  const pathname = usePathname();
+  const Icon = link.icon;
+  const isActive = [link.href, ...also].some((h) => pathname === h || pathname?.startsWith(h + "/"));
+  return (
+    <Link
+      href={link.href}
+      aria-current={isActive ? "page" : undefined}
+      className="flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-2 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      style={{
+        color: isActive ? "var(--color-on-accent)" : "var(--color-on-accent-soft)",
+        background: isActive ? "color-mix(in srgb, var(--color-on-accent) 14%, transparent)" : "transparent",
+        opacity: isActive ? 1 : 0.85,
+      }}
+    >
+      <Icon size={15} aria-hidden />
+      {link.label}
+    </Link>
+  );
+}
 
 /**
  * Cabeçalho do módulo Coordenação — o <ModuleHeader> compartilhado, vivendo
@@ -41,45 +84,49 @@ const LINKS = [
  * (14/09/2026). Dentro dela vive o botão "Editar", pra permuta manual de
  * pacientes entre sessões (ver grade-panel.tsx).
  */
-export function SupervisaoHeader() {
+export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; temIncentivo?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { tab, setTab, counts, urgent, setManualScheduleOpen } = useSupervisaoTab();
   const onRoot = pathname === "/supervisao";
 
-  const items: ModuleNavItem[] = [
-    ...TABS.map((t) => ({
-      key: t.key,
-      label: t.label,
-      selected: onRoot && tab === t.key,
-      badge: onRoot ? counts[t.key] : undefined,
-      badgeUrgent: onRoot ? urgent[t.key] : undefined,
-      onSelect: () => {
-        if (!onRoot) router.push("/supervisao");
-        setTab(t.key);
-      },
-    })),
-    ...LINKS.map((l) => ({ key: l.key, label: l.label, href: l.href, icon: l.icon })),
-  ];
+  const items: ModuleNavItem[] = TABS.map((t) => ({
+    key: t.key,
+    label: t.label,
+    selected: onRoot && tab === t.key,
+    badge: onRoot ? counts[t.key] : undefined,
+    badgeUrgent: onRoot ? urgent[t.key] : undefined,
+    onSelect: () => {
+      if (!onRoot) router.push("/supervisao");
+      setTab(t.key);
+    },
+  }));
 
   return (
     <ModuleHeader
       module="Coordenação"
       navLabel="Seções da coordenação"
       items={items}
+      personalLinks={PESSOAL_LINKS.filter((l) => l.key !== "incentivo" || temIncentivo)}
       actions={
-        <button
-          type="button"
-          onClick={() => {
-            if (!onRoot) router.push("/supervisao");
-            setManualScheduleOpen(true);
-          }}
-          className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          style={{ background: "var(--color-on-accent)", color: "var(--color-accent)" }}
-        >
-          <CalendarDays size={15} aria-hidden />
-          Agenda
-        </button>
+        <div className="flex items-center gap-1">
+          <HeaderLink link={PRONTUARIO_LINK} />
+          <HeaderLink link={PLAYGROUND_LINK} />
+          <HeaderLink link={PARTICULARES_LINK} also={["/supervisao/contratos"]} />
+          <NavGroupDropdown label="Gestão e Escala" icon={CalendarRange} links={GESTAO_LINKS} />
+          <button
+            type="button"
+            onClick={() => {
+              if (!onRoot) router.push("/supervisao");
+              setManualScheduleOpen(true);
+            }}
+            className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer shadow-2xs"
+            style={{ background: "var(--color-on-accent)", color: "var(--color-accent)" }}
+          >
+            <CalendarDays size={15} aria-hidden />
+            Agenda
+          </button>
+        </div>
       }
     />
   );

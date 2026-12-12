@@ -598,5 +598,3 @@ export const esdmTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default esdmTemplate;

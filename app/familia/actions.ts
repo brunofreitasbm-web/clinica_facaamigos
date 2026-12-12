@@ -1,27 +1,22 @@
-// app/familia/actions.ts
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireGuardian } from "@/lib/require-guardian";
 import { ABSENCE_REASON_CATEGORIES } from "@/lib/absence-reasons";
-import { currentSurveyPeriod } from "@/lib/survey-period";
+import { sanitizeFileName } from "@/lib/file-name";
+import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
+import { currentSurveyPeriod, currentMonthlyNpsPeriod } from "@/lib/survey-period";
 import { FEEDBACK_CATEGORIES, FEEDBACK_RATING_VALUES, type FeedbackRatingValue } from "@/lib/family-feedback";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type UrlResult = { success: true; url: string } | { success: false; error: string };
 
 // Mesmo teto usado em app/recepcao/pacientes/[id]/documents-actions.ts (PRD §11).
-const SIGNED_URL_TTL_SECONDS = 900;
-// Mesmo teto de tamanho de arquivo usado em documents-actions.ts.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-
-function sanitizeFileName(name: string): string {
-  const trimmed = name.trim().slice(-120);
-  const cleaned = trimmed.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return cleaned || "arquivo";
-}
 
 /**
  * "Fale com a Coordenação" (Familia.dc.html) — grava uma mensagem de
@@ -43,6 +38,9 @@ export async function sendCoordinationMessage(
   guardianId: string | null,
   body: string,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const trimmed = body.trim();
   if (!trimmed || trimmed.length < 3) {
     return { success: false, error: "Escreva uma mensagem válida de pelo menos 3 caracteres." };
@@ -51,7 +49,6 @@ export async function sendCoordinationMessage(
     return { success: false, error: "Mensagem muito longa." };
   }
 
-  // Validação anti-flood server-side
   const hasSingleCharFlood = /^(.)\1{4,}$/i.test(trimmed);
   const hasPatternFlood = /^(.{1,4})\1{4,}$/i.test(trimmed);
   const hasNoCoherentWords = !/[a-zA-Z0-9áàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/i.test(trimmed);
@@ -92,34 +89,6 @@ export async function sendCoordinationMessage(
   return { success: true };
 }
 
-/**
- * "Confirmar presença" (§9.7) — delega pra `confirm_attendance` (security
- * definer, migration 20260904000030): a checagem de vínculo
- * (has_patient_access) e a guarda de status ('agendada' → 'confirmada')
- * vivem no banco, não aqui, porque RLS comum não restringe QUAIS colunas um
- * UPDATE altera — só a função evita que a família altere outra coisa da
- * sessão além da confirmação.
- */
-export async function confirmAttendance(appointmentId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Sessão expirada. Faça login de novo." };
-  }
-
-  const { error } = await supabase.rpc("confirm_attendance", { p_appointment_id: appointmentId });
-
-  if (error) {
-    return { success: false, error: error.message || "Não foi possível confirmar a sessão." };
-  }
-
-  revalidatePath("/familia");
-  return { success: true };
-}
-
 const RATING_VALUES = ["ruim", "regular", "bom", "otimo"] as const;
 
 /**
@@ -135,6 +104,9 @@ export async function submitSurvey(
   guardianId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const npsRaw = formData.get("nps_score");
   const npsScore = Number(npsRaw);
   if (!Number.isInteger(npsScore) || npsScore < 0 || npsScore > 10) {
@@ -183,10 +155,12 @@ export async function submitSurvey(
  * WhatsApp: só aparece pendente no portal (app/familia/page.tsx) e é
  * respondido aqui, delegando pra `submit_nps_response` (security definer,
  * 20260908030000_nps_externo_portal_only.sql), que valida posse, faixa de
- * nota por trigger_type e impede responder duas vezes — mesmo padrão de
- * confirmAttendance acima.
+ * nota por trigger_type e impede responder duas vezes.
  */
 export async function submitNpsResponse(surveyId: string, score: number, feedback: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -211,6 +185,77 @@ export async function submitNpsResponse(surveyId: string, score: number, feedbac
 }
 
 /**
+ * NPS (0 a 10) da tela "Avalie". Reaproveita o NPS mensal (nps_surveys.trigger_type = 'mensal'): no máximo
+ * 1 por criança por mês. Se o disparo do mês já existe e está sem resposta, responde ele; se ainda não existe,
+ * cria a linha (só o admin client insere em nps_surveys) e responde pela mesma RPC, que confere a posse do
+ * responsável. Mês já respondido devolve um aviso em vez de gravar de novo.
+ */
+export async function submitAvalieNps(patientId: string, score: number, feedback: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  if (!Number.isInteger(score) || score < 0 || score > 10) {
+    return { success: false, error: "Escolha uma nota de 0 a 10." };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+
+  const { data: guardian } = await supabase
+    .from("guardians")
+    .select("id, phone")
+    .eq("patient_id", patientId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (!guardian) return { success: false, error: "Não encontramos seu vínculo de responsável para esta criança." };
+
+  const period = currentMonthlyNpsPeriod();
+  const db = supabase as any;
+  const { data: existing } = await db
+    .from("nps_surveys")
+    .select("id, responded_at, guardian_id")
+    .eq("patient_id", patientId)
+    .eq("trigger_type", "mensal")
+    .eq("period", period)
+    .maybeSingle();
+
+  let surveyId: string | null = existing?.id ?? null;
+  if (existing) {
+    if (existing.responded_at) return { success: false, error: "Você já respondeu o NPS deste mês. Obrigado!" };
+    if (existing.guardian_id !== guardian.id) {
+      return { success: false, error: "O NPS deste mês já foi aberto por outro responsável." };
+    }
+  } else {
+    const { data: created, error: insertError } = await (createAdminClient() as any)
+      .from("nps_surveys")
+      .insert({
+        patient_id: patientId,
+        guardian_id: guardian.id,
+        phone_number: guardian.phone,
+        trigger_type: "mensal",
+        period,
+      })
+      .select("id")
+      .single();
+    if (insertError || !created) return { success: false, error: "Não foi possível registrar sua resposta. Tente de novo." };
+    surveyId = created.id;
+  }
+
+  const { error } = await db.rpc("submit_nps_response", {
+    p_survey_id: surveyId,
+    p_score: score,
+    p_feedback: feedback.trim() || undefined,
+  });
+  if (error) return { success: false, error: error.message || "Não foi possível enviar sua resposta." };
+
+  revalidatePath("/familia/avalie");
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/**
  * "Avalie" (app/familia/avalie) — diferente da pesquisa trimestral acima
  * (survey_responses, 1 resposta/trimestre): página sempre disponível, sem
  * limite de periodicidade, gravada em `family_feedback`. Até 4 categorias
@@ -221,6 +266,9 @@ export async function submitFamilyFeedback(
   guardianId: string,
   formData: FormData,
 ): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const categoryRatings: Record<string, FeedbackRatingValue> = {};
   for (const cat of FEEDBACK_CATEGORIES) {
     const raw = formData.get(`rating_${cat.key}`);
@@ -275,6 +323,9 @@ export async function submitFamilyFeedback(
  * justificada" com um anexo que não existe.
  */
 export async function reportAbsence(appointmentId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const reasonCategory = String(formData.get("reason_category") ?? "");
   const reasonText = String(formData.get("reason_text") ?? "").trim();
   const file = formData.get("attachment");
@@ -292,15 +343,33 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
     return { success: false, error: "Sessão expirada. Faça login de novo." };
   }
 
+  // A sessão precisa ser deste responsável ANTES de qualquer escrita com service_role no storage
+  // (a RLS do INSERT em absence_reports só roda depois do upload).
+  const { data: ownAppointment } = await supabase.from("appointments").select("id").eq("id", appointmentId).maybeSingle();
+  if (!ownAppointment) {
+    return { success: false, error: "Não foi possível registrar a falta. Verifique se esta sessão é sua." };
+  }
+
   const hasFile = file instanceof File && file.size > 0;
   if (hasFile && (file as File).size > MAX_FILE_BYTES) {
     return { success: false, error: "Arquivo maior que 25MB." };
   }
 
+  // Tipo real pelos bytes (o `accept` do input e o `file.type` são do cliente).
+  let absenceBytes: ArrayBuffer | null = null;
+  let absenceSniffed: ReturnType<typeof sniffAllowed> = null;
+  if (hasFile) {
+    absenceBytes = await (file as File).arrayBuffer();
+    absenceSniffed = sniffAllowed(new Uint8Array(absenceBytes), DOCUMENT_UPLOAD_MIMES);
+    if (!absenceSniffed) {
+      return { success: false, error: "Formato não suportado — anexe PDF, JPG, PNG, WEBP ou HEIC." };
+    }
+  }
+
   const reportId = randomUUID();
   let storagePath: string | null = null;
 
-  if (hasFile) {
+  if (hasFile && absenceBytes && absenceSniffed) {
     let admin;
     try {
       admin = createAdminClient();
@@ -311,12 +380,11 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
       };
     }
 
-    storagePath = `${appointmentId}/${reportId}-${sanitizeFileName((file as File).name)}`;
-    const arrayBuffer = await (file as File).arrayBuffer();
+    storagePath = `${appointmentId}/${reportId}-${sanitizeFileName((file as File).name, { ext: absenceSniffed.ext })}`;
     const { error: uploadError } = await admin.storage
       .from("absence-attachments")
-      .upload(storagePath, arrayBuffer, {
-        contentType: (file as File).type || "application/octet-stream",
+      .upload(storagePath, absenceBytes, {
+        contentType: absenceSniffed.mime,
         upsert: false,
       });
 
@@ -344,46 +412,9 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
     };
   }
 
-  try {
-    const { data: apt } = await supabase
-      .from("appointments")
-      .select("patient_id, room_id, therapist_id")
-      .eq("id", appointmentId)
-      .maybeSingle();
-
-    if (apt?.patient_id) {
-      const { data: guardian } = await supabase
-        .from("guardians")
-        .select("id, phone")
-        .eq("patient_id", apt.patient_id)
-        .eq("is_financial", true)
-        .maybeSingle();
-
-      const phoneToUse =
-        guardian?.phone ??
-        (
-          await supabase
-            .from("guardians")
-            .select("id, phone")
-            .eq("patient_id", apt.patient_id)
-            .limit(1)
-            .maybeSingle()
-        ).data?.phone;
-
-      if (phoneToUse) {
-        const { dispatchAbsenceRescheduleOffer } = await import("@/lib/twilio-absence-bot");
-        await dispatchAbsenceRescheduleOffer({
-          patientId: apt.patient_id,
-          guardianId: guardian?.id ?? "",
-          phone: phoneToUse,
-          roomId: apt.room_id,
-          therapistId: apt.therapist_id,
-        });
-      }
-    }
-  } catch (notifyErr) {
-    console.error("[reportAbsence WhatsApp error]:", notifyErr);
-  }
+  // Sem WhatsApp aqui: quem acabou de avisar a falta pelo portal não precisa de uma mensagem
+  // dizendo que a clínica "sente a ausência". O aviso único sai quando a recepção aprova o
+  // chamado (app/recepcao/pacientes/[id]/absence-actions.ts).
 
   revalidatePath("/familia");
   return { success: true };
@@ -397,6 +428,9 @@ export async function reportAbsence(appointmentId: string, formData: FormData): 
  * de nenhum id de guardian aqui.
  */
 export async function acceptLgpdConsent(): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -421,6 +455,9 @@ export async function acceptLgpdConsent(): Promise<ActionResult> {
  * tela. Mesmo padrão de RPC security definer do aceite de LGPD acima.
  */
 export async function setImageConsent(consent: boolean): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -447,6 +484,9 @@ export async function setImageConsent(consent: boolean): Promise<ActionResult> {
  * Action só valida entrada e formata o insert.
  */
 export async function requestReschedule(appointmentId: string, message: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const trimmed = message.trim();
   if (!trimmed) {
     return { success: false, error: "Descreva o que você gostaria de remarcar." };
@@ -492,6 +532,9 @@ export async function requestReschedule(appointmentId: string, message: string):
  * admin, com rollback se o upload falhar.
  */
 export async function uploadFamilyDocument(patientId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const file = formData.get("file");
   const note = String(formData.get("note") ?? "").trim().slice(0, 200);
 
@@ -500,6 +543,14 @@ export async function uploadFamilyDocument(patientId: string, formData: FormData
   }
   if (file.size > MAX_FILE_BYTES) {
     return { success: false, error: "Arquivo maior que 25MB." };
+  }
+
+  // Tipo real pelos bytes; a extensão do path (única fonte de tipo de
+  // `documents`) e o content-type saem daqui, não do que o cliente declarou.
+  const arrayBuffer = await file.arrayBuffer();
+  const sniffed = sniffAllowed(new Uint8Array(arrayBuffer), DOCUMENT_UPLOAD_MIMES);
+  if (!sniffed) {
+    return { success: false, error: "Formato não suportado — envie PDF, JPG, PNG, WEBP ou HEIC." };
   }
 
   const supabase = await createClient();
@@ -512,7 +563,7 @@ export async function uploadFamilyDocument(patientId: string, formData: FormData
   }
 
   const documentId = randomUUID();
-  const storagePath = `${patientId}/family_uploads/${documentId}-${sanitizeFileName(file.name)}`;
+  const storagePath = `${patientId}/family_uploads/${documentId}-${sanitizeFileName(file.name, { ext: sniffed.ext })}`;
 
   const { error: insertError } = await supabase.from("documents").insert({
     id: documentId,
@@ -545,11 +596,10 @@ export async function uploadFamilyDocument(patientId: string, formData: FormData
     };
   }
 
-  const arrayBuffer = await file.arrayBuffer();
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, arrayBuffer, {
-      contentType: file.type || "application/octet-stream",
+      contentType: sniffed.mime,
       upsert: false,
     });
 
@@ -600,16 +650,23 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
  * outro campo do cadastro.
  */
 export async function uploadPatientPhoto(patientId: string, formData: FormData): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const file = formData.get("photo");
 
   if (!(file instanceof File) || file.size === 0) {
     return { success: false, error: "Selecione uma foto." };
   }
-  if (!file.type.startsWith("image/")) {
-    return { success: false, error: "Envie um arquivo de imagem (JPG, PNG ou similar)." };
-  }
   if (file.size > MAX_PHOTO_BYTES) {
     return { success: false, error: "Imagem maior que 8MB." };
+  }
+  // Tipo real pelos bytes: o path é fixo (sem extensão), então o content-type
+  // gravado no objeto é a única indicação de formato — vem do conteúdo.
+  const photoBytes = await file.arrayBuffer();
+  const photoSniffed = sniffAllowed(new Uint8Array(photoBytes), IMAGE_UPLOAD_MIMES);
+  if (!photoSniffed || photoSniffed.mime === "image/gif") {
+    return { success: false, error: "Envie um arquivo de imagem (JPG, PNG ou WEBP)." };
   }
 
   const supabase = await createClient();
@@ -619,6 +676,18 @@ export async function uploadPatientPhoto(patientId: string, formData: FormData):
 
   if (!user) {
     return { success: false, error: "Sessão expirada. Faça login de novo." };
+  }
+
+  // O upload abaixo usa service_role com upsert:true no caminho fixo da criança: sem conferir o vínculo
+  // ANTES, qualquer login trocaria a foto de qualquer paciente (o set_patient_photo só barra depois).
+  const { data: guardianLink } = await supabase
+    .from("guardians")
+    .select("id")
+    .eq("patient_id", patientId)
+    .eq("profile_id", gate.userId)
+    .maybeSingle();
+  if (!guardianLink) {
+    return { success: false, error: "Verifique se esta criança é sua e tente de novo." };
   }
 
   let admin;
@@ -632,11 +701,10 @@ export async function uploadPatientPhoto(patientId: string, formData: FormData):
   }
 
   const storagePath = `${patientId}/photo`;
-  const arrayBuffer = await file.arrayBuffer();
   const { error: uploadError } = await admin.storage
     .from("patient-photos")
-    .upload(storagePath, arrayBuffer, {
-      contentType: file.type,
+    .upload(storagePath, photoBytes, {
+      contentType: photoSniffed.mime,
       upsert: true,
     });
 
@@ -672,6 +740,9 @@ export async function uploadPatientPhoto(patientId: string, formData: FormData):
  * real, o filtro é só defensivo/documentação.
  */
 export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   if (!documentId) return { success: false, error: "Documento inválido." };
 
   const supabase = await createClient();
@@ -705,7 +776,7 @@ export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResul
   }
 
   const { data: signed, error: signedError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
   if (signedError || !signed) {

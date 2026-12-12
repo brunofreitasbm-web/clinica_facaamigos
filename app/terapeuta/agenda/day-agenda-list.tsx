@@ -8,12 +8,14 @@ import {
   UI_STATE_LABEL,
   type AppointmentUiState,
 } from "@/lib/appointment-ui-state";
+import { SessionKindTag } from "@/components/session-kind-tag";
 import { startAttendance, checkOut } from "../session-actions";
 
 export type DaySession = {
   id: string;
   patientId: string;
   isEvaluation: boolean;
+  isProvisional: boolean;
   startsAt: string;
   endsAt: string;
   discipline: string;
@@ -54,7 +56,9 @@ export function DayAgendaList({
   sessions,
   pendingNoteIds,
   isToday,
+  requireCheckin,
 }: {
+  requireCheckin: boolean;
   sessions: DaySession[];
   pendingNoteIds: string[];
   isToday: boolean;
@@ -104,12 +108,15 @@ export function DayAgendaList({
                   {s.roomName ? ` · ${s.roomName}` : ""}
                 </span>
               </span>
-              <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
+              <span className="flex flex-col items-end gap-1">
+                <SessionKindTag isEvaluation={s.isEvaluation} isProvisional={s.isProvisional} discipline={s.discipline} />
+                <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
+              </span>
             </div>
 
             {isToday ? (
               <div className="flex gap-2.5 pl-[64px]">
-                {s.ui === "na_recepcao" && (
+                {(s.ui === "na_recepcao" || (!requireCheckin && s.ui === "aguardando")) && (
                   <button
                     type="button"
                     className="btn btn-secondary text-sm"
@@ -120,7 +127,7 @@ export function DayAgendaList({
                     {isPending && pendingId === s.id ? "Iniciando…" : "Iniciar atendimento"}
                   </button>
                 )}
-                {s.isEvaluation && (s.ui === "na_recepcao" || s.ui === "em_atendimento") && (
+                {s.isEvaluation && (s.ui === "na_recepcao" || s.ui === "em_atendimento" || (!requireCheckin && s.ui === "aguardando")) && (
                   <Link
                     href={`/terapeuta/paciente/${s.patientId}/anamnese`}
                     className="btn btn-gold text-sm"

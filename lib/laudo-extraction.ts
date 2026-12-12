@@ -1,4 +1,3 @@
-// lib/laudo-extraction.ts
 // Agente de leitura de laudo: quando o bot de acolhimento (lib/twilio-
 // intake-bot.ts) recebe um arquivo pelo WhatsApp, este módulo lê o
 // documento com o Gemini e extrai os campos que alimentam o prontuário
@@ -9,10 +8,10 @@
 // lib/document-extraction.ts: inlineData + responseMimeType "application/
 // json", temperature baixa, parse defensivo, "sem fallback fabricado" — uma
 // falha de rede/parse/chave ausente devolve { success: false, error }.
-import { GEMINI_BASE_URL, isGeminiConfigured } from "@/lib/gemini";
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
+import { geminiFetch, isGeminiConfigured } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 
 export type LaudoDocumentType = "laudo" | "guia" | "outro";
 
@@ -115,7 +114,7 @@ function coerceExtraction(raw: unknown): LaudoExtraction {
  * Nunca lança — toda falha (chave ausente, HTTP != 200, JSON inválido/vazio)
  * volta como `{ success: false, error }`.
  */
-export async function extractLaudoDocument(
+async function extractLaudoDocument(
   base64: string,
   mimeType: string,
   opts?: { timeoutMs?: number },
@@ -140,11 +139,7 @@ export async function extractLaudoDocument(
   };
 
   try {
-    const url = `${GEMINI_BASE_URL}?key=${apiKey.trim()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+    const res = await geminiFetch("extracao_laudo", payload, {
       signal: AbortSignal.timeout(opts?.timeoutMs ?? 45_000),
     });
 
@@ -185,7 +180,7 @@ export async function extractLaudoDocument(
  * Chamado "fire and forget" pelo bot do WhatsApp assim que o arquivo chega
  * (lib/twilio-intake-bot.ts) e também sob demanda pelo botão "Reprocessar
  * com IA" da tela de acolhimento (reprocessLaudoExtraction, em
- * app/supervisao/acolhimento-actions.ts). Nunca lança — uma falha de
+ * app/supervisao/acolhimento/lead-file-actions.ts). Nunca lança — uma falha de
  * download/extração só deixa `extraction_status='failed'` pra reprocessar
  * depois, sem impedir o resto do fluxo do bot.
  */

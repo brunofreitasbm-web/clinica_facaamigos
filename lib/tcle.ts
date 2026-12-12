@@ -1,9 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
 import { getClinicIdentity, type ClinicIdentity } from "@/lib/clinic-identity";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { chronologicalAge, formatChronologicalAge } from "@/lib/age";
 import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
+import type { Supa } from "@/lib/supa";
 
 /**
  * TCLE — Termo de Consentimento Livre e Esclarecido, específico para clínica
@@ -20,8 +19,6 @@ import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
  * CPF, endereço ou parentesco chutado pelo sistema.
  */
 
-type Supa = SupabaseClient<Database>;
-
 /**
  * Versão do texto do termo. Sai impressa no rodapé para que a clínica saiba,
  * anos depois, qual redação o responsável assinou. Suba a versão sempre que
@@ -32,7 +29,7 @@ export const TCLE_VERSION = "1.0 (2026-09)";
 /** Marcador de campo que o sistema não tem — preencher à mão no papel. */
 export const BLANK = "________________________";
 
-export type TcleGuardian = {
+type TcleGuardian = {
   id: string;
   fullName: string;
   cpf: string | null;
@@ -44,7 +41,7 @@ export type TcleGuardian = {
   isEmergencyContact: boolean;
 };
 
-export type TclePatient = {
+type TclePatient = {
   id: string;
   fullName: string;
   birthDate: string;
@@ -95,7 +92,7 @@ function formatPatientEndereco(row: {
  * digitado errado, ex.: "0018-10-17"): num termo assinado é melhor o campo
  * sair em branco para conferência à mão do que sair "2008 anos".
  */
-export function ageLabelFrom(birthDate: string, todayIso = todayInTimeZone(CLINIC_TIMEZONE)): string | null {
+function ageLabelFrom(birthDate: string, todayIso = todayInTimeZone(CLINIC_TIMEZONE)): string | null {
   const [y] = birthDate.slice(0, 10).split("-").map(Number);
   if (!y) return null;
   const age = chronologicalAge(birthDate, todayIso);

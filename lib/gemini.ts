@@ -1,9 +1,5 @@
-/**
- * Módulo de Integração com Google Gemini AI API
- * Suporta modelos de texto e visão/multimodal via REST API oficial (gemini-1.5-flash / gemini-2.0-flash)
- */
-
 import { BEHAVIOR_INTENSITIES, FAMILY_GUIDANCE_OPTIONS } from "@/lib/session-note-fields";
+import { logAiUsage, type AiFeature } from "@/lib/ai-usage";
 
 export interface GeminiResponse {
   success: boolean;
@@ -21,16 +17,8 @@ export interface GeminiChatOptions {
    * no mesmo retorno — uma sentinela em texto (`[ESCALAR]`) vazaria para a
    * família quando o modelo errasse o formato. */
   jsonMode?: boolean;
-}
-
-export interface DocumentAnalysisResult {
-  success: boolean;
-  patientName?: string;
-  cpf?: string;
-  insurerName?: string;
-  documentType?: "laudo" | "guia" | "carteirinha" | "outro";
-  rawSummary?: string;
-  error?: string;
+  /** Onde a chamada foi feita — dimensão do dashboard "Custo com IA". */
+  feature: AiFeature;
 }
 
 /**
@@ -51,9 +39,6 @@ export interface SessionNoteVoiceSuggestion {
   error?: string;
 }
 
-/**
-  * Verifica se a chave de API do Gemini está configurada no ambiente.
-  */
 export function isGeminiConfigured(): boolean {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(key && key.trim().length > 5);
@@ -62,25 +47,88 @@ export function isGeminiConfigured(): boolean {
 /**
  * Endpoint padrão da API Gemini (REST API v1beta)
  *
- * NOTA (validado nesta entrega com chamadas reais à API, ver relatório):
- * "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
- * na chave de API real do projeto — mesmo destino de "gemini-2.5-flash" e
+ * NOTA: "gemini-1.5-flash" foi descontinuado e devolve 404 ("model not found")
+ * na chave de API do projeto, assim como "gemini-2.5-flash" e
  * "gemini-2.5-flash-lite" ("no longer available to new users"). O alias
- * "gemini-flash-latest" existe e aceita a chamada, mas devolveu 503 (alta
- * demanda) em todas as tentativas durante os testes desta entrega — não é
- * confiável como padrão agora. "gemini-3.5-flash-lite" foi testado de
- * verdade (texto e multimodal com áudio, ver relatório) e respondeu 200
- * de forma rápida e estável, então é o modelo fixado aqui. Isso corrige
- * TODAS as funções deste módulo, não só a nova de voz — as existentes
- * (chat, classificação de intenção, análise de documento) estavam
- * quebradas em produção com o nome antigo.
+ * "gemini-flash-latest" aceita a chamada, mas devolveu 503 (alta demanda) em
+ * todas as tentativas, então não serve de padrão. "gemini-3.5-flash-lite"
+ * (texto e multimodal com áudio) respondeu 200, rápido e estável, e por isso
+ * é o modelo fixado.
  */
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  promptTokensDetails?: Array<{ modality?: string; tokenCount?: number }>;
+}
 
 /**
- * Gera uma resposta de chat inteligente usando o Google Gemini AI.
+ * Único ponto de saída para a API do Gemini: faz o POST e registra tokens,
+ * status e latência em `ai_usage_log` (lib/ai-usage.ts) para o dashboard
+ * "Custo com IA". Devolve a `Response` original intacta — quem chama continua
+ * lendo `res.ok` / `res.json()` como antes (o corpo é lido num clone).
+ * Lança em falha de rede/timeout, como o `fetch` cru, depois de registrar a
+ * chamada como falha.
  */
+export async function geminiFetch(
+  feature: AiFeature,
+  payload: unknown,
+  opts?: { signal?: AbortSignal },
+): Promise<Response> {
+  const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  const started = Date.now();
+
+  let res: Response;
+  try {
+    res = await fetch(`${GEMINI_BASE_URL}?key=${apiKey}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: opts?.signal,
+    });
+  } catch (err) {
+    await logAiUsage({
+      provider: "gemini",
+      model: GEMINI_MODEL,
+      feature,
+      success: false,
+      latencyMs: Date.now() - started,
+    });
+    throw err;
+  }
+
+  let usage: GeminiUsageMetadata | undefined;
+  if (res.ok) {
+    try {
+      usage = ((await res.clone().json()) as { usageMetadata?: GeminiUsageMetadata })?.usageMetadata;
+    } catch {
+      // Corpo ilegível: o chamador trata; aqui só perdemos a contagem de tokens.
+    }
+  }
+
+  const audioTokens = (usage?.promptTokensDetails ?? [])
+    .filter((d) => d.modality === "AUDIO")
+    .reduce((sum, d) => sum + (d.tokenCount ?? 0), 0);
+
+  await logAiUsage({
+    provider: "gemini",
+    model: GEMINI_MODEL,
+    feature,
+    inputTokens: usage?.promptTokenCount,
+    audioInputTokens: audioTokens,
+    outputTokens: usage?.candidatesTokenCount,
+    thinkingTokens: usage?.thoughtsTokenCount,
+    httpStatus: res.status,
+    success: res.ok,
+    latencyMs: Date.now() - started,
+  });
+
+  return res;
+}
+
 export async function generateGeminiChatResponse(options: GeminiChatOptions): Promise<GeminiResponse> {
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -94,7 +142,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
   try {
     const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
 
-    // Adicionar histórico de conversa caso exista
     if (options.conversationHistory && options.conversationHistory.length > 0) {
       for (const msg of options.conversationHistory) {
         contents.push({
@@ -104,7 +151,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       }
     }
 
-    // Adicionar mensagem atual do usuário
     contents.push({
       role: "user",
       parts: [{ text: options.prompt }],
@@ -119,19 +165,13 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
       },
     };
 
-    // Adicionar instrução de sistema (persona)
     if (options.systemInstruction) {
       payload["systemInstruction"] = {
         parts: [{ text: options.systemInstruction }],
       };
     }
 
-    const url = `${GEMINI_BASE_URL}?key=${apiKey.trim()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await geminiFetch(options.feature, payload);
 
     if (!res.ok) {
       const errorText = await res.text();
@@ -162,119 +202,6 @@ export async function generateGeminiChatResponse(options: GeminiChatOptions): Pr
     return {
       success: false,
       error: errMsg,
-    };
-  }
-}
-
-/**
- * Classifica a intenção da mensagem do usuário usando o Gemini AI.
- */
-export async function classifyUserIntentWithGemini(userMessage: string): Promise<string> {
-  if (!isGeminiConfigured()) {
-    return "desconhecido";
-  }
-
-  const systemInstruction = `Você é o classificador de intenções da clínica de desenvolvimento infantil.
-Dada a mensagem do usuário via WhatsApp, classifique em EXATAMENTE uma das seguintes categorias:
-- AGENDAMENTO (para pedidos de agendar avaliação, consulta, anamnese, marcar horário)
-- PLANOS_SAUDE (para perguntas sobre convênios aceitos, reembolsos, cobertura)
-- ENVIO_DOCUMENTO (para mensagens que mencionam envio de laudo, guia, receita, documento)
-- DUVIDA_GERAL (para perguntas sobre localização, funcionamento, terapias, ABA, valores ou atendimento humano)
-
-Responda APENAS com a palavra da categoria em maiúsculas (ex: AGENDAMENTO).`;
-
-  const res = await generateGeminiChatResponse({
-    prompt: userMessage,
-    systemInstruction,
-    temperature: 0.1,
-  });
-
-  if (!res.success || !res.text) return "DUVIDA_GERAL";
-
-  const upper = res.text.trim().toUpperCase();
-  if (upper.includes("AGENDAMENTO")) return "AGENDAMENTO";
-  if (upper.includes("PLANOS_SAUDE")) return "PLANOS_SAUDE";
-  if (upper.includes("ENVIO_DOCUMENTO")) return "ENVIO_DOCUMENTO";
-  return "DUVIDA_GERAL";
-}
-
-/**
- * Analisa e extrai dados de laudos, guias ou carteirinhas usando visão/multimodal do Gemini.
- */
-export async function analyzeMedicalDocumentWithGemini(
-  base64Data: string,
-  mimeType: string
-): Promise<DocumentAnalysisResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey || !isGeminiConfigured()) {
-    return {
-      success: false,
-      error: "GEMINI_API_KEY não configurada.",
-    };
-  }
-
-  try {
-    const prompt = `Analise a imagem/documento médico anexo e extraia os seguintes dados em formato JSON estrito:
-{
-  "patientName": "Nome completo do paciente se encontrado ou null",
-  "cpf": "CPF se encontrado ou null",
-  "insurerName": "Nome do plano de saúde/convênio se encontrado ou null",
-  "documentType": "laudo" | "guia" | "carteirinha" | "outro",
-  "rawSummary": "Resumo em 1 frase curta do conteúdo"
-}
-Responda APENAS o JSON válido sem nenhum texto adicional.`;
-
-    const payload = {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                mimeType: mimeType || "image/jpeg",
-                data: base64Data,
-              },
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: "application/json",
-      },
-    };
-
-    const url = `${GEMINI_BASE_URL}?key=${apiKey.trim()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      return { success: false, error: `Erro na análise visual Gemini: ${res.status}` };
-    }
-
-    const data = await res.json();
-    const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const parsed = JSON.parse(jsonText);
-
-    return {
-      success: true,
-      patientName: parsed.patientName || undefined,
-      cpf: parsed.cpf || undefined,
-      insurerName: parsed.insurerName || undefined,
-      documentType: parsed.documentType || "outro",
-      rawSummary: parsed.rawSummary || "Documento analisado.",
-    };
-  } catch (err: unknown) {
-    const errMessage = err instanceof Error ? err.message : String(err);
-    console.error("[Gemini Document Analysis Error]:", errMessage);
-    return {
-      success: false,
-      error: errMessage,
     };
   }
 }
@@ -368,12 +295,7 @@ Regras importantes:
       },
     };
 
-    const url = `${GEMINI_BASE_URL}?key=${apiKey.trim()}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await geminiFetch("evolucao_voz", payload);
 
     if (!res.ok) {
       const errorText = await res.text();
@@ -443,5 +365,61 @@ Regras importantes:
       success: false,
       error: errMsg,
     };
+  }
+}
+
+
+/**
+ * Evolução do playground: transcreve um áudio curto (até ~1 min) e devolve só
+ * um texto de evolução, para o terapeuta revisar. Nunca grava nada; o áudio
+ * é descartado. Falha explícita (sem sucesso inventado) como em
+ * transcribeAndStructureSessionNote.
+ */
+export async function transcribeToEvolutionText(
+  audioBase64: string,
+  mimeType: string,
+): Promise<{ success: true; text: string } | { success: false; error: string }> {
+  if (!isGeminiConfigured()) {
+    return { success: false, error: "Transcrição indisponível: chave da IA não configurada." };
+  }
+  if (!audioBase64 || !audioBase64.trim()) {
+    return { success: false, error: "Áudio vazio, nada para transcrever." };
+  }
+
+  const prompt = `Você ajuda terapeutas de desenvolvimento infantil a registrar a evolução de uma avaliação.
+Ouça o áudio anexo, um relato falado de até 1 minuto sobre o comportamento da criança durante a atividade,
+e devolva JSON estrito com exatamente uma chave:
+
+{ "free_text": "<texto de evolução em português, 2 a 5 frases, fiel ao que foi dito>" }
+
+Regras:
+- Use somente o que foi dito no áudio. Não invente observações, diagnósticos nem recomendações.
+- Se o áudio estiver inaudível, vazio ou não for sobre a criança, devolva {"free_text": ""}.
+- Responda APENAS o JSON, sem markdown.`;
+
+  try {
+    const res = await geminiFetch("evolucao_playground", {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }, { inlineData: { mimeType: mimeType || "audio/webm", data: audioBase64 } }],
+        },
+      ],
+      generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+    });
+    if (!res.ok) {
+      console.error(`[Gemini Playground Evolução Error ${res.status}]:`, await res.text());
+      return { success: false, error: `Erro na transcrição (HTTP ${res.status}).` };
+    }
+    const data = await res.json();
+    const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!jsonText) return { success: false, error: "A IA não devolveu texto." };
+    const parsed = JSON.parse(jsonText) as { free_text?: unknown };
+    const text = typeof parsed.free_text === "string" ? parsed.free_text.trim() : "";
+    if (!text) return { success: false, error: "Não entendi o áudio: grave de novo ou digite." };
+    return { success: true, text };
+  } catch (err) {
+    console.error("[Gemini Playground Evolução]", err);
+    return { success: false, error: "Falha ao transcrever o áudio." };
   }
 }

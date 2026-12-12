@@ -567,5 +567,3 @@ export const aflsTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default aflsTemplate;

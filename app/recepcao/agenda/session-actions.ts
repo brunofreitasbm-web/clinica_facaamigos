@@ -1,79 +1,17 @@
-// app/recepcao/agenda/session-actions.ts
 "use server";
 
+import { lockOn } from "@/lib/locks-server";
 import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { CANCEL_REASONS, NEGATIVE_STATUSES } from "@/lib/appointment-cancel-reasons";
 import { todayInTimeZone } from "@/lib/timezone";
 import { computeAvailableSlots, type AvailableSlot } from "@/lib/available-slots";
+import { isBookedAppointmentStatus } from "@/lib/status-sets";
 import { revalidatePath } from "next/cache";
-import { sendTwilioWhatsApp, formatE164Phone } from "@/lib/twilio";
 import { evaluateAuthorizationWarning } from "@/lib/authorization-warning";
 import { maybeBuildCheckinCoupon } from "./coupon-actions";
 import type { CouponModel } from "@/lib/checkin-coupon";
-
-// Status que tiram uma sessão da disputa por "primeira do dia" do terapeuta —
-// mesmo conjunto que markMissedOrCancelled/NEGATIVE_STATUSES cobre, mais
-// 'remarcada' (a sessão original perdeu o lugar pra nova data).
-const NON_ACTIVE_STATUSES = [
-  "cancelada_familia",
-  "cancelada_terapeuta",
-  "cancelada_clinica",
-  "falta_familia",
-  "remarcada",
-];
-
-/**
- * Se a sessão em check-in for a primeira (não cancelada) do dia do terapeuta,
- * avisa o terapeuta por WhatsApp que o paciente chegou. Não bloqueia nem
- * reporta falha ao chamador — aviso é best-effort, o check-in em si já foi
- * gravado com sucesso.
- */
-async function notifyTherapistOfFirstCheckIn(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  appointmentId: string,
-) {
-  try {
-    const { data: appointment } = await supabase
-      .from("appointments")
-      .select("id, therapist_id, starts_at, patients(full_name), therapist:profiles!therapist_id(full_name, phone)")
-      .eq("id", appointmentId)
-      .maybeSingle();
-
-    if (!appointment) return;
-
-    const therapist = appointment.therapist as unknown as { full_name: string; phone: string | null } | null;
-    const patient = appointment.patients as unknown as { full_name: string } | null;
-    if (!therapist?.phone) return;
-
-    const today = todayInTimeZone(CLINIC_TIMEZONE);
-    const { data: firstOfDay } = await supabase
-      .from("appointments")
-      .select("id")
-      .eq("therapist_id", appointment.therapist_id)
-      .gte("starts_at", `${today}T00:00:00`)
-      .lt("starts_at", `${today}T23:59:59.999`)
-      .not("status", "in", `(${NON_ACTIVE_STATUSES.join(",")})`)
-      .order("starts_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    if (!firstOfDay || firstOfDay.id !== appointmentId) return;
-
-    const time = new Date(appointment.starts_at).toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: CLINIC_TIMEZONE,
-    });
-
-    await sendTwilioWhatsApp({
-      to: formatE164Phone(therapist.phone),
-      message: `Olá, ${therapist.full_name?.split(" ")[0] ?? ""}! O paciente ${patient?.full_name ?? "da sua primeira sessão"} (${time}) acabou de fazer check-in na recepção.`,
-    });
-  } catch (err) {
-    console.error("[notifyTherapistOfFirstCheckIn] erro ao notificar terapeuta:", err);
-  }
-}
+import type { Database } from "@/lib/database.types";
 
 type ActionResult =
   | { success: true; warning?: string; coupon?: CouponModel | null }
@@ -112,61 +50,6 @@ function mapAuthorizationGuardError(message: string): string {
 function revalidateAgendaViews() {
   revalidatePath("/recepcao/agenda");
   revalidatePath("/recepcao");
-}
-
-export async function confirmAppointment(appointmentId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-
-  const { data: appointment } = await supabase
-    .from("appointments")
-    .select("id, status")
-    .eq("id", appointmentId)
-    .maybeSingle();
-
-  if (!appointment) {
-    return { success: false, error: "Sessão não encontrada." };
-  }
-  if (appointment.status !== "agendada") {
-    return { success: false, error: "Só é possível confirmar sessão ainda a confirmar." };
-  }
-
-  const { error } = await supabase
-    .from("appointments")
-    .update({ status: "confirmada", confirmed_at: new Date().toISOString(), confirmed_via: "recepcao" })
-    .eq("id", appointmentId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível confirmar. Tente de novo." };
-  }
-
-  revalidateAgendaViews();
-  return { success: true };
-}
-
-export async function setAguardando(appointmentId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-
-  const { data: appointment } = await supabase
-    .from("appointments")
-    .select("id, status")
-    .eq("id", appointmentId)
-    .maybeSingle();
-
-  if (!appointment) {
-    return { success: false, error: "Sessão não encontrada." };
-  }
-
-  const { error } = await supabase
-    .from("appointments")
-    .update({ status: "agendada", confirmed_at: null, confirmed_via: null })
-    .eq("id", appointmentId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível alterar para aguardando." };
-  }
-
-  revalidateAgendaViews();
-  return { success: true };
 }
 
 /**
@@ -231,7 +114,7 @@ export async function checkIn(appointmentId: string): Promise<ActionResult> {
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Só é possível fazer check-in de sessão agendada ou confirmada." };
   }
   if (appointment.checkin_at) {
@@ -249,8 +132,6 @@ export async function checkIn(appointmentId: string): Promise<ActionResult> {
     return { success: false, error: "Não foi possível registrar o check-in. Tente de novo." };
   }
 
-  void notifyTherapistOfFirstCheckIn(supabase, appointmentId);
-
   // Cupom de check-in (80mm): não pode falhar o check-in em si — ver
   // maybeBuildCheckinCoupon (app/recepcao/agenda/coupon-actions.ts), que já
   // engole os próprios erros e devolve null nesse caso.
@@ -265,14 +146,14 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, checkin_at, checkout_at, is_evaluation, is_provisional")
+    .select("id, patient_id, checkin_at, checkout_at, is_evaluation, is_provisional")
     .eq("id", appointmentId)
     .maybeSingle();
 
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (!appointment.checkin_at) {
+  if (!appointment.checkin_at && (await lockOn(supabase, "checkin_recepcao"))) {
     return { success: false, error: "Registre o check-in antes do check-out." };
   }
   if (appointment.checkout_at) {
@@ -298,6 +179,24 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
 
   if (error) {
     return { success: false, error: mapAuthorizationGuardError(error.message ?? "") };
+  }
+
+  if (appointment.is_evaluation && appointment.patient_id) {
+    // Check-out da 1ª avaliação = avaliação fechada: marca o paciente como
+    // avaliado (mesmo efeito de markEvaluationDone e do check-out do terapeuta).
+    const { error: evaluatedError } = await supabase
+      .from("patients")
+      .update({ evaluated_at: new Date().toISOString() })
+      .eq("id", appointment.patient_id)
+      .is("evaluated_at", null);
+    if (evaluatedError) console.error("[Session Checkout evaluated_at Warning]:", evaluatedError);
+
+    try {
+      const { dispatchAnamneseNps } = await import("@/lib/nps-dispatch");
+      await dispatchAnamneseNps(appointment.patient_id, appointmentId);
+    } catch (npsErr) {
+      console.error("[Session Checkout NPS Dispatch Warning]:", npsErr);
+    }
   }
 
   revalidateAgendaViews();
@@ -341,7 +240,7 @@ export async function markMissedOrCancelled(
   if (!appointment) {
     return { success: false, error: "Sessão não encontrada." };
   }
-  if (appointment.status !== "agendada" && appointment.status !== "confirmada") {
+  if (!isBookedAppointmentStatus(appointment.status)) {
     return { success: false, error: "Essa sessão já não pode mais ser cancelada." };
   }
 
@@ -490,7 +389,7 @@ export async function linkAuthorizationToAppointment(
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, authorization_id")
+    .select("id, authorization_id, status, is_provisional, is_evaluation")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -501,13 +400,21 @@ export async function linkAuthorizationToAppointment(
     return { success: false, error: "Essa sessão já tem guia vinculada." };
   }
 
-  const { error } = await supabase
+  // Sessão já fechada como provisória: ao receber a guia deixa de ser, e o guard consome o saldo.
+  const settle = appointment.status === "realizada" && appointment.is_provisional && !appointment.is_evaluation;
+  const { data: linked, error } = await supabase
     .from("appointments")
-    .update({ authorization_id: authorizationId })
-    .eq("id", appointmentId);
+    .update({ authorization_id: authorizationId, ...(settle ? { is_provisional: false } : {}) })
+    .eq("id", appointmentId)
+    .select("authorization_id")
+    .maybeSingle();
 
   if (error) {
     return { success: false, error: "Não foi possível vincular a guia. Tente de novo." };
+  }
+  // Com a trava desligada o banco não recusa: devolve a sessão sem guia.
+  if (linked && !linked.authorization_id) {
+    return { success: false, error: "Essa guia não cobre a sessão. Confira vigência e saldo ou escolha outra." };
   }
 
   revalidateAgendaViews();
@@ -521,6 +428,10 @@ export type PatientAuthorizationOption = {
   sessionsUsed: number;
   sessionsAuthorized: number;
   validTo: string;
+  beneficiarySigned: boolean;
+  professionalStamped: boolean;
+  authorizationDocumentAttached: boolean;
+  lastProgressReportSentAt: string | null;
 };
 
 /**
@@ -543,7 +454,9 @@ export async function getPatientActiveAuthorizations(
 
   const { data: authorizations } = await supabase
     .from("authorizations")
-    .select("id, guide_number, procedure_code, sessions_used, sessions_authorized, valid_to")
+    .select(
+      "id, guide_number, procedure_code, sessions_used, sessions_authorized, valid_to, beneficiary_signed, professional_stamped, authorization_document_attached, last_progress_report_sent_at",
+    )
     .in("patient_insurance_id", insuranceIds)
     .eq("status", "ativa");
 
@@ -554,7 +467,48 @@ export async function getPatientActiveAuthorizations(
     sessionsUsed: a.sessions_used,
     sessionsAuthorized: a.sessions_authorized,
     validTo: a.valid_to,
+    beneficiarySigned: a.beneficiary_signed,
+    professionalStamped: a.professional_stamped,
+    authorizationDocumentAttached: a.authorization_document_attached,
+    lastProgressReportSentAt: a.last_progress_report_sent_at,
   }));
+}
+
+/**
+ * Checklist documental não-bloqueante da guia (Anexo V do contrato PROASA:
+ * a maioria dos motivos de glosa é documental — assinatura, carimbo,
+ * autorização anexada — não regra de procedimento). Puramente informativo:
+ * não interfere em appointments_authorization_guard nem em
+ * billing_items_requires_session_note, que continuam sendo as travas reais.
+ */
+export async function updateAuthorizationChecklist(
+  authorizationId: string,
+  fields: {
+    beneficiarySigned?: boolean;
+    professionalStamped?: boolean;
+    authorizationDocumentAttached?: boolean;
+    markProgressReportSentNow?: boolean;
+  },
+): Promise<{ success: true } | { success: false; error: string }> {
+  if (!authorizationId) return { success: false, error: "Guia inválida." };
+
+  const update: Database["public"]["Tables"]["authorizations"]["Update"] = {};
+  if (fields.beneficiarySigned !== undefined) update.beneficiary_signed = fields.beneficiarySigned;
+  if (fields.professionalStamped !== undefined) update.professional_stamped = fields.professionalStamped;
+  if (fields.authorizationDocumentAttached !== undefined)
+    update.authorization_document_attached = fields.authorizationDocumentAttached;
+  if (fields.markProgressReportSentNow) update.last_progress_report_sent_at = new Date().toISOString();
+
+  if (Object.keys(update).length === 0) return { success: true };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("authorizations").update(update).eq("id", authorizationId);
+
+  if (error) {
+    return { success: false, error: "Não foi possível atualizar o checklist. Verifique sua permissão." };
+  }
+
+  return { success: true };
 }
 
 export type { AvailableSlot };

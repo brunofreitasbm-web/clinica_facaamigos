@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { HelpHint } from "@/components/ui/help-hint";
 import { addToWaitlist } from "./actions";
 
 type PatientOption = { id: string; full_name: string };
@@ -80,7 +81,7 @@ export function NewEntryDialog({
 
               <div className="grid grid-cols-2 gap-4">
                 <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-                  Convênio (opcional)
+                  Plano de Saúde (opcional)
                   <select name="insurerId" className="input" defaultValue="">
                     <option value="">Particular / não informado</option>
                     {insurers.map((i) => (
@@ -102,7 +103,10 @@ export function NewEntryDialog({
               </div>
 
               <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">
-                Prioridade (0 = normal, 10 = urgente)
+                <span className="flex items-center gap-1">
+                  Prioridade
+                  <HelpHint label="Escala de prioridade" text="0 = normal, 10 = urgente." />
+                </span>
                 <input type="number" name="priority" min="0" max="10" defaultValue={0} className="input" />
               </label>
 

@@ -37,14 +37,14 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
   await logRecordAccess(supabase, patientId, "anamnese");
 
   return (
-    <main className="flex flex-1 flex-col gap-6 pb-10">
-      <PageHeader axisLabel="Terapeuta" title="1ª Avaliação (Anamnese ampliada)" description={patient.full_name} />
-      <div className="px-6 sm:px-10">
-        <Link href={`/terapeuta/paciente/${patientId}`} className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
-          ← Ficha de {patient.full_name}
-        </Link>
-      </div>
-      <div className="px-6 sm:px-10">
+    <main className="flex flex-1 flex-col gap-4 pb-10">
+      <PageHeader axisLabel="Terapeuta" title="1ª Avaliação (Anamnese ampliada)" description={patient.full_name} descriptionVisible />
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 sm:px-8">
+        <div>
+          <Link href={`/terapeuta/paciente/${patientId}`} className="text-[13px] font-semibold no-underline" style={{ color: "var(--color-accent)" }}>
+            ← Ficha de {patient.full_name}
+          </Link>
+        </div>
         <AnamnesePanel
           patientId={patientId}
           returnHref={`/terapeuta/paciente/${patientId}`}

@@ -1,3 +1,5 @@
+import { NON_OCCURRED_STATUSES } from "@/lib/appointment-visibility";
+
 // Mapeamento único de appointments.status -> rótulo/cor do design system
 // (Broadsheet/FaçaAmigos). Reaproveitado por qualquer tela que
 // precise pintar sessões pelo status: ficha do paciente, agenda, faturamento.
@@ -39,9 +41,6 @@ export const BILLING_ITEM_STATUS_STYLE: Record<string, { label: string; tagClass
   recuperado: { label: "Recuperada", tagClass: "st-confirmada" },
 };
 
-// Movidos de app/supervisao/grade-data.ts (que reexporta os quatro abaixo)
-// para cá quando app/terapeuta/agenda passou a precisar da mesma
-// classificação visual — evita import cruzado app/terapeuta/** -> app/supervisao/**.
 export type AppointmentKind = "recorrente" | "avaliacao" | "provisoria" | "supervisao" | "reuniao_familia" | "devolutiva_paciente";
 
 /**
@@ -68,6 +67,12 @@ export function classifyAppointmentKind(appointment: {
   if (appointment.discipline.toLowerCase().includes("supervis")) return "supervisao";
   return "recorrente";
 }
+
+/** Nomes usados na área do Terapeuta (a recepção chama a "provisória" de sessão avulsa). */
+export const THERAPIST_KIND_LABEL: Partial<Record<AppointmentKind, string>> = {
+  avaliacao: "Anamnese",
+  provisoria: "Sessão avulsa",
+};
 
 export const KIND_STYLE: Record<
   AppointmentKind,
@@ -120,9 +125,4 @@ export const KIND_STYLE: Record<
 
 // Statuses que não entram na grade "planejada" — cancelamento/remarcação já
 // liberou o horário.
-export const GRID_EXCLUDED_STATUSES = [
-  "cancelada_familia",
-  "cancelada_terapeuta",
-  "cancelada_clinica",
-  "remarcada",
-];
+export const GRID_EXCLUDED_STATUSES: string[] = [...NON_OCCURRED_STATUSES];

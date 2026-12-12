@@ -4,10 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { canConductFirstAssessment } from "@/lib/anamnese-access";
 import type { Database } from "@/lib/database.types";
+import type { ActionResult } from "@/lib/action-result";
 
 type PatientUpdate = Database["public"]["Tables"]["patients"]["Update"];
-
-type ActionResult = { success: true } | { success: false; error: string };
 
 export async function saveAnamnese(patientId: string, formData: FormData): Promise<ActionResult> {
   // Seção: Diagnóstico e Dados Clínicos
@@ -133,11 +132,21 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
     await supabase.from("patients").update(patientClinicalUpdate).eq("id", patientId);
   }
 
+  // Envia a NPS via WhatsApp (Twilio) para o responsável após a conclusão da Anamnese/1ª avaliação
+  try {
+    const { dispatchAnamneseNps } = await import("@/lib/nps-dispatch");
+    await dispatchAnamneseNps(patientId);
+  } catch (npsErr) {
+    console.error("[Anamnese NPS Dispatch Warning]:", npsErr);
+  }
+
   revalidatePath(`/recepcao/pacientes/${patientId}`);
   revalidatePath(`/recepcao/pacientes/${patientId}/gestao`);
   revalidatePath(`/supervisao/pacientes/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}/anamnese`);
   revalidatePath(`/terapeuta/paciente/${patientId}`);
+  revalidatePath("/supervisao/prontuario-unificado");
   revalidatePath("/supervisao");
   return { success: true };
 }
+

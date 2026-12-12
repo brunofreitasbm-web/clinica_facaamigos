@@ -1,14 +1,28 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff, type StaffContext } from "@/lib/require-staff";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 import { AtSchoolReportDocument, type AtSchoolReportSession } from "@/lib/at-school-report-pdf";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
+/**
+ * Mesmo critério do app/at/layout.tsx: gestor, supervisor, ou terapeuta com
+ * `is_at_professional`. A flag é por perfil, então requireStaff sozinho não basta.
+ */
+async function requireAtAccess(): Promise<StaffContext> {
+  const gate = await requireStaff(["terapeuta", "supervisor"]);
+  if (!gate.ok || gate.role !== "terapeuta") return gate;
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("is_at_professional").eq("id", gate.userId).maybeSingle();
+  if (!data?.is_at_professional) return { ok: false, error: "Você não tem permissão para esta ação." };
+  return gate;
+}
 
 /**
  * Cadastro de escola na rede externa (external_contacts, kind='escola') —
@@ -32,11 +46,10 @@ export async function upsertSchoolContact(
 
   if (!name) return { success: false, error: "Informe o nome da escola." };
 
+  const gate = await requireAtAccess();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const payload = { name, role_title: roleTitle, phone, email, address, grade_level: gradeLevel, notes };
 
@@ -51,7 +64,7 @@ export async function upsertSchoolContact(
       clinic_id: patient.clinic_id,
       patient_id: patientId,
       kind: "escola",
-      created_by: user.id,
+      created_by: gate.userId,
     }));
   }
 
@@ -75,18 +88,17 @@ export async function createSchoolMeeting(
   if (!heldAtDate) return { success: false, error: "Informe a data da reunião." };
   if (!minutes) return { success: false, error: "Registre ao menos um resumo da reunião (ata)." };
 
+  const gate = await requireAtAccess();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const { error } = await supabase.from("meetings").insert({
     patient_id: patientId,
     kind: "visita_escolar",
     external_contact_id: schoolContactId,
     held_at: new Date(`${heldAtDate}T${heldAtTime}:00`).toISOString(),
-    conducted_by: user.id,
+    conducted_by: gate.userId,
     minutes,
     decisions: decisions || null,
   });
@@ -123,11 +135,10 @@ export async function createAtSession(patientId: string, formData: FormData): Pr
   }
   if (!evolution) return { success: false, error: "Registre a evolução do AT." };
 
+  const gate = await requireAtAccess();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const { data: patient } = await supabase.from("patients").select("clinic_id").eq("id", patientId).maybeSingle();
   if (!patient) return { success: false, error: "Paciente não encontrado." };
@@ -135,7 +146,7 @@ export async function createAtSession(patientId: string, formData: FormData): Pr
   const { error } = await supabase.from("at_sessions").insert({
     clinic_id: patient.clinic_id,
     patient_id: patientId,
-    professional_id: user.id,
+    professional_id: gate.userId,
     modality_id: modalityId,
     session_date: sessionDate,
     start_time: startTime,
@@ -144,7 +155,7 @@ export async function createAtSession(patientId: string, formData: FormData): Pr
     school_contact_id: locationKind === "escola" ? schoolContactId : null,
     location_detail: locationDetail,
     evolution,
-    created_by: user.id,
+    created_by: gate.userId,
   });
 
   if (error) {
@@ -169,15 +180,14 @@ export async function createTeacherOrientation(
 
   if (!summary) return { success: false, error: "Descreva a orientação dada aos professores." };
 
+  const gate = await requireAtAccess();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const { error } = await supabase.from("external_contact_logs").insert({
     external_contact_id: schoolContactId,
-    contacted_by: user.id,
+    contacted_by: gate.userId,
     channel: "orientacao_professor",
     summary,
     at_session_id: atSessionId,
@@ -209,16 +219,15 @@ export async function generateSchoolReport(
     return { success: false, error: "Selecione um período válido." };
   }
 
+  const gate = await requireAtAccess();
+  if (!gate.ok) return { success: false, error: gate.error };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
 
   const [{ data: patient }, { data: school }, { data: professional }] = await Promise.all([
     supabase.from("patients").select("id, full_name, birth_date, clinic_id").eq("id", patientId).maybeSingle(),
     supabase.from("external_contacts").select("name, role_title").eq("id", schoolContactId).maybeSingle(),
-    supabase.from("profiles").select("full_name, council_type, council_number").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, council_type, council_number").eq("id", gate.userId).maybeSingle(),
   ]);
   if (!patient) return { success: false, error: "Paciente não encontrado." };
   if (!school) return { success: false, error: "Escola não encontrada." };
@@ -302,7 +311,7 @@ export async function generateSchoolReport(
     patient_id: patientId,
     category: "relatorio_at_escola",
     storage_path: storagePath,
-    uploaded_by: user.id,
+    uploaded_by: gate.userId,
     shared_with_family: false,
   });
 
@@ -319,7 +328,7 @@ export async function generateSchoolReport(
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
   if (uploadError) {
@@ -329,7 +338,7 @@ export async function generateSchoolReport(
 
   await supabase.from("external_contact_logs").insert({
     external_contact_id: schoolContactId,
-    contacted_by: user.id,
+    contacted_by: gate.userId,
     channel: "relatorio_compartilhado",
     summary: `Relatório de AT enviado à escola — período ${fmtDate(periodStart)} a ${fmtDate(periodEnd)}.`,
     document_id: documentId,

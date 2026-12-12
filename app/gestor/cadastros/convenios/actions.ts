@@ -5,6 +5,21 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
 import type { IntakeExtractionProfile } from "@/lib/insurance-intake-profile";
 
+async function getGestorClinicId(supabase: any): Promise<string> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("clinic_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profile?.clinic_id) return profile.clinic_id;
+  }
+  return DEV_CLINIC_ID;
+}
+
 export async function createInsurer(
   formData: FormData,
 ): Promise<{ success: true } | { success: false; error: string }> {
@@ -13,40 +28,111 @@ export async function createInsurer(
   const badgeColor = String(formData.get("badge_color") ?? "").trim();
 
   if (!name) {
-    return { success: false, error: "Nome do convênio é obrigatório." };
+    return { success: false, error: "Nome do plano de saúde é obrigatório." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("insurers").insert({
-    clinic_id: DEV_CLINIC_ID,
+  const clinicId = await getGestorClinicId(supabase);
+
+  const payload: Record<string, any> = {
+    clinic_id: clinicId,
     name,
     ans_code: ansCode || null,
-    badge_color: badgeColor || null,
-  });
+  };
+  if (badgeColor) {
+    payload.badge_color = badgeColor;
+  }
+
+  let { error } = await supabase.from("insurers").insert(payload);
+
+  // Fallback gracioso: se a coluna badge_color ainda não foi adicionada no Supabase,
+  // insere sem ela para não impedir o cadastro do convênio.
+  if (error && error.message.includes("badge_color")) {
+    delete payload.badge_color;
+    const fallback = await supabase.from("insurers").insert(payload);
+    error = fallback.error;
+  }
 
   if (error) {
-    return { success: false, error: "Não foi possível salvar o convênio. Tente de novo." };
+    return {
+      success: false,
+      error: `Não foi possível salvar o plano de saúde: ${error.message || "Erro no banco de dados."}`,
+    };
   }
 
   revalidatePath("/gestor/cadastros/convenios");
   return { success: true };
 }
 
-export async function updateInsurerColor(
+export async function updateInsurer(
   insurerId: string,
-  badgeColor: string,
+  formData: FormData,
 ): Promise<{ success: true } | { success: false; error: string }> {
-  if (!insurerId) return { success: false, error: "Convênio inválido." };
+  const name = String(formData.get("name") ?? "").trim();
+  const ansCode = String(formData.get("ans_code") ?? "").trim();
+  const badgeColor = String(formData.get("badge_color") ?? "").trim();
+
+  if (!insurerId || !name) {
+    return { success: false, error: "Nome do plano de saúde é obrigatório." };
+  }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const clinicId = await getGestorClinicId(supabase);
+
+  const payload: { name: string; ans_code: string | null; badge_color?: string } = {
+    name,
+    ans_code: ansCode || null,
+  };
+  if (badgeColor) {
+    payload.badge_color = badgeColor;
+  }
+
+  let { error } = await supabase
     .from("insurers")
-    .update({ badge_color: badgeColor || null })
+    .update(payload)
     .eq("id", insurerId)
-    .eq("clinic_id", DEV_CLINIC_ID);
+    .eq("clinic_id", clinicId);
+
+  if (error && error.message.includes("badge_color")) {
+    delete payload.badge_color;
+    const fallback = await supabase
+      .from("insurers")
+      .update(payload)
+      .eq("id", insurerId)
+      .eq("clinic_id", clinicId);
+    error = fallback.error;
+  }
 
   if (error) {
-    return { success: false, error: "Não foi possível atualizar a cor do convênio." };
+    return {
+      success: false,
+      error: `Não foi possível atualizar o plano de saúde: ${error.message}`,
+    };
+  }
+
+  revalidatePath("/gestor/cadastros/convenios");
+  return { success: true };
+}
+
+export async function deleteInsurer(
+  insurerId: string,
+): Promise<{ success: true } | { success: false; error: string }> {
+  if (!insurerId) return { success: false, error: "Plano de saúde inválido." };
+
+  const supabase = await createClient();
+  const clinicId = await getGestorClinicId(supabase);
+
+  const { error } = await supabase
+    .from("insurers")
+    .delete()
+    .eq("id", insurerId)
+    .eq("clinic_id", clinicId);
+
+  if (error) {
+    return {
+      success: false,
+      error: `Não foi possível excluir o plano de saúde. Verifique se existem pacientes ou registros vinculados. (${error.message})`,
+    };
   }
 
   revalidatePath("/gestor/cadastros/convenios");
@@ -66,7 +152,7 @@ export async function setInsurerIntakeProfile(
   insurerId: string,
   profile: IntakeExtractionProfile,
 ): Promise<{ success: true } | { success: false; error: string }> {
-  if (!insurerId) return { success: false, error: "Convênio inválido." };
+  if (!insurerId) return { success: false, error: "Plano de saúde inválido." };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_insurer_intake_profile", {
@@ -75,7 +161,7 @@ export async function setInsurerIntakeProfile(
   });
 
   if (error) {
-    return { success: false, error: "Não foi possível salvar o perfil de extração deste convênio." };
+    return { success: false, error: "Não foi possível salvar o perfil de extração deste plano de saúde." };
   }
 
   revalidatePath("/gestor/cadastros/convenios");

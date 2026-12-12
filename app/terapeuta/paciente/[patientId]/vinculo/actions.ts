@@ -2,14 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 /**
  * Registro de vínculo / relatório de acompanhamento inicial (Módulo 3 MAAIS,
  * slide 26 — "o vínculo terapêutico também vira processo"). O terapeuta
  * registra nas primeiras semanas de atendimento; a inbox da supervisão
- * alerta quando falta esse registro (ver app/supervisao/inbox-panel.tsx).
+ * alerta quando falta esse registro (antes mostrado na Caixa de entrada, removida).
  */
 export async function saveBondingReport(patientId: string, formData: FormData): Promise<ActionResult> {
   const periodStart = String(formData.get("period_start") ?? "");

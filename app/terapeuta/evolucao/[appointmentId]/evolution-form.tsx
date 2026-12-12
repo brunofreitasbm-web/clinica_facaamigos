@@ -17,8 +17,9 @@ import { InterventionLogger } from "@/components/interventions/intervention-logg
 import type { InterventionCatalogItem } from "@/lib/intervention-catalog";
 import { VoiceEvolutionRecorder } from "./voice-evolution-recorder";
 import { uploadSessionNoteMedia } from "./media-actions";
-import { compressImageIfNeeded } from "@/lib/compress-image";
+import { prepareUpload } from "@/lib/compress-image";
 import { saveDraft, loadDraft, clearDraft } from "@/lib/offline-draft";
+import { useBackLayers } from "@/lib/use-back-handler";
 
 const PRESENCE_SCALE = [1, 2, 3, 4, 5] as const;
 
@@ -138,6 +139,10 @@ export function EvolutionForm({
   const [aiElapsedSeconds, setAiElapsedSeconds] = useState(0);
   const [aiError, setAiError] = useState<string | null>(null);
   const [showPin, setShowPin] = useState(false);
+
+
+  // Botão/gesto voltar do celular volta um passo do assistente (mesma ação do botão "Voltar").
+  useBackLayers([{ active: step > 1, back: () => setStep(step === 3 ? 2 : 1) }]);
   const [capsLockActive, setCapsLockActive] = useState(false);
   const isOffline = useOffline();
   const signaturePinInputRef = useRef<HTMLInputElement>(null);
@@ -163,17 +168,18 @@ export function EvolutionForm({
   const [pinSetupError, setPinSetupError] = useState<string | null>(null);
   const [isSettingUpPin, startPinSetupTransition] = useTransition();
   const [signaturePin, setSignaturePinInput] = useState("");
-  // Lazy initializer em vez de efeito: ler localStorage síncrono no mount
-  // não precisa de "sincronizar com sistema externo" — só precisa rodar uma
-  // vez antes da primeira renderização.
-  const [resumingPendingSignature] = useState(() => {
-    if (editing) return false;
-    try {
-      return !!localStorage.getItem(`pending_sign_${appointmentId}`);
-    } catch {
-      return false;
+  const [resumingPendingSignature, setResumingPendingSignature] = useState(false);
+  useEffect(() => {
+    if (!editing) {
+      try {
+        if (localStorage.getItem(`pending_sign_${appointmentId}`)) {
+          setResumingPendingSignature(true);
+        }
+      } catch {
+        // Ignora erro de leitura do localStorage
+      }
     }
-  });
+  }, [editing, appointmentId]);
 
   function handleSetupPin() {
     setPinSetupError(null);
@@ -373,7 +379,7 @@ export function EvolutionForm({
       const uploadId = `${rawFile.name}-${Date.now()}-${Math.random()}`;
       setMediaUploads((prev) => [...prev, { id: uploadId, name: rawFile.name, status: "enviando" }]);
       try {
-        const file = await compressImageIfNeeded(rawFile);
+        const file = await prepareUpload(rawFile, "foto");
         const fd = new FormData();
         fd.set("file", file);
         const result = await uploadSessionNoteMedia(appointmentId, patientId, fd);
@@ -394,19 +400,13 @@ export function EvolutionForm({
     }
   }
 
-  const hasActiveGoals = activeGoals.length > 0;
-
   function goToStep3() {
     if (presence === null) {
       setStepError("Selecione a presença/engajamento (1 a 5).");
       return;
     }
-    if (!hasActiveGoals) {
-      setStepError(
-        "Este paciente não tem plano terapêutico aprovado com metas ativas. Cadastre/aprove um plano antes de continuar.",
-      );
-      return;
-    }
+    // Sem PTS aprovado a evolução segue normalmente (metas são opcionais):
+    // a falta de plano não pode travar o registro da sessão.
     const goalsMissingResult = Object.entries(metas).filter(([, resultado]) => !resultado);
     if (goalsMissingResult.length > 0) {
       setStepError("Selecione o resultado de todas as metas marcadas (ou desmarque as que não foram trabalhadas).");
@@ -641,22 +641,19 @@ export function EvolutionForm({
               {activeGoals.length === 0 ? (
                 <div
                   className="mt-2 rounded-md border p-2.5 text-sm"
-                  style={{ borderColor: "var(--status-agendada)", background: "var(--status-agendada-bg)" }}
+                  style={{ borderColor: "var(--color-divider)", background: "var(--color-surface)" }}
                 >
                   <p className="text-ink-faint">
-                    Sem plano terapêutico aprovado com metas ativas para este paciente. Não é possível continuar
-                    sem uma diretriz terapêutica.
+                    Sem plano terapêutico aprovado com metas ativas para este paciente. A evolução pode ser
+                    registrada normalmente; as metas aparecerão aqui quando o PTS for aprovado.
                   </p>
                   <Link
                     href={`/terapeuta/paciente/${patientId}`}
                     className="mt-1 inline-block font-semibold underline"
                     style={{ color: "var(--color-accent)" }}
                   >
-                    Cadastrar/aprovar plano terapêutico →
+                    Ver/cadastrar plano terapêutico →
                   </Link>
-                  <p className="mt-1 text-[11px] text-ink-faint">
-                    Seu rascunho desta evolução é salvo automaticamente e continuará aqui quando você voltar.
-                  </p>
                 </div>
               ) : (
                 <div className="mt-2 flex flex-col gap-2.5">
@@ -792,13 +789,11 @@ export function EvolutionForm({
               </div>
             </div>
 
-            {/* Registro Funcional ABC (Antecedente - Comportamento - Consequência) */}
             <ABCLogger appointmentId={appointmentId} />
 
             {stepError && <p className="text-sm text-status-negative-text">{stepError}</p>}
           </div>
 
-          {/* Passo 3 — mídia, texto livre + resumo antes de assinar. */}
           <div className={step === 3 ? "flex flex-col gap-6" : "hidden"}>
             {/* Anexo de foto/vídeo (PRD §9.4), condicionado ao consentimento
                 de imagem do responsável (guardians.image_consent) — o banco
@@ -1058,18 +1053,7 @@ export function EvolutionForm({
               <button
                 type="button"
                 className="btn btn-primary flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
-                style={{
-                  minHeight: 48,
-                  fontSize: 15,
-                  opacity: hasActiveGoals ? 1 : 0.5,
-                  cursor: hasActiveGoals ? "pointer" : "not-allowed",
-                }}
-                disabled={!hasActiveGoals}
-                title={
-                  hasActiveGoals
-                    ? undefined
-                    : "Cadastre/aprove um plano terapêutico com metas ativas para este paciente antes de continuar"
-                }
+                style={{ minHeight: 48, fontSize: 15 }}
                 onClick={goToStep3}
               >
                 Continuar

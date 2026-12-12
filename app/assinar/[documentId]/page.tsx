@@ -11,9 +11,7 @@ import {
   Loader2, 
   Send, 
   Lock, 
-  Sparkles,
-  ArrowRight,
-  Download
+  ArrowRight
 } from "lucide-react";
 import {
   getDocumentForSignature,
@@ -22,6 +20,8 @@ import {
   sendSignedDocumentEmail,
   type DocumentSignatureData,
 } from "./signature-actions";
+import { maskCpf } from "@/lib/pii-mask";
+import { useBackLayers } from "@/lib/use-back-handler";
 
 export default function DocumentSignaturePage({
   params: paramsPromise,
@@ -34,27 +34,26 @@ export default function DocumentSignaturePage({
   const [error, setError] = useState<string | null>(null);
   const [docData, setDocData] = useState<DocumentSignatureData | null>(null);
 
-  // Form states
   const [signerName, setSignerName] = useState("");
   const [signerCpf, setSignerCpf] = useState("");
   const [signerPhone, setSignerPhone] = useState("");
 
-  // OTP states
   const [otpStep, setOtpStep] = useState<"initial" | "sent" | "confirmed">("initial");
+
+
+  // Botão/gesto voltar do celular volta ao passo inicial do código (mesma ação do botão da tela).
+  useBackLayers([{ active: otpStep === "sent", back: () => setOtpStep("initial") }]);
   const [otpCode, setOtpCode] = useState("");
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpMessage, setOtpMessage] = useState<string | null>(null);
 
-  // Signature Result
   const [signatureResult, setSignatureResult] = useState<{
     signedAt: string;
     documentHash: string;
     validationCode: string;
   } | null>(null);
 
-  // Email state
-  const [emailInput, setEmailInput] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -67,9 +66,6 @@ export default function DocumentSignaturePage({
         setError(res.error || "Não foi possível carregar o documento.");
       } else {
         setDocData(res.data);
-        if (res.data.guardianName) setSignerName(res.data.guardianName);
-        if (res.data.guardianCpf) setSignerCpf(res.data.guardianCpf);
-        if (res.data.guardianPhone) setSignerPhone(res.data.guardianPhone);
 
         if (res.data.isSigned && res.data.signatureDetails) {
           setOtpStep("confirmed");
@@ -88,7 +84,6 @@ export default function DocumentSignaturePage({
     loadDoc();
   }, [documentId]);
 
-  // Disparar código OTP via SMS/WhatsApp
   const handleRequestOtp = async () => {
     if (!signerName.trim()) {
       setOtpError("Por favor, preencha o nome completo do responsável.");
@@ -106,7 +101,7 @@ export default function DocumentSignaturePage({
     setOtpLoading(true);
     setOtpError(null);
 
-    const res = await sendSignatureOtpCode(signerPhone);
+    const res = await sendSignatureOtpCode(documentId, signerPhone);
     setOtpLoading(false);
 
     if (!res.success) {
@@ -117,7 +112,6 @@ export default function DocumentSignaturePage({
     }
   };
 
-  // Confirmar OTP de 6 dígitos
   const handleConfirmSignature = async () => {
     if (otpCode.trim().length !== 6) {
       setOtpError("Digite os 6 dígitos do código de verificação recebido.");
@@ -145,32 +139,22 @@ export default function DocumentSignaturePage({
     }
   };
 
-  // Enviar e-mail ao pressionar Enter ou clicar no botão
   const handleSendEmail = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-
-    if (!emailInput.trim() || !emailInput.includes("@")) {
-      setEmailError("Digite um e-mail válido.");
-      return;
-    }
 
     setEmailLoading(true);
     setEmailError(null);
     setEmailSuccess(null);
 
-    const res = await sendSignedDocumentEmail({
-      documentId,
-      recipientEmail: emailInput,
-      signerName: signerName || "Responsável Legal",
-      patientName: docData?.patientName || "Paciente",
-    });
+    // O destino é o e-mail cadastrado do responsável; o servidor não aceita endereço digitado.
+    const res = await sendSignedDocumentEmail({ documentId });
 
     setEmailLoading(false);
 
     if (!res.success) {
       setEmailError(res.error || "Não foi possível enviar o e-mail no momento.");
     } else {
-      setEmailSuccess(res.message || `Cópia enviada com sucesso para ${emailInput}!`);
+      setEmailSuccess(res.message || "Cópia enviada com sucesso!");
     }
   };
 
@@ -203,7 +187,6 @@ export default function DocumentSignaturePage({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 pb-16">
-      {/* Header Institucional Faça Amigos */}
       <header className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border-b border-emerald-900/40 sticky top-0 z-30 backdrop-blur-md bg-opacity-90">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -227,9 +210,7 @@ export default function DocumentSignaturePage({
         </div>
       </header>
 
-      {/* Main Content Container */}
       <main className="max-w-4xl mx-auto px-4 pt-8">
-        {/* Banner do Paciente */}
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 mb-6 shadow-xl backdrop-blur">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -252,7 +233,6 @@ export default function DocumentSignaturePage({
           </div>
         </div>
 
-        {/* Leitor de Documento / Termo */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden mb-8">
           <div className="bg-slate-800/60 border-b border-slate-800 px-6 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-slate-300 font-semibold text-sm">
@@ -267,7 +247,6 @@ export default function DocumentSignaturePage({
           </div>
         </div>
 
-        {/* ÁREA DE ASSINATURA ELETRÔNICA */}
         <div className="bg-gradient-to-b from-slate-900 to-slate-900/95 border border-emerald-900/50 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
           <div className="absolute -top-24 -right-24 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -293,7 +272,6 @@ export default function DocumentSignaturePage({
                 </div>
               )}
 
-              {/* Formulário de Identificação do Responsável */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5">
@@ -316,6 +294,8 @@ export default function DocumentSignaturePage({
                   <input
                     type="text"
                     value={signerCpf}
+                    inputMode="numeric"
+                    autoComplete="off"
                     onChange={(e) => setSignerCpf(e.target.value)}
                     placeholder="000.000.000-00"
                     disabled={otpStep === "sent"}
@@ -330,6 +310,8 @@ export default function DocumentSignaturePage({
                   <input
                     type="text"
                     value={signerPhone}
+                    inputMode="tel"
+                    autoComplete="tel"
                     onChange={(e) => setSignerPhone(e.target.value)}
                     placeholder="(11) 99999-8888"
                     disabled={otpStep === "sent"}
@@ -338,7 +320,6 @@ export default function DocumentSignaturePage({
                 </div>
               </div>
 
-              {/* Botão de Solicitação do OTP */}
               {otpStep === "initial" && (
                 <button
                   type="button"
@@ -360,7 +341,6 @@ export default function DocumentSignaturePage({
                 </button>
               )}
 
-              {/* Etapa 2: Inserção do Código OTP de 6 Dígitos */}
               {otpStep === "sent" && (
                 <div className="bg-slate-950 border border-emerald-800/40 p-6 rounded-2xl">
                   {otpMessage && (
@@ -422,7 +402,6 @@ export default function DocumentSignaturePage({
           {/* CASO 2: ASSINATURA CONFIRMADA COM SUCESSO - SELO E OPÇÃO DE E-MAIL */}
           {otpStep === "confirmed" && signatureResult && (
             <div>
-              {/* Selo Visual de Validação Jurídica */}
               <div className="bg-emerald-950/40 border border-emerald-500/30 p-6 rounded-2xl mb-8 relative">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-950">
@@ -441,8 +420,8 @@ export default function DocumentSignaturePage({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono bg-slate-950/70 p-4 rounded-xl border border-emerald-900/40">
                   <div>
                     <span className="text-slate-400 block">Assinado por:</span>
-                    <strong className="text-slate-200 text-sm font-sans">{signerName || docData.guardianName}</strong>
-                    <span className="text-slate-400 block mt-1">CPF: {signerCpf || docData.guardianCpf}</span>
+                    <strong className="text-slate-200 text-sm font-sans">{signerName}</strong>
+                    <span className="text-slate-400 block mt-1">CPF: {maskCpf(signerCpf)}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Data e Hora exatas:</span>
@@ -460,7 +439,6 @@ export default function DocumentSignaturePage({
                 </div>
               </div>
 
-              {/* OFERECER RECEBIMENTO POR E-MAIL */}
               <div className="bg-slate-950 border border-slate-800 p-6 rounded-2xl">
                 <div className="flex items-center gap-3 mb-3">
                   <Mail className="w-5 h-5 text-teal-400" />
@@ -488,13 +466,9 @@ export default function DocumentSignaturePage({
                 )}
 
                 <form onSubmit={handleSendEmail} className="flex flex-col sm:flex-row items-center gap-3">
-                  <input
-                    type="email"
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="seu.email@exemplo.com.br"
-                    className="w-full sm:flex-1 bg-slate-900 border border-slate-800 focus:border-teal-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-600 outline-none transition"
-                  />
+                  <p className="w-full sm:flex-1 text-sm text-slate-400">
+                    A cópia vai para o e-mail cadastrado na clínica.
+                  </p>
                   <button
                     type="submit"
                     disabled={emailLoading}

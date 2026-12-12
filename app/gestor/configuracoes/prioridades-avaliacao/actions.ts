@@ -1,10 +1,10 @@
 "use server";
 
+import { isValidPriorityLevel } from "@/lib/priority-level-pure";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
 
 export async function createPriority(
   formData: FormData
@@ -23,7 +23,7 @@ export async function createPriority(
     return { success: false, error: "Dê um rótulo à prioridade." };
   }
 
-  if (priority_level < 1 || priority_level > 10) {
+  if (!isValidPriorityLevel(priority_level)) {
     return {
       success: false,
       error: "O nível de prioridade deve estar entre 1 e 10.",
@@ -32,7 +32,6 @@ export async function createPriority(
 
   const supabase = await createClient();
 
-  // Check if priority level already exists for this insurer
   const { data: existing, error: checkError } = await supabase
     .from("evaluation_appointment_priorities")
     .select("id")
@@ -44,7 +43,7 @@ export async function createPriority(
   if (existing) {
     return {
       success: false,
-      error: `Já existe uma prioridade de nível ${priority_level} para este convênio.`,
+      error: `Já existe uma prioridade de nível ${priority_level} para este plano de saúde.`,
     };
   }
 
@@ -63,7 +62,10 @@ export async function createPriority(
     console.error("Error creating priority:", error);
     return {
       success: false,
-      error: "Você não tem permissão para criar prioridades.",
+      error:
+        error.code === "42501"
+          ? "Você não tem permissão para criar prioridades."
+          : "Não foi possível salvar a prioridade. Tente de novo.",
     };
   }
 

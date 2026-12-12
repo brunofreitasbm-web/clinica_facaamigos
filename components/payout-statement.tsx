@@ -88,9 +88,10 @@ export function PayoutStatementModal({
   return (
     <>
       <button
+        type="button"
         onClick={handleOpen}
         disabled={isDownloading}
-        className="inline-flex items-center gap-2 rounded-md border border-paper-line-strong bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-paper-subtle transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-paper-line-strong bg-paper px-4 py-2 text-xs font-semibold text-ink shadow-2xs transition-all duration-150 hover:bg-paper-subtle active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
       >
         {isDownloading ? "Gerando PDF..." : "📄 Extrato de Honorários PDF"}
       </button>
@@ -98,7 +99,6 @@ export function PayoutStatementModal({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm print:p-0 print:bg-white print:static">
           <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-paper shadow-2xl overflow-hidden print:max-h-none print:shadow-none print:w-full print:rounded-none">
-            {/* Header de Ações (Escondido ao imprimir) */}
             <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 bg-paper-subtle print:hidden">
               <div>
                 <h2 className="text-base font-bold text-ink">
@@ -110,22 +110,23 @@ export function PayoutStatementModal({
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={handlePrint}
                   disabled={isDownloading}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-150 hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {isDownloading ? "Gerando PDF..." : "🖨 Baixar / Imprimir PDF"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md border border-paper-line-strong px-3 py-2 text-xs font-medium text-ink hover:bg-paper-line"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-paper-line-strong px-4 py-2 text-xs font-semibold text-ink transition-all duration-150 hover:bg-paper-line active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
                 >
                   Fechar
                 </button>
               </div>
             </div>
 
-            {/* Conteúdo do Extrato Imprimível */}
             <div className="flex-1 overflow-y-auto p-8 text-ink space-y-6 print:overflow-visible print:p-6 print:space-y-4">
               <style>{`
                 @media print {
@@ -136,7 +137,6 @@ export function PayoutStatementModal({
               `}</style>
 
               <div className="print-payout space-y-6 print:space-y-4">
-                {/* Cabeçalho */}
                 <div className="flex items-center justify-between border-b-2 border-accent pb-4">
                   <div>
                     <Logo variant="horizontal" height={36} className="print:grayscale mb-2" />
@@ -150,7 +150,6 @@ export function PayoutStatementModal({
                   </div>
                 </div>
 
-                {/* Dados do Prestador */}
                 <div className="rounded-lg border border-paper-line p-4 bg-paper-subtle/40 grid grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-ink-soft">Profissional / Prestador:</span>
@@ -164,7 +163,6 @@ export function PayoutStatementModal({
                   </div>
                 </div>
 
-                {/* Resumo Financeiro */}
                 <div className="grid grid-cols-3 gap-4 text-xs">
                   <div className="rounded-lg border border-paper-line p-3 text-center">
                     <span className="text-ink-soft">Módulos Entregues</span>
@@ -193,7 +191,6 @@ export function PayoutStatementModal({
                   </div>
                 )}
 
-                {/* Tabela de Módulos/Indenizações */}
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold text-ink uppercase tracking-wider">
                     Discriminação dos Módulos Assistenciais do Período
@@ -220,7 +217,6 @@ export function PayoutStatementModal({
                   </table>
                 </div>
 
-                {/* Rodapé e Nota de Aprovação */}
                 <div className="border-t border-paper-line pt-4 text-xs text-ink-soft flex justify-between items-center">
                   <div>
                     <p>Status: <span className="font-semibold uppercase text-emerald-600">{data.status}</span></p>

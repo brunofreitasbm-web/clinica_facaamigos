@@ -1,3 +1,4 @@
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
@@ -5,6 +6,7 @@ import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc, todayInTimeZone } from "@/lib/timezone";
 import { addCalendarDays, buildWeek, weekBounds, buildMonthGrid, monthGridBounds } from "@/lib/calendar-grid";
 import { AgendaToolbar, type AgendaView } from "./agenda-toolbar";
+import { lockOn } from "@/lib/locks-server";
 import { DayAgendaList } from "./day-agenda-list";
 import { WeekAgenda } from "./week-agenda";
 import { MonthAgenda } from "./month-agenda";
@@ -57,6 +59,8 @@ export default async function TerapeutaAgendaPage({
       .select("id, full_name")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("role", "terapeuta")
+      .eq("hidden_in_app", false)
+      .eq("active", true)
       .order("full_name");
     therapists = data;
     therapistId = therapists?.some((t) => t.id === params.therapist) ? params.therapist! : (therapists?.[0]?.id ?? "");
@@ -100,17 +104,32 @@ export default async function TerapeutaAgendaPage({
   const rangeStartUtc = zonedDateTimeToUtc(rangeStart, "00:00", CLINIC_TIMEZONE).toISOString();
   const rangeEndUtc = zonedDateTimeToUtc(rangeEnd, "00:00", CLINIC_TIMEZONE).toISOString();
 
-  const { data: rows } = therapistId
-    ? await supabase
-        .from("appointments")
-        .select(
-          "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, is_provisional, patients(full_name), rooms(name)",
-        )
-        .eq("therapist_id", therapistId)
-        .gte("starts_at", rangeStartUtc)
-        .lt("starts_at", rangeEndUtc)
-        .order("starts_at")
-    : { data: null };
+  // Disponibilidade é o expediente semanal definido pela supervisão (somente
+  // leitura, ver ./my-availability.tsx): não depende do range da agenda.
+  const [{ data: rows }, { data: availabilityRows }, requireCheckin] = await Promise.all([
+    therapistId
+      ? supabase
+          .from("appointments")
+          .select(
+            "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, is_provisional, patients(full_name), rooms(name), session_notes(id)",
+          )
+          .eq("therapist_id", therapistId)
+          .gte("starts_at", rangeStartUtc)
+          .lt("starts_at", rangeEndUtc)
+          .not("status", "in", NON_OCCURRED_IN_FILTER)
+          .order("starts_at")
+      : { data: null },
+    therapistId
+      ? supabase
+          .from("professional_availability")
+          .select("day_of_week, start_time, end_time")
+          .eq("profile_id", therapistId)
+          .eq("active", true)
+          .order("day_of_week")
+          .order("start_time")
+      : { data: null },
+    view === "dia" ? lockOn(supabase, "checkin_recepcao") : false,
+  ]);
 
   const appointments = (rows ?? []).map((a) => ({
     id: a.id,
@@ -128,28 +147,8 @@ export default async function TerapeutaAgendaPage({
     checkoutAt: a.checkout_at,
   }));
 
-  // Badge de evolução pendente: só faz sentido no dia (a sessão precisa já
-  // ter sido realizada) e limitado ao range buscado — nunca a vida inteira
-  // do terapeuta (ver plano: evita N+1 e queries fora de escopo).
-  const realizedIdsInRange = appointments.filter((a) => a.status === "realizada").map((a) => a.id);
-  const { data: existingNotes } = realizedIdsInRange.length
-    ? await supabase.from("session_notes").select("appointment_id").in("appointment_id", realizedIdsInRange)
-    : { data: null };
-  const notedIds = new Set((existingNotes ?? []).map((n) => n.appointment_id));
-  const pendingNoteIds = realizedIdsInRange.filter((id) => !notedIds.has(id));
-
-  // Janela de atendimento cadastrada pela supervisão — somente leitura aqui
-  // (ver comentário em ./my-availability.tsx). Não depende do range da
-  // agenda: é o expediente semanal, igual em qualquer visão.
-  const { data: availabilityRows } = therapistId
-    ? await supabase
-        .from("professional_availability")
-        .select("day_of_week, start_time, end_time")
-        .eq("profile_id", therapistId)
-        .eq("active", true)
-        .order("day_of_week")
-        .order("start_time")
-    : { data: null };
+  // Badge de evolução pendente: limitado ao range buscado.
+  const pendingNoteIds = (rows ?? []).filter((a) => a.status === "realizada" && a.session_notes.length === 0).map((a) => a.id);
 
   const qs = therapistQs ? `&therapist=${therapistQs}` : "";
   const prevAnchor = view === "dia" ? addCalendarDays(anchor, -1) : view === "semana" ? addCalendarDays(anchor, -7) : addCalendarDays(anchor, -30);
@@ -188,7 +187,7 @@ export default async function TerapeutaAgendaPage({
         />
 
         {view === "dia" && (
-          <DayAgendaList sessions={appointments} pendingNoteIds={pendingNoteIds} isToday={anchor === today} />
+          <DayAgendaList requireCheckin={requireCheckin} sessions={appointments} pendingNoteIds={pendingNoteIds} isToday={anchor === today} />
         )}
         {view === "semana" && <WeekAgenda week={week} appointments={appointments} />}
         {view === "mes" && (

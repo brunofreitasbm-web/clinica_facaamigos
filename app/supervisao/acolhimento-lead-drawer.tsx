@@ -1,38 +1,22 @@
 "use client";
 
+import { useLockOff } from "@/components/use-lock-off";
 import { useState, useTransition } from "react";
-import {
-  updateIntakeLeadFields,
-  approveIntakeLeadsAndStartContact,
-  reviewIntakeLeadFile,
-  approveIntakeLeadDocuments,
-  rejectIntakeLeadDocuments,
-  resendIntakeSlots,
-  confirmIntakeLeadAppointment,
-  rejectIntakeLeadAppointment,
-  cancelIntakeLead,
-  retryIntakeLead,
-  getIntakeFileUrl,
-  reprocessLaudoExtraction,
-} from "./acolhimento-actions";
+import { updateIntakeLeadFields, approveIntakeLeadsAndStartContact, cancelIntakeLead, retryIntakeLead } from "./acolhimento/lead-actions";
+import { reviewIntakeLeadFile, reprocessLaudoExtraction } from "./acolhimento/lead-file-actions";
+import { approveIntakeLeadDocuments, rejectIntakeLeadDocuments } from "./acolhimento/document-review-actions";
+import { resendIntakeSlots, confirmIntakeLeadAppointment, rejectIntakeLeadAppointment } from "./acolhimento/appointment-actions";
 import { getValidityBadge } from "@/lib/document-categories";
 import type { LaudoExtraction } from "@/lib/laudo-extraction";
+import { REJECT_REASON_OPTIONS } from "@/lib/intake-reject-reasons";
 
 const CONFIDENCE_THRESHOLD = 0.7;
-
-const REJECT_REASONS = [
-  { value: "ilegivel", label: "Ilegível" },
-  { value: "incompleto", label: "Incompleto" },
-  { value: "vencido", label: "Vencido" },
-  { value: "documento_errado", label: "Documento errado" },
-  { value: "outro", label: "Outro" },
-];
 
 export type LeadFileRow = {
   id: string;
   original_name: string | null;
   mime_type: string;
-  kind: "laudo" | "guia" | "outro" | null;
+  kind: "laudo" | "guia" | "carteirinha" | "outro" | null;
   review_status: "pending" | "approved" | "rejected";
   extraction: LaudoExtraction | null;
   extraction_status: "pending" | "done" | "failed";
@@ -73,8 +57,8 @@ export type LeadRow = {
   files: LeadFileRow[];
 };
 
-function fieldClass(key: string, confidence: Record<string, number>): string {
-  const conf = confidence[key];
+function fieldClass(key: string, confidence?: Record<string, number> | null): string {
+  const conf = confidence?.[key];
   if (conf !== undefined && conf < CONFIDENCE_THRESHOLD) {
     return "input mt-1 border-status-negative-text bg-status-negative-text/5";
   }
@@ -188,10 +172,12 @@ export function AcolhimentoLeadDrawer({
   onClose: () => void;
 }) {
   const [isPending, startTransition] = useTransition();
+  const documentLockOff = useLockOff("documento_acolhimento");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [rejectReason, setRejectReason] = useState<string | null>(null);
   const [therapistId, setTherapistId] = useState(therapists[0]?.id ?? "");
-  const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+  // Só o Treino ABA ainda recebe sala daqui (e a ação a ignora); a avaliação é alocada pelo servidor.
+  const roomId = rooms[0]?.id ?? "";
   // O que a família vai escolher no WhatsApp: sessão de avaliação de 50min
   // (padrão) ou bloco de 2h de Treino ABA em turma — no Treino ABA a sala e
   // o horário vêm da turma, não daqui.
@@ -207,7 +193,7 @@ export function AcolhimentoLeadDrawer({
     });
   }
 
-  function handleFileAction(fileId: string, patch: { kind?: "laudo" | "guia" | "outro"; decision?: "approved" | "rejected" }) {
+  function handleFileAction(fileId: string, patch: { kind?: "laudo" | "guia" | "carteirinha" | "outro"; decision?: "approved" | "rejected" }) {
     startTransition(async () => {
       const res = await reviewIntakeLeadFile(fileId, patch);
       if (!res.success) setFeedback({ type: "error", text: res.error });
@@ -218,14 +204,6 @@ export function AcolhimentoLeadDrawer({
     startTransition(async () => {
       const res = await reprocessLaudoExtraction(fileId);
       if (!res.success) setFeedback({ type: "error", text: res.error });
-    });
-  }
-
-  function handleViewFile(fileId: string) {
-    startTransition(async () => {
-      const res = await getIntakeFileUrl(fileId);
-      if (res.success) window.open(res.url, "_blank", "noopener,noreferrer");
-      else setFeedback({ type: "error", text: res.error });
     });
   }
 
@@ -295,7 +273,7 @@ export function AcolhimentoLeadDrawer({
     });
   }
 
-  const approvedFiles = lead.files.filter((f) => f.review_status === "approved");
+  const missingDocument = !documentLockOff && lead.files.every((f) => f.review_status !== "approved");
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
@@ -357,7 +335,7 @@ export function AcolhimentoLeadDrawer({
               <Field label="Parentesco" name="guardian_relationship" defaultValue={lead.guardian_relationship ?? ""} confidence={lead.confidence} />
             </fieldset>
             <fieldset className="grid grid-cols-2 gap-3 rounded-md border border-paper-line-strong p-3">
-              <legend className="px-1 text-xs font-semibold text-ink-soft">Convênio / guia</legend>
+              <legend className="px-1 text-xs font-semibold text-ink-soft">Plano de saúde / guia</legend>
               <Field label="Nº carteirinha" name="card_number" defaultValue={lead.card_number ?? ""} confidence={lead.confidence} />
               <Field label="Nº guia" name="guide_number" defaultValue={lead.guide_number ?? ""} confidence={lead.confidence} />
               <Field label="Código do procedimento" name="procedure_code" defaultValue={lead.procedure_code ?? ""} confidence={lead.confidence} />
@@ -401,18 +379,19 @@ export function AcolhimentoLeadDrawer({
               {lead.files.map((file) => (
                 <div key={file.id} className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2 rounded-md border border-paper-line-strong bg-paper/40 p-2 text-xs">
-                    <button type="button" onClick={() => handleViewFile(file.id)} className="truncate text-left text-chart hover:underline">
+                    <a href={`/api/arquivos/acolhimento/${file.id}`} target="_blank" rel="noopener noreferrer" className="truncate text-left text-chart hover:underline">
                       {file.original_name || "arquivo"}
-                    </button>
+                    </a>
                     <div className="flex items-center gap-1.5">
                       <select
                         defaultValue={file.kind ?? ""}
-                        onChange={(e) => handleFileAction(file.id, { kind: e.target.value as "laudo" | "guia" | "outro" })}
+                        onChange={(e) => handleFileAction(file.id, { kind: e.target.value as "laudo" | "guia" | "carteirinha" | "outro" })}
                         className="rounded border border-paper-line-strong bg-white px-1.5 py-1 text-[11px]"
                       >
                         <option value="">Tipo…</option>
                         <option value="laudo">Laudo</option>
                         <option value="guia">Guia</option>
+                        <option value="carteirinha">Carteirinha</option>
                         <option value="outro">Outro</option>
                       </select>
                       {file.review_status === "pending" ? (
@@ -451,41 +430,35 @@ export function AcolhimentoLeadDrawer({
               <option value="avaliacao">Avaliação (sessão de 50min)</option>
               <option value="treino_aba">Treino ABA (bloco de 2h em turma)</option>
             </select>
-            <div className="grid grid-cols-2 gap-2">
-              <select value={therapistId} onChange={(e) => setTherapistId(e.target.value)} className="input">
-                {therapists.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              {offerKind === "treino_aba" ? (
-                <p className="self-center text-[11px] text-ink-soft">
-                  Sala e horário vêm da turma escolhida pela família (8h, 10h, 14h ou 16h).
-                </p>
-              ) : (
-                <select value={roomId} onChange={(e) => setRoomId(e.target.value)} className="input">
-                  {rooms.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
+            {offerKind === "treino_aba" ? (
+              <div className="grid grid-cols-2 gap-2">
+                <select value={therapistId} onChange={(e) => setTherapistId(e.target.value)} className="input">
+                  {therapists.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
                     </option>
                   ))}
                 </select>
-              )}
-            </div>
+                <p className="self-center text-[11px] text-ink-soft">
+                  Sala e horário vêm da turma escolhida pela família (8h, 10h, 14h ou 16h).
+                </p>
+              </div>
+            ) : (
+              <p className="text-[11px] text-ink-soft">Avaliador e sala são definidos automaticamente pelo sistema.</p>
+            )}
             <button
               type="button"
-              disabled={isPending || approvedFiles.length === 0}
+              disabled={isPending || missingDocument}
               onClick={handleApproveDocs}
               className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50"
-              title={approvedFiles.length === 0 ? "Aprove ao menos um arquivo antes" : undefined}
+              title={missingDocument ? "Aprove ao menos um arquivo antes" : undefined}
             >
               Aprovar documentos e enviar horários
             </button>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-paper-line pt-3">
               <span className="text-xs text-ink-soft">Pedir reenvio:</span>
-              {REJECT_REASONS.map((r) => (
+              {REJECT_REASON_OPTIONS.map((r) => (
                 <button
                   key={r.value}
                   type="button"

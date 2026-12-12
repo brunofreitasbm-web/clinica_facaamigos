@@ -1,14 +1,17 @@
+import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
-import { DOCUMENT_CATEGORY_LABEL, getValidityBadge } from "@/lib/document-categories";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { buildWhatsappLink } from "@/lib/whatsapp-message";
 import { logRecordAccess } from "@/lib/record-access-log";
 import { fmtDate as fmtDateShared } from "@/lib/format";
-import { DocumentViewButton } from "@/components/prontuario/document-view-button";
+import { DocumentsTable } from "@/components/prontuario/documents-table";
+import { DOCUMENT_ROW_COLUMNS, mapDocumentRows } from "@/lib/patient-dossier";
 import {
   PatientManagementPanel,
   type AppointmentRow,
@@ -19,6 +22,7 @@ import type { ChargeRow } from "./charges-panel";
 import type { PatientTagRow } from "./patient-tags";
 import { TeamPanel, type TeamMemberRow, type ProfileOption } from "./team-panel";
 import { GuardiansPanel, type GuardianRow } from "./guardians-panel";
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { PageContainer } from "@/components/page-container";
 
 export const dynamic = "force-dynamic";
@@ -36,12 +40,15 @@ export default async function GestaoPacientePage({
   const { data: patient, error: patientError } = await supabase
     .from("patients")
     .select(
-      "id, full_name, birth_date, status, complaint, cid, support_level, medication, allergies, comorbidities, entry_source, photo_storage_path",
+      "id, full_name, birth_date, status, complaint, cid, support_level, medication, allergies, comorbidities, entry_source, photo_storage_path, address_cep, address_logradouro, address_numero, address_complemento, address_bairro, address_cidade, address_uf, private_specialties",
     )
     .eq("id", id)
     .maybeSingle();
 
   if (!patient || patientError) notFound();
+
+  // Interessado ainda não é paciente: sem prontuário até o plano ser autorizado.
+  if (patient.status === "interessado") redirect("/recepcao/pacientes/pendencias");
 
   await logRecordAccess(supabase, id, "gestao");
 
@@ -62,7 +69,7 @@ export default async function GestaoPacientePage({
     supabase.from("patient_tags").select("id, label").eq("patient_id", id).order("created_at"),
     supabase
       .from("patient_insurance")
-      .select("id, insurer_id, plan_name, card_number, insurers(name)")
+      .select("id, insurer_id, is_private, plan_name, card_number, insurers(name)")
       .eq("patient_id", id),
     supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
     supabase
@@ -80,11 +87,12 @@ export default async function GestaoPacientePage({
       .from("appointments")
       .select("id, starts_at, status")
       .eq("patient_id", id)
+      .not("status", "in", NON_OCCURRED_IN_FILTER)
       .order("starts_at", { ascending: false })
       .limit(30),
     supabase
       .from("documents")
-      .select("id, category, uploaded_at, valid_until, shared_with_family")
+      .select(DOCUMENT_ROW_COLUMNS)
       .eq("patient_id", id)
       .order("uploaded_at", { ascending: false }),
   ]);
@@ -94,6 +102,8 @@ export default async function GestaoPacientePage({
     .select("id, full_name")
     .eq("clinic_id", DEV_CLINIC_ID)
     .in("role", ["terapeuta", "supervisor"])
+    .eq("hidden_in_app", false)
+    .eq("active", true)
     .order("full_name");
 
   const candidates: ProfileOption[] = candidatesRaw ?? [];
@@ -117,9 +127,13 @@ export default async function GestaoPacientePage({
   }));
 
   const primaryGuardian =
-    (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0] ?? null;
+    pickFinancialOrFirst(guardians) ?? null;
 
   const tags: PatientTagRow[] = (tagsRaw ?? []).map((t) => ({ id: t.id, label: t.label }));
+
+  const { data: specialtyOptions } = (insuranceRaw ?? []).some((pi) => pi.is_private)
+    ? await supabase.from("specialties").select("value, label").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("sort_order")
+    : { data: [] };
 
   const convenios: ConvenioRow[] = (insuranceRaw ?? []).map((pi) => ({
     id: pi.id,
@@ -128,9 +142,10 @@ export default async function GestaoPacientePage({
       (Array.isArray(pi.insurers) ? pi.insurers[0]?.name : pi.insurers?.name) ?? "Convênio sem nome",
     planName: pi.plan_name,
     cardNumber: pi.card_number,
+    particular: pi.is_private ? { options: specialtyOptions ?? [], selected: patient.private_specialties } : undefined,
   }));
 
-  const insurers: InsurerOption[] = insurersRaw ?? [];
+  const insurers: InsurerOption[] = (insurersRaw ?? []).filter((i) => !isParticularInsurerName(i.name));
 
   const professionals: ProfessionalRow[] = (teamRaw ?? []).map((t) => {
     const profile = Array.isArray(t.profiles) ? t.profiles[0] : t.profiles;
@@ -161,52 +176,7 @@ export default async function GestaoPacientePage({
   });
 
   const documentsContent = (
-    <table className="table">
-      <thead>
-        <tr>
-          <th>Documento</th>
-          <th>Categoria</th>
-          <th>Data</th>
-          <th>Visível à família</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {(documents ?? []).map((doc) => {
-          const validityBadge = getValidityBadge(doc.valid_until);
-          return (
-            <tr key={doc.id}>
-              <td className="font-semibold">
-                {DOCUMENT_CATEGORY_LABEL[doc.category] ?? doc.category}
-                {validityBadge && (
-                  <span
-                    className={`tag-status ml-2 ${validityBadge.label === "Vencido" ? "st-falta" : "st-agendada"}`}
-                  >
-                    {validityBadge.label}
-                  </span>
-                )}
-              </td>
-              <td>{doc.category}</td>
-              <td>
-                {fmtDate(doc.uploaded_at)}
-                {doc.valid_until && ` · válido até ${fmtDate(`${doc.valid_until}T00:00:00`)}`}
-              </td>
-              <td>{doc.shared_with_family ? "Sim" : "Não"}</td>
-              <td className="text-right">
-                <DocumentViewButton documentId={doc.id} />
-              </td>
-            </tr>
-          );
-        })}
-        {(documents ?? []).length === 0 && (
-          <tr>
-            <td colSpan={5} className="text-ink-faint">
-              Nenhum documento anexado.
-            </td>
-          </tr>
-        )}
-      </tbody>
-    </table>
+    <DocumentsTable documents={mapDocumentRows(documents)} />
   );
 
   const whatsappHref = primaryGuardian?.phone
@@ -222,7 +192,7 @@ export default async function GestaoPacientePage({
       const admin = createAdminClient();
       const { data: signed } = await admin.storage
         .from("patient-photos")
-        .createSignedUrl(patient.photo_storage_path, 900);
+        .createSignedUrl(patient.photo_storage_path, SIGNED_URL_TTL_SECONDS);
       photoUrl = signed?.signedUrl ?? null;
     } catch {
       photoUrl = null;
@@ -253,6 +223,15 @@ export default async function GestaoPacientePage({
           allergies={patient.allergies}
           comorbidities={patient.comorbidities}
           entrySource={patient.entry_source}
+          address={{
+            cep: patient.address_cep,
+            logradouro: patient.address_logradouro,
+            numero: patient.address_numero,
+            complemento: patient.address_complemento,
+            bairro: patient.address_bairro,
+            cidade: patient.address_cidade,
+            uf: patient.address_uf,
+          }}
           isArchived={patient.status === "arquivado"}
           whatsappHref={whatsappHref}
           tags={tags}

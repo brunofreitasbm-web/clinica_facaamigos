@@ -1,7 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
-
-type Supa = SupabaseClient<Database>;
+import type { Supa } from "@/lib/supa";
 
 // Escala padrão de pontuação por marco (PRD §8/§9.4-A: "checklist por
 // marco; pontuação por avaliação"), usada por protocolos licenciados sem
@@ -13,9 +10,15 @@ export const ASSESSMENT_SCORE_LABEL: Record<number, string> = {
   1: "Emergente",
   2: "Adquirido",
 };
-export const ASSESSMENT_MAX_SCORE = 2;
+const ASSESSMENT_MAX_SCORE = 2;
 
-export type ProtocolScale = { max: number; min: number; labels: Record<number, string> };
+export type ProtocolScale = {
+  max: number;
+  min: number;
+  labels: Record<number, string>;
+  notVerifiedLabel?: string;
+  legend?: Record<string, string>;
+};
 
 const DEFAULT_SCALE: ProtocolScale = { max: ASSESSMENT_MAX_SCORE, min: 0, labels: ASSESSMENT_SCORE_LABEL };
 
@@ -26,17 +29,32 @@ const DEFAULT_SCALE: ProtocolScale = { max: ASSESSMENT_MAX_SCORE, min: 0, labels
  */
 export function getProtocolScale(rawScale: unknown): ProtocolScale {
   if (!rawScale || typeof rawScale !== "object") return DEFAULT_SCALE;
-  const s = rawScale as { max?: unknown; min?: unknown; labels?: unknown };
+  const s = rawScale as {
+    max?: unknown;
+    min?: unknown;
+    labels?: unknown;
+    notVerifiedLabel?: unknown;
+    legend?: unknown;
+  };
   if (typeof s.max !== "number" || !s.labels || typeof s.labels !== "object") return DEFAULT_SCALE;
   const labels: Record<number, string> = {};
   for (const [key, value] of Object.entries(s.labels as Record<string, unknown>)) {
     if (typeof value === "string") labels[Number(key)] = value;
   }
   const min = typeof s.min === "number" ? s.min : 0;
-  return { max: s.max, min, labels };
+  const notVerifiedLabel = typeof s.notVerifiedLabel === "string" && s.notVerifiedLabel.trim() ? s.notVerifiedLabel : undefined;
+  let legend: Record<string, string> | undefined;
+  if (s.legend && typeof s.legend === "object") {
+    const parsed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(s.legend as Record<string, unknown>)) {
+      if (typeof v === "string") parsed[k] = v;
+    }
+    if (Object.keys(parsed).length > 0) legend = parsed;
+  }
+  return { max: s.max, min, labels, notVerifiedLabel, legend };
 }
 
-export type ProtocolItemRow = {
+type ProtocolItemRow = {
   id: string;
   domain: string;
   level: string | null;
@@ -46,14 +64,16 @@ export type ProtocolItemRow = {
   inverted: boolean;
 };
 
-export type AssessmentPoint = {
+type AssessmentPoint = {
   id: string;
   assessedAt: string;
   assessedByName: string;
   scores: Record<string, number>;
+  /** 'playground' = avaliação em ambiente naturalístico (pelo PDV vem sem perfil da clínica). */
+  source: string;
 };
 
-export type DomainTrendPoint = { assessedAt: string; pct: number };
+type DomainTrendPoint = { assessedAt: string; pct: number };
 export type DomainTrend = { domain: string; points: DomainTrendPoint[] };
 
 export type ProtocolTabData = {
@@ -104,36 +124,6 @@ function computeDomainTrends(items: ProtocolItemRow[], assessments: AssessmentPo
     .filter((d) => d.points.length > 0);
 }
 
-export type ProtocolOption = { id: string; name: string };
-
-/**
- * Versão leve de `getPatientProtocolTabs`: só id/nome dos protocolos
- * cadastrados pela clínica (licenciados ou genéricos) com item visível ao
- * usuário atual, sem carregar itens/avaliações/tendências. Usada pra montar
- * os botões de escolha de protocolo no início da intervenção (evolução da
- * sessão), antes de entrar na tela de avaliação em si.
- */
-export async function getPatientProtocolOptions(supabase: Supa, clinicId: string): Promise<ProtocolOption[]> {
-  const { data: protocols } = await supabase
-    .from("protocols")
-    .select("id, name")
-    .eq("clinic_id", clinicId)
-    .order("name");
-  const protocolList = protocols ?? [];
-  if (protocolList.length === 0) return [];
-
-  const { data: itemRows } = await supabase
-    .from("protocol_items")
-    .select("protocol_id")
-    .in(
-      "protocol_id",
-      protocolList.map((p) => p.id),
-    );
-  const visibleIds = new Set((itemRows ?? []).map((i) => i.protocol_id));
-
-  return protocolList.filter((p) => visibleIds.has(p.id));
-}
-
 /**
  * Protocolos da clínica (licenciados ou genéricos) com pelo menos um item
  * visível ao usuário atual (RLS de `protocol_items` já resolve certificação
@@ -149,8 +139,9 @@ export async function getPatientProtocolTabs(
 ): Promise<ProtocolTabData[]> {
   const { data: protocols } = await supabase
     .from("protocols")
-    .select("id, name, is_generic, scale")
+    .select("id, name, is_generic, scale, active")
     .eq("clinic_id", clinicId)
+    .eq("active", true)
     .order("name");
   const protocolList = protocols ?? [];
   if (protocolList.length === 0) return [];
@@ -168,7 +159,7 @@ export async function getPatientProtocolTabs(
       .order("item_code"),
     supabase
       .from("protocol_assessments")
-      .select("id, protocol_id, assessed_at, scores, profiles!assessed_by(full_name)")
+      .select("id, protocol_id, assessed_at, scores, source, profiles!assessed_by(full_name)")
       .eq("patient_id", patientId)
       .in("protocol_id", protocolIds)
       .order("assessed_at", { ascending: true }),
@@ -196,8 +187,9 @@ export async function getPatientProtocolTabs(
     list.push({
       id: a.id,
       assessedAt: a.assessed_at,
-      assessedByName: assessor?.full_name ?? "—",
+      assessedByName: assessor?.full_name ?? (a.source === "playground" ? "Equipe de avaliação" : "—"),
       scores: (a.scores as Record<string, number>) ?? {},
+      source: a.source,
     });
     assessmentsByProtocol.set(a.protocol_id, list);
   }

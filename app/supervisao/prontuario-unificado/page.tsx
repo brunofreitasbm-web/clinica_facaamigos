@@ -1,22 +1,31 @@
+import { maskCpf } from "@/lib/masks";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlaygroundDetail } from "@/lib/playground/detail";
+import type { NaturalisticVisitRecord } from "@/lib/playground/visit-records-pure";
+import { playgroundVisitRecords } from "@/lib/playground/visit-records-pure";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
 import { ShieldCheck, FileCheck, Search, Lock } from "lucide-react";
 import Link from "next/link";
-import { DOCUMENT_CATEGORY_LABEL, getValidityBadge } from "@/lib/document-categories";
+import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { logProntuarioAccess } from "./actions";
 import { PrintButton } from "./print-button";
 import { ShareFamilyButton } from "./share-family-button";
 import { PageContainer } from "@/components/page-container";
+import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
+import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
+import { HelpHint } from "@/components/ui/help-hint";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
 import { PatientTabs } from "@/components/prontuario/patient-tabs";
-import { DocumentViewButton } from "@/components/prontuario/document-view-button";
+import { DocumentsTable } from "@/components/prontuario/documents-table";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
 import { checkHasPendingPtsNotice } from "@/components/prontuario/notify-pts-actions";
 import { getPatientDossier } from "@/lib/patient-dossier";
 import { getPatientIdentitySummary } from "@/lib/patient-identity";
 import { getBehaviorCatalog } from "@/lib/behavior-catalog";
 import { getMetasTrabalhadas, type SessionNoteStructured } from "@/lib/session-note-fields";
+import { getAnamneseSummary } from "@/lib/anamnese-fields";
 import { fmtDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -44,22 +53,35 @@ export default async function ProntuarioUnificadoPage({
 }: {
   searchParams: Promise<{ q?: string; p?: string }>;
 }) {
-  const { q, p: selectedPatientId } = await searchParams;
+  const { q, p } = await searchParams;
+  return <ProntuarioUnificadoView q={q} patientId={p} />;
+}
+
+/**
+ * Corpo do prontuário. `embedded` = dentro do hub do paciente
+ * (/gestor/pacientes/[id]): o paciente já vem escolhido pela rota, então
+ * some o seletor lateral e o título.
+ */
+export async function ProntuarioUnificadoView({
+  q,
+  patientId: selectedPatientId,
+  embedded = false,
+}: {
+  q?: string;
+  patientId?: string;
+  embedded?: boolean;
+}) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  let canShareWithFamily = false;
-  if (user) {
-    const { data: viewerProfile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
-  }
+  const viewerPromise = supabase.auth.getUser().then(async ({ data: { user } }) =>
+    user ? (await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle()).data : null,
+  );
 
   let patientQuery = supabase
     .from("patients")
     .select("id, full_name, cpf, birth_date, status")
     .eq("clinic_id", DEV_CLINIC_ID)
+    .neq("status", "interessado") // interessado ainda não é paciente (sem prontuário)
     .order("full_name", { ascending: true })
     .limit(30);
 
@@ -67,9 +89,28 @@ export default async function ProntuarioUnificadoPage({
     patientQuery = patientQuery.ilike("full_name", `%${q.trim()}%`);
   }
 
-  const { data: patientRows } = await patientQuery;
+  // Embutido não mostra o seletor lateral: o paciente é buscado só pelo id, abaixo.
+  const [viewerProfile, patientRows] = await Promise.all([
+    viewerPromise,
+    embedded ? null : patientQuery.then((r) => r.data),
+  ]);
+  const canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
+  const showPlaygroundTab = canViewPlaygroundAssessmentsByProfile(viewerProfile);
   const patientList = patientRows ?? [];
-  const selectedPatient = selectedPatientId ? patientList.find((p) => p.id === selectedPatientId) ?? null : null;
+  let selectedPatient = selectedPatientId ? patientList.find((p) => p.id === selectedPatientId) ?? null : null;
+  // A lista da esquerda traz só 30 pacientes (ordem alfabética): o link direto
+  // `?p=<id>` do painel de leads do WhatsApp ("Abrir prontuário") não pode
+  // depender de o paciente estar entre os 30 primeiros.
+  if (selectedPatientId && !selectedPatient) {
+    const { data: byId } = await supabase
+      .from("patients")
+      .select("id, full_name, cpf, birth_date, status")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .neq("status", "interessado")
+      .eq("id", selectedPatientId)
+      .maybeSingle();
+    selectedPatient = byId ?? null;
+  }
 
   let timeline: TimelineItem[] = [];
   let signedNotesCount = 0;
@@ -79,19 +120,30 @@ export default async function ProntuarioUnificadoPage({
   let shareableGoals: { id: string; description: string; statusLabel: string }[] = [];
   let shareableMeetings: { id: string; kindLabel: string; heldAt: string }[] = [];
 
+  // Ficha completa embutida no quadro principal (mesmo conteúdo de
+  // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
+  // Supervisão vê valores de convênio, diferente do terapeuta) — ao
+  // selecionar um paciente à esquerda a supervisão já cai direto na ficha,
+  // sem precisar navegar para outra tela.
+  let dossier: Awaited<ReturnType<typeof getPatientDossier>> | null = null;
+  let identity: Awaited<ReturnType<typeof getPatientIdentitySummary>> | null = null;
+  let behaviorCatalog: Awaited<ReturnType<typeof getBehaviorCatalog>> = [];
+  let hasPendingPtsNotice = false;
+  let naturalistic: NaturalisticVisitRecord[] = [];
+  const goalDescriptionById = new Map<string, string>();
+
   if (selectedPatient) {
+    // Antes das consultas: a contagem de acessos abaixo inclui este.
     await logProntuarioAccess(selectedPatient.id);
 
-    const [notesRes, assessmentsRes, meetingsRes, documentsRes, accessRes, treatmentPlanRes] = await Promise.all([
-      supabase
-        .from("session_notes")
-        .select("id, version, free_text, signed_at, created_at_server, appointments!inner(patient_id, starts_at), profiles!session_notes_therapist_id_fkey(full_name)")
-        .eq("appointments.patient_id", selectedPatient.id)
-        .order("created_at_server", { ascending: false })
-        .limit(20),
+    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, accessRes, playgroundSeries] = await Promise.all([
+      getPatientDossier(supabase, selectedPatient.id, { includeBilling: true, notesLimit: 20 }),
+      getPatientIdentitySummary(supabase, selectedPatient.id),
+      getBehaviorCatalog(supabase, { activeOnly: false }),
+      checkHasPendingPtsNotice(selectedPatient.id),
       supabase
         .from("protocol_assessments")
-        .select("id, assessed_at, scores, protocols(name), profiles!assessed_by(full_name)")
+        .select("id, assessed_at, scores, source, protocols(name), profiles!assessed_by(full_name)")
         .eq("patient_id", selectedPatient.id)
         .order("assessed_at", { ascending: false })
         .limit(10),
@@ -102,27 +154,23 @@ export default async function ProntuarioUnificadoPage({
         .order("held_at", { ascending: false })
         .limit(10),
       supabase
-        .from("documents")
-        .select("id, uploaded_at, category, note, profiles!uploaded_by(full_name)")
-        .eq("patient_id", selectedPatient.id)
-        .order("uploaded_at", { ascending: false })
-        .limit(10),
-      supabase
         .from("record_access_log")
         .select("id, accessed_at")
         .eq("patient_id", selectedPatient.id)
         .gte("accessed_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
-      supabase
-        .from("treatment_plans")
-        .select("id")
-        .eq("patient_id", selectedPatient.id)
-        .eq("status", "aprovado")
-        .order("version", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      // Admin: a RLS limita o supervisor; o acesso já é restrito por showPlaygroundTab.
+      showPlaygroundTab ? getPlaygroundDetail(createAdminClient(), selectedPatient.id) : Promise.resolve([]),
     ]);
+    naturalistic = playgroundVisitRecords(playgroundSeries);
 
-    const notes = notesRes.data ?? [];
+    // A aba de evolução mostra 10; a linha do tempo, 20.
+    dossier = { ...dossierRes, notes: dossierRes.notes.slice(0, 10) };
+    identity = identityRes;
+    behaviorCatalog = catalogRes;
+    hasPendingPtsNotice = ptsRes;
+    const documentRows = dossier.documentRows.slice(0, 10);
+
+    const notes = dossier.noteRows;
     totalNotesCount = notes.length;
     signedNotesCount = notes.filter((n) => n.signed_at).length;
 
@@ -145,7 +193,7 @@ export default async function ProntuarioUnificadoPage({
         id: `assessment-${a.id}`,
         date: a.assessed_at,
         type: `Avaliação de Protocolo — ${protocol?.name ?? "Protocolo"}`,
-        author: evaluator?.full_name ?? "Avaliador",
+        author: evaluator?.full_name ?? (a.source === "playground" ? "Equipe de avaliação" : "Avaliador"),
         summary: "Aplicação registrada com pontuações no protocolo.",
         detail: "Ver detalhes na ficha de avaliação do paciente",
       };
@@ -163,7 +211,7 @@ export default async function ProntuarioUnificadoPage({
       };
     });
 
-    const documentItems: TimelineItem[] = (documentsRes.data ?? []).map((d: any) => {
+    const documentItems: TimelineItem[] = documentRows.map((d) => {
       const uploader = Array.isArray(d.profiles) ? d.profiles[0] : d.profiles;
       return {
         id: `doc-${d.id}`,
@@ -175,7 +223,25 @@ export default async function ProntuarioUnificadoPage({
       };
     });
 
-    timeline = [...noteItems, ...assessmentItems, ...meetingItems, ...documentItems]
+    const anamneseItems: TimelineItem[] = dossier.anamneses.map((a) => ({
+      id: `anamnese-${a.id}`,
+      date: a.conductedAt,
+      type: "1ª Avaliação · Anamnese",
+      author: a.evaluatorName,
+      summary: truncate(getAnamneseSummary(a)),
+      detail: "Registro da 1ª avaliação pelo avaliador",
+    }));
+
+    const naturalisticItems: TimelineItem[] = naturalistic.map((v) => ({
+      id: `naturalistic-${v.key}`,
+      date: v.scheduledStart,
+      type: `Avaliação Naturalística · Visita ${v.visitNo}`,
+      author: v.authors.join(", ") || "Equipe de avaliação",
+      summary: `${v.groups.reduce((n, g) => n + g.items.length, 0)} itens avaliados em ${v.locationName}.`,
+      detail: "Avaliação em ambiente naturalístico",
+    }));
+
+    timeline = [...noteItems, ...anamneseItems, ...naturalisticItems, ...assessmentItems, ...meetingItems, ...documentItems]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 30);
 
@@ -185,60 +251,23 @@ export default async function ProntuarioUnificadoPage({
     // ShareFamilyButton) — só documentos, metas ativas/atingidas do plano
     // aprovado e reuniões; nunca evoluções clínicas nem avaliações de
     // protocolo (§9.4-A, ver generateFamilyShare em ./actions.ts).
-    shareableDocuments = (documentsRes.data ?? []).map((d: any) => ({
+    shareableDocuments = documentRows.map((d) => ({
       id: d.id,
       categoryLabel: DOCUMENT_CATEGORY_LABEL[d.category] ?? d.category,
       uploadedAt: fmt(d.uploaded_at),
     }));
 
-    const treatmentPlanId = treatmentPlanRes.data?.id;
-    if (treatmentPlanId) {
-      const { data: goalsData } = await supabase
-        .from("plan_goals")
-        .select("id, description, status")
-        .eq("treatment_plan_id", treatmentPlanId)
-        .in("status", ["ativa", "atingida"]);
-
-      shareableGoals = (goalsData ?? []).map((g) => ({
-        id: g.id,
-        description: g.description,
-        statusLabel: g.status === "atingida" ? "Atingida" : "Em andamento",
-      }));
-    }
+    shareableGoals = dossier.approvedGoals.map((g) => ({
+      id: g.id,
+      description: g.description,
+      statusLabel: g.status === "atingida" ? "Atingida" : "Em andamento",
+    }));
 
     shareableMeetings = (meetingsRes.data ?? []).map((m: any) => ({
       id: m.id,
       kindLabel: m.kind === "revisao_pts" ? "Revisão de PTS" : m.kind === "devolutiva" ? "Devolutiva" : m.kind,
       heldAt: fmt(m.held_at),
     }));
-  }
-
-  // Ficha completa embutida no quadro principal (mesmo conteúdo de
-  // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
-  // Supervisão vê valores de convênio, diferente do terapeuta) — ao
-  // selecionar um paciente à esquerda a supervisão já cai direto na ficha,
-  // sem precisar navegar para outra tela.
-  let dossier: Awaited<ReturnType<typeof getPatientDossier>> | null = null;
-  let identity: Awaited<ReturnType<typeof getPatientIdentitySummary>> | null = null;
-  let behaviorCatalog: Awaited<ReturnType<typeof getBehaviorCatalog>> = [];
-  let hasPendingPtsNotice = false;
-  const goalDescriptionById = new Map<string, string>();
-  let guardianContacts: { guardian_id: string; guardian_name: string; phone: string; is_emergency_contact: boolean }[] = [];
-
-  if (selectedPatient) {
-    const [dossierRes, identityRes, catalogRes, ptsRes, contactsRes] = await Promise.all([
-      getPatientDossier(supabase, selectedPatient.id, { includeBilling: true }),
-      getPatientIdentitySummary(supabase, selectedPatient.id),
-      getBehaviorCatalog(supabase, { activeOnly: false }),
-      checkHasPendingPtsNotice(selectedPatient.id),
-      supabase.rpc("patient_contact_summary", { p_patient_id: selectedPatient.id }),
-    ]);
-
-    dossier = dossierRes;
-    identity = identityRes;
-    behaviorCatalog = catalogRes;
-    hasPendingPtsNotice = ptsRes;
-    guardianContacts = contactsRes.data ?? [];
 
     const allMetaGoalIds = Array.from(
       new Set(dossier.notes.flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id))),
@@ -249,15 +278,15 @@ export default async function ProntuarioUnificadoPage({
     }
   }
 
+  const guardianContacts = identity?.guardians ?? [];
+
   return (
-    <main className="flex flex-1 flex-col pb-16" style={{ background: "var(--color-bg)" }}>
+    <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
+      {!embedded && <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="pacientes" showPlayground={showPlaygroundTab} />}
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-1">
-              Conformidade Regulatória CFP / ANS / LGPD
-            </h6>
-            <h1 className="m-0">Prontuário Eletrônico Unificado & Trilha de Auditoria</h1>
+            {!embedded && <h1 className="m-0">Prontuário Eletrônico Unificado & Trilha de Auditoria</h1>}
           </div>
           {selectedPatient && (
             <div className="flex items-center gap-2">
@@ -274,8 +303,8 @@ export default async function ProntuarioUnificadoPage({
           )}
         </div>
 
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr]">
-          <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
+        <section className={embedded ? "grid grid-cols-1 gap-8" : "grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr]"}>
+          {!embedded && <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <h4 className="mb-3">Selecionar Paciente</h4>
             <div className="relative mb-4">
               <Search className="absolute left-3 top-2.5 text-ink-faint" size={16} />
@@ -308,12 +337,12 @@ export default async function ProntuarioUnificadoPage({
                         </span>
                       )}
                     </div>
-                    {pt.cpf && <div className="text-[11px] text-ink-faint">CPF: {pt.cpf}</div>}
+                    {pt.cpf && <div className="text-[11px] text-ink-faint">CPF: {maskCpf(pt.cpf)}</div>}
                   </Link>
                 );
               })}
             </div>
-          </div>
+          </div>}
 
           <div className="flex flex-col gap-6">
             {!selectedPatient ? (
@@ -326,39 +355,41 @@ export default async function ProntuarioUnificadoPage({
                   <div className="rounded-xl border p-5 bg-white shadow-sm">
                     <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
                       <ShieldCheck size={16} className="text-emerald-600" /> Evoluções Assinadas
+                      <HelpHint label="Sobre Evoluções Assinadas" text="Últimas evoluções clínicas registradas." />
                     </div>
                     <div className="text-lg font-bold text-emerald-700">
                       {signedNotesCount} de {totalNotesCount}
                     </div>
-                    <span className="text-[11px] text-ink-faint">Últimas evoluções clínicas registradas</span>
                   </div>
 
                   <div className="rounded-xl border p-5 bg-white shadow-sm">
                     <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
                       <FileCheck size={16} className="text-blue-600" /> Versionamento
+                      <HelpHint label="Sobre Versionamento" text="Toda edição gera uma nova versão encadeada." />
                     </div>
                     <div className="text-lg font-bold text-blue-700">Imutável por versão</div>
-                    <span className="text-[11px] text-ink-faint">Toda edição gera nova versão encadeada</span>
                   </div>
 
                   <div className="rounded-xl border p-5 bg-white shadow-sm">
                     <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
                       <Lock size={16} className="text-purple-600" /> Acessos ao Prontuário (30 dias)
+                      <HelpHint label="Sobre Acessos ao Prontuário" text="Trilha LGPD: cada acesso ao prontuário fica registrado." />
                     </div>
                     <div className="text-lg font-bold text-purple-700">{accessCount30d} acesso{accessCount30d === 1 ? "" : "s"}</div>
-                    <span className="text-[11px] text-ink-faint">Trilha LGPD — registrado em record_access_log</span>
                   </div>
                 </div>
 
                 {dossier && (
                   <div className="rounded-xl border shadow-sm overflow-hidden" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
                     <PatientIdentityBar
+                      patientId={selectedPatient.id}
                       patientName={selectedPatient.full_name}
                       insurance={identity?.insurance ?? null}
                       emergencyContact={identity?.emergencyContact ?? null}
                     />
 
                     <PatientTabs
+                      key={selectedPatient.id}
                       frequency={dossier.frequency}
                       goals={dossier.goals}
                       planStatusLabel={dossier.planStatusLabel}
@@ -381,7 +412,7 @@ export default async function ProntuarioUnificadoPage({
                       authorizationText={
                         identity?.activeAuthorization ? (
                           <span>
-                            {identity.insurance?.insurerName ?? "Convênio"} · {identity.activeAuthorization.guideNumber ?? "sem nº de guia"}
+                            {identity.insurance?.insurerName ?? "Plano de Saúde"} · {identity.activeAuthorization.guideNumber ?? "sem nº de guia"}
                             <br />
                             <span className="text-ink-faint">
                               {identity.activeAuthorization.sessionsUsed} de {identity.activeAuthorization.sessionsAuthorized} sessões usadas ·
@@ -408,51 +439,13 @@ export default async function ProntuarioUnificadoPage({
                         href: n.appointmentId ? `/terapeuta/evolucao/${n.appointmentId}` : undefined,
                         historyHref: n.appointmentId ? `/terapeuta/evolucao/${n.appointmentId}/historico` : undefined,
                       }))}
+                      anamneses={dossier.anamneses}
+                      naturalistic={naturalistic}
+                      anamneseHref={`/supervisao/pacientes/${selectedPatient.id}/anamnese`}
                       documentsContent={
                         <>
                           <div className="overflow-x-auto">
-                            <table className="table">
-                              <thead>
-                                <tr>
-                                  <th>Documento</th>
-                                  <th>Data</th>
-                                  <th>Visível à família</th>
-                                  <th></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {dossier.documents.map((doc) => {
-                                  const validityBadge = getValidityBadge(doc.validUntil);
-                                  return (
-                                    <tr key={doc.id}>
-                                      <td className="font-semibold">
-                                        {DOCUMENT_CATEGORY_LABEL[doc.category] ?? doc.category}
-                                        {validityBadge && (
-                                          <span className={`tag-status ml-2 ${validityBadge.label === "Vencido" ? "st-falta" : "st-agendada"}`}>
-                                            {validityBadge.label}
-                                          </span>
-                                        )}
-                                      </td>
-                                      <td>
-                                        {fmt(doc.uploadedAt)}
-                                        {doc.validUntil && ` · válido até ${fmt(`${doc.validUntil}T00:00:00`)}`}
-                                      </td>
-                                      <td>{doc.sharedWithFamily ? "Sim" : "Não"}</td>
-                                      <td className="text-right">
-                                        <DocumentViewButton documentId={doc.id} />
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                                {dossier.documents.length === 0 && (
-                                  <tr>
-                                    <td colSpan={4} className="text-ink-faint">
-                                      Nenhum documento anexado.
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
+                            <DocumentsTable documents={dossier.documents} />
                           </div>
                           <div className="mt-4">
                             <DocumentUploadForm patientId={selectedPatient.id} />

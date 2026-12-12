@@ -1,18 +1,23 @@
 "use server";
 
+import { CLINIC_DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { randomUUID } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
-import { sendTwilioWhatsApp } from "@/lib/twilio";
+import { sendWhatsApp } from "@/lib/whatsapp";
 import { FamilyShareDocument } from "@/lib/family-share-pdf";
 import { getClinicIdentity } from "@/lib/clinic-identity";
 
 /** Registra no LGPD access log (record_access_log) que este prontuário unificado foi aberto para o paciente — mesma trilha que alimenta /gestor/auditoria. */
 export async function logProntuarioAccess(patientId: string): Promise<void> {
+  // Sem papel de Supervisão/Gestão não grava trilha de acesso em nome de ninguém.
+  const gate = await requireStaff(["supervisor"]);
+  if (!gate.ok) return;
   const supabase = await createClient();
   await supabase.rpc("log_patient_access", { p_patient_id: patientId, p_reason: "prontuario" });
 }
@@ -47,19 +52,11 @@ export async function generateFamilyShare(patientId: string, selection: FamilySh
     return { success: false, error: "Selecione ao menos um item para compartilhar com a família." };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+  const gate = await requireStaff(["supervisor"]);
+  if (!gate.ok) return { success: false, error: gate.error };
 
-  const { data: profile } = await supabase.from("profiles").select("role, full_name").eq("id", user.id).maybeSingle();
-  if (profile?.role && profile.role !== "supervisor" && profile.role !== "gestor") {
-    return {
-      success: false,
-      error: "Apenas usuários com perfil de Supervisão têm permissão para compartilhar o prontuário com a família.",
-    };
-  }
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", gate.userId).maybeSingle();
 
   const { data: patient } = await supabase.from("patients").select("id, full_name, clinic_id").eq("id", patientId).maybeSingle();
   if (!patient) return { success: false, error: "Paciente não encontrado." };
@@ -135,7 +132,7 @@ export async function generateFamilyShare(patientId: string, selection: FamilySh
     patient_id: patientId,
     category: "compartilhamento_familia",
     storage_path: storagePath,
-    uploaded_by: user.id,
+    uploaded_by: gate.userId,
     shared_with_family: true,
   });
 
@@ -152,7 +149,7 @@ export async function generateFamilyShare(patientId: string, selection: FamilySh
   }
 
   const { error: uploadError } = await admin.storage
-    .from("clinic-documents")
+    .from(CLINIC_DOCUMENTS_BUCKET)
     .upload(storagePath, pdfBuffer, { contentType: "application/pdf", upsert: false });
 
   if (uploadError) {
@@ -174,7 +171,7 @@ export async function generateFamilyShare(patientId: string, selection: FamilySh
       .maybeSingle();
 
     if (guardian?.phone) {
-      const result = await sendTwilioWhatsApp({
+      const result = await sendWhatsApp({
         to: guardian.phone,
         message: `Olá! Um novo documento sobre o acompanhamento de ${patient.full_name} foi compartilhado no portal da família. Acesse o portal para visualizar. 💙`,
       });

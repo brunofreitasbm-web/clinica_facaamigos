@@ -3,21 +3,44 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
-import { logRecordAccess } from "@/lib/record-access-log";
+import { mergeDuplicatesOf } from "@/lib/patient-merge";
+import { setPatientParticular } from "@/app/actions/patient-particular";
+import { parsePlanChoice } from "@/lib/plan-choice-pure";
+import { EMAIL_RE } from "@/lib/email-format-pure";
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 
 export type CreateInteressadoInput = {
   fullName: string;
   birthDate: string;
   guardianName: string;
   guardianPhone: string;
+  guardianEmail?: string;
   guardianRelationship?: string;
   origin?: string;
   chiefComplaint?: string;
+  /** id do convênio ou `particular` (obrigatório). Ver lib/plan-choice-pure.ts. */
+  planChoice?: string;
+  /** Particular: `specialties.value` do que a família fechou. */
+  privateSpecialties?: string[];
 };
 
+/** Opções do cadastro: convênios (sem a linha "Particular") e especialidades ativas. */
+export async function listIntakeOptions(): Promise<{
+  insurers: { id: string; name: string }[];
+  specialties: { value: string; label: string }[];
+}> {
+  const supabase = await createClient();
+  const [{ data: insurers }, { data: specialties }] = await Promise.all([
+    supabase.from("insurers").select("id, name").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase.from("specialties").select("value, label").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("sort_order"),
+  ]);
+  return { insurers: (insurers ?? []).filter((i) => !isParticularInsurerName(i.name)), specialties: specialties ?? [] };
+}
+
 /**
- * Interessado Rápido (≤ 30 segundos - §9.1 do PRD)
- * Cadastra o paciente com status inicial 'interessado' e vincula o primeiro responsável.
+ * Novo paciente (≤ 30 segundos - §9.1 do PRD).
+ * Quem a recepção cadastra aqui já falou com um humano da clínica: não é lead. Nasce paciente
+ * (status 'avaliacao', aparece em Pacientes) com o plano escolhido: convênio ou particular. Particular segue direto para a Agenda de 1ª avaliação.
  */
 export async function createInteressadoAction(input: CreateInteressadoInput): Promise<{ success: boolean; patientId?: string; error?: string }> {
   try {
@@ -38,14 +61,27 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
       return { success: false, error: "Data de nascimento é obrigatória." };
     }
 
-    // 1. Inserir paciente em status 'interessado'
+    const guardianEmail = input.guardianEmail?.trim().toLowerCase() || null;
+    if (guardianEmail && !EMAIL_RE.test(guardianEmail)) {
+      return { success: false, error: "E-mail do responsável inválido." };
+    }
+
+    const plan = parsePlanChoice(input.planChoice);
+    if (!plan || plan.kind === "undefined") {
+      return { success: false, error: "Escolha o plano: Particular ou o convênio." };
+    }
+    if (plan.kind === "particular" && !input.privateSpecialties?.length) {
+      return { success: false, error: "Marque o que o paciente fechou." };
+    }
+
+    // 1. Inserir o paciente já como paciente ('avaliacao'), não como lead.
     const { data: patient, error: patientErr } = await supabase
       .from("patients")
       .insert({
         clinic_id: DEV_CLINIC_ID,
         full_name: input.fullName.trim(),
         birth_date: input.birthDate,
-        status: "interessado",
+        status: "avaliacao",
         entry_source: input.origin || "Recepção",
         complaint: input.chiefComplaint?.trim() || null,
       })
@@ -57,11 +93,11 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
       return { success: false, error: patientErr?.message || "Falha ao criar paciente." };
     }
 
-    // 2. Inserir o primeiro responsável (guardian)
     const { error: guardianErr } = await supabase.from("guardians").insert({
       patient_id: patient.id,
       full_name: input.guardianName.trim() || `Responsável de ${input.fullName.trim()}`,
       phone: input.guardianPhone.trim(),
+      email: guardianEmail,
       relationship: input.guardianRelationship || "Responsável",
       is_emergency_contact: true,
       is_financial: true,
@@ -80,102 +116,34 @@ export async function createInteressadoAction(input: CreateInteressadoInput): Pr
       };
     }
 
-    revalidatePath("/recepcao");
-    revalidatePath("/recepcao/pacientes");
+    // Já existia a mesma criança (mesmo responsável/telefone/nascimento)? Fica um só.
+    const survivorId = await mergeDuplicatesOf(patient.id);
 
-    return { success: true, patientId: patient.id };
+    // 3. Plano no sobrevivente da mescla.
+    let planWarning: string | undefined;
+    if (plan.kind === "particular") {
+      const res = await setPatientParticular(survivorId, true);
+      if (!res.success) planWarning = res.error;
+      else {
+        const { error: specialtiesErr } = await supabase
+          .from("patients")
+          .update({ private_specialties: input.privateSpecialties })
+          .eq("id", survivorId);
+        if (specialtiesErr) planWarning = "Paciente cadastrado, mas as especialidades não foram salvas. Marque na ficha do paciente.";
+      }
+    } else {
+      const { data: existing } = await supabase.from("patient_insurance").select("id").eq("patient_id", survivorId).limit(1);
+      if (!existing?.length) {
+        const { error: insuranceErr } = await supabase.from("patient_insurance").insert({ patient_id: survivorId, insurer_id: plan.insurerId });
+        if (insuranceErr) planWarning = "Paciente cadastrado, mas o plano não foi salvo. Defina o plano no item da Fila de entrada.";
+      }
+    }
+
+    revalidatePath("/recepcao", "layout");
+
+    return { success: true, patientId: survivorId, ...(planWarning ? { error: planWarning } : {}) };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Erro inesperado ao criar interessado.";
     return { success: false, error: msg };
-  }
-}
-
-/**
- * Converter Sessão Provisória para Real (§9.1 do PRD)
- * Transiciona `is_provisional = false` vinculando a `authorization_id` autorizada.
- */
-export async function convertProvisionalAppointmentAction(
-  appointmentId: string,
-  authorizationId: string,
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient();
-
-    if (!authorizationId) {
-      return { success: false, error: "É necessário selecionar uma autorização válida." };
-    }
-
-    const { error } = await supabase
-      .from("appointments")
-      .update({
-        is_provisional: false,
-        authorization_id: authorizationId,
-      })
-      .eq("id", appointmentId);
-
-    if (error) {
-      console.error("Erro ao converter agendamento provisório:", error);
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath("/recepcao");
-    revalidatePath("/recepcao/agenda");
-
-    return { success: true };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Erro inesperado ao converter agendamento.";
-    return { success: false, error: msg };
-  }
-}
-
-/**
- * Registrar Falta / Cancelamento com Motivo Padronizado (§9.2 do PRD)
- */
-export async function recordSessionAbsenceAction(input: {
-  appointmentId: string;
-  status: "cancelada_familia" | "cancelada_clinica" | "falta_familia" | "falta_clinica";
-  cancelReason: string;
-  cancelledByRole?: string;
-}): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    const { error } = await supabase
-      .from("appointments")
-      .update({
-        status: input.status,
-        cancel_reason: input.cancelReason,
-        cancelled_at: new Date().toISOString(),
-        cancelled_by: user?.id || null,
-      })
-      .eq("id", input.appointmentId);
-
-    if (error) {
-      console.error("Erro ao registrar falta/cancelamento:", error);
-      return { success: false, error: error.message };
-    }
-
-    revalidatePath("/recepcao");
-    revalidatePath("/recepcao/agenda");
-
-    return { success: true };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Erro ao registrar ausência.";
-    return { success: false, error: msg };
-  }
-}
-
-/**
- * Registrar Acesso a Prontuário para LGPD Compliance (§9.5 do PRD)
- */
-export async function logPatientRecordAccessAction(patientId: string, reason: string): Promise<void> {
-  try {
-    const supabase = await createClient();
-    await logRecordAccess(supabase, patientId, reason);
-  } catch (err) {
-    console.error("Erro ao registrar log de acesso LGPD:", err);
   }
 }

@@ -1,17 +1,23 @@
-// lib/registration-drafts-ingest.ts
 // "Cadastro assistido por IA" — ponto de entrada dos dois canais (WhatsApp e
 // portal da família) que alimentam a mesma fila de rascunhos
 // (`registration_drafts`/`registration_draft_files`). Este módulo só baixa e
 // guarda arquivos — a extração de verdade (chamada ao Gemini) acontece
-// depois, via cron (lib/registration-drafts-process.ts), pra não segurar a
-// resposta do webhook do Twilio além dos ~15s que a Twilio tolera.
+// depois (lib/registration-drafts-process.ts) — em segundo plano logo após o
+// webhook responder (lib/whatsapp-cold-media.ts) e, como rede de segurança,
+// pelo cron — pra não segurar a resposta do webhook além dos ~15s que a Twilio
+// tolera.
+import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
+import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { formatE164Phone, resolvePatientFromPhone } from "@/lib/twilio";
+import { findOrCreateOpenWhatsappDraft } from "@/lib/registration-drafts-bot";
+import { sanitizeFileName } from "@/lib/file-name";
+import { optimizeIncomingImage } from "@/lib/media-optimize";
+import { DUPLICATE_MEDIA_REPLY, isDuplicateContent } from "@/lib/whatsapp-media-pure";
 
-const DOCUMENTS_BUCKET = "clinic-documents";
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const OPEN_DRAFT_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h — agrupa fotos mandadas aos poucos numa mesma remessa
+const OPEN_DRAFT_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h — agrupa uploads do portal feitos aos poucos numa mesma remessa
 const MAX_FILES_PER_DRAFT = 10;
 
 // Reaproveitado por lib/twilio-intake-bot.ts (acolhimento de plano de saúde)
@@ -25,12 +31,6 @@ export const ALLOWED_MIME_TYPES = new Set([
   "application/pdf",
 ]);
 
-export function sanitizeFileName(name: string): string {
-  const trimmed = name.trim().slice(-120);
-  const cleaned = trimmed.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return cleaned || "arquivo";
-}
-
 export function extensionFor(mime: string): string {
   if (mime === "application/pdf") return "pdf";
   if (mime === "image/png") return "png";
@@ -41,13 +41,13 @@ export function extensionFor(mime: string): string {
 
 /**
  * Baixa uma mídia do Twilio (URL temporária, exige Basic Auth com as
- * credenciais da conta) — mesmo mecanismo de
- * lib/twilio-anamnesis-bot.ts:uploadTwilioMediaToStorage, mas devolvendo o
- * buffer em memória em vez de já subir pro Storage (aqui o destino é sempre
- * o bucket privado `clinic-documents`, nunca o `patient-documents` público
- * usado por aquele fluxo).
+ * credenciais da conta), devolvendo o buffer em memória — quem chama decide
+ * o destino (sempre o bucket privado `clinic-documents`).
  */
-export async function downloadTwilioMedia(url: string, contentTypeHint?: string): Promise<{ buffer: Buffer; mime: string } | null> {
+export async function downloadTwilioMedia(
+  url: string,
+  contentTypeHint?: string,
+): Promise<{ buffer: Buffer; mime: string; sha256: string } | null> {
   try {
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -69,7 +69,14 @@ export async function downloadTwilioMedia(url: string, contentTypeHint?: string)
       return null;
     }
 
-    return { buffer: Buffer.from(arrayBuffer), mime };
+    // Hash dos bytes ORIGINAIS: a conversão para WebP abaixo muda o conteúdo,
+    // então só o hash de antes dela identifica o mesmo arquivo reenviado.
+    const original = Buffer.from(arrayBuffer);
+    const sha256 = createHash("sha256").update(original).digest("hex");
+
+    // Único caminho sem navegador: JPEG/PNG/WebP viram WebP aqui (HEIC/PDF intactos).
+    const optimized = await optimizeIncomingImage(original, mime);
+    return { ...optimized, sha256 };
   } catch (err) {
     console.error("[Registration Draft] Exceção ao baixar mídia Twilio:", err);
     return null;
@@ -83,6 +90,9 @@ type OpenDraftLookup = { phone?: string; patientId?: string };
  * origem — WhatsApp identifica pelo telefone, portal pelo paciente — desde
  * que a última mídia tenha chegado há menos de 2h. Fora dessa janela, um
  * rascunho novo é criado (evita misturar duas remessas separadas no tempo).
+ * O WhatsApp NÃO usa mais essa janela: há um único rascunho aberto por
+ * telefone (findOrCreateOpenWhatsappDraft, lib/registration-drafts-bot.ts),
+ * compartilhado com o bot de agendamento — só o portal chega aqui.
  */
 async function findOpenDraft(
   admin: ReturnType<typeof createAdminClient>,
@@ -109,7 +119,14 @@ async function findOpenDraft(
   return { id: data.id, files_count: filesCount };
 }
 
-export type WhatsappIngestResult = { replyMessage: string };
+type WhatsappIngestResult = {
+  replyMessage: string;
+  /** Rascunho que recebeu os arquivos (null quando nada foi salvo). */
+  draftId?: string | null;
+  /** `last_file_at` gravado nesta remessa — quem dispara a extração usa para saber se chegou arquivo mais novo. */
+  lastFileAt?: string | null;
+  savedCount?: number;
+};
 
 /**
  * Recebe as mídias de uma mensagem do WhatsApp, baixa cada uma e anexa (ou
@@ -126,33 +143,30 @@ export async function ingestWhatsappMedia(params: {
 
   const resolved = await resolvePatientFromPhone(phone);
 
-  const open = await findOpenDraft(admin, "whatsapp", { phone });
-  let draftId = open?.id ?? null;
-  const existingFileCount = open?.files_count ?? 0;
+  const open = await findOrCreateOpenWhatsappDraft(admin, phone, {
+    patientId: resolved?.patientId ?? null,
+    guardianId: resolved?.guardianId ?? null,
+    status: "pending",
+  });
+  if (!open) {
+    return { replyMessage: "Não conseguimos salvar o arquivo agora. Tente enviar de novo em alguns minutos." };
+  }
+  const draftId = open.id;
 
-  if (!draftId) {
-    const { data: created, error } = await admin
-      .from("registration_drafts")
-      .insert({
-        clinic_id: DEV_CLINIC_ID,
-        patient_id: resolved?.patientId ?? null,
-        guardian_id: resolved?.guardianId ?? null,
-        source: "whatsapp",
-        source_phone: phone,
-        status: "pending",
-      })
-      .select("id")
-      .single();
-
-    if (error || !created) {
-      console.error("[Registration Draft] Falha ao criar rascunho:", error?.message);
-      return { replyMessage: "Não conseguimos salvar o arquivo agora. Tente enviar de novo em alguns minutos." };
-    }
-    draftId = created.id;
+  let existingFileCount = 0;
+  const knownHashes: string[] = [];
+  if (!open.created) {
+    const { data: existingFiles } = await admin
+      .from("registration_draft_files")
+      .select("content_sha256")
+      .eq("draft_id", draftId);
+    existingFileCount = existingFiles?.length ?? 0;
+    for (const f of existingFiles ?? []) if (f.content_sha256) knownHashes.push(f.content_sha256);
   }
 
   if (existingFileCount >= MAX_FILES_PER_DRAFT) {
     return {
+      draftId,
       replyMessage:
         "Já recebemos documentos suficientes nesta conversa. 🙏 A recepção vai conferir tudo em breve — se precisar enviar mais algum, aguarde a confirmação do cadastro.",
     };
@@ -161,6 +175,7 @@ export async function ingestWhatsappMedia(params: {
   let savedCount = 0;
   let sawUnsupported = false;
   let sawDownloadFailure = false;
+  let sawDuplicate = false;
 
   for (const item of params.media) {
     if (existingFileCount + savedCount >= MAX_FILES_PER_DRAFT) break;
@@ -172,6 +187,11 @@ export async function ingestWhatsappMedia(params: {
     }
     if (!ALLOWED_MIME_TYPES.has(downloaded.mime)) {
       sawUnsupported = true;
+      continue;
+    }
+    // Mesmo conteúdo já no rascunho (reenvio, ou 2 cópias na mesma mensagem).
+    if (isDuplicateContent(knownHashes, downloaded.sha256)) {
+      sawDuplicate = true;
       continue;
     }
 
@@ -189,18 +209,34 @@ export async function ingestWhatsappMedia(params: {
       continue;
     }
 
-    await admin.from("registration_draft_files").insert({
+    const { error: insertError } = await admin.from("registration_draft_files").insert({
       draft_id: draftId,
       storage_path: storagePath,
       mime_type: downloaded.mime,
       size_bytes: downloaded.buffer.byteLength,
       original_name: sanitizeFileName(fileName),
       twilio_media_url: item.url,
+      content_sha256: downloaded.sha256,
     });
+    if (insertError) {
+      // Sem objeto órfão no Storage nem arquivo contado como salvo. 23505 =
+      // reentrega do webhook (mesma twilio_media_url): não é falha para o usuário.
+      await admin.storage.from(DOCUMENTS_BUCKET).remove([storagePath]);
+      if (insertError.code === "23505") sawDuplicate = true;
+      else {
+        console.error("[Registration Draft] Falha ao registrar arquivo do rascunho:", insertError.message);
+        sawDownloadFailure = true;
+      }
+      continue;
+    }
+    knownHashes.push(downloaded.sha256);
     savedCount++;
   }
 
   if (savedCount === 0) {
+    if (sawDuplicate && !sawUnsupported && !sawDownloadFailure) {
+      return { draftId, replyMessage: DUPLICATE_MEDIA_REPLY };
+    }
     if (sawUnsupported) {
       return { replyMessage: "Só conseguimos ler fotos (JPG/PNG) e PDF. Pode reenviar nesse formato?" };
     }
@@ -211,10 +247,11 @@ export async function ingestWhatsappMedia(params: {
   }
 
   const guardianNote = (params.body || "").trim();
+  const lastFileAt = new Date().toISOString();
   await admin
     .from("registration_drafts")
     .update({
-      last_file_at: new Date().toISOString(),
+      last_file_at: lastFileAt,
       status: "pending",
       attempts: 0,
       extracted: null,
@@ -225,14 +262,22 @@ export async function ingestWhatsappMedia(params: {
   const totalFiles = existingFileCount + savedCount;
   if (existingFileCount === 0) {
     const base =
-      "Recebemos 1 documento! 📄 Pode mandar os outros (certidão, RG/CPF, comprovante de residência, carteirinha, guia e laudo) nesta mesma conversa. A recepção vai conferir tudo e te avisa quando o cadastro estiver pronto.";
+      // Mesma lista do fluxo AGENDAR (lib/twilio-anamnesis-bot.ts): CPF e
+      // número do cartão a IA lê do RG e da carteirinha, não precisam vir à parte.
+      "Documento recebido! 📄 Para o plano, precisamos de: *laudo* (ou pedido médico), *carteirinha* e *RG ou CNH* do responsável. " +
+      "Pode enviar os que faltarem por aqui — a guia autorizada é opcional.";
     const knownPatientNote = resolved
       ? ""
-      : "\n\nComo este número ainda não está no nosso cadastro, se puder, mande também o *nome completo da criança* e o *seu nome* numa mensagem.";
-    return { replyMessage: `${base}${knownPatientNote}` };
+      : "\n\nSe puder, envie também o *nome da criança* e o *seu nome*.";
+    return { replyMessage: `${base}${knownPatientNote}`, draftId, lastFileAt, savedCount };
   }
 
-  return { replyMessage: `Recebido! Já são *${totalFiles} documentos* nesta conversa. 👍 Quando terminar, é só aguardar — a recepção confere e te avisa.` };
+  return {
+    replyMessage: `Recebido! (*${totalFiles} documentos* no total). 👍 Quando terminar, é só aguardar a nossa confirmação!`,
+    draftId,
+    lastFileAt,
+    savedCount,
+  };
 }
 
 /**

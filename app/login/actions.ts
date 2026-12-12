@@ -1,8 +1,17 @@
 "use server";
 
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cabecalhosSincronizacaoHub } from "@/lib/hub-sync";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  COOKIE_RECADASTRO,
+  consultarStatusRecadastro,
+  cookieDoStatus,
+  opcoesCookieRecadastro,
+  RECADASTRO_PATH,
+} from "@/lib/recadastro";
 
 export async function signIn(
   formData: FormData,
@@ -47,17 +56,67 @@ export async function signIn(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  let { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    try {
+      const res = await fetch("https://ivjvpdzsfjdpyabbzzuj.supabase.co/functions/v1/gestao-hub", {
+        method: "POST",
+        headers: cabecalhosSincronizacaoHub(
+          process.env.GESTAO_SYNC_SECRET,
+          (await headers()).get("x-forwarded-for"),
+        ),
+        body: JSON.stringify({
+          action: "sincronizar_login_clinica",
+          identifier: email,
+          password,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.ok) {
+          const retry = await supabase.auth.signInWithPassword({
+            email: data.email || email,
+            password,
+          });
+          error = retry.error;
+        }
+      }
+    } catch (e) {
+      console.error("Erro ao sincronizar senha com Hub:", e);
+    }
+  }
 
   if (error) {
     return { success: false, error: "CPF/e-mail ou senha inválidos." };
   }
 
-  redirect("/");
+  // Recadastro de identidade: consulta o Hub e grava o cookie de UX (fa_recad). Qualquer falha aqui
+  // (inclusive exceção) é ignorada: o fluxo de login segue como antes e nunca bloqueia ninguém.
+  let destino = "/";
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) {
+      const status = await consultarStatusRecadastro(token);
+      // status null (Hub fora, chave desligada) grava "ok": não herda "bloquear" de outro usuário.
+      (await cookies()).set(COOKIE_RECADASTRO, cookieDoStatus(status), opcoesCookieRecadastro());
+      if (status?.pendente) destino = RECADASTRO_PATH;
+    }
+  } catch (e) {
+    console.error("Erro ao consultar recadastro:", e);
+  }
+
+  redirect(destino);
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  try {
+    (await cookies()).delete(COOKIE_RECADASTRO);
+  } catch {
+    // o cookie é só UX e expira sozinho
+  }
   redirect("/login");
 }

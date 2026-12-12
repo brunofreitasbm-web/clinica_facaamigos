@@ -1,10 +1,11 @@
+import { isParticularInsurerName } from "@/lib/patient-plan-pure";
 import { createClient } from "@/lib/supabase/server";
-import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
+import { DEV_CLINIC_ID } from "@/lib/constants";
 import { Users, Clock, Send } from "lucide-react";
-import Link from "next/link";
 import { NewEntryDialog } from "./new-entry-dialog";
 import { EntryRowActions } from "./entry-row-actions";
 import { PageContainer } from "@/components/page-container";
+import { HelpHint } from "@/components/ui/help-hint";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default async function ListaEsperaPage() {
     waiting.length > 0 ? Math.round(waiting.reduce((sum, e) => sum + daysWaiting(e.created_at), 0) / waiting.length) : null;
 
   return (
-    <main className="flex flex-1 flex-col pb-16" style={{ background: "var(--color-bg)" }}>
+    <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -74,7 +75,7 @@ export default async function ListaEsperaPage() {
           <NewEntryDialog
             patients={patientRows ?? []}
             specialties={specialtyRows ?? []}
-            insurers={insurerRows ?? []}
+            insurers={(insurerRows ?? []).filter((i) => !isParticularInsurerName(i.name))}
           />
         </div>
 
@@ -82,21 +83,21 @@ export default async function ListaEsperaPage() {
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
               <Users size={18} className="text-blue-600" /> Aguardando Vaga
+              <HelpHint label="Sobre Aguardando Vaga" text="Na fila ordenada por prioridade." />
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {waiting.length} paciente{waiting.length === 1 ? "" : "s"}
             </div>
-            <span className="text-xs text-ink-faint mt-1 block">Na fila ordenada por prioridade</span>
           </div>
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
               <Clock size={18} className="text-amber-500" /> Tempo Médio de Espera
+              <HelpHint label="Sobre Tempo Médio de Espera" text="Entre a entrada na fila e hoje, para quem ainda aguarda." />
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {avgWaitDays === null ? "—" : `${avgWaitDays} dias`}
             </div>
-            <span className="text-xs text-ink-faint mt-1 block">Entre entrada na fila e hoje, para quem ainda aguarda</span>
           </div>
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
@@ -106,7 +107,6 @@ export default async function ListaEsperaPage() {
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--color-accent-2-600)" }}>
               {offered.length}
             </div>
-            <span className="text-xs text-ink-faint mt-1 block">Aguardando confirmação da família</span>
           </div>
         </section>
 
@@ -121,7 +121,7 @@ export default async function ListaEsperaPage() {
                 <tr>
                   <th>Paciente</th>
                   <th>Especialidade</th>
-                  <th>Convênio</th>
+                  <th>Plano de Saúde</th>
                   <th>Turno</th>
                   <th>Prioridade</th>
                   <th>Espera</th>

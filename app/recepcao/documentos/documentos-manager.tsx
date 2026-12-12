@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { HelpHint } from "@/components/ui/help-hint";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { removeMySignature, uploadMySignature } from "./signature-actions";
 import {
   FileText,
   Printer,
@@ -17,6 +20,7 @@ import {
 import { CLINIC_BRAND, CLINIC_NAME, CLINIC_SUPPORT_EMAIL } from "@/lib/clinic-identity";
 import { Logo } from "@/components/brand/logo";
 import { PageContainer } from "@/components/page-container";
+import { PatientSearch } from "./patient-search";
 
 export interface PatientOption {
   id: string;
@@ -28,7 +32,7 @@ export interface PatientOption {
   guardianCpf?: string | null;
 }
 
-export interface ReceptionistProfile {
+interface ReceptionistProfile {
   id?: string;
   fullName: string;
   role?: string;
@@ -60,7 +64,7 @@ const DEFAULT_CLINIC: ClinicInfo = {
   endereco: "",
 };
 
-export type DocumentType =
+type DocumentType =
   | "comparecimento_paciente"
   | "acompanhamento_responsavel"
   | "vinculo_terapeutico"
@@ -101,10 +105,10 @@ const DOCUMENT_TEMPLATES: DocumentTemplateConfig[] = [
   {
     id: "vinculo_terapeutico",
     title: "Declaração de Vínculo Terapêutico",
-    badge: "Matrícula / Convênio",
+    badge: "Matrícula / Plano de Saúde",
     icon: Award,
     description: "Comprova que o paciente realiza acompanhamento contínuo multidisciplinar na clínica.",
-    defaultPurpose: "Comprovação para instituição de ensino ou convênio médico",
+    defaultPurpose: "Comprovação para instituição de ensino ou plano de saúde",
     defaultValidity: "60 dias",
   },
   {
@@ -149,33 +153,63 @@ export function DocumentosManager({
   patients,
   currentProfile,
   clinicInfo = DEFAULT_CLINIC,
+  signatureUrl = null,
 }: {
   patients: PatientOption[];
   currentProfile?: ReceptionistProfile | null;
   clinicInfo?: ClinicInfo;
+  /** Assinatura (PNG sem fundo) de quem está logado; sai só nos documentos dela. */
+  signatureUrl?: string | null;
 }) {
+  const router = useRouter();
+  const signatureInput = useRef<HTMLInputElement>(null);
+  const [signatureError, setSignatureError] = useState<string | null>(null);
+  const [signaturePending, startSignature] = useTransition();
+  const sendSignature = (file: File | undefined) => {
+    if (!file) return;
+    setSignatureError(null);
+    const fd = new FormData();
+    fd.append("file", file);
+    startSignature(async () => {
+      const res = await uploadMySignature(fd);
+      if (signatureInput.current) signatureInput.current.value = "";
+      if (!res.success) return setSignatureError(res.error);
+      router.refresh();
+    });
+  };
+  const dropSignature = () => {
+    setSignatureError(null);
+    startSignature(async () => {
+      const res = await removeMySignature();
+      if (!res.success) return setSignatureError(res.error);
+      router.refresh();
+    });
+  };
   const [selectedTemplateId, setSelectedTemplateId] = useState<DocumentType>("comparecimento_paciente");
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(patients[0]?.id || "");
+  // Começa vazio de propósito: pré-selecionar um paciente fazia o documento
+  // oficial sair com dados de uma criança que ninguém escolheu.
+  const [selectedPatientId, setSelectedPatientId] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
   const activeTemplate = DOCUMENT_TEMPLATES.find((t) => t.id === selectedTemplateId)!;
   const currentPatient = patients.find((p) => p.id === selectedPatientId);
 
-  // Dynamic Form Fields State
   const todayIso = new Date().toISOString().split("T")[0];
   const [issueDate, setIssueDate] = useState<string>(todayIso);
   const [attendanceDate, setAttendanceDate] = useState<string>(todayIso);
   const [startTime, setStartTime] = useState<string>("14:00");
   const [endTime, setEndTime] = useState<string>("15:00");
-  const [customPatientName, setCustomPatientName] = useState<string>(patients[0]?.fullName || "");
-  const [patientBirthDate, setPatientBirthDate] = useState<string>(patients[0]?.birthDate || "");
-  const [customGuardianName, setCustomGuardianName] = useState<string>(patients[0]?.guardianName || "");
-  const [guardianCpf, setGuardianCpf] = useState<string>(patients[0]?.guardianCpf || "");
+  const [customPatientName, setCustomPatientName] = useState<string>("");
+  const [patientBirthDate, setPatientBirthDate] = useState<string>("");
+  const [customGuardianName, setCustomGuardianName] = useState<string>("");
+  const [guardianCpf, setGuardianCpf] = useState<string>("");
   const [purpose, setPurpose] = useState<string>(activeTemplate.defaultPurpose);
   const [validity, setValidity] = useState<string>(activeTemplate.defaultValidity);
   const [receptionistName, setReceptionistName] = useState<string>(
     currentProfile?.fullName || "Recepção FaçaAmigos",
   );
+  // Assinatura só quando o documento sai no nome de quem está logado.
+  const showSignature = !!currentProfile && receptionistName.trim() === currentProfile.fullName.trim();
   const [disciplinesText, setDisciplinesText] = useState<string>(
     "Psicologia ABA, Terapia Ocupacional e Fonoaudiologia",
   );
@@ -185,7 +219,6 @@ export function DocumentosManager({
   const [referenceMonth, setReferenceMonth] = useState<string>("Setembro / 2026");
   const [observations, setObservations] = useState<string>("");
 
-  // When patient selection changes, auto-fill names and birthdate
   const handleSelectPatient = (id: string) => {
     setSelectedPatientId(id);
     const p = patients.find((pat) => pat.id === id);
@@ -197,14 +230,22 @@ export function DocumentosManager({
     }
   };
 
-  // Switch template reset defaults
+  // Limpar a seleção também zera os campos preenchidos por ela, para não
+  // misturar dados do paciente anterior com uma digitação avulsa.
+  const handleClearPatient = () => {
+    setSelectedPatientId("");
+    setCustomPatientName("");
+    setPatientBirthDate("");
+    setCustomGuardianName("");
+    setGuardianCpf("");
+  };
+
   const handleSelectTemplate = (template: DocumentTemplateConfig) => {
     setSelectedTemplateId(template.id);
     setPurpose(template.defaultPurpose);
     setValidity(template.defaultValidity);
   };
 
-  // Funções de Cálculo de Idade e Menoridade
   const calculateIsMinor = (bDateIso?: string | null) => {
     if (!bDateIso) return true; // Por padrão em clínica infantil/neurodivergente considera menor se não informado
     const birth = new Date(bDateIso + "T00:00:00");
@@ -275,7 +316,6 @@ export function DocumentosManager({
 
   return (
     <div className="flex flex-1 flex-col min-h-screen bg-[var(--color-bg)]">
-      {/* Estilos CSS dedicados para Impressão limpa no papel A4 */}
       <style jsx global>{`
         @media print {
           /* Esconde todo o layout do sistema */
@@ -308,23 +348,20 @@ export function DocumentosManager({
         }
       `}</style>
 
-      {/* Cabeçalho + atalhos globais da recepção vêm do layout (RecepcaoNav). */}
 
-      {/* Main Container */}
       <PageContainer className="print:p-0">
-        {/* Banner de Apresentação / Instrução */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm border border-black/5 print:hidden">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
               <FileText className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-                Emissão de Documentos Rápidos
-              </h1>
-              <p className="text-sm text-gray-500">
-                Selecione o modelo, escolha o paciente para auto-preencher e imprima o documento oficial com timbre da clínica.
-              </p>
+              <div className="flex items-center gap-1">
+                <h1 className="text-xl font-bold text-gray-900 tracking-tight">
+                  Emissão de Documentos Rápidos
+                </h1>
+                <HelpHint text="Selecione o modelo, escolha o paciente para auto-preencher e imprima o documento oficial com timbre da clínica." />
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -359,11 +396,8 @@ export function DocumentosManager({
           </div>
         )}
 
-        {/* Layout Grid: Seleção + Editor + Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start print:block">
-          {/* Coluna Esquerda: Catálogo de Documentos + Formulário de Dados */}
           <div className="lg:col-span-5 flex flex-col gap-6 print:hidden">
-            {/* Seção 1: Escolha do Modelo */}
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
@@ -415,35 +449,27 @@ export function DocumentosManager({
               </div>
             </div>
 
-            {/* Seção 2: Seleção do Paciente e Variáveis do Documento */}
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
                 <User className="h-4 w-4 text-pink-500" />
                 2. Paciente & Dados da Emissão
               </h2>
 
-              {/* Busca e Seletor de Paciente */}
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold text-gray-700">
-                  Selecionar Paciente Cadastrado
-                </label>
-                <div className="relative">
-                  <select
-                    value={selectedPatientId}
-                    onChange={(e) => handleSelectPatient(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3.5 py-2.5 text-sm font-medium text-gray-800 focus:bg-white focus:border-pink-500 focus:outline-none transition-all"
-                  >
-                    <option value="">-- Digitação Manual / Paciente Avulso --</option>
-                    {patients.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.fullName} {p.guardianName ? `(Resp: ${p.guardianName})` : ""}
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex items-center gap-1">
+                  <label className="text-xs font-semibold text-gray-700">
+                    Selecionar Paciente Cadastrado
+                  </label>
+                  <HelpHint text="Ou preencha os dados manualmente abaixo para um paciente avulso." />
                 </div>
+                <PatientSearch
+                  patients={patients}
+                  selected={currentPatient}
+                  onSelect={handleSelectPatient}
+                  onClear={handleClearPatient}
+                />
               </div>
 
-              {/* Formulários dinâmicos baseados no tipo de documento */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-gray-100">
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label className="text-xs font-semibold text-gray-700">
@@ -688,9 +714,7 @@ export function DocumentosManager({
             </div>
           </div>
 
-          {/* Coluna Direita: Visualização do Documento A4 (Pronto para Impressão) */}
           <div className="lg:col-span-7 flex flex-col items-center">
-            {/* Container da Folha A4 com Sombra e Borda Institucional */}
             <div
               id="printable-document"
               className="w-full max-w-[794px] min-h-[1050px] bg-white rounded-2xl p-10 sm:p-14 shadow-xl border border-gray-200/80 flex flex-col justify-between text-gray-900 transition-all font-sans relative"
@@ -702,7 +726,6 @@ export function DocumentosManager({
                 <span>Pré-visualização A4</span>
               </div>
 
-              {/* Cabeçalho Oficial / Timbre da Clínica */}
               <div>
                 <div className="border-b-2 border-pink-600 pb-6 flex items-start justify-between gap-6">
                   <div className="flex items-center gap-4">
@@ -728,16 +751,13 @@ export function DocumentosManager({
                   </div>
                 </div>
 
-                {/* Título do Documento */}
                 <div className="my-10 text-center">
                   <h2 className="text-xl font-bold uppercase tracking-widest text-gray-900 border-b border-gray-200 pb-3 inline-block px-6">
                     {activeTemplate.title}
                   </h2>
                 </div>
 
-                {/* Corpo do Documento - Texto Formal por Modelo */}
                 <div className="space-y-6 text-base text-gray-800 leading-loose text-justify font-normal px-2">
-                  {/* Bloco Qualificação do Paciente / Menor de Idade */}
                   <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-200/80 text-sm space-y-1 font-sans">
                     <p>
                       <strong className="font-bold text-gray-950">Paciente:</strong>{" "}
@@ -910,33 +930,79 @@ export function DocumentosManager({
                 </div>
               </div>
 
-              {/* Data de Emissão + Bloco de Assinatura e Carimbo */}
               <div className="mt-16 pt-8 border-t border-gray-200">
                 <div className="text-right text-sm font-semibold text-gray-800 mb-12">
                   Belém/PA, {fmtExtensoDate(issueDate)}.
                 </div>
 
                 <div className="grid grid-cols-2 gap-8 items-end">
-                  {/* Linha de Assinatura do Emitente */}
+                  {/* Linha de assinatura de quem emite. A assinatura (PNG sem fundo)
+                      é a de quem está logado e só sai se o nome não foi trocado
+                      para o de outra pessoa. */}
                   <div className="flex flex-col items-center text-center">
+                    {showSignature && signatureUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- link assinado e temporário do Storage privado
+                      <img src={signatureUrl} alt={`Assinatura de ${receptionistName}`} className="-mb-3 h-[72px] w-auto max-w-full object-contain" />
+                    ) : (
+                      <div className="h-[72px]" />
+                    )}
                     <div className="w-full border-b border-gray-900 mb-2"></div>
                     <span className="text-sm font-bold text-gray-900">{receptionistName}</span>
-                    <span className="text-xs text-gray-600 font-medium">Recepção / Atendimento Ao Cliente</span>
-                    <span className="text-[11px] text-gray-400 mt-0.5">{clinicInfo.nomeFantasia}</span>
+                    <span className="text-xs text-gray-600 font-medium">Administrativo {CLINIC_BRAND}</span>
+                    {currentProfile && (
+                      <div className="mt-2 flex flex-col items-center gap-1 print:hidden">
+                        <div className="flex items-center gap-3 text-[11px]">
+                          <button
+                            type="button"
+                            disabled={signaturePending}
+                            onClick={() => signatureInput.current?.click()}
+                            className="font-semibold text-pink-700 underline-offset-2 hover:underline disabled:opacity-50"
+                          >
+                            {signaturePending ? "Salvando…" : signatureUrl ? "Trocar minha assinatura" : "Adicionar minha assinatura"}
+                          </button>
+                          {signatureUrl && !signaturePending && (
+                            <button type="button" onClick={dropSignature} className="text-gray-500 underline-offset-2 hover:underline">
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                        {signatureError && <span className="text-[11px] text-red-700">{signatureError}</span>}
+                        <input
+                          ref={signatureInput}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => sendSignature(e.target.files?.[0])}
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  {/* Espaço Reservado para Carimbo Físico da Clínica */}
-                  <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-4 min-h-[110px] text-center">
-                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                      Espaço Reservado para Carimbo
-                    </span>
-                    <span className="text-[10px] text-gray-400 mt-1">
-                      (Assinatura física / Carimbo com CNPJ da clínica)
-                    </span>
-                  </div>
+                  {/* Carimbo da clínica já impresso: texto (sem imagem), então sai
+                      sem fundo e nítido em qualquer impressora. Razão social e
+                      CNPJ vêm de Configurações → Dados da Clínica. Sem esses
+                      dados, volta o espaço para o carimbo físico. */}
+                  {clinicInfo.razaoSocial && clinicInfo.cnpj ? (
+                    <div
+                      className="flex min-h-[110px] flex-col items-center justify-center text-center text-[17px] leading-snug text-black"
+                      style={{ fontFamily: "'Times New Roman', Times, serif" }}
+                      aria-label="Carimbo da clínica"
+                    >
+                      <span>{clinicInfo.razaoSocial}</span>
+                      <span>CNPJ: {clinicInfo.cnpj}</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-4 min-h-[110px] text-center">
+                      <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                        Espaço Reservado para Carimbo
+                      </span>
+                      <span className="text-[10px] text-gray-400 mt-1">
+                        (Assinatura física / Carimbo com CNPJ da clínica)
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Nota Explicativa Legal / Aviso de Não-Validade de Atestado Médico */}
                 <div className="mt-8 p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-[11px] text-amber-900 leading-relaxed font-sans">
                   <p className="font-bold uppercase tracking-wider text-[10px] text-amber-950 mb-0.5 flex items-center gap-1">
                     <span>⚠️ Nota Explicativa / Aviso Legal:</span>
@@ -947,7 +1013,6 @@ export function DocumentosManager({
                   </p>
                 </div>
 
-                {/* Rodapé de Validade e Autenticidade */}
                 <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
                   <span>Documento gerado pelo Sistema de Gestão {CLINIC_NAME}</span>
                   <span>Validade: {validity}</span>

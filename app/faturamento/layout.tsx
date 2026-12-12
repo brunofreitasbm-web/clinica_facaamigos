@@ -1,11 +1,8 @@
 import { FaturamentoHeader } from "./faturamento-header";
 
 /**
- * Layout do módulo Faturamento — monta o cabeçalho (FaturamentoHeader) em
- * toda tela do módulo, do mesmo jeito que app/recepcao/layout.tsx faz com a
- * RecepcaoNav. Antes cada page.tsx renderizava a própria cópia do header,
- * passando `active` na mão: a barra desmontava e remontava a cada
- * navegação.
+ * O cabeçalho fica no layout, como app/recepcao/layout.tsx faz com a
+ * RecepcaoNav: assim a barra não desmonta e remonta a cada navegação.
  */
 export default function FaturamentoLayout({ children }: { children: React.ReactNode }) {
   return (

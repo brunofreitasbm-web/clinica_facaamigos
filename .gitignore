@@ -11,3 +11,23 @@ next-env.d.ts
 supabase/.temp/
 .env*
 scripts/out/
+
+# Segredos Twilio - nunca commitar (ver plano de segurança)
+twilio_2FA_recovery_code.txt
+twilio/api keys.png
+
+# agente do robô do portal (roda no computador da clínica)
+agente-robo/.env
+agente-robo/.venv/
+agente-robo/sessao_navegador/
+agente-robo/guias_tiss/
+agente-robo/agente.log
+agente-robo/__pycache__/
+
+# Sessões de navegador gravadas por scripts de perf/e2e — contêm tokens reais
+perf/.auth/
+**/.auth/
+*.code-workspace
+
+.claude/worktrees/
+*.log

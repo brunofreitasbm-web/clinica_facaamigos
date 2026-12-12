@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { addPatientInsurance, deletePatientInsurance, updatePatientInsurance } from "./actions";
+import { Plus } from "lucide-react";
+import { addPatientInsurance, deletePatientInsurance, updatePatientInsurance, updatePrivateSpecialties } from "./actions";
+import { SpecialtyChips, type SpecialtyOption } from "@/components/specialty-chips";
 
 export type ConvenioRow = {
   id: string;
@@ -10,6 +11,8 @@ export type ConvenioRow = {
   insurerName: string;
   planName: string | null;
   cardNumber: string | null;
+  /** Preenchido só na linha particular. */
+  particular?: { options: SpecialtyOption[]; selected: string[] };
 };
 
 export type InsurerOption = { id: string; name: string };
@@ -20,12 +23,14 @@ function ConvenioForm({
   onCancel,
   onSubmit,
   submitLabel,
+  allowParticular,
 }: {
   insurers: InsurerOption[];
   defaultValues?: { insurerId: string; planName: string | null; cardNumber: string | null };
   onCancel: () => void;
   onSubmit: (formData: FormData) => Promise<{ success: true } | { success: false; error: string }>;
   submitLabel: string;
+  allowParticular?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -42,7 +47,8 @@ function ConvenioForm({
       }}
     >
       <select name="insurer_id" required defaultValue={defaultValues?.insurerId ?? ""} className="input">
-        <option value="">Convênio</option>
+        <option value="">Plano de Saúde</option>
+        {allowParticular && <option value="particular">Particular</option>}
         {insurers.map((i) => (
           <option key={i.id} value={i.id}>
             {i.name}
@@ -71,6 +77,57 @@ function ConvenioForm({
       </div>
       {error && <p className="text-xs text-status-negative-text">{error}</p>}
     </form>
+  );
+}
+
+function ParticularCard({ patientId, convenio }: { patientId: string; convenio: ConvenioRow }) {
+  const { options, selected } = convenio.particular!;
+  const [values, setValues] = useState(selected);
+  const [message, setMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-paper-line-strong bg-paper px-4 py-3">
+      <div className="flex items-start justify-between gap-2">
+        <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0">
+          Particular
+        </h6>
+        <button
+          type="button"
+          disabled={isPending}
+          className="text-xs text-status-negative-text"
+          onClick={() => {
+            if (confirm("Remover a marcação de particular deste paciente?")) {
+              startTransition(async () => {
+                const result = await deletePatientInsurance(patientId, convenio.id);
+                if (!result.success) setMessage(result.error);
+              });
+            }
+          }}
+        >
+          Remover
+        </button>
+      </div>
+      <SpecialtyChips options={options} selected={values} onChange={setValues} />
+      <button
+        type="button"
+        disabled={isPending}
+        className="btn btn-secondary self-start text-xs"
+        onClick={() =>
+          startTransition(async () => {
+            const result = await updatePrivateSpecialties(patientId, values);
+            setMessage(result.success ? "Salvo." : result.error);
+          })
+        }
+      >
+        {isPending ? "Salvando…" : "Salvar especialidades"}
+      </button>
+      {message && (
+        <p role="status" className="text-xs text-ink-soft">
+          {message}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -108,27 +165,27 @@ function ConvenioCard({
         <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0">
           {convenio.insurerName}
         </h6>
-        <div className="flex gap-1">
+        <div className="flex items-center">
           <button
             type="button"
-            aria-label="Editar convênio"
-            className="btn btn-secondary btn-icon"
+            aria-label="Editar plano de saúde"
+            className="text-xs text-chart"
             onClick={() => setEditing(true)}
           >
-            <Pencil size={15} />
+            Editar
           </button>
           <button
             type="button"
-            aria-label="Remover convênio"
+            aria-label="Remover plano de saúde"
             disabled={isPending}
-            className="btn btn-secondary btn-icon"
+            className="ml-3 text-xs text-status-negative-text"
             onClick={() => {
-              if (confirm(`Remover o convênio ${convenio.insurerName} deste paciente?`)) {
+              if (confirm(`Remover o plano de saúde ${convenio.insurerName} deste paciente?`)) {
                 startTransition(() => { deletePatientInsurance(patientId, convenio.id); });
               }
             }}
           >
-            <Trash2 size={15} />
+            Remover
           </button>
         </div>
       </div>
@@ -163,12 +220,12 @@ export function ConveniosPanel({
     <div className="card max-w-[520px]">
       <div className="flex items-center justify-between">
         <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0">
-          Convênios
+          Planos de Saúde
         </h6>
         {!adding && (
           <button type="button" className="btn btn-secondary text-xs" onClick={() => setAdding(true)}>
             <Plus size={14} />
-            Adicionar Convênio
+            Adicionar Plano de Saúde
           </button>
         )}
       </div>
@@ -178,6 +235,7 @@ export function ConveniosPanel({
           <ConvenioForm
             insurers={insurers}
             submitLabel="Adicionar"
+            allowParticular={!convenios.some((c) => c.particular)}
             onCancel={() => setAdding(false)}
             onSubmit={async (formData) => {
               const result = await addPatientInsurance(patientId, formData);
@@ -187,12 +245,16 @@ export function ConveniosPanel({
           />
         )}
 
-        {convenios.map((c) => (
-          <ConvenioCard key={c.id} patientId={patientId} convenio={c} insurers={insurers} />
-        ))}
+        {convenios.map((c) =>
+          c.particular ? (
+            <ParticularCard key={c.id} patientId={patientId} convenio={c} />
+          ) : (
+            <ConvenioCard key={c.id} patientId={patientId} convenio={c} insurers={insurers} />
+          ),
+        )}
 
         {convenios.length === 0 && !adding && (
-          <p className="text-sm text-ink-faint">Nenhum convênio cadastrado — paciente particular.</p>
+          <p className="text-sm text-ink-faint">Plano não informado. Adicione o convênio ou escolha Particular.</p>
         )}
       </div>
     </div>

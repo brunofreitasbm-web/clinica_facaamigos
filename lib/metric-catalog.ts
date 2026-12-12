@@ -65,7 +65,7 @@ export const METRIC_CATALOG: Partial<Record<Role, MetricDef[]>> = {
     { key: "protocol_coverage_rate", label: "Uso de protocolos validados (pacientes ativos)", direction: "min", unit: "pct", computed: true },
     { key: "plan_reviewed_rate", label: "PDIs com revisão da supervisão registrada", direction: "min", unit: "pct", computed: true },
     // Boaspraticas.md §2.3 "Prazos críticos": PDI interno em até 50 dias da
-    // 1ª avaliação (anamnese). Ver countOverduePlans/listOverduePlans em lib/pts-pending.ts
+    // 1ª avaliação (anamnese). Ver listOverduePlans em lib/pts-pending.ts
     // e close_monthly_metric_snapshots em
     // supabase/migrations/20260906000008_pdi_50d_deadline.sql.
     { key: "pts_50d_rate", label: "PTS aprovados em até 50 dias", direction: "min", unit: "pct", computed: true },
@@ -75,10 +75,10 @@ export const METRIC_CATALOG: Partial<Record<Role, MetricDef[]>> = {
     // bot Twilio passou a coletar laudo/guia do convênio — ver
     // BONUS_EXCLUDED_METRIC_KEYS em app/gestor/bonificacao/config/actions.ts.
     { key: "therapist_utilization_rate", label: "Utilização da disponibilidade dos terapeutas", direction: "min", unit: "pct", computed: true },
-    { key: "intake_lead_approval_min", label: "Tempo para aprovar lead de convênio", direction: "max", unit: "min", computed: true },
-    { key: "intake_lead_conversion_10d_rate", label: "Lead de convênio aprovado → 1ª sessão em 10 dias", direction: "min", unit: "pct", computed: true },
+    { key: "intake_lead_approval_min", label: "Tempo para aprovar lead de plano de saúde", direction: "max", unit: "min", computed: true },
+    { key: "intake_lead_conversion_10d_rate", label: "Lead de plano de saúde aprovado → 1ª sessão em 10 dias", direction: "min", unit: "pct", computed: true },
     { key: "waitlist_fill_days", label: "Dias na lista de espera até agendar", direction: "max", unit: "dias", computed: true },
-    { key: "report_approved_5d_rate", label: "Relatórios de convênio aprovados em até 5 dias", direction: "min", unit: "pct", computed: true },
+    { key: "report_approved_5d_rate", label: "Relatórios de plano de saúde aprovados em até 5 dias", direction: "min", unit: "pct", computed: true },
   ],
   terapeuta: [
     { key: "note_24h_rate", label: "Evolução em até 24h", direction: "min", unit: "pct", computed: true },
@@ -107,7 +107,8 @@ export function findMetricDef(role: string, metricKey: string): MetricDef | unde
 
 export function formatMetricValue(value: number, unit: MetricDef["unit"]): string {
   if (unit === "pct") return `${(value * 100).toFixed(1)}%`;
-  if (unit === "dias") return `${value.toFixed(0)} dia(s)`;
-  if (unit === "min") return `${value.toFixed(0)} min`;
+  // Math.round + "|| 0" evita "-0" quando o valor negativo arredonda para zero.
+  if (unit === "dias") return `${Math.round(value) || 0} dia(s)`;
+  if (unit === "min") return `${Math.round(value) || 0} min`;
   return value.toFixed(1);
 }

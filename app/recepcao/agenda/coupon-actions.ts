@@ -1,4 +1,3 @@
-// app/recepcao/agenda/coupon-actions.ts
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +51,7 @@ type RawAppointmentRow = {
  * `logoUrl` é montado no client (srcdoc não resolve caminho relativo) — aqui
  * fica `null`; quem chama pela UI injeta a URL absoluta antes de imprimir.
  */
-export async function buildCouponForPatientDay(
+async function buildCouponForPatientDay(
   supabase: Awaited<ReturnType<typeof createClient>>,
   patientId: string,
   day: string,

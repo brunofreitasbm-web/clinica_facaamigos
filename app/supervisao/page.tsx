@@ -1,37 +1,31 @@
 import { createClient } from "@/lib/supabase/server";
+import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
-import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
+import { monthStartOf, nextMonthStartOf } from "@/lib/period";
+import { civilDateInTimeZone, civilTimeInTimeZone, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
-import { getPendingPatients } from "@/lib/patient-stage";
-import { ABSENCE_REASON_LABEL } from "@/lib/absence-reasons";
+import { listJourneyPending } from "@/lib/journey-pending";
+import { PendenciasPanel } from "./pendencias-panel";
 import { computeIntakeStaleWarning } from "@/lib/insurance-intake-stale";
-import {
-  currentWeek,
-  weekBounds,
-  classifyAppointmentKind,
-  dayIndexInWeek,
-  timeLabel,
-  GRID_EXCLUDED_STATUSES,
-} from "./grade-data";
+import { currentWeek, weekBounds, dayIndexInWeek, timeLabel } from "./grade-data";
+import { classifyAppointmentKind, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
 import { GradePanel, type GradeAppointment, type PendingNote, type PendingPlan } from "./grade-panel";
 import { PlanosPanel, type PlanRow } from "./planos-panel";
-import { InboxPanel, type InboxMessageRow, type ReassessmentRow, type PendingReportRow, type AbsenceReportRow } from "./inbox-panel";
-import type { NpsAlertRow } from "./nps-alerts-panel";
 import { SupervisaoShell } from "./supervisao-shell";
-import { FluxosPanel, type FlowPatient, type FlowCounters } from "./fluxos-panel";
-import { AnamnesisValidationPanel } from "@/components/anamnesis-validation-panel";
 import { AcolhimentosPanel, type BatchRow } from "./acolhimentos-panel";
 import type { LeadRow, LeadFileRow } from "./acolhimento-lead-drawer";
 import { AgendaAvaliacoesPanel } from "./agenda-avaliacoes-panel";
 import { getEvaluationPool } from "@/lib/evaluation-agenda";
+import { getPendingConfirmationsAction } from "./evaluation-calendar-actions";
 
 export const dynamic = "force-dynamic";
 
 const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export default async function SupervisaoPage() {
+export default async function SupervisaoPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: initialTab } = await searchParams;
   const supabase = await createClient();
 
   const week = currentWeek(todayInTimeZone(CLINIC_TIMEZONE));
@@ -52,16 +46,12 @@ export default async function SupervisaoPage() {
     pendingNotes,
     pendingPlans,
     { data: rawPlans },
-    { data: rawMessages },
-    { data: rawReassessments },
-    { data: rawDraftReports },
-    onboardingPatients,
-    { data: rawActivePatients },
-    { data: rawAbsenceReports },
-    { data: rawNpsAlerts },
     { data: rawIntakeBatches },
     { data: rawIntakeLeads },
     { data: rawInsurers },
+    evaluationPool,
+    pendingConfirmationsRes,
+    journeyPending,
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -70,12 +60,18 @@ export default async function SupervisaoPage() {
       .select("id, full_name, is_evaluator")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("role", "terapeuta")
+      .eq("hidden_in_app", false)
+      .eq("active", true)
       .order("full_name"),
-    supabase.from("rooms").select("id, name, capacity").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    supabase
+      .from("rooms")
+      .select("id, name, capacity, is_evaluation_room")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .order("name"),
     supabase
       .from("appointments")
       .select(
-        "id, starts_at, status, discipline, is_evaluation, is_provisional, is_family_meeting, is_patient_feedback, room_id, therapist_id, rooms(name), therapist:profiles!therapist_id(full_name), patients(full_name)",
+        "id, starts_at, status, discipline, authorization_id, is_evaluation, is_provisional, is_family_meeting, is_patient_feedback, room_id, therapist_id, rooms(name), therapist:profiles!therapist_id(full_name), patients(full_name)",
       )
       .gte("starts_at", weekStartIso)
       .lt("starts_at", weekEndIso)
@@ -85,53 +81,11 @@ export default async function SupervisaoPage() {
     supabase
       .from("treatment_plans")
       .select(
-        "id, version, patient_id, general_objective, family_priorities, patients(full_name), plan_goals(id, description, domain, criterion, status, discipline, horizon, strategy, methodology, supervisor_notes)",
+        "id, version, status, patient_id, general_objective, family_priorities, patients(full_name), plan_goals(id, description, domain, criterion, status, discipline, horizon, strategy, methodology, supervisor_notes)",
       )
-      .eq("status", "rascunho")
+      // Rascunhos (fila de aprovação) + aprovados (PTS vigentes, sempre à mostra).
+      .in("status", ["rascunho", "aprovado"])
       .order("version", { ascending: false }),
-    supabase
-      .from("messages")
-      .select("id, patient_id, guardian_id, body, sent_at, read_at, patients(full_name)")
-      .eq("channel", "portal")
-      .eq("direction", "inbound")
-      .order("sent_at", { ascending: false }),
-    supabase
-      .from("reassessment_alerts")
-      .select("id, due_date, status, patients(full_name)")
-      .eq("status", "notificado")
-      .order("due_date", { ascending: true }),
-    supabase
-      .from("draft_reports")
-      .select(
-        "id, patient_id, final_text, ai_draft, status, patients(full_name), generated_by_profile:profiles!draft_reports_generated_by_fkey(full_name)",
-      )
-      .in("status", ["gerado", "em_revisao"])
-      .order("created_at", { ascending: true }),
-    // Aba Fluxos: todo paciente ainda em onboarding (threshold 0 = sem filtro
-    // de dias), com o estágio já calculado pela mesma regra da recepção.
-    getPendingPatients(supabase, 0),
-    supabase
-      .from("patients")
-      .select("id, full_name, status")
-      .eq("clinic_id", DEV_CLINIC_ID)
-      .in("status", ["ativo", "pausado"])
-      .order("full_name"),
-    // Notificações / quadro de ausências informadas pela família
-    supabase
-      .from("absence_reports")
-      .select(
-        "id, appointment_id, reason_category, reason_text, attachment_storage_path, status, created_at, resolved_at, appointments(id, starts_at, discipline, patients(full_name), therapist:profiles!therapist_id(full_name))",
-      )
-      .order("created_at", { ascending: false }),
-    // Alertas de insatisfação (NPS) — triagem de detrator é atendimento à
-    // família, tratada aqui junto com o resto da caixa de entrada.
-    supabase
-      .from("nps_surveys")
-      .select(
-        "id, score, feedback_text, alert_status, dispatched_at, responded_at, patients(full_name), guardians(full_name)",
-      )
-      .in("alert_status", ["pending_contact", "em_atendimento"])
-      .order("responded_at", { ascending: false }),
     // Acolhimentos oriundos de plano de saúde — últimos 30 dias.
     supabase
       .from("insurance_intake_batches")
@@ -147,13 +101,13 @@ export default async function SupervisaoPage() {
       .neq("status", "cancelled")
       .order("row_index", { ascending: true }),
     supabase.from("insurers").select("id, name, intake_extraction_profile").eq("clinic_id", DEV_CLINIC_ID).order("name"),
+    getEvaluationPool(supabase, DEV_CLINIC_ID),
+    getPendingConfirmationsAction(),
+    listJourneyPending(supabase),
   ]);
 
-  // ── Agenda de 1ª Avaliação (WhatsApp anamnese + PDF convênio + presencial) ──
-  const evaluationPool = await getEvaluationPool(supabase, DEV_CLINIC_ID);
   const nAgenda1a = evaluationPool.length;
 
-  // ── Grade semanal ──────────────────────────────────────────────────────
   const weekAppointments = (rawAppointments ?? []).filter((a) => !GRID_EXCLUDED_STATUSES.includes(a.status));
 
   const gradeAppointments: GradeAppointment[] = weekAppointments
@@ -175,7 +129,8 @@ export default async function SupervisaoPage() {
         status: a.status,
         kind: classifyAppointmentKind({
           isEvaluation: a.is_evaluation,
-          isProvisional: a.is_provisional,
+          // Avaliação realizada segue provisória no banco (guard de guia), mas não aguarda aprovação.
+          isProvisional: a.is_provisional && a.status !== "realizada",
           discipline: a.discipline,
           isFamilyMeeting: a.is_family_meeting,
           isPatientFeedback: a.is_patient_feedback,
@@ -226,23 +181,60 @@ export default async function SupervisaoPage() {
 
   const carteira = {
     sessionsInGrid: weekAppointments.length,
-    provisionalNoGuide: weekAppointments.filter((a) => a.is_provisional).length,
+    provisionalNoGuide: weekAppointments.filter((a) => a.is_provisional && !a.authorization_id).length,
     onTimePercent,
   };
 
-  // ── Planos terapêuticos pendentes ──────────────────────────────────────
-  const plans: PlanRow[] = (rawPlans ?? []).map((plan) => {
+  const today = todayInTimeZone(CLINIC_TIMEZONE);
+  const monthStart = monthStartOf(today);
+  const monthEnd = nextMonthStartOf(today);
+  const planPatientIds = Array.from(new Set((rawPlans ?? []).map((p) => p.patient_id)));
+  const { data: rawMonthAppointments } = planPatientIds.length
+    ? await supabase
+        .from("appointments")
+        .select("id, patient_id, starts_at, ends_at, discipline, rooms(name)")
+        .in("patient_id", planPatientIds)
+        .gte("starts_at", zonedDateTimeToUtc(monthStart, "00:00", CLINIC_TIMEZONE).toISOString())
+        .lt("starts_at", zonedDateTimeToUtc(monthEnd, "00:00", CLINIC_TIMEZONE).toISOString())
+        .not("status", "in", NON_OCCURRED_IN_FILTER)
+        .order("starts_at", { ascending: true })
+    : { data: [] };
+  const monthLabel = new Date(`${monthStart}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+  const plans: PlanRow[] = (rawPlans ?? [])
+    .map((plan): PlanRow => {
     const patient = Array.isArray(plan.patients) ? plan.patients[0] : plan.patients;
     const goals = plan.plan_goals ?? [];
     return {
       id: plan.id,
+      status: plan.status === "aprovado" ? "aprovado" : "rascunho",
       patientName: patient?.full_name ?? "—",
+      monthLabel,
+      monthSessions: (rawMonthAppointments ?? [])
+        .filter((a) => a.patient_id === plan.patient_id)
+        .map((a) => {
+          const room = Array.isArray(a.rooms) ? a.rooms[0] : a.rooms;
+          return {
+            id: a.id,
+            date: civilDateInTimeZone(new Date(a.starts_at), CLINIC_TIMEZONE),
+            weekday: WEEKDAYS[weekdayInTimeZone(a.starts_at, CLINIC_TIMEZONE)] ?? "",
+            time: `${civilTimeInTimeZone(a.starts_at, CLINIC_TIMEZONE)} – ${civilTimeInTimeZone(a.ends_at, CLINIC_TIMEZONE)}`,
+            discipline: a.discipline,
+            roomName: room?.name ?? null,
+          };
+        }),
       version: plan.version,
       generalObjective: plan.general_objective,
       familyPriorities: plan.family_priorities,
       disciplines: Array.from(new Set(goals.map((g) => g.discipline))),
       goals: goals.map((g) => ({
         id: g.id,
+        discipline: g.discipline,
         description: g.description,
         domain: g.domain,
         criterion: g.criterion,
@@ -253,127 +245,14 @@ export default async function SupervisaoPage() {
         supervisorNotes: g.supervisor_notes,
       })),
     };
-  });
-
-  // ── Caixa de entrada (mensagens do portal) ─────────────────────────────
-  const inboxMessages: InboxMessageRow[] = (rawMessages ?? []).map((m) => {
-    const patient = Array.isArray(m.patients) ? m.patients[0] : m.patients;
-    return {
-      id: m.id,
-      // Normalmente canal 'portal' é sempre de paciente cadastrado — a
-      // exceção é o aviso de pedido de relatório vindo do bot de WhatsApp
-      // (template_key='relatorio_solicitado', lib/twilio-faq-bot.ts), que
-      // pode chegar de um lead sem cadastro ainda.
-      patientId: m.patient_id,
-      guardianId: m.guardian_id,
-      patientName: patient?.full_name ?? "—",
-      body: m.body ?? "",
-      whenLabel: m.sent_at ? fmtDateTime(m.sent_at) : "—",
-      resolved: !!m.read_at,
-    };
-  });
-
-  // ── Alertas de reavaliação vencendo (reassessment_alerts) ──────────────
-  const todayStr = todayInTimeZone(CLINIC_TIMEZONE);
-  const reassessmentRows: ReassessmentRow[] = (rawReassessments ?? []).map((r) => {
-    const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
-    const daysLeft = Math.round(
-      (new Date(`${r.due_date}T00:00:00`).getTime() - new Date(`${todayStr}T00:00:00`).getTime()) /
-        (24 * 60 * 60 * 1000),
+    })
+    .sort(
+      (a, b) =>
+        Number(b.status === "rascunho") - Number(a.status === "rascunho") ||
+        a.patientName.localeCompare(b.patientName, "pt-BR"),
     );
-    return {
-      id: r.id,
-      patientName: patient?.full_name ?? "—",
-      dueDate: new Date(`${r.due_date}T00:00:00`).toLocaleDateString("pt-BR"),
-      daysLeft,
-    };
-  });
+  const plansToApproveCount = plans.filter((p) => p.status === "rascunho").length;
 
-  // ── Relatórios devolutivos aguardando validação (draft_reports) ────────
-  const pendingReportRows: PendingReportRow[] = (rawDraftReports ?? []).map((r) => {
-    const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
-    const generatedBy = Array.isArray(r.generated_by_profile) ? r.generated_by_profile[0] : r.generated_by_profile;
-    return {
-      id: r.id,
-      patientId: r.patient_id,
-      patientName: patient?.full_name ?? "—",
-      generatedByName: generatedBy?.full_name ?? "—",
-      text: r.final_text ?? r.ai_draft ?? "",
-    };
-  });
-
-  // ── Quadro de Avisos / Ausências informadas pela família ───────────────
-  const absenceReportRows: AbsenceReportRow[] = (rawAbsenceReports ?? []).map((rep) => {
-    const appt = Array.isArray(rep.appointments) ? rep.appointments[0] : rep.appointments;
-    const patient = appt && (Array.isArray(appt.patients) ? appt.patients[0] : appt.patients);
-    const therapist = appt && (Array.isArray(appt.therapist) ? appt.therapist[0] : appt.therapist);
-
-    const sessionDate = appt?.starts_at ? fmtDateTime(appt.starts_at) : "—";
-    const createdAtLabel = rep.created_at ? fmtDateTime(rep.created_at) : "—";
-
-    return {
-      id: rep.id,
-      appointmentId: rep.appointment_id,
-      patientName: patient?.full_name ?? "—",
-      therapistName: therapist?.full_name ?? "—",
-      discipline: appt?.discipline ?? "Sessão",
-      sessionDateLabel: sessionDate,
-      reasonCategory: rep.reason_category,
-      reasonCategoryLabel: ABSENCE_REASON_LABEL[rep.reason_category] ?? rep.reason_category,
-      reasonText: rep.reason_text ?? null,
-      attachmentStoragePath: rep.attachment_storage_path ?? null,
-      status: rep.status as "em_analise" | "aprovado" | "rejeitado",
-      createdAtLabel,
-      resolved: !!rep.resolved_at,
-    };
-  });
-
-  // ── Alertas de insatisfação (NPS) ───────────────────────────────────────
-  const npsAlerts: NpsAlertRow[] = (rawNpsAlerts ?? []).map((a) => {
-    const patient = Array.isArray(a.patients) ? a.patients[0] : a.patients;
-    const guardian = Array.isArray(a.guardians) ? a.guardians[0] : a.guardians;
-    return {
-      id: a.id,
-      patientName: patient?.full_name ?? "Paciente",
-      guardianName: guardian?.full_name ?? null,
-      score: a.score,
-      feedbackText: a.feedback_text,
-      alertStatus: a.alert_status as NpsAlertRow["alertStatus"],
-      dateLabel: a.responded_at
-        ? new Date(a.responded_at).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE })
-        : new Date(a.dispatched_at).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE }),
-    };
-  });
-
-  // ── Fluxos (passo a passo com atalhos) ─────────────────────────────────
-  const flowPatients: FlowPatient[] = [
-    ...onboardingPatients.map((p) => ({ id: p.id, name: p.full_name, status: p.status, stage: p.stage })),
-    ...(rawActivePatients ?? []).map((p) => ({ id: p.id, name: p.full_name, status: p.status, stage: 5 as const })),
-  ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-
-  const pendingAbsencesCount = absenceReportRows.filter((a) => !a.resolved).length;
-  const openFamilyMessages = inboxMessages.filter((m) => !m.resolved).length + pendingAbsencesCount + npsAlerts.length;
-  const flowCounters: FlowCounters = {
-    interessados: onboardingPatients.filter((p) => p.stage === 1).length,
-    stuckOnboarding: onboardingPatients.filter((p) => p.daysSinceCreated >= 3).length,
-    awaitingEvaluation: onboardingPatients.filter((p) => p.stage === 2).length,
-    evaluatedNoGuide: onboardingPatients.filter((p) => p.stage === 3).length,
-    sessionsInGrid: carteira.sessionsInGrid,
-    provisionalNoGuide: carteira.provisionalNoGuide,
-    pendingNotes: pendingNoteRows.length,
-    pendingPlans: pendingPlanRows.length,
-    plansToApprove: plans.length,
-    reassessmentsDue: reassessmentRows.length,
-    openFamilyMessages,
-    pendingReports: pendingReportRows.length,
-  };
-  const nFluxos =
-    flowCounters.stuckOnboarding +
-    flowCounters.evaluatedNoGuide +
-    flowCounters.provisionalNoGuide +
-    flowCounters.openFamilyMessages;
-
-  // ── Acolhimentos oriundos de plano de saúde ────────────────────────────
   const intakeBatches: BatchRow[] = (rawIntakeBatches ?? []).map((b) => {
     const insurer = Array.isArray(b.insurers) ? b.insurers[0] : b.insurers;
     return {
@@ -444,24 +323,26 @@ export default async function SupervisaoPage() {
   const nAcolhimentos = (rawIntakeLeads ?? []).filter((l) => l.status === "extracted" || l.status === "pending_supervisor").length;
   // Piscar o badge só pro subconjunto que já tem laudo/guia esperando
   // validação humana AGORA (não o "extracted" genérico, que é só cadastro
-  // pra revisar campo a campo) — agenda de supervisão 13/09/2026.
+  // pra revisar campo a campo).
   const nPendingValidation = (rawIntakeLeads ?? []).filter((l) => l.status === "pending_supervisor").length;
   const intakeInsurers = (rawInsurers ?? []).map((i) => ({ id: i.id, name: i.name, intake_extraction_profile: i.intake_extraction_profile }));
 
   return (
+    <>
     <SupervisaoShell
-      nPlanos={plans.length}
-      nInbox={openFamilyMessages}
-      nFluxos={nFluxos}
+      initialTab={initialTab}
+      nPlanos={plansToApproveCount}
       nAcolhimentos={nAcolhimentos}
       nAcolhimentosUrgent={nPendingValidation > 0}
       nAgenda1a={nAgenda1a}
+      nPendencias={journeyPending.length}
+      pendenciasTab={<PendenciasPanel items={journeyPending} />}
       agenda1aTab={
         <AgendaAvaliacoesPanel
           pool={evaluationPool}
+          pendingConfirmations={pendingConfirmationsRes.success ? pendingConfirmationsRes.pending : []}
           therapists={(therapists ?? []).filter((t) => t.is_evaluator).map((t) => ({ id: t.id, name: t.full_name }))}
-          rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name }))}
-          triagensPanel={<AnamnesisValidationPanel />}
+          rooms={(rooms ?? []).filter((r) => r.is_evaluation_room).map((r) => ({ id: r.id, name: r.name }))}
           acolhimentosPanel={
             <AcolhimentosPanel
               batches={intakeBatches}
@@ -475,7 +356,6 @@ export default async function SupervisaoPage() {
           acolhimentosUrgent={nPendingValidation > 0}
         />
       }
-      fluxosTab={<FluxosPanel patients={flowPatients} counters={flowCounters} />}
       gradeTab={
         <GradePanel
           weekLabel={week.rangeLabel}
@@ -491,16 +371,7 @@ export default async function SupervisaoPage() {
         />
       }
       planosTab={<PlanosPanel plans={plans} />}
-      inboxTab={
-        <InboxPanel
-          messages={inboxMessages}
-          reassessments={reassessmentRows}
-          pendingReports={pendingReportRows}
-          absenceReports={absenceReportRows}
-          npsAlerts={npsAlerts}
-          rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name }))}
-        />
-      }
     />
+    </>
   );
 }

@@ -136,5 +136,3 @@ export const iarTemplate: ProtocolTemplate = {
     },
   ],
 };
-
-export default iarTemplate;

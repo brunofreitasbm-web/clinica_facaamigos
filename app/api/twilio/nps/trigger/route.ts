@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { pickFinancialOrFirst } from "@/lib/financial-guardian";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_WEBSITE } from "@/lib/clinic-identity";
 
@@ -15,13 +17,7 @@ import { CLINIC_WEBSITE } from "@/lib/clinic-identity";
  * no portal da família (app/familia), onde ele responde via
  * submit_nps_response (supabase/migrations/20260908030000_nps_externo_portal_only.sql).
  */
-export async function POST(req: NextRequest) {
-  const envCronSecret = process.env.CRON_SECRET;
-  const cronSecret = req.headers.get("x-cron-secret");
-  if (!envCronSecret || !cronSecret || cronSecret !== envCronSecret) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
+export const POST = cronRoute(async () => {
   const admin = createAdminClient();
   const now = Date.now();
   const windowStart = new Date(now - 2 * 60 * 60 * 1000).toISOString();
@@ -72,10 +68,10 @@ export async function POST(req: NextRequest) {
     for (const item of eligible) {
       const { data: guardians } = await admin
         .from("guardians")
-        .select("id, phone, is_financial")
+        .select("id, full_name, phone, is_financial")
         .eq("patient_id", item.patientId);
 
-      const guardian = (guardians ?? []).find((g) => g.is_financial) ?? (guardians ?? [])[0];
+      const guardian = pickFinancialOrFirst(guardians);
       if (!guardian) continue;
 
       const { error: insertError } = await (admin as any).from("nps_surveys").insert({
@@ -88,18 +84,20 @@ export async function POST(req: NextRequest) {
       });
 
       if (!insertError) {
-        const { getTwilioContentSidForCategory, sendTwilioWhatsApp } = await import("@/lib/twilio");
-        const contentSid = getTwilioContentSidForCategory("nps");
+        const { data: patient } = await admin.from("patients").select("full_name").eq("id", item.patientId).maybeSingle();
+        const firstName = (full: string | null | undefined, fallback: string) => (full ?? "").trim().split(/\s+/)[0] || fallback;
+        const { getWhatsAppTemplateForCategory, sendWhatsApp } = await import("@/lib/whatsapp");
+        const contentSid = getWhatsAppTemplateForCategory("nps");
         const clinicUrl = process.env.NEXT_PUBLIC_APP_URL || CLINIC_WEBSITE;
         
-        await sendTwilioWhatsApp({
+        await sendWhatsApp({
           to: guardian.phone,
           message: `Olá! Em uma escala de 0 a 10, como você avalia os serviços? Responda no portal.`,
           ...(contentSid ? {
             contentSid,
             contentVariables: {
-              "1": "Responsável",
-              "2": "Paciente",
+              "1": firstName(guardian.full_name, "responsável"),
+              "2": firstName(patient?.full_name, "seu(sua) filho(a)"),
               "3": "FaçaAmigos",
               "4": `${clinicUrl}/familia/pesquisa`
             }
@@ -115,4 +113,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ dispatched });
-}
+});

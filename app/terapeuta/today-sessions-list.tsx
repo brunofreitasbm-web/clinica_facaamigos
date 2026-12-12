@@ -8,6 +8,7 @@ import {
   UI_STATE_LABEL,
   type AppointmentUiState,
 } from "@/lib/appointment-ui-state";
+import { SessionKindTag } from "@/components/session-kind-tag";
 import { startAttendance, checkOut } from "./session-actions";
 
 export type TodaySession = {
@@ -15,6 +16,7 @@ export type TodaySession = {
   patientId: string;
   /** Sessão de 1ª avaliação — abre a anamnese ampliada em vez da evolução. */
   isEvaluation: boolean;
+  isProvisional: boolean;
   startsAt: string;
   endsAt: string;
   discipline: string;
@@ -49,7 +51,9 @@ function fmtTime(iso: string) {
 export function TodaySessionsList({
   sessions,
   pendingNoteIds,
+  requireCheckin,
 }: {
+  requireCheckin: boolean;
   sessions: TodaySession[];
   pendingNoteIds: string[];
 }) {
@@ -84,6 +88,8 @@ export function TodaySessionsList({
     (s) => s.id !== current?.id && s.ui !== "realizada" && s.ui !== "terminal_negativo",
   );
 
+  const canStart = (ui: AppointmentUiState) => ui === "na_recepcao" || (!requireCheckin && ui === "aguardando");
+
   return (
     <div className="flex flex-col gap-7">
       {current && (
@@ -104,6 +110,7 @@ export function TodaySessionsList({
                 </div>
               </div>
                 <div className="flex items-center gap-2">
+                  <SessionKindTag isEvaluation={current.isEvaluation} isProvisional={current.isProvisional} discipline={current.discipline} />
                   {current.modality === "grupo" && (
                     <span className="rounded bg-purple-100 px-2 py-0.5 text-sm font-semibold text-purple-700">
                       Co-atendimento / Grupo
@@ -116,7 +123,7 @@ export function TodaySessionsList({
             </div>
 
             <div className="flex gap-2.5">
-              {current.ui === "na_recepcao" && (
+              {canStart(current.ui) && (
                 <button
                   type="button"
                   className="btn btn-primary flex-1"
@@ -165,7 +172,7 @@ export function TodaySessionsList({
                   Registrar evolução
                 </Link>
               )}
-              {current.ui === "aguardando" && (
+              {requireCheckin && current.ui === "aguardando" && (
                 <p className="text-base text-ink-faint">Aguardando check-in na recepção.</p>
               )}
             </div>
@@ -200,8 +207,9 @@ export function TodaySessionsList({
                   </span>
                 </span>
                 <div className="flex flex-col items-end gap-1.5">
+                  <SessionKindTag isEvaluation={s.isEvaluation} isProvisional={s.isProvisional} discipline={s.discipline} />
                   <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
-                  {s.ui === "na_recepcao" && (
+                  {canStart(s.ui) && (
                     <button
                       type="button"
                       className="btn btn-ghost text-sm"

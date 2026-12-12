@@ -7,11 +7,14 @@ export function StageActionForm({
   children,
   submitLabel,
   onSuccess,
+  errorExtra,
 }: {
   action: (formData: FormData) => Promise<{ success: true } | { success: false; error: string }>;
   children: ReactNode;
   submitLabel: string;
   onSuccess?: () => void;
+  /** Campo que só faz sentido depois de um erro específico (só de componente cliente). */
+  errorExtra?: (error: string) => ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -19,7 +22,10 @@ export function StageActionForm({
   return (
     <form
       className="flex flex-col gap-3"
-      action={(formData) => {
+      // onSubmit em vez de `action`: o React limpa o formulário depois de uma form action, mesmo com erro.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
         setError(null);
         startTransition(async () => {
           const result = await action(formData);
@@ -32,10 +38,15 @@ export function StageActionForm({
       }}
     >
       {children}
-      <button type="submit" disabled={isPending} className="self-start rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50">
+      {error && errorExtra?.(error)}
+      <button type="submit" disabled={isPending} className="btn btn-primary min-h-11 self-start">
         {isPending ? "Salvando…" : submitLabel}
       </button>
-      {error && <p className="text-xs text-status-negative-text">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-status-negative-text">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

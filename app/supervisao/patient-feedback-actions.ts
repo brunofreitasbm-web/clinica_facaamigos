@@ -2,25 +2,34 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { sendPatientFeedbackConfirmationNotification } from "@/lib/patient-feedback-confirmation";
+import type { ActionResult } from "@/lib/action-result";
 
-type ActionResult = { success: true } | { success: false; error: string };
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
-/** Devolutiva do paciente com os pais é agenda exclusiva da Supervisão — só quem coordena decide data/sala. */
+/** Devolutiva do paciente com os pais: Supervisão ou terapeuta marcado como Avaliador. */
 async function requireSupervisor(supabase: Supa): Promise<ActionResult & { userId?: string }> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Sessão expirada." };
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "supervisor") {
-    return { success: false, error: "Apenas a Supervisão pode marcar devolutiva do paciente." };
+  const { data: profile } = await supabase.from("profiles").select("role, is_evaluator").eq("id", user.id).maybeSingle();
+  const allowed = profile?.role === "supervisor" || (profile?.role === "terapeuta" && profile.is_evaluator === true);
+  if (!allowed) {
+    return { success: false, error: "Apenas a Supervisão ou um Avaliador pode marcar devolutiva do paciente." };
   }
   return { success: true, userId: user.id };
+}
+
+/** Usado pelo botão para nem aparecer a quem não pode marcar devolutiva (ex.: Gestor). */
+export async function canBookPatientFeedbackAction(): Promise<boolean> {
+  const supabase = await createClient();
+  const gate = await requireSupervisor(supabase);
+  return gate.success;
 }
 
 export async function getActivePatientsForFeedbackAction(): Promise<
@@ -30,7 +39,8 @@ export async function getActivePatientsForFeedbackAction(): Promise<
   const gate = await requireSupervisor(supabase);
   if (!gate.success) return gate;
 
-  const { data } = await supabase
+  // Admin: RLS do terapeuta só enxerga os próprios pacientes; o gate acima é a trava.
+  const { data } = await createAdminClient()
     .from("patients")
     .select("id, full_name")
     .eq("clinic_id", DEV_CLINIC_ID)
@@ -48,7 +58,7 @@ export async function getEvaluationRoomsForFeedbackAction(): Promise<
   const gate = await requireSupervisor(supabase);
   if (!gate.success) return gate;
 
-  const { data } = await supabase
+  const { data } = await createAdminClient()
     .from("rooms")
     .select("id, name")
     .eq("clinic_id", DEV_CLINIC_ID)
@@ -75,11 +85,33 @@ export async function bookPatientFeedbackAction(params: {
   if (!gate.success) return gate;
   const supervisorId = gate.userId!;
 
-  const durationMinutes = params.durationMinutes ?? 30;
+  const admin = createAdminClient(); // RLS de appointments só deixa recepção/supervisor/gestor inserir; o gate acima é a trava.
+  const { data: room } = await admin
+    .from("rooms")
+    .select("id")
+    .eq("id", params.roomId)
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .eq("is_evaluation_room", true)
+    .maybeSingle();
+  if (!room) {
+    return { success: false, error: "Devolutiva só pode ser marcada na sala de avaliação." };
+  }
+
+  // Admin ignora a RLS: confirma aqui que o paciente é da clínica e está ativo.
+  const { data: patient } = await admin
+    .from("patients")
+    .select("id")
+    .eq("id", params.patientId)
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .in("status", ["ativo", "pausado", "avaliacao"])
+    .maybeSingle();
+  if (!patient) return { success: false, error: "Paciente não encontrado." };
+
+  const durationMinutes = Math.min(Math.max(params.durationMinutes ?? 30, 15), 180);
   const startsAt = zonedDateTimeToUtc(params.date, params.time, CLINIC_TIMEZONE);
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
 
-  const { error } = await supabase.from("appointments").insert({
+  const { error } = await admin.from("appointments").insert({
     patient_id: params.patientId,
     therapist_id: supervisorId,
     room_id: params.roomId,

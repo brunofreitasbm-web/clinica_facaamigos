@@ -49,7 +49,6 @@ export function ProcAssessmentForm({ patientId, assessment }: { patientId: strin
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Sticky Header de Resumo & Navegação por Seções PROC para Tablet */}
       <div className="sticky top-0 z-10 -mx-2 flex flex-col gap-3 border-b border-paper-line-strong bg-paper/95 px-3 py-3 shadow-xs backdrop-blur-md sm:mx-0 sm:rounded-xl sm:border sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
@@ -71,7 +70,6 @@ export function ProcAssessmentForm({ patientId, assessment }: { patientId: strin
           </div>
         </div>
 
-        {/* Atalhos Rápidos por Seção PROC (Subtest Quick Jump) */}
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 scroll-smooth">
           <span className="whitespace-nowrap text-[11px] font-semibold text-ink-faint">Seções:</span>
           {PROC_CATALOG.map((section) => {
@@ -257,7 +255,6 @@ export function ProcAssessmentForm({ patientId, assessment }: { patientId: strin
           </div>
         </aside>
 
-        {/* Floating Sticky Bottom Save Bar for Tablet Ergonomics */}
         <div className="col-span-1 xl:col-span-2 sticky bottom-4 z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-paper-line-strong bg-paper/95 p-3.5 shadow-lg backdrop-blur-md sm:p-4">
           <div className="flex flex-col">
             <span className="text-xs font-bold text-ink">

@@ -1,4 +1,3 @@
-// lib/document-categories.ts
 /**
  * Categorias fixas de `documents.category` (CHECK constraint no banco,
  * PRD §7/§9.5) — lista única compartilhada entre o formulário de upload e a
@@ -46,6 +45,8 @@ export const DOCUMENT_CATEGORIES = [
   // eletrônica em /assinar/[documentId], junto com termo_lgpd e
   // termo_imagem (20260914040000_documents_tcle_category.sql).
   { value: "tcle", label: "TCLE — Termo de Consentimento Livre e Esclarecido" },
+  // Relatório psicológico da avaliação do playground (lib/playground/report-actions.ts).
+  { value: "relatorio_playground", label: "Relatório psicológico de avaliação" },
 ] as const;
 
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number]["value"];
@@ -64,7 +65,6 @@ export const SIGNABLE_CATEGORIES = ["termo_lgpd", "termo_imagem", "tcle"] as con
 export function isSignableCategory(category: string): boolean {
   return (SIGNABLE_CATEGORIES as readonly string[]).includes(category);
 }
-
 export const DOCUMENT_CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
   DOCUMENT_CATEGORIES.map((c) => [c.value, c.label]),
 );

@@ -1,4 +1,3 @@
-// app/api/aba/session-note-voice/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isGeminiConfigured, transcribeAndStructureSessionNote } from "@/lib/gemini";
@@ -15,11 +14,9 @@ import { getBehaviorCatalog } from "@/lib/behavior-catalog";
  * — quem grava em `session_notes` continua sendo `createSessionNote`
  * (app/terapeuta/evolucao/actions.ts), só depois que o terapeuta confirma.
  *
- * Contraste deliberado com app/api/aba/ai-assistant/route.ts: aquela rota
- * devolve um mock fixo mesmo sem processar nada de verdade — o tipo de
- * "fallback fabricado" que o projeto proíbe. Aqui, qualquer falha (chave
- * não configurada, erro HTTP do Gemini, JSON fora do formato esperado)
- * devolve erro explícito (success: false) — nunca um sucesso inventado.
+ * Qualquer falha (chave não configurada, erro HTTP do Gemini, JSON fora do
+ * formato esperado) devolve erro explícito (success: false): o projeto proíbe
+ * "fallback fabricado", nunca um sucesso inventado.
  */
 
 const MAX_AUDIO_BASE64_LENGTH = 15_000_000; // ~11MB de áudio binário; áudio de evolução é curto (segundos/poucos minutos)

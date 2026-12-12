@@ -46,6 +46,7 @@ export async function closePayouts(competenceMonthInput: string): Promise<CloseR
     .select("id, full_name")
     .eq("clinic_id", DEV_CLINIC_ID)
     .eq("role", "terapeuta")
+    .eq("hidden_in_app", false)
     .eq("active", true);
   const therapistList = therapists ?? [];
   if (therapistList.length === 0) return { success: true, closedCount: 0, skipped: [] };
@@ -76,7 +77,7 @@ export async function closePayouts(competenceMonthInput: string): Promise<CloseR
     .filter((p) => p.status !== "aberto")
     .map((p) => nameById.get(p.therapist_id) ?? "terapeuta");
 
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/faturamento/repasses");
   return { success: true, closedCount, skipped };
 }
@@ -94,7 +95,7 @@ export async function markPayoutPaid(payoutId: string): Promise<MarkPaidResult> 
   const { error } = await supabase.from("payouts").update({ status: "pago" }).eq("id", payoutId);
   if (error) return { success: false, error: "Não foi possível marcar o repasse como pago. Tente de novo." };
 
-  revalidatePath("/gestor/financeiro");
+  revalidatePath("/financeiro");
   revalidatePath("/faturamento/repasses");
   revalidatePath("/terapeuta/repasse");
   return { success: true };

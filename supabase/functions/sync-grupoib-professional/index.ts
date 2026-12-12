@@ -3,7 +3,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const WEBHOOK_SECRET = "289ed0887c3a73ca49b687762b258805dc199f0ff6c9f70328395d739f074e23";
+// Segredo vem da env GRUPOIB_WEBHOOK_SECRET (nunca no código). Sem ela, a função
+// falha fechada (401).
+const WEBHOOK_SECRET = Deno.env.get("GRUPOIB_WEBHOOK_SECRET") ?? "";
 
 const CLINIC_ID = "c0000000-0000-0000-0000-000000000001";
 const TARGET_UNIT_ID = "clinica-a";
@@ -39,7 +41,7 @@ function stripAccents(s: string) {
 
 // CPF só entra na sincronização com 11 dígitos válidos — mesma normalização
 // usada no login por CPF da equipe (app/login/actions.ts) e no cadastro
-// manual (app/gestor/equipe/actions.ts), pra garantir que os dois caminhos
+// manual (app/gestor/cadastros/colaboradores/actions.ts), pra garantir que os dois caminhos
 // gravam o CPF no mesmo formato em profiles.cpf.
 function normalizeCpf(raw: unknown): string | null {
   const digits = String(raw ?? "").replace(/\D/g, "");
@@ -191,10 +193,6 @@ async function matchDiscipline(professionText: string): Promise<Specialty | null
 
   return fallbackOutro;
 }
-
-// ---------------------------------------------------------------------------
-// E-mail de primeiro acesso (Brevo)
-// ---------------------------------------------------------------------------
 
 function parseAddress(address: string): { name?: string; email: string } {
   const match = address.match(/^(.*)<(.+)>$/);
@@ -359,7 +357,7 @@ function resolveRoleForEmployee(jobTitle?: string, department?: string) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (!timingSafeEqual(req.headers.get("X-Webhook-Secret") ?? "", WEBHOOK_SECRET)) {
+  if (!WEBHOOK_SECRET || !timingSafeEqual(req.headers.get("X-Webhook-Secret") ?? "", WEBHOOK_SECRET)) {
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
   }
 
@@ -419,7 +417,12 @@ Deno.serve(async (req: Request) => {
     };
 
     if (existing) {
-      await admin.from("profiles").update(commonFields).eq("id", existing.id);
+      // O e-mail do perfil acompanha o do login (auth.users). O recadastro de
+      // identidade pode ter trocado esse e-mail, e a origem não sabe disso:
+      // reescrevê-lo aqui deixaria profiles.email diferente do login e
+      // quebraria a entrada por CPF. Só a criação grava o e-mail.
+      const { email: _emailSoNaCriacao, ...camposDaAtualizacao } = commonFields;
+      await admin.from("profiles").update(camposDaAtualizacao).eq("id", existing.id);
       return new Response(JSON.stringify({ updated: true, profile_id: existing.id }), { status: 200 });
     }
 

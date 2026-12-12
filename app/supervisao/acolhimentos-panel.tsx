@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { uploadIntakeBatch, uploadIntakeExtractedBatch, reprocessIntakeBatch, approveIntakeLeadsAndStartContact, getIntakeBatchPdfUrl, cancelIntakeLead, deleteIntakeBatch } from "./acolhimento-actions";
+import { HelpHint } from "@/components/ui/help-hint";
+import { uploadIntakeBatch, uploadIntakeExtractedBatch, reprocessIntakeBatch, deleteIntakeBatch } from "./acolhimento/batch-actions";
+import { approveIntakeLeadsAndStartContact, cancelIntakeLead } from "./acolhimento/lead-actions";
 import { AcolhimentoLeadDrawer, type LeadRow } from "./acolhimento-lead-drawer";
 import { IntakeProfileDialog } from "./intake-profile-dialog";
 import { parseIntakeProfile } from "@/lib/insurance-intake-profile";
+import { prepareFormDataFile } from "@/lib/compress-image";
 
 const CONFIDENCE_THRESHOLD = 0.7;
 
@@ -93,6 +96,8 @@ export function AcolhimentosPanel({
     setUploadFeedback(null);
     formData.set("insurer_id", uploadInsurerId);
     startTransition(async () => {
+      // PDF: só as imagens embutidas são recomprimidas (texto intacto p/ extração); assinado/criptografado passa idêntico.
+      await prepareFormDataFile(formData, "file", "documento");
       const res = await uploadIntakeBatch(formData);
       if (res.success) {
         setUploadFeedback({ type: "success", text: "PDF enviado — iniciando extração pela IA..." });
@@ -119,13 +124,6 @@ export function AcolhimentosPanel({
   function handleReprocess(batchId: string) {
     startTransition(async () => {
       await reprocessIntakeBatch(batchId);
-    });
-  }
-
-  function handleViewBatchPdf(batchId: string) {
-    startTransition(async () => {
-      const res = await getIntakeBatchPdfUrl(batchId);
-      if (res.success) window.open(res.url, "_blank", "noopener,noreferrer");
     });
   }
 
@@ -193,12 +191,6 @@ export function AcolhimentosPanel({
 
   return (
     <div className="flex flex-col gap-8">
-      <p className="text-xs text-ink-soft">
-        Envie o PDF com a relação de pacientes encaminhados pelo convênio — a IA extrai os dados de cada beneficiário
-        (paciente, responsável, carteirinha e guia) automaticamente. Confira aqui os documentos extraídos, aprove os
-        que estiverem corretos e acompanhe o contato via WhatsApp até o agendamento da 1ª avaliação.
-      </p>
-
       {presencialLeads.length > 0 && (
         <section className="rounded-lg border border-amber-400 bg-amber-50 p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -208,9 +200,6 @@ export function AcolhimentosPanel({
                 <h2 className="text-sm font-bold text-amber-900">
                   {presencialLeads.length} Paciente(s) Presencial(is) na Recepção Aguardando Agendamento!
                 </h2>
-                <p className="text-xs text-amber-800">
-                  Cliente fisicamente na clínica com laudo e guia autorizada digitados pela recepção. Prioridade máxima para agendar a 1ª Avaliação.
-                </p>
               </div>
             </div>
           </div>
@@ -248,13 +237,16 @@ export function AcolhimentosPanel({
       )}
 
       <section className="rounded-lg border border-paper-line-strong bg-white p-5 shadow-sm">
-        <h2 className="mb-3 text-sm font-bold text-ink">Nova remessa</h2>
+        <h2 className="mb-3 flex items-center gap-1 text-sm font-bold text-ink">
+          Nova remessa
+          <HelpHint text="Envie o PDF com a relação de pacientes encaminhados pelo plano de saúde: a IA extrai os dados de cada beneficiário (paciente, responsável, carteirinha e guia). Confira os documentos extraídos, aprove os corretos e acompanhe o contato via WhatsApp até o agendamento da 1ª avaliação." label="Como funciona a remessa" />
+        </h2>
         <form
           action={(fd) => handleUpload(fd)}
           className="flex flex-wrap items-end gap-3"
         >
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Convênio</label>
+            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Plano de Saúde</label>
             <select value={uploadInsurerId} onChange={(e) => setUploadInsurerId(e.target.value)} className="input mt-1">
               <option value="auto">Detectar pelo PDF</option>
               {insurers.map((i) => (
@@ -273,7 +265,7 @@ export function AcolhimentosPanel({
           </button>
           {uploadInsurerId !== "auto" && (
             <button type="button" onClick={() => setProfileDialogInsurerId(uploadInsurerId)} className="text-xs font-semibold text-chart hover:underline">
-              Configurar campos deste convênio
+              Configurar campos deste plano de saúde
             </button>
           )}
         </form>
@@ -281,13 +273,12 @@ export function AcolhimentosPanel({
           <p className={`mt-3 text-xs ${uploadFeedback.type === "success" ? "text-status-positive-text" : "text-status-negative-text"}`}>{uploadFeedback.text}</p>
         )}
 
-        <div className="mt-4 border-t border-paper-line pt-4">
-          <p className="mb-2 text-xs text-ink-soft">
-            Alternativa para layouts conhecidos (ex.: relação NAU/Unimed "CONTROLE ... TERAPIAS"): rode{" "}
-            <code className="rounded bg-paper-soft px-1 py-0.5">scripts/extract_convenio_patients.py</code> localmente sobre o PDF e importe o
-            .json gerado — pula a IA e cria os leads direto, usando o convênio selecionado acima.
-          </p>
-          <form action={(fd) => handleUploadExtractedJson(fd)} className="flex flex-wrap items-end gap-3">
+        <details className="mt-4 border-t border-paper-line pt-4">
+          <summary className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-ink-soft">
+            Importar JSON
+            <HelpHint text='Alternativa para layouts conhecidos (ex.: relação NAU/Unimed "CONTROLE ... TERAPIAS"): rode scripts/extract_convenio_patients.py localmente sobre o PDF e importe o .json gerado. Pula a IA e cria os leads direto, usando o plano de saúde selecionado acima.' label="Quando usar a importação de JSON" />
+          </summary>
+          <form action={(fd) => handleUploadExtractedJson(fd)} className="mt-2 flex flex-wrap items-end gap-3">
             <div>
               <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">JSON extraído pelo script</label>
               <input type="file" name="file" accept="application/json,.json" required className="input mt-1" />
@@ -296,7 +287,7 @@ export function AcolhimentosPanel({
               Importar JSON
             </button>
           </form>
-        </div>
+        </details>
       </section>
 
       <section>
@@ -321,16 +312,16 @@ export function AcolhimentosPanel({
               <div key={batch.id} className="rounded-lg border border-paper-line-strong bg-white shadow-sm overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-paper-line bg-paper p-4">
                   <div>
-                    <h3 className="text-sm font-bold text-ink">{batch.insurerName ?? batch.detectedInsurerName ?? "Convênio a identificar"}</h3>
+                    <h3 className="text-sm font-bold text-ink">{batch.insurerName ?? batch.detectedInsurerName ?? "Plano de Saúde a identificar"}</h3>
                     <p className="text-xs text-ink-soft">
                       {batch.createdAtLabel} · {batch.leadsCount} lead(s)
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`tag-status ${BATCH_STATUS_TAG[batch.status] ?? "st-agendada"}`}>{BATCH_STATUS_LABEL[batch.status] ?? batch.status}</span>
-                    <button type="button" onClick={() => handleViewBatchPdf(batch.id)} className="text-xs font-semibold text-chart hover:underline">
+                    <a href={`/api/arquivos/lote/${batch.id}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-chart hover:underline">
                       Ver PDF
-                    </button>
+                    </a>
                     {(batch.status === "failed" || batch.status === "pending") && (
                       <button type="button" onClick={() => handleReprocess(batch.id)} disabled={isPending} className="text-xs font-semibold text-chart hover:underline disabled:opacity-50">
                         {batch.status === "pending" ? "Forçar Extração IA" : "Reprocessar"}
@@ -339,7 +330,7 @@ export function AcolhimentosPanel({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => handleDeleteBatch(batch.id, batch.insurerName ?? batch.detectedInsurerName ?? "Convênio a identificar")}
+                      onClick={() => handleDeleteBatch(batch.id, batch.insurerName ?? batch.detectedInsurerName ?? "Plano de Saúde a identificar")}
                       className="text-xs font-semibold text-status-negative-text hover:underline disabled:opacity-50"
                     >
                       Excluir
@@ -426,12 +417,12 @@ export function AcolhimentosPanel({
                                       type="button"
                                       disabled={isPending}
                                       onClick={() => handleStartContactSingle(lead.id, lead.patient_full_name)}
-                                      className="text-xs font-semibold text-chart hover:underline disabled:opacity-50"
+                                      className="text-xs text-chart disabled:opacity-50"
                                     >
                                       Iniciar contato
                                     </button>
                                   )}
-                                  <button type="button" onClick={() => setOpenLeadId(lead.id)} className="text-xs font-semibold text-chart hover:underline">
+                                  <button type="button" onClick={() => setOpenLeadId(lead.id)} className="text-xs text-chart">
                                     {EDITABLE_LEAD_STATUSES.has(lead.status) ? "Editar" : lead.status === "pending_supervisor" ? "Validar documentos" : "Revisar"}
                                   </button>
                                   {!NON_CANCELLABLE_LEAD_STATUSES.has(lead.status) && (
@@ -439,7 +430,7 @@ export function AcolhimentosPanel({
                                       type="button"
                                       disabled={isPending}
                                       onClick={() => handleDeleteSingle(lead.id, lead.patient_full_name)}
-                                      className="text-xs font-semibold text-status-negative-text hover:underline disabled:opacity-50"
+                                      className="text-xs text-status-negative-text disabled:opacity-50"
                                     >
                                       Excluir
                                     </button>

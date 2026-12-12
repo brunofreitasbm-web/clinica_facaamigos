@@ -1,5 +1,3 @@
-// lib/authorization-warning.ts
-//
 // Lógica pura de aviso de guia/autorização no check-in, extraída de
 // `buildAuthorizationWarning` (app/recepcao/agenda/session-actions.ts) para
 // ser reaproveitada pelo cupom de check-in (lib/checkin-coupon.ts via
@@ -38,7 +36,7 @@ export function evaluateAuthorizationWarning(
   }
 
   if (!input.authorizationId) {
-    return "Sessão sem guia de convênio vinculada.";
+    return "Sessão sem guia de plano de saúde vinculada.";
   }
 
   const authorization = input.authorization;

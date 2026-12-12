@@ -1,35 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import twilio from "twilio";
-import { handleTwilioIncomingMessage, sendTwilioWhatsApp, sendTwilioSMS, formatE164Phone } from "@/lib/twilio";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidTwilioSignature } from "@/lib/twilio";
+import { readTwilioForm } from "@/lib/twilio-form";
+import { enqueueInbound, markInbound } from "@/lib/twilio-inbound-queue";
+import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
+
+// Segmento de rota (Next 16): teto de execução da função na Vercel. O trabalho
+// agendado com `after()` (extração de documentos por IA, enriquecimento do lead
+// — lib/whatsapp-cold-media.ts, lib/twilio-anamnesis-bot.ts) roda DEPOIS da
+// resposta ao Twilio, mas ainda dentro deste limite.
+export const maxDuration = 60;
 
 const EMPTY_TWIML = `<?xml version="1.0" encoding="UTF-8"?>\n<Response></Response>`;
-
-/**
- * Confere a assinatura X-Twilio-Signature contra o Auth Token da conta —
- * sem isso qualquer pessoa pode POSTar neste endpoint se passando pelo
- * Twilio (nenhuma rota deste projeto validava isso). `TWILIO_WEBHOOK_URL`
- * cobre o caso comum de dev atrás de proxy/túnel (ngrok etc.), onde a URL
- * pública configurada no console Twilio difere de `req.url`; em produção,
- * deixe a variável vazia e a própria URL da requisição é usada.
- * `TWILIO_SKIP_SIGNATURE_VALIDATION=true` existe só para dev local sem
- * túnel (o Twilio nunca alcança localhost pra assinar de verdade).
- */
-function isValidTwilioSignature(req: NextRequest, params: Record<string, string>): boolean {
-  if (process.env.TWILIO_SKIP_SIGNATURE_VALIDATION === "true") return true;
-
-  const authToken = process.env.TWILIO_AUTH_TOKEN;
-  const signature = req.headers.get("x-twilio-signature");
-  if (!authToken || !signature) return false;
-
-  const publicUrl = process.env.TWILIO_WEBHOOK_URL || req.url;
-  return twilio.validateRequest(authToken, signature, publicUrl, params);
-}
 
 export async function GET() {
   return NextResponse.json({
     status: "Twilio Webhook Ativo",
-    service: "Chatbot de Convênios & Atendimento Automatizado",
+    service: "Chatbot de Planos de Saúde & Atendimento Automatizado",
     timestamp: new Date().toISOString(),
   });
 }
@@ -39,15 +25,16 @@ export async function POST(req: NextRequest) {
     let from = "";
     let bodyText = "";
     let to = "";
+    let messageSid = "";
 
     let mediaUrl0 = "";
     let mediaContentType0 = "";
     // NumMedia + MediaUrl{i}/MediaContentType{i}: Twilio manda o total de
     // anexos da mensagem (o WhatsApp normalmente entrega 1 por mensagem, mas
-    // o formato suporta mais). Usado pelo fluxo de "cadastro assistido por
-    // IA" (lib/registration-drafts-ingest.ts) — mediaUrl0/mediaContentType0
-    // continuam existindo à parte pra não quebrar o bot de anamnese, que só
-    // olha o primeiro anexo.
+    // o formato suporta mais). Usado pela ingestão de documentos
+    // (lib/whatsapp-cold-media.ts) e pelo bot de anamnese, que guarda todos os
+    // anexos da etapa — mediaUrl0/mediaContentType0 continuam existindo à
+    // parte por compatibilidade.
     let media: { url: string; contentType?: string }[] = [];
 
     function collectMedia(get: (key: string) => string | null): { url: string; contentType?: string }[] {
@@ -68,43 +55,42 @@ export async function POST(req: NextRequest) {
     let signatureParams: Record<string, string> = {};
 
     if (contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await req.formData();
+      const { form: formData, params } = await readTwilioForm(req);
       from = formData.get("From")?.toString() || "";
       bodyText = formData.get("Body")?.toString() || "";
       to = formData.get("To")?.toString() || "";
+      messageSid = formData.get("MessageSid")?.toString() || formData.get("SmsSid")?.toString() || "";
       mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
       mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
       media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-      for (const [key, value] of formData.entries()) {
-        signatureParams[key] = value.toString();
-      }
+      signatureParams = params;
     } else if (contentType.includes("application/json")) {
       const json = await req.json();
       from = json.From || json.from || "";
       bodyText = json.Body || json.body || json.message || "";
       to = json.To || json.to || "";
+      messageSid = json.MessageSid || json.SmsSid || "";
       mediaUrl0 = json.MediaUrl0 || json.mediaUrl0 || "";
       mediaContentType0 = json.MediaContentType0 || json.mediaContentType0 || "";
       media = collectMedia((key) => (json[key] ?? null) as string | null);
     } else {
-      // Fallback: tentar ler como FormData primeiro, depois como texto se falhar
       try {
-        const formData = await req.formData();
+        const { form: formData, params } = await readTwilioForm(req);
         from = formData.get("From")?.toString() || "";
         bodyText = formData.get("Body")?.toString() || "";
         to = formData.get("To")?.toString() || "";
+        messageSid = formData.get("MessageSid")?.toString() || formData.get("SmsSid")?.toString() || "";
         mediaUrl0 = formData.get("MediaUrl0")?.toString() || "";
         mediaContentType0 = formData.get("MediaContentType0")?.toString() || "";
         media = collectMedia((key) => formData.get(key)?.toString() ?? null);
-        for (const [key, value] of formData.entries()) {
-          signatureParams[key] = value.toString();
-        }
+        signatureParams = params;
       } catch {
         const text = await req.text();
         const params = new URLSearchParams(text);
         from = params.get("From") || "";
         bodyText = params.get("Body") || "";
         to = params.get("To") || "";
+        messageSid = params.get("MessageSid") || params.get("SmsSid") || "";
         mediaUrl0 = params.get("MediaUrl0") || "";
         mediaContentType0 = params.get("MediaContentType0") || "";
         media = collectMedia((key) => params.get(key));
@@ -117,72 +103,41 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Assinatura inválida." }, { status: 403 });
     }
 
-    console.log(`[Twilio Webhook Received] From: ${from} | Body: "${bodyText}" | MediaUrl0: "${mediaUrl0}"`);
+    // Sem PII no log: telefone mascarado, corpo só pelo tamanho.
+    console.log(`[Twilio Webhook Received] From: ***${String(from).slice(-4)} | BodyLen: ${bodyText?.length ?? 0} | Media: ${mediaUrl0 ? "sim" : "não"}`);
 
-    const result = await handleTwilioIncomingMessage({
+    const payload: InboundTwilioPayload = {
       from,
+      to,
       body: bodyText,
+      messageSid,
       mediaUrl0,
       mediaContentType0,
       media,
-    });
+      // Respostas interativas (botão do template / item de lista) — só vêm no
+      // corpo form-encoded; JSON/texto simples não têm esses campos.
+      buttonPayload: signatureParams.ButtonPayload || undefined,
+      listId: signatureParams.ListId || undefined,
+    };
 
-    // Se for mensagem vinda do WhatsApp ou se o número possuir o prefixo 'whatsapp:'
-    const isWhatsApp = from.startsWith("whatsapp:") || to.startsWith("whatsapp:");
-
-    // replyMessage vazio (ex.: conversa já assumida por um humano) sinaliza
-    // que o bot não deve responder automaticamente.
-    if (from && result.replyMessage) {
-      const sendResult = isWhatsApp
-        ? await sendTwilioWhatsApp({
-            to: from.replace("whatsapp:", ""),
-            message: result.replyMessage,
-          }).catch((err) => {
-            console.error("[Twilio Webhook Send Error]:", err);
-            return null;
-          })
-        : await sendTwilioSMS({
-            to: from,
-            message: result.replyMessage,
-          }).catch((err) => {
-            console.error("[Twilio Webhook Send Error]:", err);
-            return null;
-          });
-
-      try {
-        const phone = formatE164Phone(from.replace("whatsapp:", ""));
-        const supabase = createAdminClient();
-        // .limit(1) em vez de .maybeSingle(): uma segunda linha para o
-        // mesmo telefone (duplicata histórica) faz .maybeSingle() lançar
-        // PGRST116 e o outbound nem é logado — mesmo bug relatado em
-        // findOrCreateConversation (lib/twilio.ts), que já usa .limit(1).
-        const { data: conversations } = await supabase
-          .from("twilio_conversations")
-          .select("id, patient_id, guardian_id")
-          .eq("phone_number", phone)
-          .order("created_at", { ascending: false })
-          .limit(1);
-        const conversation = conversations?.[0];
-
-        if (conversation) {
-          await supabase.from("messages").insert({
-            patient_id: conversation.patient_id,
-            guardian_id: conversation.guardian_id,
-            conversation_id: conversation.id,
-            sender_type: "bot",
-            channel: "whatsapp",
-            direction: "outbound",
-            body: result.replyMessage,
-            sent_at: new Date().toISOString(),
-            twilio_sid: sendResult?.messageId ?? null,
-            delivery_status: sendResult?.success ? "sent" : "failed",
-            intent: result.intent,
-          });
-        }
-      } catch (logErr) {
-        console.error("[Twilio Webhook Message Log Error]:", logErr);
+    // Fila durável: grava o payload ANTES de processar. Se o processamento
+    // quebrar (Gemini fora, banco instável, deploy no meio), a linha fica
+    // 'pending' e o cron /api/twilio/inbound-retry reprocessa — a Twilio não
+    // reentrega por conta própria quando respondemos 200. Se nem o enqueue
+    // funcionar, processa direto (comportamento antigo) em vez de perder.
+    const queued = await enqueueInbound(payload, "app");
+    try {
+      await processInboundTwilioMessage(payload);
+      if (queued) await markInbound(queued, "done");
+    } catch (processErr) {
+      console.error("[Twilio Webhook Process Error]:", processErr);
+      if (queued) {
+        await markInbound(queued, "pending", processErr);
+      } else {
+        throw processErr; // sem fila e sem processar: devolve erro como antes
       }
     }
+
 
     // Sempre devolve TwiML vazio: a resposta já foi enviada acima via REST
     // (client.messages.create), que é o único jeito de capturar o `sid` e
@@ -197,7 +152,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("[Twilio Webhook Error]:", error);
-    const errMessage = error instanceof Error ? error.message : "Erro interno no webhook Twilio";
-    return NextResponse.json({ success: false, error: errMessage }, { status: 400 });
+    return NextResponse.json({ success: false, error: "Erro interno no webhook Twilio" }, { status: 400 });
   }
 }

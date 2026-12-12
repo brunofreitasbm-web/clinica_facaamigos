@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { getActiveAuthorizationId } from "@/lib/active-authorization";
-
-type ActionResult = { success: true } | { success: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRowFitsAvailability } from "@/lib/devolutiva-availability-pure";
 
 type GeneratedSessionInput = {
   date?: string;
@@ -39,7 +40,7 @@ type GoalInput = {
 
 const PROGRAM_TARGET_TYPES = ["tentativa", "duracao", "frequencia", "tarefa"] as const;
 
-type DisciplineMixInput = Record<string, { sessoesSemana?: number }>;
+type DisciplineMixInput = Record<string, { sessoesSemana?: number; dias?: string[]; turno?: string }>;
 
 export async function createTreatmentPlan(
   patientId: string,
@@ -113,17 +114,21 @@ export async function createTreatmentPlan(
     data: { user },
   } = await supabase.auth.getUser();
 
+  let isTherapistWithPtsAccess = false;
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, can_create_pts")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profile?.role && profile.role !== "supervisor" && profile.role !== "gestor") {
+    const isStaffRole = profile?.role === "supervisor" || profile?.role === "gestor";
+    isTherapistWithPtsAccess = profile?.role === "terapeuta" && profile.can_create_pts === true;
+
+    if (profile?.role && !isStaffRole && !isTherapistWithPtsAccess) {
       return {
         success: false,
-        error: "Apenas usuários com perfil de Supervisor têm permissão para criar um Plano Terapêutico Singular (PTS).",
+        error: "Apenas Supervisor, Gestor ou terapeuta com acesso ao PTS podem criar um Plano Terapêutico Singular (PTS).",
       };
     }
   }
@@ -145,6 +150,21 @@ export async function createTreatmentPlan(
     };
   }
 
+  // Disponibilidade colhida na devolutiva (travada): dias e turno do plano têm
+  // que caber nela. Lê com o client admin porque a RLS da tabela é só da supervisão.
+  const { data: lockedAvailability } = await createAdminClient()
+    .from("family_availability")
+    .select("days, shifts")
+    .eq("patient_id", patientId)
+    .is("unlocked_at", null)
+    .maybeSingle();
+  if (lockedAvailability) {
+    for (const [, row] of disciplineEntries) {
+      const problem = checkRowFitsAvailability(row, { days: lockedAvailability.days as never, shifts: lockedAvailability.shifts as never });
+      if (problem) return { success: false, error: problem };
+    }
+  }
+
   // version é sequencial por paciente (não o default de coluna, que é
   // sempre 1) — precisa buscar o maior version já existente e somar 1.
   // Também usado como previous_plan_id — dá pra seguir o histórico entre
@@ -152,7 +172,7 @@ export async function createTreatmentPlan(
   // "o PDI não termina quando é entregue").
   const { data: lastPlan } = await supabase
     .from("treatment_plans")
-    .select("id, version")
+    .select("id, version, status, discipline_mix, previous_plan_id")
     .eq("patient_id", patientId)
     .order("version", { ascending: false })
     .limit(1)
@@ -160,19 +180,26 @@ export async function createTreatmentPlan(
 
   const nextVersion = (lastPlan?.version ?? 0) + 1;
 
-  const { data: plan, error: planError } = await supabase
-    .from("treatment_plans")
-    .insert({
-      patient_id: patientId,
-      version: nextVersion,
-      discipline_mix: disciplineMix,
-      review_due_at: reviewDueAt || null,
-      general_objective: generalObjective || null,
-      family_priorities: familyPriorities || null,
-      previous_plan_id: lastPlan?.id ?? null,
-    })
-    .select("id")
-    .single();
+  // Rascunho vazio criado pela devolutiva (sem disciplinas): é completado aqui,
+  // em vez de abrir uma segunda versão ao lado dele.
+  const emptyDraft =
+    lastPlan?.status === "rascunho" && Object.keys((lastPlan.discipline_mix as Record<string, unknown> | null) ?? {}).length === 0
+      ? lastPlan
+      : null;
+
+  const planFields = {
+    discipline_mix: disciplineMix,
+    review_due_at: reviewDueAt || null,
+    general_objective: generalObjective || null,
+    family_priorities: familyPriorities || null,
+  };
+  const { data: plan, error: planError } = emptyDraft
+    ? await supabase.from("treatment_plans").update(planFields).eq("id", emptyDraft.id).select("id").single()
+    : await supabase
+        .from("treatment_plans")
+        .insert({ ...planFields, patient_id: patientId, version: nextVersion, previous_plan_id: lastPlan?.id ?? null })
+        .select("id")
+        .single();
 
   if (planError || !plan) {
     return { success: false, error: "Não foi possível criar o plano terapêutico. Verifique se você tem permissão para este paciente e tente de novo." };
@@ -265,9 +292,8 @@ export async function createTreatmentPlan(
   }
 
   // Persiste o "Calendário de Sessões Conciliado" como appointments reais.
-  // Até aqui `pts_generated_sessions` era serializado pelo client
-  // (plan-form.tsx) mas nunca lido aqui — o calendário gerado era só visual,
-  // nada virava sessão de verdade. Linhas sem terapeuta/sala reais
+  // `pts_generated_sessions` vem serializado pelo client (plan-form.tsx).
+  // Linhas sem terapeuta/sala reais
   // (conflictStatus MANUAL_REQUIRED, ou therapistId/roomId nulos) ficam de
   // fora — o supervisor ajusta manualmente na agenda depois.
   //
@@ -276,7 +302,9 @@ export async function createTreatmentPlan(
   // ver appointments_availability_guard) sem abortar as demais sessões do
   // calendário, mesmo racional do loop de plan_goals acima.
   type ValidGeneratedSession = { date: string; timeSlot: string; therapistId: string; roomId: string; disciplineLabel?: string };
-  const validSessions: ValidGeneratedSession[] = generatedSessionsInput
+  // Terapeuta com acesso ao PTS não grava agenda (RLS de appointments é de
+  // recepção/supervisor/gestor): o calendário fica para a supervisão.
+  const validSessions: ValidGeneratedSession[] = (isTherapistWithPtsAccess ? [] : generatedSessionsInput)
     .filter((s) => Boolean(s.date && s.timeSlot && s.therapistId && s.roomId && s.conflictStatus !== "MANUAL_REQUIRED"))
     .map((s) => ({
       date: s.date as string,
@@ -300,7 +328,7 @@ export async function createTreatmentPlan(
     return data ?? null;
   }
 
-  let sessionsSkipped = generatedSessionsInput.length - validSessions.length;
+  let sessionsSkipped = isTherapistWithPtsAccess ? 0 : generatedSessionsInput.length - validSessions.length;
   let sessionsFailed = 0;
 
   for (const s of validSessions) {
@@ -334,6 +362,7 @@ export async function createTreatmentPlan(
   }
 
   revalidatePath("/supervisao");
+  revalidatePath("/terapeuta");
   revalidatePath("/recepcao/agenda");
 
   if (programsFailed) {

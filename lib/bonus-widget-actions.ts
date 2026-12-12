@@ -1,5 +1,3 @@
-"use server";
-
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { getMyBonusProgress, type BonusProgressLevel } from "@/lib/bonus-progress";

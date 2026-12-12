@@ -1,9 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
-import { AtendimentoShell, type ConversationRow, type ChatbotAdminData } from "./atendimento-shell";
-import { formatConversationPhone } from "./format-phone";
+import { AtendimentoShell, type ChatbotAdminData } from "./atendimento-shell";
+import { loadAtendimentoData } from "@/lib/atendimento/load-data";
+import { resolveInitialConversationId } from "@/lib/atendimento/chat-deep-link-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { ChatbotDashboardStats } from "./chatbot/dashboard-panel";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
+import type { UnansweredQuestionRow } from "./chatbot/faq-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,8 @@ async function loadChatbotAdminData(
     conversationsRes,
     messagesTodayRes,
     faqRes,
+    kpisRes,
+    unansweredRes,
     quickResponsesRes,
     templatesRes,
     deliveryRes,
@@ -26,9 +30,21 @@ async function loadChatbotAdminData(
     supabase.from("messages").select("sender_type").gte("sent_at", todayStart.toISOString()),
     supabase
       .from("clinic_faq")
-      .select("id, question, answer, keywords, category, active")
+      .select("id, question, answer, keywords, category, active, audience")
       .eq("clinic_id", DEV_CLINIC_ID)
       .order("sort_order", { ascending: true }),
+    supabase
+      .from("metabase_chatbot_kpis_semanais")
+      .select("*")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .order("semana", { ascending: false })
+      .limit(2),
+    supabase
+      .from("metabase_chatbot_perguntas_sem_resposta")
+      .select("message_id, sent_at, intent, pergunta")
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .order("sent_at", { ascending: false })
+      .limit(60),
     supabase
       .from("quick_responses")
       .select("id, shortcut, title, content_text")
@@ -48,7 +64,7 @@ async function loadChatbotAdminData(
       .limit(30),
     supabase
       .from("chatbot_settings")
-      .select("bot_enabled, daily_reply_limit, greeting_fallback")
+      .select("bot_enabled, daily_reply_limit, greeting_fallback, bot_auto_resume_hours, handoff_resume_minutes, pending_sla_minutes, agenda_status_note, particular_prices_image_url, welcome_menu_content_sid, particular_menu_content_sid, nav_back_content_sid, particular_actions_content_sid")
       .eq("clinic_id", DEV_CLINIC_ID)
       .maybeSingle(),
   ]);
@@ -75,7 +91,27 @@ async function loadChatbotAdminData(
     }
   }
 
-  const stats: ChatbotDashboardStats = { conversationsByStatus, conversationsByKind, messagesTodayByType, escalationsByReason };
+  // As duas semanas mais recentes da view (atual, que pode estar em andamento, e a anterior).
+  const kpiWeeks = kpisRes.data ?? [];
+  const stats: ChatbotDashboardStats = {
+    conversationsByStatus,
+    conversationsByKind,
+    messagesTodayByType,
+    escalationsByReason,
+    weekly: kpiWeeks[0] ?? null,
+  };
+
+  // Mesma pergunta repetida (ex.: 12 candidatos) vira uma linha com contagem.
+  const unansweredByText = new Map<string, UnansweredQuestionRow>();
+  for (const q of unansweredRes.data ?? []) {
+    const text = (q.pergunta ?? "").trim();
+    if (!text) continue;
+    const key = text.toLowerCase().replace(/\s+/g, " ");
+    const existing = unansweredByText.get(key);
+    if (existing) existing.count += 1;
+    else unansweredByText.set(key, { text, count: 1, lastAt: q.sent_at, intent: q.intent });
+  }
+  const unanswered = Array.from(unansweredByText.values()).sort((a, b) => b.count - a.count).slice(0, 25);
 
   const deliveryHistory: DeliveryHistoryRow[] = (deliveryRes.data ?? []).map((m) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,7 +137,9 @@ async function loadChatbotAdminData(
       keywords: r.keywords ?? [],
       category: r.category,
       active: r.active,
+      audience: r.audience === "lead" || r.audience === "paciente" ? r.audience : "ambos",
     })),
+    unanswered,
     quickResponses: (quickResponsesRes.data ?? []).map((r) => ({
       id: r.id,
       shortcut: r.shortcut,
@@ -114,12 +152,30 @@ async function loadChatbotAdminData(
       botEnabled: settingsRes.data?.bot_enabled ?? true,
       dailyReplyLimit: settingsRes.data?.daily_reply_limit ?? 20,
       greetingFallback: settingsRes.data?.greeting_fallback ?? null,
+      botAutoResumeHours: settingsRes.data?.bot_auto_resume_hours ?? null,
+      handoffResumeMinutes: settingsRes.data?.handoff_resume_minutes ?? 15,
+      pendingSlaMinutes: settingsRes.data?.pending_sla_minutes ?? 30,
+      agendaStatusNote: settingsRes.data?.agenda_status_note ?? null,
+      particularPricesImageUrl: settingsRes.data?.particular_prices_image_url ?? null,
+      menuContentSids: {
+        welcome_menu_content_sid: settingsRes.data?.welcome_menu_content_sid ?? null,
+        particular_menu_content_sid: settingsRes.data?.particular_menu_content_sid ?? null,
+        nav_back_content_sid: settingsRes.data?.nav_back_content_sid ?? null,
+        particular_actions_content_sid: settingsRes.data?.particular_actions_content_sid ?? null,
+      },
     },
   };
 }
 
-export default async function AtendimentoPage() {
+export default async function AtendimentoPage({
+  searchParams,
+}: {
+  // Link direto para uma conversa: ?c=<id> ou ?tel=<telefone> (usado por Autorizações e Pendências).
+  searchParams: Promise<{ c?: string | string[]; tel?: string | string[] }>;
+}) {
+  const params = await searchParams;
   const supabase = await createClient();
+  const atendimentoData = loadAtendimentoData(supabase);
 
   const {
     data: { user },
@@ -131,66 +187,9 @@ export default async function AtendimentoPage() {
     canManageChatbot = profile?.role === "supervisor" || profile?.role === "gestor";
   }
 
-  const [{ data: conversationsRaw }, chatbotAdmin, { data: staffRaw }] = await Promise.all([
-    supabase
-      .from("twilio_conversations")
-      .select(
-        "id, patient_id, guardian_id, phone_number, is_bot_active, status, unread_count, last_message_at, kind, contact_name, escalation_reason, assigned_to, patients(full_name), guardians(full_name)",
-      )
-      .order("last_message_at", { ascending: false, nullsFirst: false }),
-    canManageChatbot ? loadChatbotAdminData(supabase) : Promise.resolve(null),
-    // Nomes de quem pode assumir conversa — para mostrar "com Fulana" na fila.
-    supabase.from("profiles").select("id, full_name").in("role", ["recepcao", "supervisor", "gestor"]),
-  ]);
-
-  const staffNames: Record<string, string> = {};
-  for (const p of staffRaw ?? []) staffNames[p.id] = p.full_name;
-
-  // Convênio (pílula) exibido na lista de conversas — busca à parte pois
-  // `twilio_conversations` não guarda o vínculo de plano, só o `patient_id`.
-  const patientIds = Array.from(
-    new Set((conversationsRaw ?? []).map((c) => c.patient_id).filter((id): id is string => Boolean(id))),
-  );
-  const planByPatientId = new Map<string, { name: string; color: string | null }>();
-  if (patientIds.length > 0) {
-    const { data: insuranceRows } = await supabase
-      .from("patient_insurance")
-      .select("patient_id, plan_name, insurers(name, badge_color)")
-      .in("patient_id", patientIds);
-    for (const row of insuranceRows ?? []) {
-      if (planByPatientId.has(row.patient_id)) continue;
-      const insurer = Array.isArray(row.insurers) ? row.insurers[0] : row.insurers;
-      const name = insurer?.name ?? row.plan_name;
-      if (!name) continue;
-      planByPatientId.set(row.patient_id, { name, color: insurer?.badge_color ?? null });
-    }
-  }
-
-  const conversations: ConversationRow[] = (conversationsRaw ?? []).map((c) => {
-    const patient = Array.isArray(c.patients) ? c.patients[0] : c.patients;
-    const guardian = Array.isArray(c.guardians) ? c.guardians[0] : c.guardians;
-    const plan = c.patient_id ? planByPatientId.get(c.patient_id) : undefined;
-    return {
-      id: c.id,
-      patientId: c.patient_id,
-      guardianId: c.guardian_id,
-      phoneNumber: c.phone_number,
-      isBotActive: c.is_bot_active,
-      status: c.status,
-      unreadCount: c.unread_count,
-      lastMessageAt: c.last_message_at,
-      kind: c.kind === "lead" ? "lead" : "patient",
-      escalationReason: c.escalation_reason,
-      assignedTo: c.assigned_to,
-      contactName: c.contact_name,
-      // Conversa de lead não tem paciente: o nome vem do que a pessoa disse no
-      // WhatsApp e, na falta disso, do próprio telefone.
-      displayName: patient?.full_name ?? c.contact_name ?? formatConversationPhone(c.phone_number),
-      guardianName: guardian?.full_name ?? null,
-      planName: plan?.name ?? null,
-      planColor: plan?.color ?? null,
-    };
-  });
+  // Sem await: os dados da aba Chatbot (inclui as views de KPI, lentas) chegam por streaming.
+  const chatbotAdmin = canManageChatbot ? loadChatbotAdminData(supabase) : null;
+  const { conversations, staffNames, insurerById, loadError, pendingSlaMinutes } = await atendimentoData;
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -199,6 +198,10 @@ export default async function AtendimentoPage() {
         chatbotAdmin={chatbotAdmin}
         currentUserId={user?.id ?? null}
         staffNames={staffNames}
+        insurerById={insurerById}
+        loadError={loadError}
+        pendingSlaMinutes={pendingSlaMinutes}
+        initialSelectedId={resolveInitialConversationId(conversations, params)}
       />
     </main>
   );
