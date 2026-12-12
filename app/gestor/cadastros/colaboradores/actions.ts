@@ -179,6 +179,11 @@ export async function updateStaffProfile(
   const caller = await requireCallerIsGestor();
   if (!caller.ok) return { success: false, error: caller.error };
 
+  // Rebaixar o próprio usuário tranca o gestor para fora (o guard de papel o manda para outra home).
+  if (profileId === caller.actorId && data.role !== "gestor") {
+    return { success: false, error: "Você não pode tirar o seu próprio papel de gestor. Peça a outro gestor." };
+  }
+
   const session = await createClient();
   const unitId = await getDefaultUnitId(session);
   const { error } = await session
@@ -206,6 +211,31 @@ export async function updateStaffProfile(
         : "Não foi possível atualizar o colaborador.",
     };
   }
+
+  revalidatePath("/gestor/cadastros/colaboradores");
+  return { success: true };
+}
+
+/** Troca só o papel, direto da linha da tabela (sem abrir o formulário de edição). */
+export async function changeStaffRole(profileId: string, role: Role): Promise<ActionResult> {
+  if (!ROLES.includes(role)) return { success: false, error: "Papel inválido." };
+
+  const caller = await requireCallerIsGestor();
+  if (!caller.ok) return { success: false, error: caller.error };
+
+  if (profileId === caller.actorId && role !== "gestor") {
+    return { success: false, error: "Você não pode tirar o seu próprio papel de gestor. Peça a outro gestor." };
+  }
+
+  const session = await createClient();
+  const { data, error } = await session
+    .from("profiles")
+    .update({ role, ...(role !== "terapeuta" ? { can_create_pts: false } : {}) })
+    .eq("id", profileId)
+    .eq("clinic_id", caller.clinicId)
+    .select("id");
+
+  if (error || !data?.length) return { success: false, error: "Não foi possível trocar o papel do colaborador." };
 
   revalidatePath("/gestor/cadastros/colaboradores");
   return { success: true };
