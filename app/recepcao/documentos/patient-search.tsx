@@ -128,7 +128,7 @@ export function PatientSearch({
           }
         }}
         placeholder="Buscar por nome do paciente, responsável, CPF ou telefone…"
-        className="w-full rounded-xl border border-neutral-200 bg-neutral-100/50 py-2.5 pl-10 pr-3.5 text-sm font-medium text-ink focus:bg-white focus:border-chart focus:outline-none transition-all"
+        className="input pl-10 pr-3.5"
       />
 
       {open && hasQuery && (

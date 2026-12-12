@@ -52,7 +52,7 @@ export function FeedPostForm({ patientId }: { patientId: string }) {
         name="body"
         rows={3}
         placeholder="Escreva um recado para a família…"
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm"
+        className="input"
       />
       <input
         type="file"

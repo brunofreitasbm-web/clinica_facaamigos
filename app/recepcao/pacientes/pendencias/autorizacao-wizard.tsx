@@ -332,7 +332,7 @@ function RequestRenewalDialog({ item, onClose, onDone }: { item: AuthorizationIt
               rows={4}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
-              className="w-full rounded-md border border-paper-line-strong bg-paper-surface p-3 text-[15px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+              className="input"
             />
             <div className="flex items-center justify-end gap-3">
               <button

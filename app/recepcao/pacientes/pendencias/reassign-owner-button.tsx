@@ -43,7 +43,7 @@ export function ReassignOwnerButton({
         <select
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-[13px]"
+          className="input w-auto"
         >
           <option value="" disabled>
             Selecione…

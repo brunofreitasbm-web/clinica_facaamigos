@@ -522,7 +522,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Buscar por nome, responsável, plano ou CPF... (Ctrl + K)"
-              className="w-full rounded-lg border border-paper-line-strong bg-paper/80 pl-10 pr-20 py-2.5 text-sm text-ink placeholder:text-ink-faint transition-all focus:border-chart focus:bg-paper focus:outline-none focus:ring-2 focus:ring-chart/20"
+              className="input pl-10 pr-20"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {searchQuery && (
@@ -551,7 +551,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-paper-line-strong bg-paper/80 pl-9 pr-8 py-2.5 text-sm text-ink font-medium transition-all focus:border-chart focus:outline-none focus:ring-2 focus:ring-chart/20 cursor-pointer appearance-none"
+              className="input pl-9 pr-8 cursor-pointer appearance-none"
             >
               <option value="todos">Todos os Status</option>
               <option value="pendencias">Com pendência</option>
@@ -642,7 +642,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-chart cursor-pointer"
+                  className="input cursor-pointer w-auto"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>

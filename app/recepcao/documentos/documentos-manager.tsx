@@ -477,7 +477,7 @@ export function DocumentosManager({
                     value={customPatientName}
                     onChange={(e) => setCustomPatientName(e.target.value)}
                     placeholder="Ex: Gabriel Santos Silva"
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -494,7 +494,7 @@ export function DocumentosManager({
                     type="date"
                     value={patientBirthDate}
                     onChange={(e) => setPatientBirthDate(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -512,7 +512,7 @@ export function DocumentosManager({
                         value={customGuardianName}
                         onChange={(e) => setCustomGuardianName(e.target.value)}
                         placeholder="Ex: Maria das Graças Silva"
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1 sm:col-span-2">
@@ -551,7 +551,7 @@ export function DocumentosManager({
                         value={authorizedThirdPerson}
                         onChange={(e) => setAuthorizedThirdPerson(e.target.value)}
                         placeholder="Ex: Ana Paula Ferreira (Avó)"
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -563,7 +563,7 @@ export function DocumentosManager({
                         value={authorizedThirdDocument}
                         onChange={(e) => setAuthorizedThirdDocument(e.target.value)}
                         placeholder="Ex: RG 12.345.678-9 / SP"
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
@@ -577,7 +577,7 @@ export function DocumentosManager({
                     type="date"
                     value={attendanceDate}
                     onChange={(e) => setAttendanceDate(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -587,7 +587,7 @@ export function DocumentosManager({
                     type="date"
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -601,7 +601,7 @@ export function DocumentosManager({
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -610,7 +610,7 @@ export function DocumentosManager({
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
@@ -625,7 +625,7 @@ export function DocumentosManager({
                         value={referenceMonth}
                         onChange={(e) => setReferenceMonth(e.target.value)}
                         placeholder="Ex: Setembro / 2026"
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -635,7 +635,7 @@ export function DocumentosManager({
                         value={monthlySessionsCount}
                         onChange={(e) => setMonthlySessionsCount(e.target.value)}
                         placeholder="Ex: 16 sessões presenciais"
-                        className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                        className="input"
                       />
                     </div>
                   </>
@@ -651,7 +651,7 @@ export function DocumentosManager({
                       value={disciplinesText}
                       onChange={(e) => setDisciplinesText(e.target.value)}
                       placeholder="Ex: Psicologia ABA, Terapia Ocupacional, Fonoaudiologia"
-                      className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                      className="input"
                     />
                   </div>
                 )}
@@ -665,7 +665,7 @@ export function DocumentosManager({
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     placeholder="Ex: Comprovação escolar ou empresarial"
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -678,7 +678,7 @@ export function DocumentosManager({
                     value={receptionistName}
                     onChange={(e) => setReceptionistName(e.target.value)}
                     placeholder="Nome do recepcionista"
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -691,7 +691,7 @@ export function DocumentosManager({
                     value={validity}
                     onChange={(e) => setValidity(e.target.value)}
                     placeholder="Ex: 30 dias / Válido na data"
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -704,7 +704,7 @@ export function DocumentosManager({
                     value={observations}
                     onChange={(e) => setObservations(e.target.value)}
                     placeholder="Ex: Paciente esteve acompanhado pelo responsável durante todo o período."
-                    className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-ink focus:border-chart focus:outline-none resize-none"
+                    className="input resize-none"
                   />
                 </div>
               </div>
