@@ -19,13 +19,13 @@ export function buildStatusDonut(appointments: { status: string }[], scheduledAp
   }
 
   const COLOR_MAP: Record<string, string> = {
-    realizada: "#84cc16",
-    agendada: "#38bdf8",
-    cancelada: "#f43f5e",
-    falta: "#fbbf24",
-    confirmada: "#10b981",
-    em_atendimento: "#a855f7",
-    outros: "#64748b",
+    realizada: "var(--status-realizada)",
+    agendada: "var(--status-agendada)",
+    cancelada: "var(--status-cancelada)",
+    falta: "var(--status-falta)",
+    confirmada: "var(--status-confirmada)",
+    em_atendimento: "var(--status-em-atendimento)",
+    outros: "var(--color-neutral-600)",
   };
 
   let statusTotalCount = 0;
@@ -39,7 +39,7 @@ export function buildStatusDonut(appointments: { status: string }[], scheduledAp
         status: statusKey,
         label: style.label,
         count,
-        color: COLOR_MAP[statusKey] || "#64748b",
+        color: COLOR_MAP[statusKey] || "var(--color-neutral-600)",
       });
     }
   }

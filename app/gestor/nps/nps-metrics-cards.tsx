@@ -66,8 +66,8 @@ export function NpsMetricsCards({
             <div className="flex items-end gap-3 h-20 opacity-50">
               {[1, 2, 3, 4, 5].map((score) => (
                 <div key={score} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="w-full h-8 rounded-t bg-slate-200 dark:bg-slate-700" />
-                  <span className="text-xs font-semibold text-slate-400">{score} ★</span>
+                  <div className="w-full h-8 rounded-t bg-neutral-200" />
+                  <span className="text-xs font-semibold text-ink-faint">{score} ★</span>
                 </div>
               ))}
             </div>
@@ -84,10 +84,10 @@ export function NpsMetricsCards({
                     height: `${Math.max(6, (d.count / maxCount) * 80)}px`,
                     background:
                       d.score <= 2
-                        ? "#F43F5E"
+                        ? "var(--color-status-negative)"
                         : d.score === 3
-                        ? "#FB7185"
-                        : "var(--color-accent, #E11D48)",
+                        ? "var(--color-status-pending)"
+                        : "var(--color-chart)",
                   }}
                 />
                 <span className="text-xs font-semibold text-ink-faint">{d.score} ★</span>
