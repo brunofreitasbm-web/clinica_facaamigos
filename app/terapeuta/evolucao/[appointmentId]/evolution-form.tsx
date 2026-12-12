@@ -436,7 +436,7 @@ export function EvolutionForm({
           </BackButton>
           {!signed && (
             <div className="flex items-center gap-3 text-sm opacity-90" role="status" aria-live="polite">
-              <span className={`inline-flex items-center gap-1.5 ${isOffline ? "text-amber-300" : "text-emerald-300"}`}>
+              <span className={`inline-flex items-center gap-1.5 ${isOffline ? "text-status-pending" : "text-status-positive"}`}>
                 {isSavingDraft ? (
                   <>
                     <span className="h-2 w-2 rounded-full border-2 border-white/60 border-t-white animate-spin" />
@@ -444,7 +444,7 @@ export function EvolutionForm({
                   </>
                 ) : draftSaved ? (
                   <>
-                    <span className={`h-1.5 w-1.5 rounded-full ${isOffline ? "bg-amber-400" : "bg-emerald-400"}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${isOffline ? "bg-status-pending" : "bg-status-positive"}`} />
                     <span>
                       {isOffline
                         ? `Salvo apenas no dispositivo ${draftSavedAt ? `(${draftSavedAt})` : ""}`
@@ -696,8 +696,8 @@ export function EvolutionForm({
                                   onClick={() => setGoalResult(goal.id, r.value)}
                                   className={`inline-flex items-center gap-1 min-h-[44px] rounded-md px-3 py-1 text-sm font-bold transition-all border ${
                                     selected
-                                      ? "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-600/30"
-                                      : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 hover:border-slate-400 hover:text-slate-900"
+                                      ? "bg-chart text-white border-chart shadow-md ring-2 ring-chart/30"
+                                      : "bg-neutral-100 text-ink-soft border-neutral-300 hover:bg-neutral-200 hover:border-neutral-400 hover:text-ink"
                                   }`}
                                 >
                                   {selected && <span className="text-sm font-black">✓</span>}
@@ -841,7 +841,7 @@ export function EvolutionForm({
                   type="button"
                   onClick={handleGenerateAIText}
                   disabled={isGeneratingAI}
-                  className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="flex items-center gap-1.5 rounded-lg bg-status-positive-text px-3 py-1.5 text-sm font-bold text-white shadow transition hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-positive"
                 >
                   {isGeneratingAI ? (
                     <span className="flex items-center gap-1.5">
@@ -855,14 +855,14 @@ export function EvolutionForm({
               </div>
 
               {isGeneratingAI && (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30 p-3 animate-fade-in space-y-1.5">
-                  <div className="flex items-center justify-between text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                <div className="rounded-lg border border-status-positive/30 bg-status-positive-soft/50 p-3 animate-fade-in space-y-1.5">
+                  <div className="flex items-center justify-between text-sm font-medium text-status-positive-text">
                     <span>Processando tentativas, metas e comportamentos da sessão...</span>
                     <span>{aiElapsedSeconds}s</span>
                   </div>
-                  <div className="h-1.5 w-full bg-emerald-200 dark:bg-emerald-900 rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-status-positive-soft rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-600 transition-all duration-500"
+                      className="h-full bg-status-positive transition-all duration-500"
                       style={{ width: `${Math.min(aiElapsedSeconds * 10, 95)}%` }}
                     />
                   </div>
@@ -878,7 +878,7 @@ export function EvolutionForm({
                 placeholder="Preencha observações clínicas ou clique no botão acima para sintetizar as tentativas e registros da sessão com Inteligência Artificial..."
                 className="input mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
-              {aiError && <p className="text-sm font-semibold text-rose-600 mt-1">{aiError}</p>}
+              {aiError && <p className="text-sm font-semibold text-status-negative-text mt-1">{aiError}</p>}
             </div>
 
             {editing && (
@@ -929,7 +929,7 @@ export function EvolutionForm({
                   </button>
                 </div>
                 {capsLockActive && (
-                  <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1">
+                  <p className="text-[11px] font-semibold text-status-pending-text flex items-center gap-1 mt-1">
                     <span>⚠️</span> Caps Lock está ativado
                   </p>
                 )}

@@ -140,8 +140,8 @@ export default async function EvolucaoPage({
           backHref={agendaBackHref ?? undefined}
           topContent={
             <>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-2">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm space-y-2">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-ink-faint">
                   Instrumentos de Avaliação
                 </h3>
                 <div className="flex flex-wrap gap-2">
