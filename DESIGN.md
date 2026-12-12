@@ -136,6 +136,36 @@ a equipe lê o dia inteiro. Recepção, faturamento e prontuário são
 exatamente esse caso, então seguem claro; só o hero do portal da família
 usa o fundo escuro `--color-dark` como bloco decorativo pontual.
 
+## Equivalência de cor
+
+A cor segue o **significado**, não o tom. Nenhuma tela usa cor crua do Tailwind
+(`bg-slate-100`, `text-emerald-600`...): use o token da marca da coluna da direita.
+O CI barra desvio novo (`npm run ui:audit` mostra a contagem por módulo; a
+trava é `tests/ui-ratchet.test.ts`). A tradução mecânica é
+`npm run ui:migrate-colors -- <pasta>`; o que não tem tradução segura fica para
+decidir à mão. Fundo sólido de status (`bg-emerald-500`, `bg-red-500`...) nunca é
+traduzido sozinho: com texto branco reprova AA; use `tag-*` ou `-soft` + `-text`.
+
+| Hoje (cor crua) | Vira | Motivo |
+|---|---|---|
+| `slate` `gray` `zinc` `stone` (texto 800–950) | `text-ink` | tinta da marca |
+| `slate` `gray` `zinc` `stone` (texto 600–700 / 300–500) | `text-ink-soft` / `text-ink-faint` | secundário e apoio (AA) |
+| `slate` `gray` `zinc` `stone` (fundo, borda) | `neutral-*` (50→100, 950→900) | neutros quentes da marca |
+| `emerald` `green` `lime` | `status-positive` (`-soft` fundo, `-text` texto) | confirmado / ok |
+| `amber` `yellow` `orange` | `status-pending` | a confirmar / atenção |
+| `red` `rose` | `status-negative` | falta / erro / recusa |
+| `blue` `sky` `cyan` `indigo` `violet` `purple` `fuchsia` | `teal-100` (fundo claro), `teal-800` (texto), `teal-300` (borda); fundo sólido: decidir à mão | a marca não tem azul nem roxo; informativo vira teal |
+| `pink` | não existe mais | o rosa saiu da interface em 12/12/2026 |
+
+Classes prontas para o resto: `.btn` (`-primary`, `-secondary`, `-ghost`, `-gold`,
+`-danger`, `-sm` só em linha de tabela e barra de ferramentas), `.input` dentro
+de `.field` com `.field-hint` e `.field-error`, `.card`, `.tag` (`-positive`,
+`-pending`, `-negative`, `-info`, `-neutral`, `-accent`), `.tag-status`.
+
+Atenção: `bg-accent*`, `text-accent*` e `border-accent*` ainda **não geram CSS**
+(`--color-accent*` não está em `@theme inline`). Enquanto isso, para o petróleo
+use `chart`, `chart-soft` e `chart-strong`.
+
 ## Typography
 
 **Display:** Fredoka (weights 500–700) — usada só em `h1` (título de
@@ -225,5 +255,9 @@ mapeamento de cor de status acima.
   não só de estilo.
 - **Don't** hardcodar hex novo em uma rota — se a cor que você precisa não
   existe como token, adicione o token em `app/globals.css` primeiro.
+- **Don't** usar cor crua do Tailwind (`slate`, `gray`, `emerald`, `rose`, `blue`...), hex fixo
+  nem `<button>`/`<input>` sem `.btn`/`.input`: o CI reprova (ver "Equivalência de cor").
+  Exceção rara, com motivo: comentário `ui-exempt: <motivo>` na linha ou na anterior
+  (ex.: o PDF do `react-pdf` não lê variável CSS).
 - **Don't** usar `rounded-none`/canto reto em componente novo — a marca é
   explícita: "no sharp corners anywhere".
