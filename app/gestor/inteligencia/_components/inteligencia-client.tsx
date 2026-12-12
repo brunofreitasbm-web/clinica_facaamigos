@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { InteligenciaMetrics } from "../data";
 import type { DashboardMetrics } from "../operacional/data";
+import type { OperacionalBaseline } from "../operacional/baseline";
+import type { InteligenciaBaseline } from "../baseline";
+import { KpiCard, KpiComparisonLine } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 import { formatMetricValue } from "@/lib/metric-catalog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageContainer } from "@/components/page-container";
@@ -16,17 +20,15 @@ function formatPlural(value: number, singular: string, plural: string) {
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
-function formatDelta(current: number | null, previous: number | null, unit: string) {
-  if (current == null || previous == null) return "sem base no período anterior";
-  const diff = current - previous;
-  return `${diff > 0 ? "▲" : diff < 0 ? "▼" : "="} ${Math.abs(diff)}${unit} vs. período anterior`;
-}
-
 type InteligenciaTab = "visao_geral" | "operacional" | "funil" | "equipe" | "salas" | "aniversariantes";
 
 interface InteligenciaClientProps {
   initialMetrics: InteligenciaMetrics;
   operacionalMetrics: DashboardMetrics;
+  /** Base do período anterior dos cartões da aba Operacional (regra 1). */
+  operacionalBaseline: OperacionalBaseline;
+  /** Base do período anterior dos cartões de salas (regra 1). */
+  baseline: InteligenciaBaseline;
   clinicId: string;
   currentPeriodKey: string;
   initialTab?: InteligenciaTab;
@@ -35,6 +37,8 @@ interface InteligenciaClientProps {
 export function InteligenciaClient({
   initialMetrics,
   operacionalMetrics,
+  operacionalBaseline,
+  baseline,
   currentPeriodKey,
   initialTab = "visao_geral",
 }: InteligenciaClientProps) {
@@ -87,6 +91,7 @@ export function InteligenciaClient({
     downloadAnchor.remove();
   };
 
+  const totalRoomHours = metrics.roomRanking.reduce((sum, r) => sum + r.bookedHours, 0);
   const donutItems = metrics.statusDonut;
   const totalDonut = metrics.statusTotalCount || metrics.totalAppointments || 0;
 
@@ -684,44 +689,33 @@ export function InteligenciaClient({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
-              <div className="flex items-start justify-between gap-2 text-xs font-medium text-ink-soft">
-                <span>Pacientes Ativos</span>
-              </div>
-              <div className="mt-3 text-center">
-                <span className="text-3xl font-extrabold text-ink tabular-nums">
-                  {metrics.pacientesAtivos}
-                </span>
-                <p className="text-xs text-ink-faint mt-1">Crianças que já fizeram check-in na recepção</p>
-              </div>
-            </div>
+            {/* Saldo de hoje: o banco não guarda quantos pacientes/terapeutas ativos havia em cada data. */}
+            <KpiCard
+              variant="plain"
+              label="Pacientes Ativos"
+              value={metrics.pacientesAtivos}
+              caption="Crianças que já fizeram check-in na recepção"
+              comparison={computeVariation(null, null)}
+            />
 
-            <div className="rounded-xl border border-status-pending bg-status-pending-soft/40 p-5 shadow-xs">
-              <div className="flex items-start justify-between gap-2 text-xs font-medium text-ink-soft">
-                <span className="font-bold text-status-pending-text">Leads (sem check-in)</span>
-              </div>
-              <div className="mt-3 text-center">
-                <span className="text-3xl font-extrabold text-ink tabular-nums">{metrics.leads.total}</span>
-                <p className="text-xs text-ink-soft mt-1">
-                  {metrics.leads.scheduledNoCheckin} com agendamento · {metrics.leads.noSchedule} sem agendamento
-                </p>
-              </div>
-              <div className="mt-3 text-center text-[11px] font-medium text-ink-soft">
-                Novos cadastros no período: {metrics.leads.newInPeriod} (anterior: {metrics.leads.newInPrevPeriod})
-              </div>
-            </div>
+            <KpiCard
+              variant="plain"
+              shellClassName="rounded-xl border border-status-pending bg-status-pending-soft/40 p-5 shadow-xs"
+              label={<span className="font-bold text-status-pending-text">Leads (sem check-in)</span>}
+              value={metrics.leads.total}
+              caption={`${metrics.leads.scheduledNoCheckin} com agendamento · ${metrics.leads.noSchedule} sem agendamento · ${metrics.leads.newInPeriod} novos cadastros no período`}
+              comparison={computeVariation(metrics.leads.newInPeriod, metrics.leads.newInPrevPeriod, {
+                reference: "novos cadastros do período anterior",
+              })}
+            />
 
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
-              <div className="flex items-start justify-between gap-2 text-xs font-medium text-ink-soft">
-                <span>Número de Terapeutas</span>
-              </div>
-              <div className="mt-3 text-center">
-                <span className="text-3xl font-extrabold text-ink tabular-nums">
-                  {metrics.equipeCount}
-                </span>
-                <p className="text-xs text-ink-faint mt-1">Profissionais ativos na equipe</p>
-              </div>
-            </div>
+            <KpiCard
+              variant="plain"
+              label="Número de Terapeutas"
+              value={metrics.equipeCount}
+              caption="Profissionais ativos na equipe"
+              comparison={computeVariation(null, null)}
+            />
 
           </div>
 
@@ -741,9 +735,13 @@ export function InteligenciaClient({
                       ? `${metrics.botAttendance.botOnly} de ${formatPlural(metrics.botAttendance.total, "atendimento", "atendimentos")}`
                       : "sem atendimentos no período"}
                   </p>
-                  <p className="mt-2 text-[11px] font-medium text-ink-soft">
-                    {formatDelta(metrics.botAttendance.botPct, metrics.botAttendance.prevBotPct, " p.p.")}
-                  </p>
+                  <KpiComparisonLine
+                    className="mt-2"
+                    comparison={computeVariation(metrics.botAttendance.botPct, metrics.botAttendance.prevBotPct, {
+                      mode: "abs",
+                      unit: " p.p.",
+                    })}
+                  />
                 </div>
               </div>
 
@@ -767,9 +765,14 @@ export function InteligenciaClient({
                       "sem respostas da equipe no período"
                     )}
                   </p>
-                  <p className="mt-2 text-[11px] font-medium text-ink-soft">
-                    {formatDelta(metrics.botAttendance.humanMedianMin, metrics.botAttendance.prevHumanMedianMin, " min")}
-                  </p>
+                  <KpiComparisonLine
+                    className="mt-2"
+                    comparison={computeVariation(metrics.botAttendance.humanMedianMin, metrics.botAttendance.prevHumanMedianMin, {
+                      mode: "abs",
+                      unit: " min",
+                      higherIsBetter: false,
+                    })}
+                  />
                 </div>
               </div>
 
@@ -780,9 +783,10 @@ export function InteligenciaClient({
                     {formatPlural(metrics.horasEconomizadas, "hora", "horas")}
                   </span>
                   <p className="mt-1 text-xs text-ink-soft">estimativa de trabalho manual evitado</p>
-                  <p className="mt-2 text-[11px] font-medium text-ink-soft">
-                    {formatDelta(metrics.horasEconomizadas, metrics.horasEconomizadasPrev, " h")}
-                  </p>
+                  <KpiComparisonLine
+                    className="mt-2"
+                    comparison={computeVariation(metrics.horasEconomizadas, metrics.horasEconomizadasPrev, { mode: "abs", unit: " h" })}
+                  />
                 </div>
               </div>
             </div>
@@ -790,7 +794,7 @@ export function InteligenciaClient({
         </div>
       )}
 
-      {activeTab === "operacional" && <MetricasOperacionaisTab metrics={operacionalMetrics} />}
+      {activeTab === "operacional" && <MetricasOperacionaisTab metrics={operacionalMetrics} baseline={operacionalBaseline} />}
 
       {activeTab === "funil" && (
         <div className="space-y-6">
@@ -831,6 +835,7 @@ export function InteligenciaClient({
               Situação atual, independente do período selecionado. Os dois primeiros são leads (nunca fizeram check-in);
               os demais são pacientes (já fizeram check-in).
             </p>
+            <KpiComparisonLine className="-mt-2 mb-4" comparison={computeVariation(null, null)} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               {[
                 { label: "Leads sem agendamento", value: metrics.onboardingFunnel.pipelineNow.interessados },
@@ -1108,25 +1113,27 @@ export function InteligenciaClient({
               </div>
             </div>
 
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
-              <span className="text-xs font-medium text-ink-soft">⏱️ Horas totais em atendimento</span>
-              <div className="mt-3">
-                <span className="text-xl font-extrabold text-ink tabular-nums">
-                  {metrics.roomRanking.reduce((sum, r) => sum + r.bookedHours, 0).toFixed(1)}h
-                </span>
-                <p className="mt-1 text-xs text-ink-soft">soma das horas das sessões com check-in, por sala</p>
-              </div>
-            </div>
+            <KpiCard
+              variant="plain"
+              size="md"
+              label="⏱️ Horas totais em atendimento"
+              value={`${totalRoomHours.toFixed(1)}h`}
+              caption="soma das horas das sessões com check-in, por sala"
+              comparison={computeVariation(totalRoomHours, baseline.roomsHours, { reference: "período anterior" })}
+            />
 
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
-              <span className="text-xs font-medium text-ink-soft">📊 Ocupação média das salas</span>
-              <div className="mt-3">
-                <span className="text-xl font-extrabold text-ink tabular-nums">
-                  {metrics.roomsAvgOccupancyPct}%
-                </span>
-                <p className="mt-1 text-xs text-ink-soft">estimativa em horário comercial (08h–18h)</p>
-              </div>
-            </div>
+            <KpiCard
+              variant="plain"
+              size="md"
+              label="📊 Ocupação média das salas"
+              value={`${metrics.roomsAvgOccupancyPct}%`}
+              caption="estimativa em horário comercial (08h–18h)"
+              comparison={computeVariation(metrics.roomsAvgOccupancyPct, baseline.roomsAvgOccupancyPct, {
+                mode: "abs",
+                unit: " p.p.",
+                reference: "período anterior",
+              })}
+            />
           </div>
 
           <div className="rounded-xl border border-neutral-200 bg-white shadow-xs">

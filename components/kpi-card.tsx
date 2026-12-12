@@ -42,6 +42,7 @@ export function KpiCard({
   size = "lg",
   variant = "kicker",
   valueClassName = "",
+  shellClassName,
   className = "",
 }: {
   label: ReactNode;
@@ -55,9 +56,11 @@ export function KpiCard({
   /** "kicker": rótulo em caixa alta (home de faturamento/financeiro). "plain": caixa de BI do gestor. */
   variant?: "kicker" | "plain";
   valueClassName?: string;
+  /** Troca a caixa padrão (borda, fundo, sombra), p.ex. para destacar um alerta. */
+  shellClassName?: string;
   className?: string;
 }) {
-  const shell = variant === "kicker" ? "card" : "rounded-xl border border-neutral-200 bg-white p-5 shadow-xs";
+  const shell = shellClassName ?? (variant === "kicker" ? "card" : "rounded-xl border border-neutral-200 bg-white p-5 shadow-xs");
   const labelClass = variant === "kicker" ? "card-kicker" : "text-xs font-medium text-ink-soft";
   return (
     <div className={`${shell} flex flex-col gap-1.5 ${className}`}>

@@ -130,7 +130,7 @@ export default async function OuvidoriaPage() {
           <h3 className="mb-4">Todos os Registros</h3>
 
           {incidents.length === 0 ? (
-            <p className="text-sm text-ink-faint">Nenhum registro de ouvidoria até o momento.</p>
+            <p className="text-sm text-ink-faint">Nenhum registro ainda. Toque em “Novo Registro”, no alto da tela, para lançar o primeiro.</p>
           ) : (
             <table className="table w-full">
               <thead>

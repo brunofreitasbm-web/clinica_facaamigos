@@ -211,7 +211,12 @@ export default async function FaturamentoPage() {
                   );
                 })}
                 {byInsurer.length === 0 && (
-                  <p className="text-sm text-ink-faint">Nenhum lançamento nesta competência ainda.</p>
+                  <p className="text-sm text-ink-soft">
+                    Nenhum lançamento nesta competência ainda.{" "}
+                    <Link href="/faturamento/competencias" className="font-semibold underline">
+                      Abrir competência
+                    </Link>
+                  </p>
                 )}
               </div>
             </div>

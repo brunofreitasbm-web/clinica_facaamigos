@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -96,7 +97,12 @@ export default async function GestorFinanceiroPage() {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-ink-faint">Nenhuma competência de faturamento aberta ainda.</p>
+              <p className="text-sm text-ink-soft">
+                Nenhuma competência de faturamento aberta ainda.{" "}
+                <Link href="/faturamento/competencias" className="font-semibold underline">
+                  Abrir uma competência
+                </Link>
+              </p>
             )}
           </div>
         </div>
