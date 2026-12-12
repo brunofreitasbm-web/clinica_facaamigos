@@ -7,6 +7,7 @@ import { fmtCurrency } from "@/lib/format";
 import type { SessionNoteStructured } from "@/lib/session-note-fields";
 import type { BehaviorCatalogItem } from "@/lib/behavior-catalog";
 import type { AnamneseRecord } from "@/lib/anamnese-fields";
+import type { NaturalisticVisitRecord } from "@/lib/playground/visit-records-pure";
 import { AbaLearningCurveChart, type ProgramTrialSummary } from "./aba-learning-curve-chart";
 import { ProtocolAssessmentDialog } from "./protocol-assessment-dialog";
 import { SessionNoteStructuredView } from "./session-note-structured";
@@ -58,6 +59,9 @@ export type BillingRow = {
 };
 export type PendingEvolution = { id: string; date: string; discipline: string };
 
+const visitDate = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
+
 export function PatientTabs({
   frequency,
   goals,
@@ -67,6 +71,7 @@ export function PatientTabs({
   teamText,
   notes,
   anamneses = [],
+  naturalistic = [],
   anamneseHref,
   pendingEvolutions,
   documentsContent,
@@ -88,6 +93,8 @@ export function PatientTabs({
   notes: EvolutionNote[];
   /** Registros de 1ª avaliação (anamnese) conduzidos pelo avaliador — exibidos na aba Evolução. */
   anamneses?: AnamneseRecord[];
+  /** Avaliações em ambiente naturalístico, uma por visita — exibidas na aba Evolução. */
+  naturalistic?: NaturalisticVisitRecord[];
   /** Link opcional para a ficha completa da anamnese / TCLE (ex.: /supervisao/pacientes/[id]/anamnese). */
   anamneseHref?: string;
   /** Sessões já realizadas deste terapeuta com este paciente que ainda não têm evolução — entrada direta pra gravar por voz. */
@@ -110,7 +117,7 @@ export function PatientTabs({
   ];
   const [tab, setTab] = useState<TabKey>("visao");
   const [selectedEntryKey, setSelectedEntryKey] = useState<string | null>(() =>
-    notes[0] ? `note:${notes[0].id}` : anamneses[0] ? `anamnese:${anamneses[0].id}` : null,
+    notes[0] ? `note:${notes[0].id}` : anamneses[0] ? `anamnese:${anamneses[0].id}` : naturalistic[0] ? `visit:${naturalistic[0].key}` : null,
   );
 
   // Botão/gesto voltar do celular volta à aba inicial do prontuário antes de sair da página.
@@ -132,6 +139,17 @@ export function PatientTabs({
       n.therapistName.toLowerCase().includes(searchTerm),
   );
 
+  const filteredVisits = naturalistic.filter(
+    (v) =>
+      !searchTerm ||
+      visitDate(v.scheduledStart).includes(searchTerm) ||
+      v.authors.some((a) => a.toLowerCase().includes(searchTerm)) ||
+      "ambiente naturalistico naturalístico playground".includes(searchTerm),
+  );
+  const selectedVisit = selectedEntryKey?.startsWith("visit:")
+    ? naturalistic.find((v) => `visit:${v.key}` === selectedEntryKey) ?? null
+    : null;
+
   const selectedAnamnese = selectedEntryKey?.startsWith("anamnese:")
     ? anamneses.find((a) => `anamnese:${a.id}` === selectedEntryKey) ?? null
     : null;
@@ -139,10 +157,11 @@ export function PatientTabs({
     ? notes.find((n) => `note:${n.id}` === selectedEntryKey) ?? null
     : null;
 
-  const activeAnamnese = selectedAnamnese ?? (!selectedNote && filteredNotes.length === 0 ? filteredAnamneses[0] ?? anamneses[0] ?? null : null);
-  const activeNote = selectedNote ?? (!activeAnamnese ? filteredNotes[0] ?? notes[0] ?? null : null);
-  const hasAnyEvolution = anamneses.length > 0 || notes.length > 0;
-  const totalFilteredCount = filteredAnamneses.length + filteredNotes.length;
+  const activeVisit = selectedVisit;
+  const activeAnamnese = selectedAnamnese ?? (!selectedNote && !activeVisit && filteredNotes.length === 0 ? filteredAnamneses[0] ?? anamneses[0] ?? null : null);
+  const activeNote = selectedNote ?? (!activeAnamnese && !activeVisit ? filteredNotes[0] ?? notes[0] ?? null : null);
+  const hasAnyEvolution = anamneses.length > 0 || notes.length > 0 || naturalistic.length > 0;
+  const totalFilteredCount = filteredAnamneses.length + filteredVisits.length + filteredNotes.length;
 
   return (
     <>
@@ -286,7 +305,7 @@ export function PatientTabs({
                     </div>
                   </div>
 
-                  {anamneses.length + notes.length > 3 && (
+                  {anamneses.length + naturalistic.length + notes.length > 3 && (
                     <input
                       type="text"
                       placeholder="Filtrar por data, avaliador ou terapeuta..."
@@ -318,6 +337,33 @@ export function PatientTabs({
                           </div>
                           <div className="flex items-center justify-between text-xs text-ink-soft">
                             <span className="truncate">Avaliador: {a.evaluatorName}</span>
+                            {isSelected && <span className="text-[11px] font-bold text-accent-1">Selecionado →</span>}
+                          </div>
+                        </button>
+                      );
+                    })}
+
+                    {filteredVisits.map((v) => {
+                      const isSelected = activeVisit?.key === v.key;
+                      return (
+                        <button
+                          type="button"
+                          key={`visit-${v.key}`}
+                          onClick={() => setSelectedEntryKey(`visit:${v.key}`)}
+                          className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-all ${
+                            isSelected
+                              ? "border-accent-1 bg-accent-1/10 shadow-xs ring-1 ring-accent-1"
+                              : "border-paper-line bg-paper hover:border-paper-line-strong hover:bg-paper-surface"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-ink">{visitDate(v.scheduledStart)}</span>
+                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                              Ambiente naturalístico · Visita {v.visitNo}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-ink-soft">
+                            <span className="truncate">{v.authors.join(", ") || "Equipe de avaliação"}</span>
                             {isSelected && <span className="text-[11px] font-bold text-accent-1">Selecionado →</span>}
                           </div>
                         </button>
@@ -360,7 +406,60 @@ export function PatientTabs({
                 </div>
 
                 <div className="lg:col-span-8 xl:col-span-8">
-                  {activeAnamnese ? (
+                  {activeVisit ? (
+                    <div className="sticky top-6 rounded-xl border border-paper-line-strong bg-paper p-6 shadow-xs">
+                      <div className="mb-4 border-b border-paper-line pb-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-lg font-bold text-ink">{visitDate(activeVisit.scheduledStart)}</h4>
+                          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+                            Ambiente naturalístico · Visita {activeVisit.visitNo} de {activeVisit.totalVisits}
+                          </span>
+                        </div>
+                        <p className="text-xs text-ink-soft">
+                          {activeVisit.locationName} · {activeVisit.authors.join(", ")}
+                        </p>
+                      </div>
+                      {activeVisit.groups.length === 0 && (
+                        <p className="text-sm text-ink-faint">Nenhum item pontuado nesta visita.</p>
+                      )}
+                      <div className="flex flex-col gap-3">
+                        {activeVisit.groups.map((g) => (
+                          <details key={g.domain} open className="rounded-lg border border-paper-line">
+                            <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
+                              {g.domain} <span className="font-normal text-ink-faint">({g.items.length} itens)</span>
+                            </summary>
+                            <ul className="m-0 list-none divide-y divide-paper-line p-0">
+                              {g.items.map((i) => (
+                                <li key={i.code} className="grid grid-cols-[1fr_auto] gap-x-3 px-3 py-2 text-sm">
+                                  <div>
+                                    <div>{i.description}</div>
+                                    <div className="text-xs text-ink-faint">
+                                      {i.authorName}
+                                      {i.authorSpecialty ? ` (${i.authorSpecialty})` : ""}
+                                    </div>
+                                  </div>
+                                  <span className="self-start font-semibold">{i.scoreLabel}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        ))}
+                      </div>
+                      {activeVisit.evolutions.length > 0 && (
+                        <ul className="mt-4 flex list-none flex-col gap-2 p-0">
+                          {activeVisit.evolutions.map((e, idx) => (
+                            <li key={idx} className="rounded-lg border border-paper-line p-3 text-sm">
+                              <div className="mb-1 text-xs text-ink-faint">
+                                {e.authorName}
+                                {e.authorSpecialty ? ` (${e.authorSpecialty})` : ""}
+                              </div>
+                              {e.text}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ) : activeAnamnese ? (
                     <div className="sticky top-6 rounded-xl border border-paper-line-strong bg-paper p-6 shadow-xs">
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-paper-line pb-4">
                         <div>
