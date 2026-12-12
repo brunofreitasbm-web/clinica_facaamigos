@@ -138,3 +138,19 @@ Resolvidas após a revisão do builder; o dono pode trocar qualquer uma.
 - **Migration x merge (minha):** as rotas `/api/mcp/*` respondem 503 "MCP ainda não ativado: aplique a migration" se as tabelas não existirem. Só escrevo o SQL; não valido em ambiente.
 - **Fatiamento (minha):** PR 1 = base (token, auditoria, confirmação, tela do gestor, pacote `mcp/`) + todas as leituras + `agendar_sessao` e `cancelar_sessao`. PR 2 = remarcar, falta, fila, WhatsApp.
 - **Retenção (minha):** `mcp_confirmations` expiradas e usadas são apagadas por limpeza oportunista a cada chamada (sem cron novo); a prévia guarda só ids e rótulos, não ficha clínica.
+
+## Decisão do dono: o agente confirma sozinho
+
+Resposta do dono à pergunta "quem aprova as ações que alteram dados?": **opção C, o agente se confirma sozinho**. Nenhuma pessoa aprova cada ação.
+
+Consequências para o design (substitui o que o texto acima diz sobre confirmação):
+- A etapa "prévia, depois `confirmation_id`" continua, mas **não é uma barreira de segurança**: serve para o agente ver exatamente o que vai mudar antes de executar e para evitar chamada acidental. Uma injeção de prompt consegue fazer as duas chamadas. O documento não promete mais que a confirmação protege contra isso.
+- Sem tela "Pendências do agente". A tela do gestor continua só com criar/revogar token, escopos e histórico de uso.
+- A proteção real passa a ser o conjunto de **limites que não dependem do modelo**:
+  - escopos por token, com só `leitura` ligado por padrão (dono liga `agenda`, `fila`, `whatsapp` conscientemente);
+  - WhatsApp só para telefones cadastrados, nunca número arbitrário;
+  - limite de chamadas por minuto e **limite de escritas por hora por token** (valor a critério do builder, bloqueia o token ao estourar e avisa no histórico);
+  - revogação imediata do token na tela do gestor;
+  - auditoria de toda chamada.
+- Risco aceito pelo dono: um token com escopos de escrita ligados, atingido por prompt malicioso, pode alterar agenda e enviar mensagens dentro desses limites. Recomendação do autor: ligar `whatsapp` só depois de usar a v1 por um tempo.
+- Evolução futura (fora do escopo): modo opcional "exigir aprovação humana" por token, sem mudar o restante.
