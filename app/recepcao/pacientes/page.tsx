@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { resolvePlanPill, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
 import { pickFinancialOrFirst } from "@/lib/financial-guardian";
 import { maskCpf } from "@/lib/masks";
@@ -14,14 +15,11 @@ import {
 } from "@/lib/reception-queue";
 import {
   mergePills,
-  PANEL_CATEGORIES,
   pillForQueueCategory,
   pillsFromLeadPendencies,
   registrationPills,
   type PatientPill,
 } from "@/lib/patient-pills-pure";
-import { buildWorkspaceItems } from "./pendencias/queue-items";
-import type { PatientPanel } from "./patient-pendencies-dialog";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +28,8 @@ const NO_PILLS_STATUSES = ["arquivado", "alta", "evadido", "inativo"];
 
 export default async function PacientesPage({ searchParams }: { searchParams: Promise<{ abrir?: string; filtro?: string }> }) {
   const params = await searchParams;
+  // Link antigo de "Pendências": a ficha abre direto na seção de pendências.
+  if (params.abrir) redirect(`/recepcao/pacientes/${encodeURIComponent(params.abrir)}?secao=pendencias`);
   const supabase = await createClient();
 
   const { data: patients } = await supabase
@@ -62,34 +62,18 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
-  // Fila da recepção (a mesma que alimentava o menu Pendências): vira pílulas e
-  // painéis de ação do paciente.
-  const fullQueue = await getReceptionQueue(supabase);
-  const queue = fullQueue.filter(isPendingQueueItem);
-  const { data: reassignCandidates } = await supabase
-    .from("profiles")
-    .select("id, full_name")
-    .eq("clinic_id", DEV_CLINIC_ID)
-    .eq("active", true)
-    .in("role", ["recepcao", "supervisor", "gestor"])
-    .order("full_name", { ascending: true });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const workspaceItems = buildWorkspaceItems(queue, { reassignCandidates, userId: user?.id ?? null, patientMode: true });
+  // Fila da recepção (a mesma que alimentava o menu Pendências): vira pílulas; a ação de
+  // cada uma fica na ficha do paciente.
+  const queue = (await getReceptionQueue(supabase)).filter(isPendingQueueItem);
 
   const queuePills = new Map<string, PatientPill[]>();
   const leadPills = new Map<string, PatientPill[]>();
-  const panelsByPatient: Record<string, PatientPanel[]> = {};
-  queue.forEach((item, index) => {
+  queue.forEach((item) => {
     if (!item.patientId) return;
     const pill = pillForQueueCategory(item.category);
     if (pill) queuePills.set(item.patientId, [...(queuePills.get(item.patientId) ?? []), pill]);
     if (item.category === "cadastro_assistido_ia" && item.draft) {
       leadPills.set(item.patientId, [...(leadPills.get(item.patientId) ?? []), ...pillsFromLeadPendencies(item.draft.pendencies.pills)]);
-    }
-    if (PANEL_CATEGORIES.includes(item.category)) {
-      (panelsByPatient[item.patientId] ??= []).push({ id: item.id, label: item.categoryLabel, node: workspaceItems[index].detail });
     }
   });
   const docCategoriesByPatient = new Map<string, string[]>();
@@ -171,9 +155,9 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
       <PageHeader
         hideTitle
         title="Pacientes"
-        description="Pacientes da clínica (plano autorizado). Interessados ficam na Fila de entrada. Para editar o cadastro completo, use Gestão > Cadastros."
+        description="Pacientes da clínica (plano autorizado). Interessados ficam na Fila de entrada. Clique no paciente para atualizar o cadastro e resolver pendências."
       />
-      <PatientListClient rows={rows} panelsByPatient={panelsByPatient} initialOpenId={params.abrir ?? null} initialFilter={params.filtro === "pendencias" ? "pendencias" : null} />
+      <PatientListClient rows={rows} initialFilter={params.filtro === "pendencias" ? "pendencias" : null} />
     </main>
   );
 }

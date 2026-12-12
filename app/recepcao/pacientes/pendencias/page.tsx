@@ -25,7 +25,7 @@ export default async function PendenciasRedirectPage({
     const item = queue.find((i) => i.draft?.id === params.lead);
     if (item) {
       if (isAuthorizationQueueItem(item)) redirect(`/recepcao/fila?item=${encodeURIComponent(item.id)}`);
-      if (item.patientId) redirect(`/recepcao/pacientes?abrir=${encodeURIComponent(item.patientId)}`);
+      if (item.patientId) redirect(`/recepcao/pacientes/${encodeURIComponent(item.patientId)}?secao=pendencias`);
     }
   }
   redirect("/recepcao/pacientes");

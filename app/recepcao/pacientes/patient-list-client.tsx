@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useTransition, useDeferredValue } from "react";
-import Link from "next/link";
 import { RevealCpf } from "./reveal-cpf";
 import { InteressadoRapidoDialog } from "../interessado-rapido-dialog";
 import { useRouter } from "next/navigation";
@@ -15,6 +14,7 @@ import {
   ChevronRight,
   Filter,
   Calendar,
+  MoreHorizontal,
 } from "lucide-react";
 import { FixedSizeList, ListChildComponentProps } from "react-window";
 import { PatientFormattedDisplay, PatientStatusBadge } from "@/components/patient-formatted-display";
@@ -22,7 +22,6 @@ import { formatDateBR } from "@/lib/format";
 import { inactivatePatient, deletePatient } from "./actions";
 import { PageContainer } from "@/components/page-container";
 import { visiblePills, type PatientPill, type PillTone } from "@/lib/patient-pills-pure";
-import { PatientPendenciesDialog, type PatientPanel } from "./patient-pendencies-dialog";
 import { PatientDemographicFilters } from "@/components/patient-demographic-filters";
 import {
   collectInsurerOptions,
@@ -51,10 +50,6 @@ export interface PatientRow {
 
 interface PatientListClientProps {
   rows: PatientRow[];
-  /** Painéis de ação por paciente (resolver falta, renovar guia...), montados no servidor. */
-  panelsByPatient?: Record<string, PatientPanel[]>;
-  /** Abre o diálogo de pendências deste paciente ao carregar (?abrir=). */
-  initialOpenId?: string | null;
   /** Filtro inicial da lista (?filtro=pendencias: vindo da faixa "Precisa de você agora"). */
   initialFilter?: "pendencias" | null;
 }
@@ -153,21 +148,24 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
   );
 }
 
+type SheetSection = "pendencias" | "cadastro" | "situacao";
+
 /**
- * Item individual de paciente (linha de tabela clicável para abrir o prontuário)
+ * Item individual de paciente. Linha, pílulas, status e "Editar cadastro" abrem o MESMO
+ * painel lateral da ficha (só muda a seção em que ele abre).
  */
 const PatientListItem = React.memo(function PatientListItem({
   patient,
   onInactivate,
   onDelete,
-  onOpenPills,
 }: {
   patient: PatientRow;
   onInactivate: (p: PatientRow) => void;
   onDelete: (p: PatientRow) => void;
-  onOpenPills: (p: PatientRow) => void;
 }) {
   const router = useRouter();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const openSheet = (secao: SheetSection) => router.push(`/recepcao/pacientes/${patient.id}?secao=${secao}`);
 
   const displayDate = patient.birth_date
     ? formatDateBR(patient.birth_date)
@@ -175,9 +173,7 @@ const PatientListItem = React.memo(function PatientListItem({
     ? formatDateBR(patient.created_at)
     : "—";
 
-  const handleCardClick = () => {
-    router.push(`/recepcao/pacientes/${patient.id}`);
-  };
+  const handleCardClick = () => openSheet(patient.pills.length > 0 ? "pendencias" : "situacao");
 
   return (
     <div
@@ -229,8 +225,19 @@ const PatientListItem = React.memo(function PatientListItem({
 
         {/* Coluna 3: pendências (clicar abre o diálogo para resolver) e status */}
         <div className="shrink-0 flex items-center gap-2">
-          <PillsButton pills={patient.pills} onOpen={() => onOpenPills(patient)} />
-          <PatientStatusBadge status={patient.status || "ativo"} size="md" />
+          <PillsButton pills={patient.pills} onOpen={() => openSheet("pendencias")} />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              openSheet("situacao");
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+            title="Ver situação do paciente"
+            className="cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
+          >
+            <PatientStatusBadge status={patient.status || "ativo"} size="md" />
+          </button>
         </div>
       </div>
 
@@ -239,39 +246,58 @@ const PatientListItem = React.memo(function PatientListItem({
         className="flex items-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-paper-line-strong/50"
         onClick={(e) => e.stopPropagation()}
       >
-        <Link
-          href={`/recepcao/pacientes/${patient.id}/gestao`}
-          onClick={(e) => e.stopPropagation()}
-          className="text-xs text-chart"
-          aria-label="Editar Cadastro"
-        >
-          Editar
-        </Link>
-
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            e.preventDefault();
-            onInactivate(patient);
+            openSheet("cadastro");
           }}
-          className="ml-3 text-xs text-status-negative-text"
-          aria-label="Inativar Paciente"
+          className="btn btn-secondary text-xs"
+          aria-label={`Editar cadastro de ${patient.full_name}`}
         >
-          Inativar
+          Editar cadastro
         </button>
 
+        {moreOpen && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMoreOpen(false);
+                onInactivate(patient);
+              }}
+              className="ml-3 text-xs text-status-negative-text"
+              aria-label="Inativar Paciente"
+            >
+              Inativar
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMoreOpen(false);
+                onDelete(patient);
+              }}
+              className="ml-3 text-xs text-status-negative-text"
+              aria-label="Excluir Paciente"
+            >
+              Excluir
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            e.preventDefault();
-            onDelete(patient);
+            setMoreOpen((v) => !v);
           }}
-          className="ml-3 text-xs text-status-negative-text"
-          aria-label="Excluir Paciente"
+          aria-label="Mais ações"
+          aria-expanded={moreOpen}
+          title="Mais ações"
+          className="ml-2 rounded p-1.5 text-ink-faint hover:bg-paper-line hover:text-ink cursor-pointer"
         >
-          Excluir
+          <MoreHorizontal className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -282,7 +308,6 @@ interface VirtualizedItemData {
   items: PatientRow[];
   onInactivate: (p: PatientRow) => void;
   onDelete: (p: PatientRow) => void;
-  onOpenPills: (p: PatientRow) => void;
 }
 
 const VirtualizedPatientRow = React.memo(({ index, style, data }: ListChildComponentProps<VirtualizedItemData>) => {
@@ -290,7 +315,7 @@ const VirtualizedPatientRow = React.memo(({ index, style, data }: ListChildCompo
   if (!patient) return null;
   return (
     <div style={{ ...style, paddingBottom: "8px" }}>
-      <PatientListItem patient={patient} onInactivate={data.onInactivate} onDelete={data.onDelete} onOpenPills={data.onOpenPills} />
+      <PatientListItem patient={patient} onInactivate={data.onInactivate} onDelete={data.onDelete} />
     </div>
   );
 });
@@ -301,7 +326,7 @@ function normalizeSearch(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
-export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = null, initialFilter = null }: PatientListClientProps) {
+export function PatientListClient({ rows, initialFilter = null }: PatientListClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialFilter ?? "todos");
   const [insurerFilter, setInsurerFilter] = useState<string>("");
@@ -312,7 +337,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
 
   const insurerOptions = useMemo(() => collectInsurerOptions(rows.map((r) => r.insurer_name)), [rows]);
 
-  const [pillsPatientId, setPillsPatientId] = useState<string | null>(initialOpenId);
   const [targetPatient, setTargetPatient] = useState<PatientRow | null>(null);
   const [deleteTargetPatient, setDeleteTargetPatient] = useState<PatientRow | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -396,7 +420,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
       items: paginatedRows,
       onInactivate: (p: PatientRow) => setTargetPatient(p),
       onDelete: (p: PatientRow) => setDeleteTargetPatient(p),
-      onOpenPills: (p: PatientRow) => setPillsPatientId(p.id),
     }),
     [paginatedRows]
   );
@@ -656,19 +679,6 @@ export function PatientListClient({ rows, panelsByPatient = {}, initialOpenId = 
           </div>
         </div>
       )}
-      {pillsPatientId && (() => {
-        const target = rows.find((r) => r.id === pillsPatientId);
-        if (!target) return null;
-        return (
-          <PatientPendenciesDialog
-            patientId={target.id}
-            patientName={target.full_name}
-            pills={target.pills}
-            panels={panelsByPatient[target.id] ?? []}
-            onClose={() => setPillsPatientId(null)}
-          />
-        );
-      })()}
     </PageContainer>
   );
 }

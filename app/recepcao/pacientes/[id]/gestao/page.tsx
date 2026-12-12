@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
-import { buildWhatsappLink } from "@/lib/whatsapp-message";
 import { logRecordAccess } from "@/lib/record-access-log";
 import { fmtDate as fmtDateShared } from "@/lib/format";
 import { DocumentsTable } from "@/components/prontuario/documents-table";
@@ -180,10 +179,6 @@ export default async function GestaoPacientePage({
     <DocumentsTable documents={mapDocumentRows(documents)} />
   );
 
-  const whatsappHref = primaryGuardian?.phone
-    ? buildWhatsappLink(primaryGuardian.phone, `Olá ${primaryGuardian.full_name}! `)
-    : null;
-
   // Foto enviada pela família pro Mural (app/familia) — mostrada aqui pra
   // recepção reconhecer a criança presencialmente. Bucket `patient-photos` é
   // privado e sem Storage RLS, então só o client admin gera o signed URL.
@@ -204,7 +199,7 @@ export default async function GestaoPacientePage({
     <main className="flex flex-1 flex-col">
       <PageContainer>
         <PageHeader
-          title={`Cadastro e gestão · ${patient.full_name}`}
+          title="Cadastro e gestão"
           actions={
             <Link href={`/recepcao/pacientes/${patient.id}`} className="btn btn-secondary">
               ← Ficha do paciente
@@ -236,7 +231,6 @@ export default async function GestaoPacientePage({
             uf: patient.address_uf,
           }}
           isArchived={patient.status === "arquivado"}
-          whatsappHref={whatsappHref}
           tags={tags}
           photoUrl={photoUrl}
           convenios={convenios}

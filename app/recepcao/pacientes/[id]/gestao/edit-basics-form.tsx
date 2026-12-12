@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { updatePatientBasics } from "./actions";
+import { GAP_CLASS, type GapKey } from "@/lib/patient-registration-gaps-pure";
 
 /** Endereço do paciente (colunas patients.address_*). */
 export type PatientAddress = {
@@ -14,11 +15,34 @@ export type PatientAddress = {
   uf: string | null;
 };
 
+function Field({
+  label,
+  gap,
+  className = "",
+  children,
+}: {
+  label: string;
+  gap?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">
+        {label}
+        {gap && <span className="ml-1 normal-case text-rose-800">· falta preencher</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
 export function EditBasicsForm({
   patientId,
   fullName,
   birthDate,
   phone,
+  email,
   guardianId,
   complaint,
   cid,
@@ -28,12 +52,14 @@ export function EditBasicsForm({
   comorbidities,
   entrySource,
   address,
+  gaps = [],
   onDone,
 }: {
   patientId: string;
   fullName: string;
   birthDate: string;
   phone: string | null;
+  email?: string | null;
   guardianId: string | null;
   complaint: string | null;
   cid: string | null;
@@ -43,14 +69,20 @@ export function EditBasicsForm({
   comorbidities: string | null;
   entrySource: string | null;
   address?: PatientAddress;
+  /** Campos vazios: o input fica em vermelho claro para a recepção ver o que falta. */
+  gaps?: GapKey[];
   onDone: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const has = (k: GapKey) => gaps.includes(k);
+  const cls = (k: GapKey) => `input mt-1 ${has(k) ? GAP_CLASS : ""}`;
+  const addressGap = has("address");
+  const addrCls = (v: string | null | undefined) => `input mt-1 ${addressGap && !v?.trim() ? GAP_CLASS : ""}`;
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-md border border-paper-line-strong bg-paper px-4 py-3"
+      className="grid grid-cols-2 items-end gap-3 rounded-md border border-paper-line-strong bg-paper px-4 py-3 lg:grid-cols-4 2xl:grid-cols-6"
       action={(formData) => {
         setError(null);
         startTransition(async () => {
@@ -63,82 +95,73 @@ export function EditBasicsForm({
         });
       }}
     >
-      <div className="flex-1 basis-56">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Nome</label>
+      <Field label="Nome" className="col-span-2">
         <input name="full_name" required defaultValue={fullName} className="input mt-1" />
-      </div>
-      <div className="w-40">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Nascimento</label>
-        <input name="birth_date" type="date" required defaultValue={birthDate} className="input mt-1" />
-      </div>
-      <div className="w-44">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Telefone</label>
-        <input name="phone" defaultValue={phone ?? ""} disabled={!guardianId} className="input mt-1" />
-        <input type="hidden" name="guardian_id" value={guardianId ?? ""} />
-      </div>
-      <div className="w-44">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Origem</label>
+      </Field>
+      <Field label="Nascimento" gap={has("birth_date")}>
+        <input name="birth_date" type="date" required defaultValue={birthDate} className={cls("birth_date")} />
+      </Field>
+      <Field label="Origem">
         <input name="entry_source" defaultValue={entrySource ?? ""} placeholder="WhatsApp, indicação…" className="input mt-1" />
-      </div>
-      <div className="w-36">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">CEP</label>
-        <input name="address_cep" defaultValue={address?.cep ?? ""} placeholder="00000-000" className="input mt-1" />
-      </div>
-      <div className="flex-1 basis-64">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Logradouro</label>
-        <input name="address_logradouro" defaultValue={address?.logradouro ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-24">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Número</label>
-        <input name="address_numero" defaultValue={address?.numero ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-44">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Complemento</label>
+      </Field>
+      <Field label="Telefone do responsável" gap={has("phone")}>
+        <input name="phone" defaultValue={phone ?? ""} disabled={!guardianId} className={cls("phone")} />
+        <input type="hidden" name="guardian_id" value={guardianId ?? ""} />
+      </Field>
+      <Field label="E-mail do responsável" gap={has("email")}>
+        <input name="guardian_email" type="email" defaultValue={email ?? ""} disabled={!guardianId} className={cls("email")} />
+      </Field>
+
+      <Field label="CEP" gap={addressGap && !address?.cep?.trim()}>
+        <input name="address_cep" defaultValue={address?.cep ?? ""} placeholder="00000-000" className={addrCls(address?.cep)} />
+      </Field>
+      <Field label="Logradouro" className="col-span-2" gap={addressGap && !address?.logradouro?.trim()}>
+        <input name="address_logradouro" defaultValue={address?.logradouro ?? ""} className={addrCls(address?.logradouro)} />
+      </Field>
+      <Field label="Número" gap={addressGap && !address?.numero?.trim()}>
+        <input name="address_numero" defaultValue={address?.numero ?? ""} className={addrCls(address?.numero)} />
+      </Field>
+      <Field label="Complemento">
         <input name="address_complemento" defaultValue={address?.complemento ?? ""} className="input mt-1" />
+      </Field>
+      <Field label="Bairro" gap={addressGap && !address?.bairro?.trim()}>
+        <input name="address_bairro" defaultValue={address?.bairro ?? ""} className={addrCls(address?.bairro)} />
+      </Field>
+      <Field label="Cidade" gap={addressGap && !address?.cidade?.trim()}>
+        <input name="address_cidade" defaultValue={address?.cidade ?? ""} className={addrCls(address?.cidade)} />
+      </Field>
+      <Field label="UF" gap={addressGap && !address?.uf?.trim()}>
+        <input name="address_uf" maxLength={2} defaultValue={address?.uf ?? ""} placeholder="PA" className={`${addrCls(address?.uf)} uppercase`} />
+      </Field>
+
+      <Field label="Queixa principal" className="col-span-2" gap={has("complaint")}>
+        <input name="complaint" defaultValue={complaint ?? ""} className={cls("complaint")} />
+      </Field>
+      <Field label="CID" gap={has("cid")}>
+        <input name="cid" defaultValue={cid ?? ""} className={cls("cid")} />
+      </Field>
+      <Field label="Nível de suporte" gap={has("support_level")}>
+        <input name="support_level" defaultValue={supportLevel ?? ""} placeholder="1, 2 ou 3" className={cls("support_level")} />
+      </Field>
+      <Field label="Comorbidades" className="col-span-2" gap={has("comorbidities")}>
+        <input name="comorbidities" defaultValue={comorbidities ?? ""} className={cls("comorbidities")} />
+      </Field>
+      <Field label="Medicação e uso" className="col-span-2" gap={has("medication")}>
+        <input name="medication" defaultValue={medication ?? ""} className={cls("medication")} />
+      </Field>
+      <Field label="Alergias" className="col-span-2" gap={has("allergies")}>
+        <input name="allergies" defaultValue={allergies ?? ""} className={cls("allergies")} />
+      </Field>
+
+      <div className="col-span-full flex items-center gap-3">
+        <button type="submit" disabled={isPending} className="btn btn-primary text-xs">
+          {isPending ? "Salvando…" : "Salvar"}
+        </button>
+        <button type="button" className="btn btn-ghost text-xs" onClick={onDone}>
+          Cancelar
+        </button>
+        {error && <p className="m-0 text-xs text-status-negative-text">{error}</p>}
       </div>
-      <div className="w-44">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Bairro</label>
-        <input name="address_bairro" defaultValue={address?.bairro ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-44">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Cidade</label>
-        <input name="address_cidade" defaultValue={address?.cidade ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-20">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">UF</label>
-        <input name="address_uf" maxLength={2} defaultValue={address?.uf ?? ""} placeholder="PA" className="input mt-1 uppercase" />
-      </div>
-      <div className="flex-1 basis-56">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Queixa principal</label>
-        <input name="complaint" defaultValue={complaint ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-32">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">CID</label>
-        <input name="cid" defaultValue={cid ?? ""} className="input mt-1" />
-      </div>
-      <div className="w-40">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Nível de suporte</label>
-        <input name="support_level" defaultValue={supportLevel ?? ""} placeholder="1, 2 ou 3" className="input mt-1" />
-      </div>
-      <div className="flex-1 basis-56">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Comorbidades</label>
-        <input name="comorbidities" defaultValue={comorbidities ?? ""} className="input mt-1" />
-      </div>
-      <div className="flex-1 basis-56">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Medicação e uso</label>
-        <input name="medication" defaultValue={medication ?? ""} className="input mt-1" />
-      </div>
-      <div className="flex-1 basis-56">
-        <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Alergias</label>
-        <input name="allergies" defaultValue={allergies ?? ""} className="input mt-1" />
-      </div>
-      <button type="submit" disabled={isPending} className="btn btn-primary text-xs">
-        {isPending ? "Salvando…" : "Salvar"}
-      </button>
-      <button type="button" className="btn btn-ghost text-xs" onClick={onDone}>
-        Cancelar
-      </button>
-      {error && <p className="basis-full text-xs text-status-negative-text">{error}</p>}
     </form>
   );
 }

@@ -196,6 +196,7 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
   const birthDate = String(formData.get("birth_date") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
   const guardianId = String(formData.get("guardian_id") ?? "");
+  const guardianEmail = String(formData.get("guardian_email") ?? "").trim();
   const complaint = String(formData.get("complaint") ?? "").trim();
   const cid = String(formData.get("cid") ?? "").trim();
   const supportLevel = String(formData.get("support_level") ?? "").trim();
@@ -217,6 +218,10 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
 
   if (addressUf && !/^[A-Z]{2}$/.test(addressUf)) {
     return { success: false, error: "UF do endereço deve ter 2 letras (ex.: PA)." };
+  }
+
+  if (guardianEmail && !EMAIL_RE.test(guardianEmail)) {
+    return { success: false, error: "E-mail do responsável inválido. Confira e tente de novo." };
   }
 
   const supabase = await createClient();
@@ -248,6 +253,10 @@ export async function updatePatientBasics(patientId: string, formData: FormData)
   if (phone && guardianId) {
     const { error: guardianError } = await supabase.from("guardians").update({ phone }).eq("id", guardianId);
     if (guardianError) return { success: false, error: "Paciente salvo, mas houve erro ao atualizar o telefone." };
+  }
+  if (guardianEmail && guardianId) {
+    const { error: emailError } = await supabase.from("guardians").update({ email: guardianEmail }).eq("id", guardianId);
+    if (emailError) return { success: false, error: "Paciente salvo, mas houve erro ao atualizar o e-mail." };
   }
 
   revalidatePatient(patientId);

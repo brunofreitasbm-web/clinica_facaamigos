@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, MessageCircle, Pencil, Stethoscope } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Stethoscope } from "lucide-react";
 import { PatientTags, type PatientTagRow } from "./patient-tags";
 import { EditBasicsForm, type PatientAddress } from "./edit-basics-form";
 import { setPatientArchived } from "./actions";
@@ -22,7 +22,6 @@ export function PatientHeaderPanel({
   entrySource,
   address,
   isArchived,
-  whatsappHref,
   tags,
   photoUrl,
   onCobrar,
@@ -41,7 +40,6 @@ export function PatientHeaderPanel({
   entrySource: string | null;
   address?: PatientAddress;
   isArchived: boolean;
-  whatsappHref: string | null;
   tags: PatientTagRow[];
   photoUrl?: string | null;
   onCobrar?: () => void;
@@ -106,17 +104,6 @@ export function PatientHeaderPanel({
           >
             {isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
           </button>
-          {whatsappHref && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Conversar no WhatsApp"
-              className="btn btn-secondary btn-icon"
-            >
-              <MessageCircle size={16} />
-            </a>
-          )}
           <Link href={`/recepcao/pacientes/${patientId}`} className="btn btn-primary">
             <Stethoscope size={16} />
             Prontuário
