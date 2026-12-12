@@ -39,10 +39,14 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
         const rows = shown.filter((i) => i.stage === stage.key);
         if (rows.length === 0) return null;
         return (
-          <div key={stage.key}>
-            <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-2">
+          <details key={stage.key} className="group">
+            <summary
+              className="mb-2 flex cursor-pointer list-none items-center gap-2 text-sm font-semibold"
+              style={{ color: "var(--color-accent-2-600)" }}
+            >
+              <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
               {stage.label} · {rows.length}
-            </h6>
+            </summary>
             <div className="flex flex-col">
               {rows.map((i) => (
                 <div
@@ -56,9 +60,6 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-ink-soft">{i.ownerName ? `${i.owner}: ${i.ownerName}` : i.owner}</span>
-                    <span className="tabular-figure" style={{ color: i.late ? "var(--status-falta)" : undefined }}>
-                      {i.stage === "reuniao_devolutiva" && !i.late ? `${i.daysStuck} dias da anamnese` : `há ${i.daysStuck} dia(s)`}
-                    </span>
                     {i.patientId ? (
                       <Link href={`/supervisao/prontuario-unificado?p=${i.patientId}`} className="btn btn-ghost no-underline">
                         {i.action}
@@ -68,7 +69,7 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
                 </div>
               ))}
             </div>
-          </div>
+          </details>
         );
       })}
     </section>
