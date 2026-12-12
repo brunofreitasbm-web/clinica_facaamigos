@@ -21,7 +21,7 @@ export function RevealCpf({ patientId, masked }: { patientId: string; masked: st
     <span>
       CPF: {full ?? masked}{" "}
       {full === null && (
-        <button type="button" onClick={reveal} disabled={isPending} className="underline text-[11px]">
+        <button type="button" onClick={reveal} disabled={isPending} className="btn btn-link">
           {isPending ? "…" : "revelar"}
         </button>
       )}

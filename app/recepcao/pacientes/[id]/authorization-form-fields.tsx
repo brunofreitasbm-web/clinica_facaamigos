@@ -124,7 +124,7 @@ export function AuthorizationFormFields({
               <button
                 type="button"
                 aria-label="Remover procedimento"
-                className="text-xs text-ink-faint underline"
+                className="btn btn-link"
                 onClick={() => setProcedureRows((rows) => rows.filter((id) => id !== rowId))}
               >
                 Remover
@@ -133,7 +133,7 @@ export function AuthorizationFormFields({
             {index === procedureRows.length - 1 && (
               <button
                 type="button"
-                className="text-xs text-chart underline"
+                className="btn btn-link"
                 onClick={() => setProcedureRows((rows) => [...rows, Date.now()])}
               >
                 + Procedimento

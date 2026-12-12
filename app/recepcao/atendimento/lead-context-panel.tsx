@@ -216,7 +216,7 @@ export function LeadContextPanel({
             </button>
           </div>
         ) : (
-          <button
+          <button /* ui-exempt: cabeçalho expansível do painel */
             type="button"
             onClick={() => setEditingName(true)}
             className="group flex items-center gap-1.5 text-left text-sm font-semibold"

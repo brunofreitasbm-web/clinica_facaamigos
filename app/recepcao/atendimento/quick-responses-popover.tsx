@@ -107,7 +107,7 @@ export function QuickResponsesPopover({
       {status === "error" && (
         <div role="alert" className="flex items-center justify-between gap-2 p-3 text-xs text-status-negative-text">
           <span>Não foi possível carregar as respostas rápidas.</span>
-          <button type="button" onClick={onRetry} className="font-semibold underline">
+          <button type="button" onClick={onRetry} className="btn btn-link">
             Tentar de novo
           </button>
         </div>

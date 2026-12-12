@@ -101,7 +101,7 @@ export function FaltaQuickPanel({
       )}
 
       {error && <p className="m-0 text-[11px] text-status-negative-text">{error}</p>}
-      <button type="button" onClick={onClose} className="self-start text-[11px] font-medium text-ink-faint underline decoration-dotted hover:text-ink">
+      <button type="button" onClick={onClose} className="btn btn-link self-start">
         Fechar
       </button>
     </div>

@@ -58,7 +58,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+            className="btn btn-secondary btn-sm disabled:opacity-50"
           >
             {isPending ? "Salvando…" : "Salvar"}
           </button>
@@ -82,7 +82,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
         <button
           type="button"
           onClick={() => setMode("reason")}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle"
+          className="btn btn-secondary btn-sm"
         >
           Definir motivo
         </button>
@@ -97,7 +97,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
               else setError(result.error ?? "Erro ao desfazer.");
             });
           }}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           {isPending ? "Desfazendo…" : "Desfazer falta"}
         </button>

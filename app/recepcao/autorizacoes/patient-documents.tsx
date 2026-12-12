@@ -170,7 +170,7 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
                       onClick={() => setPicked((prev) => prev.filter((p) => p !== f))}
                       disabled={isPending}
                       aria-label={`Tirar ${f.name}`}
-                      className="min-h-9 px-2 text-sm font-bold text-ink-soft hover:text-ink"
+                      className="btn btn-ghost btn-sm"
                     >
                       Tirar
                     </button>
@@ -228,7 +228,7 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
                       type="button"
                       onClick={() => setConfirmId(null)}
                       disabled={deletingId === d.id}
-                      className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline"
+                      className="btn btn-link"
                     >
                       Voltar
                     </button>
@@ -239,7 +239,7 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
                       type="button"
                       onClick={() => open(d.id)}
                       disabled={openingId === d.id}
-                      className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline"
+                      className="btn btn-link"
                     >
                       {openingId === d.id ? "Abrindo…" : "Abrir"}
                     </button>
@@ -247,7 +247,7 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
                       <button
                         type="button"
                         onClick={() => setConfirmId(d.id)}
-                        className="min-h-11 rounded-lg px-3 text-sm font-bold text-status-negative-text underline-offset-2 hover:underline"
+                        className="btn btn-link"
                       >
                         Excluir
                       </button>
@@ -261,7 +261,7 @@ export function PatientDocuments({ patientId, today }: { patientId: string; toda
       )}
 
       {list.length > SHOWN && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-sm font-bold text-ink underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="btn btn-link mt-2">
           {showAll ? "Mostrar menos" : `Ver todos (${list.length})`}
         </button>
       )}

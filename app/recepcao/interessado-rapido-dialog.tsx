@@ -192,7 +192,7 @@ export function InteressadoRapidoDialog({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-neutral-400 hover:text-neutral-600"
+                className="btn btn-link"
               >
                 ✕
               </button>
@@ -364,7 +364,7 @@ export function InteressadoRapidoDialog({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-neutral-300 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancelar
                 </button>

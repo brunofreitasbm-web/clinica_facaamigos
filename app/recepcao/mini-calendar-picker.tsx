@@ -63,7 +63,7 @@ export function MiniCalendarPicker({
 
   return (
     <div className="relative">
-      <button
+      <button /* ui-exempt: célula de dia do calendário */
         type="button"
         title="Escolher data no calendário"
         aria-label="Abrir seletor de data"

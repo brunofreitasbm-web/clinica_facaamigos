@@ -22,7 +22,7 @@ function SessionGuideBadge({ session, onOpenGuia }: { session: TodaySession; onO
       <button
         type="button"
         onClick={onOpenGuia}
-        className="inline-flex items-center gap-1 text-[11px] font-medium text-status-pending-text bg-status-pending-soft hover:bg-status-pending-soft px-2 py-0.5 rounded border border-status-pending transition-colors"
+        className="btn btn-secondary btn-sm text-status-pending-text"
       >
         <ShieldAlert className="h-3 w-3 text-status-pending-text" /> Provisória (+ Guia)
       </button>
@@ -32,7 +32,7 @@ function SessionGuideBadge({ session, onOpenGuia }: { session: TodaySession; onO
     <button
       type="button"
       onClick={onOpenGuia}
-      className="inline-flex items-center gap-1 text-[11px] font-medium text-chart hover:underline bg-paper-line-strong/40 px-2 py-0.5 rounded"
+      className="btn btn-link"
     >
       <Plus className="h-3 w-3" /> + Guia
     </button>
@@ -109,7 +109,7 @@ export function SessionRow({
             type="button"
             disabled={isPending}
             onClick={() => runAction(() => undoAutoFalta(session.id))}
-            className="mt-1 block text-[11px] font-medium text-ink-soft underline decoration-dotted hover:text-ink disabled:opacity-50"
+            className="btn btn-link mt-1 block disabled:opacity-50"
           >
             Falta automática · desfazer
           </button>
@@ -157,7 +157,7 @@ export function SessionRow({
               type="button"
               disabled={isPending}
               onClick={() => setShowFaltaForm((v) => !v)}
-              className="text-[11px] font-medium text-ink-soft underline decoration-dotted hover:text-status-negative-text disabled:opacity-50"
+              className="btn btn-link disabled:opacity-50"
               title="Registrar que o paciente faltou ou cancelou"
             >
               Faltou / cancelou
@@ -166,7 +166,7 @@ export function SessionRow({
         )}
 
         {isCheckedIn && (
-          <button
+          <button /* ui-exempt: botão redondo de 38px dentro da linha da agenda */
             type="button"
             disabled={isPending}
             onClick={handleReprintCoupon}

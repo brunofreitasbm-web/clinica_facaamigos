@@ -130,7 +130,7 @@ export function EmergencyForm({ therapists }: { therapists: { id: string; name: 
           <span>{toastWarning}</span>
           <button
             type="button"
-            className="ml-auto text-xs font-semibold underline text-status-pending-text hover:text-status-pending-text"
+            className="btn btn-link ml-auto text-status-pending-text"
             onClick={() => setToastWarning(null)}
           >
             Fechar

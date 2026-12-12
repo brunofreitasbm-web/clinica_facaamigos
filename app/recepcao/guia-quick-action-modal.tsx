@@ -117,7 +117,7 @@ export function GuiaSection({
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-chart hover:underline bg-chart/10 px-2.5 py-1 rounded-md transition-colors"
+              className="btn btn-primary btn-sm"
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar Mais Uma Guia
             </button>
@@ -186,7 +186,7 @@ export function GuiaSection({
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="text-xs text-ink-faint hover:text-ink underline"
+                className="btn btn-link"
               >
                 Ocultar Formulário
               </button>
@@ -341,7 +341,7 @@ function GuideChecklist({ guide }: { guide: PatientAuthorizationOption }) {
         Autorização anexada
       </label>
       {reportDue && (
-        <button
+        <button /* ui-exempt: selo clicável compacto */
           type="button"
           onClick={() => {
             startTransition(() => {
@@ -392,7 +392,7 @@ export function GuiaQuickActionModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-faint hover:bg-paper-line-strong hover:text-ink transition-colors"
+            className="btn btn-ghost btn-icon"
           >
             <X className="h-5 w-5" />
           </button>

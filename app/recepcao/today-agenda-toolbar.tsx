@@ -53,7 +53,7 @@ export function TodayAgendaToolbar({
             className="input pl-8 pr-8 w-52 text-xs text-ink placeholder:text-ink-faint border-neutral-300 focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-1"
           />
           {searchRaw.length > 0 && (
-            <button
+            <button /* ui-exempt: botão de limpar dentro do campo de busca */
               type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-2.5 text-ink-faint hover:text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600"

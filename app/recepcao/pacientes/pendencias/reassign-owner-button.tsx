@@ -30,7 +30,7 @@ export function ReassignOwnerButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-[13px] font-medium text-ink-faint underline decoration-dotted opacity-70 transition-opacity hover:text-ink hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
+        className="btn btn-link"
       >
         Reatribuir
       </button>
@@ -65,14 +65,14 @@ export function ReassignOwnerButton({
               else setError(result.error);
             });
           }}
-          className="rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           {isPending ? "Salvando…" : "Salvar"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-[13px] text-ink-faint hover:text-ink"
+          className="btn btn-link"
         >
           Cancelar
         </button>

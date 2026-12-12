@@ -470,7 +470,7 @@ export function FilaNextStep({
           <button
             type="button"
             disabled={isPending || locked}
-            className="inline-flex min-h-10 items-center font-semibold text-[var(--color-accent)] underline"
+            className="btn btn-link"
             onClick={() => request("opener", sendOpener)}
           >
             Enviar a mensagem de abertura

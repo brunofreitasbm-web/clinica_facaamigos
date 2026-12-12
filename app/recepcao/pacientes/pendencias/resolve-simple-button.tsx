@@ -41,7 +41,7 @@ export function ResolveSimpleButton({
             else setError(result.error);
           });
         }}
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+        className="btn btn-secondary btn-sm disabled:opacity-50"
       >
         {isPending ? "Salvando…" : label}
       </button>

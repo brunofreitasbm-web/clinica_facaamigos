@@ -72,7 +72,7 @@ export function FilaDocRequest({
             type="button"
             disabled={isPending || locked}
             onClick={onAsk}
-            className="inline-flex min-h-10 items-center text-[15px] font-semibold text-[var(--color-accent)] underline disabled:opacity-50"
+            className="btn btn-link disabled:opacity-50"
           >
             {lastSentAt ? "Pedir de novo" : "Pedir"}
           </button>

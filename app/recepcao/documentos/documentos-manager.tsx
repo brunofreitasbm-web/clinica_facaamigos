@@ -363,7 +363,7 @@ export function DocumentosManager({
             <button
               onClick={handleCopyText}
               disabled={!canGenerateDocument}
-              className="px-4 py-2.5 rounded-xl border border-neutral-200 text-ink-soft bg-white hover:bg-neutral-100 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white"
+              className="btn btn-secondary btn-sm disabled:opacity-50"
             >
               {copied ? <Check className="h-4 w-4 text-status-positive-text" /> : <Copy className="h-4 w-4" />}
               <span>{copied ? "Copiado!" : "Copiar Texto"}</span>
@@ -371,7 +371,7 @@ export function DocumentosManager({
             <button
               onClick={handlePrint}
               disabled={!canGenerateDocument}
-              className="px-5 py-2.5 rounded-xl bg-chart hover:bg-chart-strong text-white text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-chart-soft active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:bg-chart"
+              className="btn btn-primary btn-sm disabled:opacity-50"
             >
               <Printer className="h-4 w-4" />
               <span>Imprimir Documento (A4)</span>
@@ -953,12 +953,12 @@ export function DocumentosManager({
                             type="button"
                             disabled={signaturePending}
                             onClick={() => signatureInput.current?.click()}
-                            className="font-semibold text-chart-strong underline-offset-2 hover:underline disabled:opacity-50"
+                            className="btn btn-link disabled:opacity-50"
                           >
                             {signaturePending ? "Salvando…" : signatureUrl ? "Trocar minha assinatura" : "Adicionar minha assinatura"}
                           </button>
                           {signatureUrl && !signaturePending && (
-                            <button type="button" onClick={dropSignature} className="text-ink-faint underline-offset-2 hover:underline">
+                            <button type="button" onClick={dropSignature} className="btn btn-link">
                               Remover
                             </button>
                           )}

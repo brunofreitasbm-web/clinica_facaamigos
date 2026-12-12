@@ -300,7 +300,7 @@ export function ChatWindow({
             <span>{loadError}</span>
             <button
               type="button"
-              className="shrink-0 font-semibold underline"
+              className="btn btn-link shrink-0"
               onClick={() => {
                 setLoaded(false);
                 setLoadError(null);
@@ -320,7 +320,7 @@ export function ChatWindow({
         <button
           type="button"
           onClick={jumpToBottom}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
+          className="btn btn-primary btn-sm absolute bottom-3 left-1/2 -translate-x-1/2"
         >
           Novas mensagens ↓
         </button>

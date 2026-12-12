@@ -20,7 +20,7 @@ export function TodayAgendaNoMatches({ onClear }: { onClear: () => void }) {
       <button
         type="button"
         onClick={onClear}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-teal-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 cursor-pointer transition-colors"
+        className="btn btn-primary btn-sm mt-4"
       >
         <X className="h-3.5 w-3.5" />
         Limpar filtros
@@ -48,7 +48,7 @@ export function TodayAgendaNoSessions() {
       <button
         type="button"
         onClick={openNovaSessao}
-        className="mt-4 inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-teal-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 cursor-pointer transition-colors"
+        className="btn btn-primary btn-sm mt-4"
       >
         <Plus className="h-4 w-4" />
         + Agendar primeira sessão

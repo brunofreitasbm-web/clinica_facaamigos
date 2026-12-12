@@ -77,7 +77,7 @@ export function TodayAgendaAdvancedFilters({
               e.stopPropagation();
               onClearAll();
             }}
-            className="text-xs font-semibold text-status-negative-text hover:text-status-negative-text hover:underline cursor-pointer"
+            className="btn btn-link text-status-negative-text"
           >
             Limpar filtros
           </button>

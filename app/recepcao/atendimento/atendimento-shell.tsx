@@ -344,7 +344,7 @@ export function AtendimentoShell({
             className="flex items-center justify-between border-b border-status-negative bg-status-negative-soft px-4 py-2 text-sm text-status-negative-text"
           >
             <span>{actionError}</span>
-            <button type="button" onClick={() => setActionError(null)} className="ml-3 text-xs font-semibold underline">
+            <button type="button" onClick={() => setActionError(null)} className="btn btn-link ml-3">
               Fechar
             </button>
           </div>
@@ -391,7 +391,7 @@ export function AtendimentoShell({
                   <button
                     type="button"
                     onClick={() => setMobileView("list")}
-                    className="min-h-10 rounded-md px-3 text-sm font-semibold text-teal-700 hover:bg-neutral-100"
+                    className="btn btn-ghost btn-sm"
                   >
                     ← Conversas
                   </button>
@@ -399,7 +399,7 @@ export function AtendimentoShell({
                     type="button"
                     aria-expanded={showContextMobile}
                     onClick={() => setShowContextMobile((v) => !v)}
-                    className="min-h-10 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-neutral-100"
+                    className="btn btn-ghost btn-sm"
                   >
                     {showContextMobile ? "Ocultar dados" : "Dados do contato"}
                   </button>
@@ -451,7 +451,7 @@ export function AtendimentoShell({
           <button
             type="button"
             onClick={handleUndoClose}
-            className="font-semibold text-teal-300 underline hover:text-teal-200"
+            className="btn btn-link"
           >
             Desfazer
           </button>

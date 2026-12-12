@@ -218,7 +218,7 @@ export function FilaDetailPanel({
               Entrar
             </Link>
           ) : (
-            <button type="button" className="inline-flex min-h-10 items-center font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
+            <button type="button" className="btn btn-link" onClick={() => setReloadKey((k) => k + 1)}>
               Tentar de novo
             </button>
           )}

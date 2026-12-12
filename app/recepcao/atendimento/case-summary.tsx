@@ -116,7 +116,7 @@ export function CaseSummary({
                 setTimeout(() => setCopied(false), 1500);
               });
             }}
-            className="inline-flex items-center gap-1.5 text-ink hover:underline"
+            className="btn btn-link"
             title="Copiar telefone"
           >
             {phone}
@@ -149,7 +149,7 @@ export function CaseSummary({
       {failed && (
         <p role="alert" className="m-0 text-xs text-status-negative-text">
           Não foi possível carregar o resumo.{" "}
-          <button type="button" className="font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
+          <button type="button" className="btn btn-link" onClick={() => setReloadKey((k) => k + 1)}>
             Tentar de novo
           </button>
         </p>

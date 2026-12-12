@@ -245,7 +245,7 @@ function ChegadaCard({ item }: { item: ChegadaItem }) {
           <button
             type="button"
             onClick={() => setAutoConfirmHeld(true)}
-            className="whitespace-nowrap underline"
+            className="btn btn-link"
           >
             Segurar
           </button>

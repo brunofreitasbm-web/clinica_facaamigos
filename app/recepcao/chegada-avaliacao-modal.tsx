@@ -93,7 +93,7 @@ export function ChegadaAvaliacaoModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-faint hover:bg-paper-line-strong hover:text-ink transition-colors"
+            className="btn btn-ghost btn-icon"
           >
             <X className="h-5 w-5" />
           </button>

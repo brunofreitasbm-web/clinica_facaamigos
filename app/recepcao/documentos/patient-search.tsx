@@ -87,7 +87,7 @@ export function PatientSearch({
             setTimeout(() => inputRef.current?.focus(), 0);
           }}
           aria-label="Limpar paciente selecionado"
-          className="shrink-0 rounded-lg p-1.5 text-ink-faint hover:bg-white hover:text-ink cursor-pointer"
+          className="btn btn-ghost btn-icon shrink-0"
         >
           <X className="h-4 w-4" />
         </button>

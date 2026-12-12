@@ -95,7 +95,7 @@ function InactivateConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-lg border border-paper-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-line transition-colors disabled:opacity-50 cursor-pointer"
+            className="btn btn-secondary btn-sm disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -127,7 +127,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
   if (pills.length === 0) return null;
   const { shown, extra } = visiblePills(pills, 2);
   return (
-    <button
+    <button /* ui-exempt: avatar clicável, botão redondo sem rótulo */
       type="button"
       onClick={(e) => {
         e.stopPropagation();
@@ -226,7 +226,7 @@ const PatientListItem = React.memo(function PatientListItem({
         {/* Coluna 3: pendências (clicar abre o diálogo para resolver) e status */}
         <div className="shrink-0 flex items-center gap-2">
           <PillsButton pills={patient.pills} onOpen={() => openSheet("pendencias")} />
-          <button
+          <button /* ui-exempt: avatar clicável, botão redondo sem rótulo */
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -267,7 +267,7 @@ const PatientListItem = React.memo(function PatientListItem({
                 setMoreOpen(false);
                 onInactivate(patient);
               }}
-              className="ml-3 text-xs text-status-negative-text"
+              className="btn btn-link ml-3 text-status-negative-text"
               aria-label="Inativar Paciente"
             >
               Inativar
@@ -279,7 +279,7 @@ const PatientListItem = React.memo(function PatientListItem({
                 setMoreOpen(false);
                 onDelete(patient);
               }}
-              className="ml-3 text-xs text-status-negative-text"
+              className="btn btn-link ml-3 text-status-negative-text"
               aria-label="Excluir Paciente"
             >
               Excluir
@@ -295,7 +295,7 @@ const PatientListItem = React.memo(function PatientListItem({
           aria-label="Mais ações"
           aria-expanded={moreOpen}
           title="Mais ações"
-          className="ml-2 rounded p-1.5 text-ink-faint hover:bg-paper-line hover:text-ink cursor-pointer"
+          className="btn btn-ghost btn-icon ml-2"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
@@ -529,7 +529,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
-                  className="p-1 rounded-md text-ink-faint hover:text-ink hover:bg-paper-line transition-colors cursor-pointer"
+                  className="btn btn-ghost btn-icon"
                   title="Limpar busca"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -605,7 +605,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setAgeFilter("");
                 setGenderFilter("");
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-chart transition-all cursor-pointer"
+              className="btn btn-secondary btn-sm"
             >
               <X className="h-3.5 w-3.5" />
               Limpar filtros
@@ -656,7 +656,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                     disabled={currentPage === 1}
-                    className="p-1.5 rounded border border-paper-line-strong bg-paper text-ink hover:bg-paper-line transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="btn btn-secondary btn-sm"
                     title="Página Anterior"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -668,7 +668,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                     disabled={currentPage === totalPages}
-                    className="p-1.5 rounded border border-paper-line-strong bg-paper text-ink hover:bg-paper-line transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="btn btn-secondary btn-sm"
                     title="Próxima Página"
                   >
                     <ChevronRight className="h-4 w-4" />

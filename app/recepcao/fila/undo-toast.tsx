@@ -119,7 +119,7 @@ export function UndoToast({ toast, onUndo, onDismiss }: { toast: ToastState; onU
       >
         <span className="min-w-0 flex-1">{toast.message}</span>
         {(toast.phase === "open" || toast.phase === "undoing") && (
-          <button
+          <button /* ui-exempt: botão sobre o fundo escuro do aviso */
             type="button"
             onClick={onUndo}
             disabled={toast.phase === "undoing"}
@@ -128,7 +128,7 @@ export function UndoToast({ toast, onUndo, onDismiss }: { toast: ToastState; onU
             {toast.phase === "undoing" ? "Desfazendo…" : "Desfazer"}
           </button>
         )}
-        <button
+        <button /* ui-exempt: botão sobre o fundo escuro do aviso */
           type="button"
           onClick={onDismiss}
           aria-label="Fechar aviso"

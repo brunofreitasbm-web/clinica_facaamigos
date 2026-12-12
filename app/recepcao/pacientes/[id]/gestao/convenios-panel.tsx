@@ -95,7 +95,7 @@ function ParticularCard({ patientId, convenio }: { patientId: string; convenio: 
         <button
           type="button"
           disabled={isPending}
-          className="text-xs text-status-negative-text"
+          className="btn btn-link text-status-negative-text"
           onClick={() => {
             if (confirm("Remover a marcação de particular deste paciente?")) {
               startTransition(async () => {
@@ -169,7 +169,7 @@ function ConvenioCard({
           <button
             type="button"
             aria-label="Editar plano de saúde"
-            className="text-xs text-chart"
+            className="btn btn-link"
             onClick={() => setEditing(true)}
           >
             Editar
@@ -178,7 +178,7 @@ function ConvenioCard({
             type="button"
             aria-label="Remover plano de saúde"
             disabled={isPending}
-            className="ml-3 text-xs text-status-negative-text"
+            className="btn btn-link ml-3 text-status-negative-text"
             onClick={() => {
               if (confirm(`Remover o plano de saúde ${convenio.insurerName} deste paciente?`)) {
                 startTransition(() => { deletePatientInsurance(patientId, convenio.id); });

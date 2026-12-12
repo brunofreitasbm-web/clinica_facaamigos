@@ -100,7 +100,7 @@ export function DraftProcessingPoller({ draftId, status }: { draftId: string; st
           type="button"
           onClick={handleManualRefresh}
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-accent-contrast shadow-sm transition hover:bg-accent/90 disabled:opacity-50"
+          className="btn btn-primary btn-sm disabled:opacity-50"
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           Atualizar página agora
@@ -110,7 +110,7 @@ export function DraftProcessingPoller({ draftId, status }: { draftId: string; st
           type="button"
           onClick={handleForceReprocess}
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-lg border border-paper-line-strong bg-paper px-4 py-2.5 text-xs font-medium text-ink transition hover:bg-paper-line/40 disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           Forçar leitura da IA
         </button>

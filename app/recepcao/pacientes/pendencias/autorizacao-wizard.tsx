@@ -49,7 +49,7 @@ export function AutorizacaoWizard({ initialItems = [] }: { initialItems?: Author
           <span className="flex items-center gap-2 font-semibold">
             <Check className="h-4 w-4" aria-hidden="true" /> {notice}
           </span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Fechar aviso" className="text-status-positive-text">
+          <button type="button" onClick={() => setNotice(null)} aria-label="Fechar aviso" className="btn btn-link">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -220,7 +220,7 @@ function DialogShell({ title, step, onClose, children }: { title: string; step?:
             {step && <p className="m-0 text-sm font-semibold text-ink-soft">{step}</p>}
             <h3 className="m-0 text-lg font-bold text-ink">{title}</h3>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="text-ink-soft hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="btn btn-link">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>

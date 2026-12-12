@@ -66,7 +66,7 @@ export function PatientContextPanel({ conversation }: { conversation: Conversati
             Não foi possível carregar a agenda.{" "}
             <button
               type="button"
-              className="font-semibold underline"
+              className="btn btn-link"
               onClick={() => {
                 setLoading(true);
                 setReloadKey((k) => k + 1);

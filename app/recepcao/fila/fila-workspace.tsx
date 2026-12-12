@@ -181,7 +181,7 @@ export function FilaWorkspace({
                   Esta família saiu desta aba e agora está em “{movedTo.label}”.
                   <button
                     type="button"
-                    className="inline-flex min-h-10 items-center font-bold text-[var(--color-accent)] underline"
+                    className="btn btn-link"
                     onClick={() => {
                       setTab(movedTo.key);
                       setSelectedId(selected.id);
