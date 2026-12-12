@@ -503,13 +503,18 @@ export async function sendSignedDocumentEmail(params: {
   const title = `Comprovante de Assinatura Eletrônica — ${patientName}`;
   const nowFormatted = new Date().toLocaleString("pt-BR");
 
+  // Cores do e-mail: cliente de e-mail não lê CSS do sistema, então precisam ir inline.
+  const EMAIL_INK = "#1e293b"; // ui-exempt: cor inline obrigatória em e-mail
+  const EMAIL_SEAL_BG = "#f1f5f9"; // ui-exempt: cor inline obrigatória em e-mail
+  const EMAIL_SEAL_LINE = "#16a34a"; // ui-exempt: cor inline obrigatória em e-mail
+  const EMAIL_SEAL_TITLE = "#15803d"; // ui-exempt: cor inline obrigatória em e-mail
   const contentHtml = `
-    <div style="font-family: Arial, sans-serif; color: #1e293b;">
+    <div style="font-family: Arial, sans-serif; color: ${EMAIL_INK};">
       <p>Olá, <strong>${signerName}</strong>!</p>
       <p>Confirmamos o recebimento e o arquivamento da sua <strong>Assinatura Eletrônica</strong> no Prontuário Único Unificado da Clínica Faça Amigos.</p>
       
-      <div style="background-color: #f1f5f9; padding: 16px; border-radius: 8px; border-left: 4px solid #16a34a; margin: 20px 0;">
-        <h4 style="margin: 0 0 8px 0; color: #15803d;">Selo de Validação Jurídica</h4>
+      <div style="background-color: ${EMAIL_SEAL_BG}; padding: 16px; border-radius: 8px; border-left: 4px solid ${EMAIL_SEAL_LINE}; margin: 20px 0;">
+        <h4 style="margin: 0 0 8px 0; color: ${EMAIL_SEAL_TITLE};">Selo de Validação Jurídica</h4>
         <p style="margin: 4px 0; font-size: 14px;"><strong>Paciente:</strong> ${patientName}</p>
         <p style="margin: 4px 0; font-size: 14px;"><strong>Assinado por:</strong> ${signerName}</p>
         <p style="margin: 4px 0; font-size: 14px;"><strong>Data e Hora:</strong> ${nowFormatted}</p>
