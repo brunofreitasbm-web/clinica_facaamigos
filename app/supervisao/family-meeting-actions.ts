@@ -21,7 +21,7 @@ async function requireSupervisorOrGestor(): Promise<ActionResult> {
   return { success: true };
 }
 
-/** Marca o chamado original como tratado — mesma semântica de resolveMessage (inbox-actions.ts). */
+/** Marca o chamado original como tratado — mesma semântica de resolveFamilyThread (familia-actions.ts). */
 async function resolveOriginalMessage(supabase: Supa, messageId: string) {
   await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", messageId).eq("direction", "inbound");
 }

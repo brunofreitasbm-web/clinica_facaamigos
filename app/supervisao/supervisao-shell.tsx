@@ -19,7 +19,6 @@ import { useSupervisaoTab } from "./supervisao-tab-context";
  */
 export function SupervisaoShell({
   nPlanos,
-  nInbox,
   nAcolhimentos = 0,
   nAcolhimentosUrgent = false,
   nAgenda1a = 0,
@@ -27,14 +26,12 @@ export function SupervisaoShell({
   gradeTab,
   agenda1aTab,
   planosTab,
-  inboxTab,
   pendenciasTab,
   initialTab,
 }: {
   /** `?tab=` da URL: links de fora abrem direto na aba certa. */
   initialTab?: string;
   nPlanos: number;
-  nInbox: number;
   nAcolhimentos?: number;
   /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora). */
   nAcolhimentosUrgent?: boolean;
@@ -44,17 +41,16 @@ export function SupervisaoShell({
   gradeTab: ReactNode;
   agenda1aTab?: ReactNode;
   planosTab: ReactNode;
-  inboxTab: ReactNode;
 }) {
   const { tab, setTab, setCounts, setUrgent, manualScheduleOpen, setManualScheduleOpen } = useSupervisaoTab();
 
   useEffect(() => {
-    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "inbox" || initialTab === "pendencias") setTab(initialTab);
+    if (initialTab === "agenda1a" || initialTab === "planos" || initialTab === "pendencias") setTab(initialTab);
   }, [initialTab, setTab]);
 
   useEffect(() => {
-    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, inbox: nInbox, pendencias: nPendencias });
-  }, [nAgenda1a, nAcolhimentos, nPlanos, nInbox, nPendencias, setCounts]);
+    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, pendencias: nPendencias });
+  }, [nAgenda1a, nAcolhimentos, nPlanos, nPendencias, setCounts]);
 
   useEffect(() => {
     setUrgent({ agenda1a: nAcolhimentosUrgent });
@@ -64,7 +60,6 @@ export function SupervisaoShell({
     <PageContainer>
       {!manualScheduleOpen && tab === "agenda1a" ? <div key="tab-agenda1a">{agenda1aTab}</div> : null}
       {!manualScheduleOpen && tab === "planos" ? <div key="tab-planos">{planosTab}</div> : null}
-      {!manualScheduleOpen && tab === "inbox" ? <div key="tab-inbox">{inboxTab}</div> : null}
       {!manualScheduleOpen && tab === "pendencias" ? <div key="tab-pendencias">{pendenciasTab}</div> : null}
 
       {/* Agenda — grade semanal completa (todos terapeutas/salas/crianças da

@@ -3,8 +3,8 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 /**
- * As abas de dados de /supervisao (Agenda 1ª Avaliação, PTS, Caixa de
- * entrada) trocam de conteúdo sem navegar — o conteúdo de cada uma é
+ * As abas de dados de /supervisao (Agenda de Anamnese, PTS,
+ * Pendências) trocam de conteúdo sem navegar — o conteúdo de cada uma é
  * pré-carregado só na page.tsx raiz (app/supervisao/page.tsx), então não tem
  * rota própria.
  *
@@ -18,7 +18,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
  * A grade semanal completa só abre pelo botão "Agenda Manual" do cabeçalho
  * (ver manualScheduleOpen abaixo).
  */
-export type SupervisaoTabKey = "agenda1a" | "planos" | "inbox" | "pendencias";
+export type SupervisaoTabKey = "agenda1a" | "planos" | "pendencias";
 
 type Counts = Partial<Record<SupervisaoTabKey, number>>;
 /** Abas com pendência que precisa de olhos AGORA (ex.: laudo aguardando validação do supervisor) ganham o badge piscante em vez do pill neutro. */
