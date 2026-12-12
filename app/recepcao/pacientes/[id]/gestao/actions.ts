@@ -14,6 +14,8 @@ function revalidatePatient(patientId: string) {
   // básicos do paciente (nome/nascimento/telefone) via EditBasicsForm — as
   // duas telas precisam ficar em sincronia depois de qualquer escrita aqui.
   revalidatePath(`/recepcao/pacientes/${patientId}`);
+  // A lista de Pacientes mostra pílulas e dados da linha.
+  revalidatePath("/recepcao/pacientes");
 }
 
 export async function addPatientTag(patientId: string, formData: FormData): Promise<ActionResult> {

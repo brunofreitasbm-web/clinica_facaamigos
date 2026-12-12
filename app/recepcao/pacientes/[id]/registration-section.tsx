@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { EditBasicsForm, type PatientAddress } from "./gestao/edit-basics-form";
 import { setEmergencyContact } from "./stage-actions";
 import { GAP_CLASS, type GapKey } from "@/lib/patient-registration-gaps-pure";
+import { EDIT_REGISTRATION_EVENT } from "./pendency-list";
 
 type Props = {
   patientId: string;
@@ -64,6 +65,17 @@ function Card({ title, gapCount, children }: { title: string; gapCount: number; 
 
 export function RegistrationSection(p: Props) {
   const [editing, setEditing] = useState(p.initialEditing);
+  const [focusField, setFocusField] = useState<string | null>(null);
+  // "Preencher" numa pendência abre a edição já no campo que falta.
+  useEffect(() => {
+    const onEdit = (e: Event) => {
+      setFocusField((e as CustomEvent<{ field?: string }>).detail?.field ?? null);
+      setEditing(true);
+      document.getElementById("cadastro")?.scrollIntoView({ block: "start" });
+    };
+    window.addEventListener(EDIT_REGISTRATION_EVENT, onEdit);
+    return () => window.removeEventListener(EDIT_REGISTRATION_EVENT, onEdit);
+  }, []);
   const [isPending, startTransition] = useTransition();
   const has = (k: GapKey) => p.gaps.includes(k);
   const count = (...keys: GapKey[]) => keys.filter(has).length;
@@ -89,16 +101,24 @@ export function RegistrationSection(p: Props) {
           <h1 className="m-0 text-2xl font-bold text-ink">{p.fullName}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={p.gestaoHref} className="btn btn-secondary text-xs">
-            Planos de Saúde & Cobranças
-          </Link>
-          <Link href={p.novaSessaoHref} className="btn btn-secondary text-xs">
-            + Nova sessão
-          </Link>
+          <details className="relative">
+            <summary className="btn btn-ghost cursor-pointer list-none text-xs">Mais ações</summary>
+            <div className="absolute right-0 z-10 mt-1 flex w-56 flex-col gap-1 rounded-lg border border-paper-line-strong bg-paper p-2 shadow-lg">
+              <Link href={p.gestaoHref} className="btn btn-ghost justify-start text-xs">
+                Planos de Saúde & Cobranças
+              </Link>
+              <Link href={p.novaSessaoHref} className="btn btn-ghost justify-start text-xs">
+                + Nova sessão
+              </Link>
+            </div>
+          </details>
           <button
             type="button"
             aria-pressed={editing}
-            onClick={() => setEditing((v) => !v)}
+            onClick={() => {
+              setFocusField(null);
+              setEditing((v) => !v);
+            }}
             className="btn btn-primary inline-flex items-center gap-1.5 text-xs"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -125,6 +145,7 @@ export function RegistrationSection(p: Props) {
           entrySource={p.entrySource}
           address={p.address}
           gaps={p.gaps}
+          focusField={focusField}
           onDone={() => setEditing(false)}
         />
       ) : (

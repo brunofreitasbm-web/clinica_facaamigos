@@ -77,6 +77,18 @@ export function registrationPills(input: RegistrationInput): PatientPill[] {
   return pills;
 }
 
+/** Pílula de documento → categoria de `documents` já escolhida ao anexar na própria pendência. */
+const PILL_DOC_CATEGORY: Record<string, string> = {
+  rg: "documento_responsavel",
+  laudo: "laudo",
+  pedido_medico: "pedido_medico",
+  carteirinha: "carteirinha",
+};
+
+export function pillDocumentCategory(key: string): string | null {
+  return PILL_DOC_CATEGORY[key] ?? null;
+}
+
 /** Chaves das pílulas de `lib/lead-pendencies.ts` que valem como pílula de cadastro. */
 const LEAD_KEY_TO_PILL: Record<string, keyof typeof CADASTRO_PILLS> = {
   doc_responsavel: "rg",
