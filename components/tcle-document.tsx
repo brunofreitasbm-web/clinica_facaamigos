@@ -141,7 +141,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
             <button
               type="button"
               onClick={handlePrint}
-              className="flex cursor-pointer items-center gap-2 rounded-xl bg-pink-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-pink-700 active:scale-95"
+              className="flex cursor-pointer items-center gap-2 rounded-xl bg-chart px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-chart-strong active:scale-95"
             >
               <Printer className="h-4 w-4" />
               {printing ? "Gerando..." : "Imprimir (A4) — 2 vias"}
@@ -153,7 +153,7 @@ export function TcleDocument({ ctx, backHref }: { ctx: TcleContext; backHref: st
           id="tcle-printable"
           className="w-full rounded-2xl border border-gray-200/80 bg-white p-10 text-gray-900 shadow-xl sm:p-14 print:rounded-none print:border-0 print:p-0 print:shadow-none"
         >
-          <div className="flex items-start justify-between gap-6 border-b-2 border-pink-600 pb-5">
+          <div className="flex items-start justify-between gap-6 border-b-2 border-chart pb-5">
             <div className="flex items-center gap-4">
               {/* Marca vetorizada: o SVG `horizontal` já traz o wordmark e a
                   assinatura "Centro de Terapia Comportamental" — não repita

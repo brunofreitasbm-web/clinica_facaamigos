@@ -20,7 +20,9 @@ Ao passar de uma tela ou módulo para outro, o sistema parece feito por mãos di
 
 Correção do que eu disse antes (1): os cantos **não** são o maior problema. O tema já remapeia `rounded-md` para 14px e `rounded-lg` para 24px. O que destoa de verdade é **cor**, **botão e campo feitos à mão**, **cartão feito à mão** e **tamanho de título**.
 
-Correção (2): a cor de ação primária **já é o petróleo `#065264`** (trocada do rosa em 16/09/2026, conforme o comentário no topo de `globals.css`). O `DESIGN.md` ainda descreve o rosa como primário, ou seja, está desatualizado. O rosa `#F0196B` sobrevive só como cor de status "em atendimento" e de assinatura de marca. Onde este documento disser "rosa" como ação, leia "petróleo". Sincronizar o `DESIGN.md` com o `globals.css` é a primeira tarefa da Onda 0.
+Correção (2): a cor de ação primária **já é o petróleo `#065264`** (trocada do rosa em 16/09/2026, conforme o comentário no topo de `globals.css`). O `DESIGN.md` ainda descreve o rosa como primário, ou seja, está desatualizado. O rosa foi **retirado da interface em 12/12/2026**, a pedido do dono (status "em atendimento" passou a petróleo; logo e arquivos de `brand/` ficam como estão). Onde este documento disser "rosa", leia "petróleo". Sincronizar o `DESIGN.md` com o `globals.css` é a primeira tarefa da Onda 0.
+
+Achado (3), **a decidir**: classes `bg-accent`, `bg-accent-100`, `text-accent-700` etc. **não geram CSS**, porque `--color-accent*` está em `:root` mas não em `@theme inline`. Há ≈ 52 usos de `bg-accent` hoje que não pintam nada (provado compilando o Tailwind). Registrar `accent` no tema corrige isso, mas muda o visual desses 52 pontos, então fica como decisão do dono, na Task 4 da Onda 0. Enquanto isso, o código novo usa os tokens que funcionam (`chart`, `chart-soft`, `chart-strong`, que apontam para o petróleo).
 
 Já existe e será mantido: `PageHeader` único, classes `.btn-primary/secondary/ghost/gold`, `.input`, `.card`, `.tag`, `.tag-status`, `.dialog`, `.table` e os tokens `paper/ink/status-*` em `globals.css`.
 
@@ -93,7 +95,7 @@ Em cada onda: troca de cor pela tabela, botão e campo para as classes, cartão 
 | `emerald/green-*` | `status-positive` (+ `-soft`, `-text`) | sucesso/confirmado |
 | `amber/yellow/orange-*` | `status-pending` | pendente/atenção |
 | `rose/red-*` | `status-negative` | erro/falta/recusa |
-| `pink-*` | `accent` (petróleo, ação primária) | revisar por amostra: onde o rosa antigo significava "em atendimento", usar `status-active` |
+| `pink-*` | já eliminado | rosa retirado em 12/12/2026 |
 | `teal/cyan-*` | `teal` da marca | realizada/concluído |
 | `indigo/blue/sky/purple/violet-*` | **neutro** quando decorativo; **teal** quando informativo | a marca não tem azul/roxo |
 

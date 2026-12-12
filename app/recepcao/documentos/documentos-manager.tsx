@@ -369,7 +369,7 @@ export function DocumentosManager({
             <button
               onClick={handlePrint}
               disabled={!canGenerateDocument}
-              className="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-pink-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:bg-pink-600"
+              className="px-5 py-2.5 rounded-xl bg-chart hover:bg-chart-strong text-white text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-sm shadow-chart-soft active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:bg-chart"
             >
               <Printer className="h-4 w-4" />
               <span>Imprimir Documento (A4)</span>
@@ -396,10 +396,10 @@ export function DocumentosManager({
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-pink-500" />
+                  <Sparkles className="h-4 w-4 text-chart" />
                   1. Modelo de Documento
                 </h2>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-pink-50 text-pink-700">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-chart-soft text-chart-strong">
                   {DOCUMENT_TEMPLATES.length} modelos
                 </span>
               </div>
@@ -414,21 +414,21 @@ export function DocumentosManager({
                       onClick={() => handleSelectTemplate(tmpl)}
                       className={`text-left p-3.5 rounded-xl transition-all cursor-pointer border ${
                         isSelected
-                          ? "border-pink-500 bg-pink-50/60 shadow-xs"
+                          ? "border-chart bg-chart-soft/60 shadow-xs"
                           : "border-gray-100 hover:border-gray-200 hover:bg-gray-50/70"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2 font-semibold text-sm text-gray-900">
                           <IconComp
-                            className={`h-4 w-4 ${isSelected ? "text-pink-600" : "text-gray-400"}`}
+                            className={`h-4 w-4 ${isSelected ? "text-chart" : "text-gray-400"}`}
                           />
                           <span>{tmpl.title}</span>
                         </div>
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                             isSelected
-                              ? "bg-pink-600 text-white"
+                              ? "bg-chart text-white"
                               : "bg-gray-100 text-gray-600"
                           }`}
                         >
@@ -446,7 +446,7 @@ export function DocumentosManager({
 
             <div className="rounded-2xl bg-white p-5 shadow-sm border border-black/5 flex flex-col gap-4">
               <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-                <User className="h-4 w-4 text-pink-500" />
+                <User className="h-4 w-4 text-chart" />
                 2. Paciente & Dados da Emissão
               </h2>
 
@@ -475,7 +475,7 @@ export function DocumentosManager({
                     value={customPatientName}
                     onChange={(e) => setCustomPatientName(e.target.value)}
                     placeholder="Ex: Gabriel Santos Silva"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -483,7 +483,7 @@ export function DocumentosManager({
                   <label className="text-xs font-semibold text-gray-700 flex items-center justify-between">
                     <span>Data de Nascimento do Paciente</span>
                     {isMinor && (
-                      <span className="text-[10px] font-semibold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-semibold text-chart bg-chart-soft px-2 py-0.5 rounded-md">
                         Paciente Menor de Idade
                       </span>
                     )}
@@ -492,7 +492,7 @@ export function DocumentosManager({
                     type="date"
                     value={patientBirthDate}
                     onChange={(e) => setPatientBirthDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -503,19 +503,19 @@ export function DocumentosManager({
                   <>
                     <div className="flex flex-col gap-1 sm:col-span-2">
                       <label className="text-xs font-semibold text-gray-700">
-                        Nome do Responsável Legal {isMinor && <span className="text-pink-600 font-bold">*</span>}
+                        Nome do Responsável Legal {isMinor && <span className="text-chart font-bold">*</span>}
                       </label>
                       <input
                         type="text"
                         value={customGuardianName}
                         onChange={(e) => setCustomGuardianName(e.target.value)}
                         placeholder="Ex: Maria das Graças Silva"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1 sm:col-span-2">
                       <label className="text-xs font-semibold text-gray-700">
-                        CPF do Responsável <span className="text-pink-600 font-bold">*</span>
+                        CPF do Responsável <span className="text-chart font-bold">*</span>
                       </label>
                       <input
                         type="text"
@@ -526,7 +526,7 @@ export function DocumentosManager({
                         className={`w-full rounded-xl border px-3 py-2 text-sm text-gray-800 focus:outline-none ${
                           guardianCpfMissing
                             ? "border-red-300 focus:border-red-500"
-                            : "border-gray-200 focus:border-pink-500"
+                            : "border-gray-200 focus:border-chart"
                         }`}
                       />
                       {guardianCpfMissing && (
@@ -549,7 +549,7 @@ export function DocumentosManager({
                         value={authorizedThirdPerson}
                         onChange={(e) => setAuthorizedThirdPerson(e.target.value)}
                         placeholder="Ex: Ana Paula Ferreira (Avó)"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -561,7 +561,7 @@ export function DocumentosManager({
                         value={authorizedThirdDocument}
                         onChange={(e) => setAuthorizedThirdDocument(e.target.value)}
                         placeholder="Ex: RG 12.345.678-9 / SP"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                   </>
@@ -575,7 +575,7 @@ export function DocumentosManager({
                     type="date"
                     value={attendanceDate}
                     onChange={(e) => setAttendanceDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -585,7 +585,7 @@ export function DocumentosManager({
                     type="date"
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -599,7 +599,7 @@ export function DocumentosManager({
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -608,7 +608,7 @@ export function DocumentosManager({
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                   </>
@@ -623,7 +623,7 @@ export function DocumentosManager({
                         value={referenceMonth}
                         onChange={(e) => setReferenceMonth(e.target.value)}
                         placeholder="Ex: Setembro / 2026"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -633,7 +633,7 @@ export function DocumentosManager({
                         value={monthlySessionsCount}
                         onChange={(e) => setMonthlySessionsCount(e.target.value)}
                         placeholder="Ex: 16 sessões presenciais"
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                       />
                     </div>
                   </>
@@ -649,7 +649,7 @@ export function DocumentosManager({
                       value={disciplinesText}
                       onChange={(e) => setDisciplinesText(e.target.value)}
                       placeholder="Ex: Psicologia ABA, Terapia Ocupacional, Fonoaudiologia"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                     />
                   </div>
                 )}
@@ -663,7 +663,7 @@ export function DocumentosManager({
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     placeholder="Ex: Comprovação escolar ou empresarial"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -676,7 +676,7 @@ export function DocumentosManager({
                     value={receptionistName}
                     onChange={(e) => setReceptionistName(e.target.value)}
                     placeholder="Nome do recepcionista"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -689,7 +689,7 @@ export function DocumentosManager({
                     value={validity}
                     onChange={(e) => setValidity(e.target.value)}
                     placeholder="Ex: 30 dias / Válido na data"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none"
                   />
                 </div>
 
@@ -702,7 +702,7 @@ export function DocumentosManager({
                     value={observations}
                     onChange={(e) => setObservations(e.target.value)}
                     placeholder="Ex: Paciente esteve acompanhado pelo responsável durante todo o período."
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-pink-500 focus:outline-none resize-none"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-chart focus:outline-none resize-none"
                   />
                 </div>
               </div>
@@ -716,13 +716,13 @@ export function DocumentosManager({
               style={{ fontFamily: "'Inter', sans-serif" }}
             >
               {/* Marca d'água discreta de impressão (apenas na tela) */}
-              <div className="absolute top-4 right-4 print:hidden flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-pink-600 bg-pink-50 border border-pink-100 px-3 py-1 rounded-full uppercase">
+              <div className="absolute top-4 right-4 print:hidden flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-chart bg-chart-soft border border-chart-soft px-3 py-1 rounded-full uppercase">
                 <Printer className="h-3.5 w-3.5" />
                 <span>Pré-visualização A4</span>
               </div>
 
               <div>
-                <div className="border-b-2 border-pink-600 pb-6 flex items-start justify-between gap-6">
+                <div className="border-b-2 border-chart pb-6 flex items-start justify-between gap-6">
                   <div className="flex items-center gap-4">
                     {/* Marca completa vetorizada: o SVG `horizontal` já traz o
                         wordmark e a assinatura "Centro de Terapia Comportamental".
@@ -951,7 +951,7 @@ export function DocumentosManager({
                             type="button"
                             disabled={signaturePending}
                             onClick={() => signatureInput.current?.click()}
-                            className="font-semibold text-pink-700 underline-offset-2 hover:underline disabled:opacity-50"
+                            className="font-semibold text-chart-strong underline-offset-2 hover:underline disabled:opacity-50"
                           >
                             {signaturePending ? "Salvando…" : signatureUrl ? "Trocar minha assinatura" : "Adicionar minha assinatura"}
                           </button>

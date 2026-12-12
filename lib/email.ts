@@ -123,13 +123,13 @@ export function renderBrandEmailHtml({
     body { font-family: 'Nunito', 'Segoe UI', Helvetica, Arial, sans-serif; background-color: #f7f5f2; margin: 0; padding: 0; color: #1a3f35; }
     .wrapper { width: 100%; background-color: #f7f5f2; padding: 32px 16px; box-sizing: border-box; }
     .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 16px rgba(26, 63, 53, 0.08); }
-    .header { background: linear-gradient(135deg, #f0196b 0%, #c8155a 100%); padding: 36px 24px; text-align: center; color: #ffffff; }
+    .header { background: linear-gradient(135deg, #065264 0%, #054452 100%); padding: 36px 24px; text-align: center; color: #ffffff; }
     .header h1 { margin: 0; font-family: 'Fredoka One', 'Fredoka', 'Nunito', 'Comic Sans MS', sans-serif; font-size: 28px; font-weight: 400; letter-spacing: -0.5px; color: #ffffff; }
     .header p { margin: 6px 0 0 0; font-family: 'Nunito', 'Segoe UI', sans-serif; font-size: 13px; font-weight: 800; color: #ffe234; text-transform: uppercase; letter-spacing: 0.14em; }
     .body { padding: 32px 24px; font-size: 15px; line-height: 1.6; color: #1a3f35; }
     .body h2 { font-family: 'Fredoka One', 'Fredoka', 'Nunito', 'Comic Sans MS', sans-serif; font-weight: 400; }
     .button-container { text-align: center; margin: 28px 0; }
-    .btn { display: inline-block; background-color: #f0196b; color: #ffffff !important; font-weight: 800; text-decoration: none; padding: 14px 32px; border-radius: 9999px; font-size: 15px; }
+    .btn { display: inline-block; background-color: #065264; color: #ffffff !important; font-weight: 800; text-decoration: none; padding: 14px 32px; border-radius: 9999px; font-size: 15px; }
     .footer { background-color: #f7f5f2; padding: 24px; text-align: center; font-size: 12px; color: #5a636e; border-top: 1px solid #e8eaec; }
     .footer p { margin: 4px 0; }
   </style>

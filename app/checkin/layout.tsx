@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f0196b",
+  themeColor: "#065264",
   // Zoom fixo: evita que um toque acidental (comum em quem não usa
   // smartphone no dia a dia — ver F11 do plano) desconfigure a tela.
   maximumScale: 1,
