@@ -7,7 +7,7 @@ import { BellRing } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { formatConversationPhone } from "@/app/recepcao/atendimento/format-phone";
-import { markConversationParticularAndSchedule } from "@/app/recepcao/pacientes/pendencias/draft-pipeline-actions";
+import { markConversationParticularAndSchedule } from "@/app/recepcao/rascunhos/draft-pipeline-actions";
 import {
   PARTICULAR_SALE_REASON,
   applyConversationChange,

@@ -41,7 +41,6 @@ function ChatbotTab({ data }: { data: Promise<ChatbotAdminData> }) {
 
 export function AtendimentoShell({
   initialConversations,
-  initialSelectedId = null,
   chatbotAdmin,
   currentUserId,
   staffNames,
