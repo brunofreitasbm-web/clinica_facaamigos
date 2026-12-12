@@ -5,12 +5,9 @@ import { getPlaygroundDetail } from "@/lib/playground/detail";
 import type { NaturalisticVisitRecord } from "@/lib/playground/visit-records-pure";
 import { playgroundVisitRecords } from "@/lib/playground/visit-records-pure";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
-import { ShieldCheck, FileCheck, Search, Lock } from "lucide-react";
+import { ShieldCheck, Search } from "lucide-react";
 import Link from "next/link";
-import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { logProntuarioAccess } from "./actions";
-import { PrintButton } from "./print-button";
-import { ShareFamilyButton } from "./share-family-button";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
@@ -18,7 +15,7 @@ import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessme
 import { HelpHint } from "@/components/ui/help-hint";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
-import { PatientTabs } from "@/components/prontuario/patient-tabs";
+import { PatientTabs, type EmittedReportRow } from "@/components/prontuario/patient-tabs";
 import { DocumentsTable } from "@/components/prontuario/documents-table";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
 import { checkHasPendingPtsNotice } from "@/components/prontuario/notify-pts-actions";
@@ -95,7 +92,6 @@ export async function ProntuarioUnificadoView({
     viewerPromise,
     embedded ? null : patientQuery.then((r) => r.data),
   ]);
-  const canShareWithFamily = viewerProfile?.role === "supervisor" || viewerProfile?.role === "gestor";
   const showPlaygroundTab = canViewPlaygroundAssessmentsByProfile(viewerProfile);
   const patientList = patientRows ?? [];
   let selectedPatient = selectedPatientId ? patientList.find((p) => p.id === selectedPatientId) ?? null : null;
@@ -116,10 +112,7 @@ export async function ProntuarioUnificadoView({
   let timeline: TimelineItem[] = [];
   let signedNotesCount = 0;
   let totalNotesCount = 0;
-  let accessCount30d = 0;
-  let shareableDocuments: { id: string; categoryLabel: string; uploadedAt: string }[] = [];
-  let shareableGoals: { id: string; description: string; statusLabel: string }[] = [];
-  let shareableMeetings: { id: string; kindLabel: string; heldAt: string }[] = [];
+  let emittedReports: EmittedReportRow[] = [];
 
   // Ficha completa embutida no quadro principal (mesmo conteúdo de
   // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
@@ -137,7 +130,7 @@ export async function ProntuarioUnificadoView({
     // Antes das consultas: a contagem de acessos abaixo inclui este.
     await logProntuarioAccess(selectedPatient.id);
 
-    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, accessRes, playgroundSeries] = await Promise.all([
+    const [dossierRes, identityRes, catalogRes, ptsRes, assessmentsRes, meetingsRes, reportsRes, playgroundSeries] = await Promise.all([
       getPatientDossier(supabase, selectedPatient.id, { includeBilling: true, notesLimit: 20 }),
       getPatientIdentitySummary(supabase, selectedPatient.id),
       getBehaviorCatalog(supabase, { activeOnly: false }),
@@ -155,10 +148,11 @@ export async function ProntuarioUnificadoView({
         .order("held_at", { ascending: false })
         .limit(10),
       supabase
-        .from("record_access_log")
-        .select("id, accessed_at")
+        .from("report_emissions")
+        .select("id, issued_at, issued_by_name, issued_by_role, document_id")
         .eq("patient_id", selectedPatient.id)
-        .gte("accessed_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
+        .order("issued_at", { ascending: false })
+        .limit(50),
       // Admin: a RLS limita o supervisor; o acesso já é restrito por showPlaygroundTab.
       showPlaygroundTab ? getPlaygroundDetail(createAdminClient(), selectedPatient.id) : Promise.resolve([]),
     ]);
@@ -246,28 +240,13 @@ export async function ProntuarioUnificadoView({
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, 30);
 
-    accessCount30d = accessRes.data?.length ?? 0;
-
-    // Itens elegíveis para o PDF de compartilhamento com a família (botão
-    // ShareFamilyButton) — só documentos, metas ativas/atingidas do plano
-    // aprovado e reuniões; nunca evoluções clínicas nem avaliações de
-    // protocolo (§9.4-A, ver generateFamilyShare em ./actions.ts).
-    shareableDocuments = documentRows.map((d) => ({
-      id: d.id,
-      categoryLabel: DOCUMENT_CATEGORY_LABEL[d.category] ?? d.category,
-      uploadedAt: fmt(d.uploaded_at),
-    }));
-
-    shareableGoals = dossier.approvedGoals.map((g) => ({
-      id: g.id,
-      description: g.description,
-      statusLabel: g.status === "atingida" ? "Atingida" : "Em andamento",
-    }));
-
-    shareableMeetings = (meetingsRes.data ?? []).map((m: any) => ({
-      id: m.id,
-      kindLabel: m.kind === "revisao_pts" ? "Revisão de PTS" : m.kind === "devolutiva" ? "Devolutiva" : m.kind,
-      heldAt: fmt(m.held_at),
+    emittedReports = (reportsRes.data ?? []).map((r) => ({
+      id: r.id,
+      issuedAt: fmt(r.issued_at),
+      title: "Relatório psicológico de avaliação",
+      issuedByName: r.issued_by_name,
+      issuedByRole: r.issued_by_role,
+      documentId: r.document_id,
     }));
 
     const allMetaGoalIds = Array.from(
@@ -285,26 +264,7 @@ export async function ProntuarioUnificadoView({
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       {!embedded && <ProntuarioSubnav base="/supervisao/prontuario-unificado" activeTab="pacientes" showPlayground={showPlaygroundTab} />}
       <PageContainer>
-        {(() => {
-          const headerActions = selectedPatient ? (
-            <>
-              {canShareWithFamily && (
-                <ShareFamilyButton
-                  patientId={selectedPatient.id}
-                  documents={shareableDocuments}
-                  goals={shareableGoals}
-                  meetings={shareableMeetings}
-                />
-              )}
-              <PrintButton hasRecords={timeline.length > 0} />
-            </>
-          ) : null;
-          return embedded ? (
-            headerActions ? <div className="flex items-center gap-2">{headerActions}</div> : null
-          ) : (
-            <PageHeader hideTitle title="Prontuário Unificado" actions={headerActions} />
-          );
-        })()}
+        {!embedded && <PageHeader hideTitle title="Prontuário Unificado" />}
 
         <section className={embedded ? "grid grid-cols-1 gap-8" : "grid grid-cols-1 gap-8 lg:grid-cols-[320px_1fr]"}>
           {!embedded && <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
@@ -354,31 +314,13 @@ export async function ProntuarioUnificadoView({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="rounded-xl border p-5 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
-                      <ShieldCheck size={16} className="text-emerald-600" /> Evoluções Assinadas
-                      <HelpHint label="Sobre Evoluções Assinadas" text="Últimas evoluções clínicas registradas." />
-                    </div>
-                    <div className="text-lg font-bold text-emerald-700">
-                      {signedNotesCount} de {totalNotesCount}
-                    </div>
+                <div className="rounded-xl border p-5 bg-white shadow-sm w-fit">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
+                    <ShieldCheck size={16} className="text-emerald-600" /> Evoluções Assinadas
+                    <HelpHint label="Sobre Evoluções Assinadas" text="Últimas evoluções clínicas registradas." />
                   </div>
-
-                  <div className="rounded-xl border p-5 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
-                      <FileCheck size={16} className="text-blue-600" /> Versionamento
-                      <HelpHint label="Sobre Versionamento" text="Toda edição gera uma nova versão encadeada." />
-                    </div>
-                    <div className="text-lg font-bold text-blue-700">Imutável por versão</div>
-                  </div>
-
-                  <div className="rounded-xl border p-5 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-ink-faint mb-1">
-                      <Lock size={16} className="text-purple-600" /> Acessos ao Prontuário (30 dias)
-                      <HelpHint label="Sobre Acessos ao Prontuário" text="Trilha LGPD: cada acesso ao prontuário fica registrado." />
-                    </div>
-                    <div className="text-lg font-bold text-purple-700">{accessCount30d} acesso{accessCount30d === 1 ? "" : "s"}</div>
+                  <div className="text-lg font-bold text-emerald-700">
+                    {signedNotesCount} de {totalNotesCount}
                   </div>
                 </div>
 
@@ -456,6 +398,7 @@ export async function ProntuarioUnificadoView({
                         </>
                       }
                       billing={dossier.billing ?? undefined}
+                      emittedReports={emittedReports}
                       abaPrograms={dossier.abaPrograms}
                       agendaContent={
                         <ul className="flex flex-col gap-2">
