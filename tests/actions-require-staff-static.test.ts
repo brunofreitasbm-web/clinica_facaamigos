@@ -100,7 +100,7 @@ test("supervisao/family-meeting-actions: portão usa requireStaff(['supervisor']
 test("supervisao/prontuario-unificado: ações exigem requireStaff(['supervisor']) e não aceitam perfil ausente", () => {
   const src = readFileSync("app/supervisao/prontuario-unificado/actions.ts", "utf8");
   const actions = exportedActions(src, 900);
-  assert.deepEqual(actions.map((a) => a.name), ["logProntuarioAccess", "generateFamilyShare"]);
+  assert.deepEqual(actions.map((a) => a.name), ["logProntuarioAccess"]);
   for (const a of actions) assert.match(a.head, /requireStaff\(\["supervisor"\]\)/, `${a.name} sem portão`);
   assert.doesNotMatch(src, /profile\?\.role &&/); // antigo: perfil ausente passava
 });
