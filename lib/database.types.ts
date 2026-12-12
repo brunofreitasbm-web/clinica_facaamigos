@@ -7444,6 +7444,32 @@ export type Database = {
           },
         ]
       }
+      report_emissions: {
+        Row: {
+          clinic_id: string
+          document_id: string | null
+          id: string
+          issued_at: string
+          issued_by: string
+          issued_by_name: string
+          issued_by_role: string
+          kind: string
+          patient_id: string
+        }
+        Insert: {
+          clinic_id?: string
+          document_id?: string | null
+          id?: string
+          issued_at?: string
+          issued_by: string
+          issued_by_name: string
+          issued_by_role: string
+          kind?: string
+          patient_id: string
+        }
+        Update: never
+        Relationships: []
+      }
       records: {
         Row: {
           action: string

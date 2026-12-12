@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PLAN_GOAL_STATUS_STYLE, BILLING_ITEM_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { fmtCurrency } from "@/lib/format";
+import { ROLE_LABEL, type Role } from "@/lib/roles";
 import type { SessionNoteStructured } from "@/lib/session-note-fields";
 import type { BehaviorCatalogItem } from "@/lib/behavior-catalog";
 import type { AnamneseRecord } from "@/lib/anamnese-fields";
@@ -26,10 +27,13 @@ const BASE_TABS = [
 const AGENDA_TAB = { key: "agenda", label: "Agenda" } as const;
 const FINANCEIRO_TAB = { key: "financeiro", label: "Financeiro" } as const;
 
+const REPORTS_TAB = { key: "relatorios", label: "Relatórios Emitidos" } as const;
+
 type TabKey =
   | (typeof BASE_TABS)[number]["key"]
   | typeof AGENDA_TAB.key
-  | typeof FINANCEIRO_TAB.key;
+  | typeof FINANCEIRO_TAB.key
+  | typeof REPORTS_TAB.key;
 
 export type FrequencyDay = { id: string; colorVar: string; title: string };
 export type GoalRow = {
@@ -57,6 +61,14 @@ export type BillingRow = {
   amount: number;
   status: string;
 };
+export type EmittedReportRow = {
+  id: string;
+  issuedAt: string;
+  title: string;
+  issuedByName: string;
+  issuedByRole: string;
+  documentId: string | null;
+};
 export type PendingEvolution = { id: string; date: string; discipline: string };
 
 const visitDate = (iso: string) =>
@@ -76,6 +88,7 @@ export function PatientTabs({
   pendingEvolutions,
   documentsContent,
   billing,
+  emittedReports,
   abaPrograms,
   agendaContent,
   behaviorCatalog,
@@ -102,6 +115,8 @@ export function PatientTabs({
   documentsContent: ReactNode;
   /** Ausente para papéis que não veem valores de convênio (PRD §4). */
   billing?: BillingRow[];
+  /** Log de relatórios emitidos; só supervisão e gestão passam (ausente = sem aba). */
+  emittedReports?: EmittedReportRow[];
   abaPrograms: ProgramTrialSummary[];
   agendaContent?: ReactNode;
   behaviorCatalog?: BehaviorCatalogItem[];
@@ -114,6 +129,7 @@ export function PatientTabs({
     ...BASE_TABS,
     ...(agendaContent ? [AGENDA_TAB] : []),
     ...(billing ? [FINANCEIRO_TAB] : []),
+    ...(emittedReports ? [REPORTS_TAB] : []),
   ];
   const [tab, setTab] = useState<TabKey>("visao");
   const [selectedEntryKey, setSelectedEntryKey] = useState<string | null>(() =>
@@ -624,6 +640,47 @@ export function PatientTabs({
                   <tr>
                     <td colSpan={4} className="text-ink-faint">
                       Nenhum lançamento ainda.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {tab === "relatorios" && emittedReports && (
+          <section className="max-w-[900px] overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Relatório</th>
+                  <th>Emitido por</th>
+                  <th>Função</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {emittedReports.length > 0 ? (
+                  emittedReports.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.issuedAt}</td>
+                      <td>{r.title}</td>
+                      <td>{r.issuedByName}</td>
+                      <td>{ROLE_LABEL[r.issuedByRole as Role] ?? r.issuedByRole}</td>
+                      <td>
+                        {r.documentId && (
+                          <a className="btn btn-secondary px-3 py-1.5 text-xs no-underline" href={`/api/arquivos/documento/${r.documentId}`} target="_blank" rel="noreferrer">
+                            Abrir PDF
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="text-ink-faint">
+                      Nenhum relatório emitido ainda.
                     </td>
                   </tr>
                 )}

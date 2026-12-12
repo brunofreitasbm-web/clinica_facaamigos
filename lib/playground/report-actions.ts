@@ -30,7 +30,7 @@ async function gateAndLoad(seriesId: string) {
   const supabase = await createClient();
   const data = await loadReportData(supabase, seriesId);
   if (!data.ok) return { ok: false as const, error: data.error };
-  return { ok: true as const, supabase, data, userId: gate.userId };
+  return { ok: true as const, supabase, data, userId: gate.userId, role: gate.role };
 }
 
 export async function draftPlaygroundReport(seriesId: string): Promise<Result<{ draft: ReportDraft; notice: string | null }>> {
@@ -129,7 +129,7 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
   // Os números são relidos do banco: do navegador vêm só os textos revisados.
   const loaded = await gateAndLoad(seriesId);
   if (!loaded.ok) return { success: false, error: loaded.error };
-  const { data, supabase, userId } = loaded;
+  const { data, supabase, userId, role } = loaded;
 
   const byKey = (field: "detail" | "recommendation" | "goal") =>
     Object.fromEntries((draft.domains ?? []).map((d) => [d.key, clip(d[field])]).filter(([, v]) => v));
@@ -210,5 +210,17 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
     await admin.from("documents").delete().eq("id", documentId);
     return { success: false, error: "Não foi possível salvar o PDF gerado. Tente de novo." };
   }
+  // Log de quem emitiu e com qual função; falhar aqui não desfaz o PDF já salvo.
+  const { data: issuer } = await admin.from("profiles").select("full_name, clinic_id").eq("id", userId).maybeSingle();
+  const { error: logError } = await admin.from("report_emissions").insert({
+    // service_role não tem sessão: a clínica vem do perfil de quem emitiu, nunca do cliente.
+    clinic_id: issuer?.clinic_id,
+    patient_id: data.patientId,
+    document_id: documentId,
+    issued_by: userId,
+    issued_by_name: issuer?.full_name ?? "Usuário",
+    issued_by_role: role,
+  });
+  if (logError) console.error("relatorio_playground: falha ao registrar emissão", logError);
   return { success: true, documentId };
 }
