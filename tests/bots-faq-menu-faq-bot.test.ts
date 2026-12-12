@@ -396,12 +396,25 @@ test("a regra 6 do prompt mantém o texto fixo de valores (R$ 312,50 avulsa, 3x 
   assert.match(sys, /Treino ABA \(3 sessões seguidas\) conta como 3 sessões/);
 });
 
+test("regra 16: plano não atendido convida para a conversa de orientação gratuita, sem liminar, valores nem reembolso espontâneos", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "planos" });
+  await run(AI_BODY);
+  const sys = state.aiCalls[0].systemInstruction;
+  const rule16 = sys.slice(sys.indexOf("16. PLANO QUE NÃO ATENDEMOS"), sys.indexOf("17. LISTA DE ESPERA"));
+  assert.match(rule16, /conversa de orientação gratuita/);
+  assert.match(rule16, /responda \*QUERO\*/);
+  assert.match(rule16, /"motivo": "pediu_humano"/);
+  assert.match(rule16, /NUNCA cite liminar/);
+  assert.match(rule16, /NÃO ofereça valores, atendimento particular nem reembolso por iniciativa própria/);
+  assert.doesNotMatch(rule16, /emitimos nota fiscal/);
+});
+
 test("sem dados cadastrados o prompt usa os textos de 'nenhum' que mandam escalar ou não prometer", async () => {
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY);
   const sys = state.aiCalls[0].systemInstruction;
   assert.match(sys, /\(nenhuma pergunta cadastrada\)/);
-  assert.match(sys, /\(nenhum convênio cadastrado — trate como atendimento particular com reembolso\)/);
+  assert.match(sys, /\(nenhum convênio cadastrado — trate qualquer plano como não atendido, regra 16\)/);
   assert.match(sys, /\(não cadastrado\)/);
   assert.match(sys, /\(nenhum valor particular cadastrado — escale pra equipe humana se perguntarem\)/);
   assert.match(sys, /\(não cadastrado — não prometa horário nenhum\)/);
