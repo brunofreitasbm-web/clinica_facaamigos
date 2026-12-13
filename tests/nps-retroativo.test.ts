@@ -11,6 +11,7 @@ import {
 } from "../lib/nps-retroativo-pure.ts";
 import {
   parseNpsScore,
+  looksLikeScoreAttempt,
   npsStepOf,
   isSkipComment,
   isCommentWindowOpen,
@@ -112,6 +113,15 @@ test("resposta: notas por botão e texto; o resto não é nota", () => {
   assert.equal(parseNpsScore("6"), null);
   assert.equal(parseNpsScore("0"), null);
   assert.equal(parseNpsScore("oi"), null);
+  assert.equal(parseNpsScore("Excelente"), 5);
+  assert.equal(parseNpsScore("Ótimo!"), 5);
+  assert.equal(parseNpsScore("bom"), 4);
+  assert.equal(parseNpsScore("Regular"), 3);
+  assert.equal(parseNpsScore("péssimo"), 1);
+  assert.equal(parseNpsScore("bom dia"), null);
+  assert.equal(parseNpsScore("ótimo, mas queria falar da guia"), null);
+  assert.equal(looksLikeScoreAttempt("Sim"), true);
+  assert.equal(looksLikeScoreAttempt("quando vence a guia do meu filho?"), false);
   assert.equal(parseNpsScore("quero marcar para as 3"), null);
 });
 

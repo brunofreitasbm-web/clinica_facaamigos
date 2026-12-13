@@ -6,6 +6,7 @@ import {
   isCommentWindowOpen,
   isDetractor,
   isSkipComment,
+  looksLikeScoreAttempt,
   npsCommentRequest,
   npsFinalMessage,
   npsStepOf,
@@ -92,8 +93,10 @@ export async function handleNpsReply(input: {
 
   const score = parseNpsScore(body, buttonPayload);
   if (score == null) {
-    // Número fora de 1 a 5 é tentativa de resposta; o resto segue para o bot.
+    // Número fora de 1 a 5 é tentativa de resposta; o resto segue para o bot (exceto texto curto na etapa da equipe).
     if (/^\s*\d{1,2}\s*$/.test(body)) return reply(NPS_MESSAGES.invalida, "nps_invalida");
+    // Na etapa da equipe acabamos de pedir a nota: texto curto sem pergunta é tentativa de resposta.
+    if (step === "equipe" && looksLikeScoreAttempt(body)) return reply(NPS_MESSAGES.invalida, "nps_invalida");
     return { handled: false };
   }
 
