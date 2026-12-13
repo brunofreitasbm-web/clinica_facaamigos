@@ -5,6 +5,7 @@ import { type NpsPrevious, type ScoreDistribution } from "./nps-metrics-cards";
 import { type FamilyFeedbackRow } from "./family-feedback-panel";
 import { normalizeFeedbackToNps10, normalizeTwilioScoreToNps10 } from "@/lib/family-feedback";
 import { NpsTabbedView } from "./nps-tabbed-view";
+import { NpsRetroativoButton } from "./nps-retroativo-button";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 
@@ -130,6 +131,7 @@ export default async function NpsPage() {
 
       <PageHeader
         hideTitle
+        actions={<NpsRetroativoButton />}
         title="NPS · Pesquisas de Satisfação"
         description="Gestão centralizada de pesquisas de satisfação: acompanhe o NPS Externo (Pacientes & Famílias) e o NPS Interno (Equipe Multidisciplinar)."
       />

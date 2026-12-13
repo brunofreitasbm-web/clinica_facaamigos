@@ -7,9 +7,9 @@ export function buildAnamneseNpsPayload(
 ) {
   const guardianFirstName = guardianName?.trim() ? guardianName.trim().split(" ")[0] : "Responsável";
   const patientFirstName = patientName?.trim() ? patientName.trim().split(" ")[0] : "Paciente";
-  const surveyUrl = `${baseUrl}/familia/pesquisa`;
+  const surveyUrl = `${baseUrl}/familia`;
 
-  const messageText = `Olá, ${guardianFirstName}! Como foi a experiência na 1ª Avaliação/Anamnese de ${patientFirstName}? Por favor, responda nossa pesquisa de satisfação: ${surveyUrl}`;
+  const messageText = `Olá, ${guardianFirstName}! Esta pesquisa vai direto para a direção do FaçaAmigos. Conte como tem sido a experiência de ${patientFirstName} com o espaço e a equipe: ${surveyUrl}`;
 
   return {
     guardianFirstName,

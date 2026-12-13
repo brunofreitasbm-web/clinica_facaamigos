@@ -851,7 +851,7 @@ export default async function FamiliaPage({
           <PatientPhotoUpload patientId={patientId} firstName={firstName} currentPhotoUrl={patientPhotoUrl} />
         </section>
 
-        <section>
+        <section id="mural">
           <h6>📣 Mural</h6>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
             {feedPosts.length > 0 ? (
