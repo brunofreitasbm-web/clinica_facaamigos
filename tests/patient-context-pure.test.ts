@@ -42,3 +42,10 @@ test("avaliação é rotulada como avaliação e o bloco não expõe sobrenome",
   assert.match(block, /Próxima avaliação/);
   assert.doesNotMatch(block, /Souza|Silva/);
 });
+
+test("pesquisa NPS aberta: sem aviso proativo de guia e com regra de não puxar o assunto", () => {
+  const block = buildPatientContextBlock({ ...base, guideSessionsLeft: 1, npsSurveyOpen: true }, TODAY);
+  assert.doesNotMatch(block, /AVISO PROATIVO/);
+  assert.doesNotMatch(block, /AVISO DE GUIA/);
+  assert.match(block, /PESQUISA DE SATISFAÇÃO EM ANDAMENTO/);
+});
