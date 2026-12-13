@@ -242,6 +242,26 @@ const evaluationOfferStage: Stage = {
   },
 };
 
+// Resposta à pesquisa de satisfação (espaço e equipe) enviada pelo disparo retroativo
+// ou pelo fluxo de avaliação. Roda depois dos bots com sessão própria (não rouba o
+// "1 a 5" de um menu em andamento) e antes da mídia a frio e do gate humano.
+const npsReplyStage: Stage = {
+  guard: "[Twilio NPS Reply Error]:",
+  async run(ctx) {
+    const { handleNpsReply } = await import("./nps-whatsapp-reply");
+    const result = await handleNpsReply({
+      supabase: ctx.supabase,
+      guardianId: ctx.guardianId,
+      body: ctx.input.body,
+      buttonPayload: ctx.input.buttonPayload,
+      hasMedia: ctx.hasMedia,
+    });
+    if (!result.handled) return;
+    await mirrorIfPatient(ctx);
+    return { intent: result.intent, replyMessage: result.replyMessage };
+  },
+};
+
 // Mídia "a frio": TODA foto/PDF que nenhum bot espera é guardada, mesmo com humano
 // na conversa (aí em silêncio). As etapas em que outro bot espera o anexo seguem
 // para o bot dono.
@@ -463,6 +483,7 @@ const CENTRAL_STAGES: Stage[] = [
   sessionSnapshotStage,
   intakeStage,
   evaluationOfferStage,
+  npsReplyStage,
   coldMediaStage,
   handoffResumeStage,
   humanHandlingStage,
