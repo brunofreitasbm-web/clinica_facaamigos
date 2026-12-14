@@ -31,6 +31,9 @@ export function LoginForm() {
   const [cpf, setCpf] = useState("");
   const [phoneSubmitted, setPhoneSubmitted] = useState(false);
   const [requiresCpf, setRequiresCpf] = useState(false);
+  const [requiresEmail, setRequiresEmail] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
   useEffect(() => {
@@ -77,6 +80,7 @@ export function LoginForm() {
         setError(res.error || "Erro ao solicitar código.");
       } else {
         setPhoneSubmitted(true);
+        setSentTo(res.maskedEmail ?? null);
         setResendTimer(60);
         setSuccessMsg(res.message || "Código enviado com sucesso!");
       }
@@ -89,24 +93,26 @@ export function LoginForm() {
     setSuccessMsg(null);
 
     startTransition(async () => {
-      const res = await verifyFamilyOtp(phone, otpCode, requiresCpf ? cpf : undefined);
+      const res = await verifyFamilyOtp(phone, otpCode, requiresCpf ? cpf : undefined, requiresEmail ? emailInput : undefined);
       if (!res.success) {
         setError(res.error || "Erro ao verificar código.");
         if (res.requiresCpf) setRequiresCpf(true);
+        if (res.requiresEmail) setRequiresEmail(true);
       }
     });
   };
 
-  const handleResendOtp = () => {
+  const handleResendOtp = (forceWhatsApp = false) => {
     if (resendTimer > 0 || isPending) return;
     setError(null);
     setSuccessMsg(null);
 
     startTransition(async () => {
-      const res = await requestFamilyOtp(phone);
+      const res = await requestFamilyOtp(phone, { forceWhatsApp });
       if (!res.success) {
         setError(res.error || "Erro ao reenviar código.");
       } else {
+        setSentTo(res.maskedEmail ?? null);
         setResendTimer(60);
         setSuccessMsg("Um novo código de 6 dígitos foi enviado!");
       }
@@ -267,7 +273,7 @@ export function LoginForm() {
                   <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="otp_code">
                     Código de 6 dígitos
                   </label>
-                  <span className="text-xs text-ink-soft">Enviado para {phone}</span>
+                  <span className="text-xs text-ink-soft">{sentTo ? `Enviado para ${sentTo}` : `Enviado por WhatsApp para ${phone}`}</span>
                 </div>
                 <input
                   id="otp_code"
@@ -305,6 +311,28 @@ export function LoginForm() {
                 </div>
               )}
 
+              {requiresEmail && (
+                <div>
+                  <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="guardian_email">
+                    Seu e-mail
+                  </label>
+                  <input
+                    id="guardian_email"
+                    name="guardian_email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="voce@email.com"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    required
+                    className="input mt-1"
+                  />
+                  <span className="mt-1 block text-[11px] text-ink-soft">
+                    Os próximos códigos de acesso chegam por este e-mail.
+                  </span>
+                </div>
+              )}
+
               {successMsg && (
                 <div className="rounded bg-status-positive-soft p-2.5 text-xs text-status-positive-text border border-status-positive">
                   ✓ {successMsg}
@@ -319,7 +347,7 @@ export function LoginForm() {
 
               <button
                 type="submit"
-                disabled={isPending || otpCode.length !== 6 || (requiresCpf && cpf.replace(/\D/g, "").length !== 11)}
+                disabled={isPending || otpCode.length !== 6 || (requiresCpf && cpf.replace(/\D/g, "").length !== 11) || (requiresEmail && !emailInput.includes("@"))}
                 className="btn btn-primary w-full"
               >
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -329,12 +357,18 @@ export function LoginForm() {
               <div className="flex items-center justify-between pt-1 text-xs">
                 <button
                   type="button"
-                  onClick={handleResendOtp}
+                  onClick={() => handleResendOtp(false)}
                   disabled={resendTimer > 0 || isPending}
                   className="btn btn-link"
                 >
                   {resendTimer > 0 ? `Reenviar código em ${resendTimer}s` : "Reenviar código"}
                 </button>
+
+                {sentTo && (
+                  <button type="button" onClick={() => handleResendOtp(true)} disabled={resendTimer > 0 || isPending} className="btn btn-link">
+                    Receber por WhatsApp
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -343,6 +377,9 @@ export function LoginForm() {
                     setOtpCode("");
                     setCpf("");
                     setRequiresCpf(false);
+                    setRequiresEmail(false);
+                    setEmailInput("");
+                    setSentTo(null);
                     setError(null);
                     setSuccessMsg(null);
                   }}

@@ -81,3 +81,19 @@ export function maskEmail(email: string): string {
   if (!domain) return "***";
   return `${user.slice(0, 2)}${"*".repeat(Math.max(user.length - 2, 3))}@${domain}`;
 }
+
+export type OtpChannel = "email" | "whatsapp";
+
+/** Formato mínimo de e-mail (o envio real é quem confirma que existe). */
+export function isValidEmail(email: string | null | undefined): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email ?? "").trim());
+}
+
+/**
+ * Canal do código: 1º acesso (ainda sem login) sempre pelo WhatsApp; depois, por e-mail se houver e-mail válido
+ * cadastrado. `forceWhatsApp` é o "Receber por WhatsApp" da tela (e-mail errado ou não chegou).
+ */
+export function pickOtpChannel(g: { firstLoginAt?: string | null; email?: string | null }, forceWhatsApp = false): OtpChannel {
+  if (forceWhatsApp || !g.firstLoginAt || !isValidEmail(g.email)) return "whatsapp";
+  return "email";
+}
