@@ -958,14 +958,14 @@ def _achar_guia_para_cobrar(portal, page, payload):
             page.wait_for_load_state("networkidle", timeout=portal.timeout)
         except Exception:
             pass
-        linha = page.locator("tr:visible").filter(has_text=re.compile(rf"\b{numero}\b")).filter(
-            has=page.locator("input[type=checkbox]"))
+        # Mesma forma da conferência (que funciona): a linha pelo nome acessível, com o número.
+        linha = page.get_by_role("row", name=re.compile(rf"\b{numero}\b"))
         try:
             linha.first.wait_for(state="visible", timeout=15000)
         except Exception:
             portal.log(f"   cobrança: guia {numero} não apareceu procurando pelo nº {'do prestador' if tipo == 'prestador' else 'da senha'}.")
             continue
-        linha.first.locator("input[type=checkbox]").first.check()
+        _marcar_linha(page, linha.first)
         return numero
     raise RuntimeError("não achei a guia na Pesquisa de Guias do portal (procurei por " +
                        ", ".join(n for _, n in tentativas) + ")")
@@ -984,6 +984,35 @@ def _terapia_do_procedimento(texto):
     if "NUTRI" in t:
         return "nutricao"
     return ""
+
+
+def _marcar_caixa(caixa):
+    """Caixinha que o portal desenha por cima do campo: do jeito normal e, se não der, forçando."""
+    try:
+        caixa.check(timeout=5000)
+    except Exception:
+        caixa.check(force=True, timeout=5000)
+
+
+def _marcar_linha(page, linha):
+    """Marca a caixinha da linha da guia. O portal desenha caixinhas por cima do campo: tenta do
+    jeito normal, depois forçando e, se ainda não marcou, clica na célula da caixinha."""
+    caixa = linha.get_by_role("checkbox").first
+    if not caixa.count():
+        caixa = linha.locator("input[type=checkbox]").first
+    for tentativa in (lambda: caixa.check(timeout=5000), lambda: caixa.check(force=True, timeout=5000),
+                      lambda: linha.locator("td").first.click(timeout=5000)):
+        try:
+            tentativa()
+        except Exception:
+            continue
+        page.wait_for_timeout(400)
+        try:
+            if caixa.is_checked():
+                return
+        except Exception:
+            return
+    raise RuntimeError("achei a guia na pesquisa, mas não consegui marcar a caixinha da linha")
 
 
 def _escolher_cbo(select, cbo, nome_campo):
@@ -1119,14 +1148,14 @@ def _incluir_executante(portal, page, prof, seqs, todas):
         cabecalho = page.get_by_role("row", name=re.compile(r"SequencialEvento", re.I)).get_by_role("checkbox")
         if not cabecalho.count():
             cabecalho = tabela.locator("thead input[type=checkbox]")
-        cabecalho.first.check()
+        _marcar_caixa(cabecalho.first)
     else:
         marcadas = 0
         for linha in tabela.locator("tbody tr").all():
             cels = [c.strip() for c in linha.locator("td").all_inner_texts()]
             seq = next((c for c in cels if c.isdigit()), None)
             if seq and int(seq) in seqs:
-                linha.locator("input[type=checkbox]").first.check()
+                _marcar_caixa(linha.locator("input[type=checkbox]").first)
                 marcadas += 1
         if marcadas != len(seqs):
             raise RuntimeError(f"não consegui marcar as sessões de {prof['name']} na tabela do passo 5")
