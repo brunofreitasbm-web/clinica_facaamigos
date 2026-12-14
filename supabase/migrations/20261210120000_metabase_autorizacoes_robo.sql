@@ -17,6 +17,7 @@ with j as (
   where status in ('enviado', 'verificar')
     and finished_at is not null
     and payload -> 'lookup_only' is null
+    and portal <> 'conecta_iasep_cobranca'
 )
 select
   clinic_id,
@@ -44,6 +45,7 @@ cross join lateral jsonb_array_elements(coalesce(pj.result -> 'plan_check' -> 'i
 where pj.status in ('enviado', 'verificar')
   and pj.finished_at is not null
   and pj.payload -> 'lookup_only' is null
+    and portal <> 'conecta_iasep_cobranca'
   and pj.result -> 'plan_check' ->> 'situation' in ('autorizada', 'parcial', 'negada', 'cancelada')
 group by pj.clinic_id, mes, item ->> 'code';
 
