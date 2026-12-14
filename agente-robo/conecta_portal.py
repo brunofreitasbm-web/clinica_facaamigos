@@ -871,15 +871,18 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
 # preenchidos; o robô escolhe o CBO de cada sessão (passo 4) e inclui os profissionais (passo 5).
 
 _JS_LINHAS_COBRANCA = r"""() => {
-  const out = []; let cur = null;
+  // Cada sessão: o CBO (select), o nome do procedimento (campo com letras antes dele) e a data depois.
+  const out = []; let cur = null; let desc = null;
   for (const el of document.querySelectorAll('select[name^="CodigoCbo_"], input')) {
     if (el.tagName === 'SELECT') {
-      cur = { name: el.name, date: null, value: el.value,
+      cur = { name: el.name, date: null, value: el.value, procedure: desc,
               options: [...el.options].map(o => [o.value, (o.textContent || '').trim()]) };
       out.push(cur);
+      desc = null;
       continue;
     }
     const v = (el.value || '').trim();
+    if (/[A-Za-zÀ-ú]{3}/.test(v)) desc = v;
     if (cur && !cur.date && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) cur.date = v;
   }
   return out;
@@ -968,6 +971,21 @@ def _achar_guia_para_cobrar(portal, page, payload):
                        ", ".join(n for _, n in tentativas) + ")")
 
 
+def _terapia_do_procedimento(texto):
+    t = _sem_acento(texto or "").upper()
+    if re.search(r"PSICO|ABA\b|COMPORTAMENT", t):
+        return "psicologia"
+    if "FONO" in t:
+        return "fonoaudiologia"
+    if re.search(r"OCUPACIONAL|\bT\.?O\.?\b", t):
+        return "terapia_ocupacional"
+    if "FISIO" in t:
+        return "fisioterapia"
+    if "NUTRI" in t:
+        return "nutricao"
+    return ""
+
+
 def _escolher_cbo(select, cbo, nome_campo):
     opcoes = select.evaluate("s => [...s.options].map(o => [o.value, (o.textContent || '').trim()])")
     for valor, texto in opcoes:
@@ -983,12 +1001,22 @@ def _passo4_cobranca(portal, page, payload):
     if not linhas:
         raise RuntimeError("o portal não trouxe nenhum atendimento executado nesta guia: execute as sessões no portal antes de cobrar")
     if payload.get("manual"):
-        # Pelo número digitado: cobra o que o portal trouxe executado, tudo com o profissional escolhido.
-        prof = payload["professionals"][0]
+        # Pelo número digitado: cobra o que o portal trouxe executado; quem assina cada sessão é o
+        # supervisor da terapia dela (pelo nome do procedimento). Um supervisor só = ele em todas.
+        profs_lista = payload["professionals"]
+        por_terapia = {p.get("therapy"): p for p in profs_lista if p.get("therapy")}
+        seqs = {}
         for i, linha in enumerate(linhas):
+            terapia = _terapia_do_procedimento(linha.get("procedure"))
+            prof = por_terapia.get(terapia) or (profs_lista[0] if len(profs_lista) == 1 else None)
+            if prof is None:
+                nome = linha.get("procedure") or "procedimento sem nome"
+                raise RuntimeError(f"não sei quem assina '{nome}' (sessão {i + 1}): defina o supervisor dessa terapia na tela "
+                                   "de cobrança. Nada foi salvo")
             _escolher_cbo(page.locator(f'select[name="{linha["name"]}"]').first, prof["cbo"], f"CBO da sessão {i + 1}")
+            seqs.setdefault(prof["key"], []).append(i + 1)
         portal.log("   sessões executadas no portal: " + ", ".join((l["date"] or "?")[:5] for l in linhas))
-        return {prof["key"]: list(range(1, len(linhas) + 1))}, len(linhas)
+        return seqs, len(linhas)
     profs = {p["key"]: p for p in payload["professionals"]}
     restantes = list(payload["sessions"])
     sobra_portal, plano = [], []
@@ -1137,7 +1165,7 @@ def preparar_cobranca(portal, page, payload, passo):
     except Exception:
         pass
     try:
-        # "13559505 - DANIEL PINHEIRO DA SILVA" -> nome do beneficiário.
+        # "00000000 - NOME DO BENEFICIARIO" -> nome do beneficiário.
         _label, grupo = portal._grupo(page, re.compile(r"^\s*Benefici[áa]rio", re.I))
         texto = grupo.locator("input").first.input_value() or portal._texto_campo(grupo, _label)
         beneficiario = re.sub(r"^\s*\d+\s*-\s*", "", " ".join(texto.split())) or None

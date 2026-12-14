@@ -4,53 +4,19 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { robotAdmin } from "@/lib/portal-robot";
-import { billingUser, loadBillingBoard, loadTherapist, resolveManualGuides } from "@/lib/portal-billing";
-import { BILLING_PORTAL, billingProfessional, manualBillingPayload, parseGuideNumbers } from "@/lib/portal-billing-pure";
+import { billingUser, loadTherapist, resolveManualGuides } from "@/lib/portal-billing";
+import {
+  BILLING_PORTAL,
+  billingProfessional,
+  manualBillingPayload,
+  parseGuideNumbers,
+  therapyLabel,
+  typedBillingProfessional,
+  type BillingProfessional,
+  type BillingSigner,
+} from "@/lib/portal-billing-pure";
 
 type Fail = { success: false; error: string };
-const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-/**
- * Põe na fila do robô a cobrança das guias prontas do mês (todas, ou só as pedidas).
- * O pedido é montado aqui, do banco, na hora: a tela só diz quais guias e o modo.
- * "simular" faz os 6 passos e para no Resumo sem salvar.
- */
-export async function requestPortalBilling(
-  month: string,
-  mode: "simular" | "autorizar",
-  authorizationIds?: string[],
-): Promise<{ success: true; queued: number; skipped: number } | Fail> {
-  if (!MONTH_RE.test(month)) return { success: false, error: "Mês inválido." };
-  const supabase = (await createClient()) as unknown as SupabaseClient;
-  const me = await billingUser(supabase);
-  if (!me) return { success: false, error: "Só o faturamento ou o gestor pode pedir a cobrança." };
-
-  const board = await loadBillingBoard(me.clinicId, month);
-  const wanted = authorizationIds ? new Set(authorizationIds) : null;
-  const ready = board.guides.filter((g) => g.state.kind === "pronta" && g.payload && (!wanted || wanted.has(g.authorizationId)));
-  if (ready.length === 0) return { success: false, error: "Nenhuma guia pronta para cobrar neste mês." };
-
-  const admin = robotAdmin();
-  const results = await Promise.all(
-    ready.map((g) =>
-      admin.from("portal_robot_jobs").insert({
-        clinic_id: me.clinicId,
-        authorization_id: g.authorizationId,
-        patient_id: null,
-        portal: BILLING_PORTAL,
-        mode,
-        payload: g.payload,
-        requested_by: me.userId,
-      }),
-    ),
-  );
-  // Um pedido aberto por guia (índice do banco): o que já estava na fila só não duplica.
-  const queued = results.filter((r) => !r.error).length;
-  for (const r of results) if (r.error && r.error.code !== "23505") console.error("[portal-billing] insert", r.error);
-  revalidatePath("/faturamento/portal");
-  if (queued === 0) return { success: false, error: "Não foi possível pôr as guias na fila do robô. Tente de novo." };
-  return { success: true, queued, skipped: ready.length - queued };
-}
 
 /** Tira da fila um pedido de cobrança que o robô ainda não começou. */
 export async function cancelPortalBilling(jobId: string): Promise<{ success: true } | Fail> {
@@ -73,15 +39,45 @@ export async function cancelPortalBilling(jobId: string): Promise<{ success: tru
 
 const MAX_MANUAL = 40;
 
+/** Supervisores que assinam, um por terapia: do cadastro do CRM ou digitados. O primeiro problema volta como erro. */
+async function resolveSigners(clinicId: string, signers: readonly BillingSigner[]): Promise<{ ok: true; list: BillingProfessional[] } | { ok: false; error: string }> {
+  const list: BillingProfessional[] = [];
+  for (const s of signers.slice(0, 10)) {
+    const therapy = String(s.therapy ?? "").slice(0, 40);
+    const label = therapyLabel(therapy);
+    if (s.typed) {
+      const t = s.typed;
+      if (!String(t.name ?? "").trim()) return { ok: false, error: `Digite o nome de quem assina ${label}.` };
+      const p = typedBillingProfessional({
+        name: String(t.name).slice(0, 120),
+        council: String(t.council ?? "").slice(0, 60),
+        cpf: String(t.cpf ?? "").slice(0, 20),
+        therapy,
+      });
+      if (!p.ok) return { ok: false, error: `${label}: ${p.error.replace(/: completar o cadastro do profissional$/, "")}` };
+      list.push({ ...p.professional, therapy });
+    } else if (s.crmId) {
+      const row = await loadTherapist(clinicId, String(s.crmId));
+      if (!row) return { ok: false, error: `Supervisor de ${label} não encontrado: escolha de novo.` };
+      const p = billingProfessional(row, therapy);
+      if (!p.ok) return { ok: false, error: p.error };
+      list.push({ ...p.professional, therapy });
+    }
+  }
+  if (list.length === 0) return { ok: false, error: "Diga quem assina no portal: escolha o supervisor de pelo menos uma terapia." };
+  return { ok: true, list };
+}
+
 /**
- * Cobrança pelo número da guia (guias impressas): para cada número, acha a guia no CRM e põe na fila
- * do robô, que cobra todas as sessões executadas que o portal trouxer, com um profissional — o
- * escolhido na tela ou, sem escolha, quem atendeu as sessões dessa guia no CRM.
+ * Cobrança pelo número da guia (guias impressas): para cada número, põe na fila do robô, que acha a
+ * guia no portal, cobra todas as sessões executadas que ele trouxer e, em cada sessão, coloca como
+ * executante o supervisor da terapia dela. Guia que está no CRM fica ligada a ela; a que não está
+ * vai só com o número (depois da migration 20261214120000).
  * Devolve os números que não deu para pedir, cada um com o motivo e o que fazer.
  */
 export async function requestManualBilling(
   text: string,
-  professionalId: string,
+  signers: BillingSigner[],
   mode: "simular" | "autorizar",
 ): Promise<{ success: true; queued: number; problems: { number: string; text: string }[] } | Fail> {
   const numbers = parseGuideNumbers(text);
@@ -91,64 +87,31 @@ export async function requestManualBilling(
   const me = await billingUser(supabase);
   if (!me) return { success: false, error: "Só o faturamento ou o gestor pode pedir a cobrança." };
 
-  const [guides, chosen] = await Promise.all([
-    resolveManualGuides(me.clinicId, numbers),
-    professionalId ? loadTherapist(me.clinicId, professionalId) : Promise.resolve(null),
-  ]);
-  if (professionalId && !chosen) return { success: false, error: "Profissional não encontrado. Escolha de novo na lista." };
+  const [resolved, guides] = await Promise.all([resolveSigners(me.clinicId, signers ?? []), resolveManualGuides(me.clinicId, numbers)]);
+  if (!resolved.ok) return { success: false, error: resolved.error };
+  const professionals = resolved.list;
 
   const problems: { number: string; text: string }[] = [];
   const inserts: Record<string, unknown>[] = [];
   for (const g of guides) {
-    if (!g.authorization) {
-      // Guia que ainda não está no CRM: o robô acha pelo número digitado; o profissional vem da escolha.
-      const prof = chosen ? billingProfessional(chosen, null) : null;
-      if (!prof) {
-        problems.push({ number: g.number, text: "não está no CRM: escolha o profissional para cobrar mesmo assim" });
-        continue;
-      }
-      if (!prof.ok) {
-        problems.push({ number: g.number, text: prof.error });
-        continue;
-      }
-      inserts.push({
-        clinic_id: me.clinicId,
-        authorization_id: null,
-        patient_id: null,
-        portal: BILLING_PORTAL,
-        mode,
-        payload: manualBillingPayload({ typedNumber: g.number, authorization: null, providerGuide: null, professional: prof.professional }),
-        requested_by: me.userId,
-      });
-      continue;
-    }
     if (g.openJob) {
       problems.push({ number: g.number, text: "já está na fila do robô" });
       continue;
     }
-    const therapist = chosen ?? (g.therapists.length === 1 ? g.therapists[0] : null);
-    if (!therapist) {
-      problems.push({
-        number: g.number,
-        text:
-          g.therapists.length > 1
-            ? `tem sessões de ${g.therapists.map((t) => t.name.split(" ")[0]).join(" e ")}: escolha o profissional`
-            : "o CRM não tem sessão realizada nessa guia: escolha o profissional",
-      });
-      continue;
-    }
-    const prof = billingProfessional(therapist, null);
-    if (!prof.ok) {
-      problems.push({ number: g.number, text: prof.error });
-      continue;
-    }
+    const payload = manualBillingPayload({
+      typedNumber: g.number,
+      authorization: g.authorization,
+      providerGuide: g.providerGuide,
+      professional: professionals[0],
+    });
+    payload.professionals = professionals;
     inserts.push({
       clinic_id: me.clinicId,
-      authorization_id: g.authorization.id,
+      authorization_id: g.authorization?.id ?? null,
       patient_id: null,
       portal: BILLING_PORTAL,
       mode,
-      payload: manualBillingPayload({ typedNumber: g.number, authorization: g.authorization, providerGuide: g.providerGuide, professional: prof.professional }),
+      payload,
       requested_by: me.userId,
     });
   }

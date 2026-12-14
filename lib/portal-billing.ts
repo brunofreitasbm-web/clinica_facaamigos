@@ -11,6 +11,7 @@ import {
   BILLING_PORTAL,
   billingProfessional,
   buildBillingGuides,
+  therapyForCouncil,
   digits,
   monthEndIso,
   type BillingAuthorizationRow,
@@ -53,7 +54,8 @@ export type BillingRecentJob = {
   requestedAt: string;
 };
 
-export type BillingTherapistOption = { id: string; name: string; missing: string | null };
+/** Supervisor que pode assinar no portal, com a terapia (pelo conselho) e o que falta no cadastro. */
+export type BillingTherapistOption = { id: string; name: string; therapy: string; missing: string | null };
 
 export type BillingBoard = {
   month: string;
@@ -218,6 +220,21 @@ export async function loadBillingBoard(clinicId: string, month: string): Promise
   };
 }
 
+/** O que a tela da cobrança pelo número usa: robô ligado, últimos pedidos e supervisores. */
+export async function loadBillingPage(clinicId: string): Promise<{ agentOnline: boolean; recent: BillingRecentJob[]; therapists: BillingTherapistOption[] }> {
+  const [{ data: agents }, recent, therapists] = await Promise.all([
+    robotAdmin().from("portal_robot_agents").select("last_seen_at").eq("clinic_id", clinicId).eq("active", true),
+    loadRecentBillingJobs(clinicId),
+    loadTherapistOptions(clinicId),
+  ]);
+  const now = new Date();
+  return {
+    agentOnline: ((agents ?? []) as { last_seen_at: string | null }[]).some((a) => isAgentOnline(a.last_seen_at, now)),
+    recent,
+    therapists,
+  };
+}
+
 async function loadRecentBillingJobs(clinicId: string): Promise<BillingRecentJob[]> {
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const { data, error } = await robotAdmin()
@@ -252,14 +269,14 @@ async function loadRecentBillingJobs(clinicId: string): Promise<BillingRecentJob
   }));
 }
 
-/** Terapeutas da clínica para escolher na cobrança pelo número (com o que falta no cadastro). */
+/** Supervisores (e responsáveis técnicos) da clínica: são eles que assinam a cobrança no portal. */
 async function loadTherapistOptions(clinicId: string): Promise<BillingTherapistOption[]> {
   const { data } = await robotAdmin()
     .from("profiles")
     .select("id, full_name, cpf, council_type, council_number, council_uf, discipline")
     .eq("clinic_id", clinicId)
     .eq("active", true)
-    .in("role", ["terapeuta", "supervisor"])
+    .or("role.eq.supervisor,is_rt.eq.true")
     .order("full_name");
   type Row = { id: string; full_name: string; cpf: string | null; council_type: string | null; council_number: string | null; council_uf: string | null; discipline: string | null };
   return ((data ?? []) as Row[]).map((t) => {
@@ -267,7 +284,8 @@ async function loadTherapistOptions(clinicId: string): Promise<BillingTherapistO
       { id: t.id, name: t.full_name, cpf: t.cpf, councilType: t.council_type, councilNumber: t.council_number, councilUf: t.council_uf, discipline: t.discipline },
       null,
     );
-    return { id: t.id, name: t.full_name, missing: p.ok ? null : p.error };
+    const therapy = therapyForCouncil(t.council_type ?? "") || (t.discipline ?? "");
+    return { id: t.id, name: t.full_name, therapy, missing: p.ok ? null : p.error };
   });
 }
 

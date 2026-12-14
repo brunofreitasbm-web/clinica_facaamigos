@@ -12,6 +12,9 @@ import {
   defaultBillingMonth,
   manualBillingPayload,
   parseGuideNumbers,
+  therapyForCouncil,
+  therapyOfProcedure,
+  typedBillingProfessional,
   registerNumber,
   versionAtLeast,
   type BillingAuthorizationRow,
@@ -22,16 +25,16 @@ import {
 
 const auth: BillingAuthorizationRow = {
   id: "a1",
-  guideNumber: "22483829",
-  password: "22483829",
+  guideNumber: "90000001",
+  password: "90000001",
   procedureCode: "90014065",
   patientId: "p1",
-  patientName: "Daniel Pinheiro",
-  cardNumber: "13559505",
+  patientName: "Paciente Teste",
+  cardNumber: "99990001",
 };
 const isabela: BillingTherapistRow = {
   id: "t1",
-  name: "Isabela Souza",
+  name: "Terapeuta Teste",
   cpf: "123.456.789-01",
   councilType: "CRP",
   councilNumber: "10/12345",
@@ -54,8 +57,8 @@ const job = (over: Partial<BillingJobRow>): BillingJobRow => ({
   requestedAt: "2026-11-30T20:00:00Z",
   finishedAt: "2026-11-30T20:05:00Z",
   error: null,
-  billingGuideNumber: "52996745",
-  portalId: "101368234",
+  billingGuideNumber: "70000001",
+  portalId: "1000001",
   message: null,
   ...over,
 });
@@ -66,7 +69,7 @@ const build = (over: Partial<Parameters<typeof buildBillingGuides>[0]> = {}) =>
     sessions: [session("s1", "25"), session("s2", "26")],
     therapists: [isabela],
     jobs: [],
-    providerGuides: { "22483829": "51684918" },
+    providerGuides: { "90000001": "80000001" },
     ...over,
   });
 
@@ -92,7 +95,7 @@ test("datas no fuso da clínica e mês que a tela abre", () => {
 test("guia pronta leva sessões, profissional com CPF e o nº da guia do prestador", () => {
   const [g] = build();
   assert.equal(g.state.kind, "pronta");
-  assert.equal(g.guideNumber, "51684918");
+  assert.equal(g.guideNumber, "80000001");
   assert.deepEqual(
     g.payload?.sessions.map((s) => s.date),
     ["25/11/2026", "26/11/2026"],
@@ -105,14 +108,14 @@ test("guia pronta leva sessões, profissional com CPF e o nº da guia do prestad
 test("sem CPF do terapeuta, a guia fica bloqueada dizendo o que fazer", () => {
   const [g] = build({ therapists: [{ ...isabela, cpf: null }] });
   assert.equal(g.state.kind, "bloqueada");
-  assert.match(g.state.kind === "bloqueada" ? g.state.text : "", /Falta o CPF de Isabela/);
+  assert.match(g.state.kind === "bloqueada" ? g.state.text : "", /Falta o CPF de Terapeuta/);
   assert.equal(g.payload, null);
 });
 
 test("sessões já cobradas não voltam; a guia aparece como cobrada", () => {
   const [g] = build({ jobs: [job({ appointmentIds: ["s1", "s2"] })] });
   assert.equal(g.state.kind, "cobrada");
-  assert.equal(g.state.kind === "cobrada" ? g.state.billingGuideNumber : null, "52996745");
+  assert.equal(g.state.kind === "cobrada" ? g.state.billingGuideNumber : null, "70000001");
 });
 
 test("sessão nova depois da cobrança fica pronta só com ela", () => {
@@ -141,7 +144,7 @@ test("versão mínima do agente", () => {
 });
 
 test("números digitados: um por linha ou separados, sem repetir", () => {
-  assert.deepEqual(parseGuideNumbers("51684918\n 22483829, 51684918;  abc 12"), ["51684918", "22483829"]);
+  assert.deepEqual(parseGuideNumbers("80000001\n 90000001, 80000001;  abc 12"), ["80000001", "90000001"]);
 });
 
 test("cobrança manual salva leva as sessões até o pedido; as depois voltam", () => {
@@ -155,25 +158,48 @@ test("cobrança manual salva leva as sessões até o pedido; as depois voltam", 
 
 test("pedido manual leva o número digitado e um profissional", () => {
   const p = manualBillingPayload({
-    typedNumber: "51684918",
+    typedNumber: "80000001",
     authorization: auth,
     providerGuide: null,
-    professional: { key: "t1", name: "Isabela", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
+    professional: { key: "t1", name: "Terapeuta", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
   });
   assert.equal(p.manual, true);
-  assert.equal(p.typed_number, "51684918");
-  assert.equal(p.operator_guide, "22483829");
+  assert.equal(p.typed_number, "80000001");
+  assert.equal(p.operator_guide, "90000001");
   assert.deepEqual(p.sessions, []);
 });
 
 test("pedido manual de guia fora do CRM vai só com o número digitado", () => {
   const p = manualBillingPayload({
-    typedNumber: "51684918",
+    typedNumber: "80000001",
     authorization: null,
     providerGuide: null,
-    professional: { key: "t1", name: "Isabela", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
+    professional: { key: "t1", name: "Terapeuta", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
   });
   assert.equal(p.patient_name, null);
   assert.equal(p.operator_guide, null);
-  assert.equal(p.typed_number, "51684918");
+  assert.equal(p.typed_number, "80000001");
+});
+
+test("profissional digitado como na planilha", () => {
+  const fono = typedBillingProfessional({ name: "FULANO DE TAL DA SILVA", council: "CREFONO-PA 7654321", cpf: "111.444.777-35", therapy: "" });
+  assert.equal(fono.ok, true);
+  if (fono.ok) {
+    assert.equal(fono.professional.register, "7654321");
+    assert.equal(fono.professional.uf, "PA");
+    assert.equal(fono.professional.cbo, "223810");
+    assert.equal(fono.professional.cpf, "11144477735");
+  }
+  const to = typedBillingProfessional({ name: "Fulana", council: "CREFITO-PA 12345-F", cpf: "111.222.333-44", therapy: "terapia_ocupacional" });
+  assert.equal(to.ok && to.professional.cbo, "223905");
+  assert.equal(therapyForCouncil("CRP-PA 1000001"), "psicologia");
+  const semCpf = typedBillingProfessional({ name: "X", council: "CRP 1", cpf: "", therapy: "" });
+  assert.equal(semCpf.ok, false);
+});
+
+test("terapia pelo nome do procedimento no portal", () => {
+  assert.equal(therapyOfProcedure("PSICOTERAPIA (SESSÃO) - CLÍNICO"), "psicologia");
+  assert.equal(therapyOfProcedure("SESSÃO DE FONOAUDIOLOGIA"), "fonoaudiologia");
+  assert.equal(therapyOfProcedure("TERAPIA OCUPACIONAL"), "terapia_ocupacional");
+  assert.equal(therapyOfProcedure("CONSULTA"), "");
 });
