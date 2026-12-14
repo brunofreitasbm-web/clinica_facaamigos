@@ -1121,19 +1121,35 @@ def _registro_preenchido(portal, page):
         return False
 
 
+def _destravar_busca(page, grupo):
+    """
+    Cadeado ao lado do nome: fechado = a busca só mostra "Selecionar outro...". Clica só se estiver
+    fechado (clicar com ele aberto fecha de novo — foi o que travou o segundo profissional).
+    """
+    fechado = grupo.locator("button:has(.fa-lock), a:has(.fa-lock), button:has(.glyphicon-lock), a:has(.glyphicon-lock)")
+    aberto = grupo.locator("button:has(.fa-unlock), a:has(.fa-unlock), button:has(.fa-unlock-alt), a:has(.fa-unlock-alt)")
+    for _ in range(2):
+        if aberto.count() and aberto.first.is_visible():
+            return
+        if fechado.count() and fechado.first.is_visible():
+            fechado.first.click()
+            page.wait_for_timeout(800)
+            continue
+        # Sem ícone conhecido: o botão do lado, uma vez só.
+        botao = grupo.locator("button:visible, .input-group-btn a:visible").last
+        if botao.count():
+            botao.click()
+            page.wait_for_timeout(800)
+        return
+
+
 def _escolher_executante(portal, page, prof):
     """
     Cadeado -> digita o nome na busca -> clica na pessoa que aparece embaixo. O portal preenche
     conselho, número e UF sozinho; o robô espera esses campos antes de seguir.
     """
     label, grupo = portal._grupo(page, re.compile(r"Nome do Profissional Executante", re.I))
-    cadeado = grupo.locator("button:has(.fa-lock), button:has(.fa-unlock), button:has(.fa-unlock-alt), "
-                            "a:has(.fa-lock), a:has(.fa-unlock), button:has(.glyphicon-lock)").first
-    if not cadeado.count():
-        cadeado = grupo.locator("button:visible, .input-group-btn a:visible").last
-    if cadeado.count():
-        cadeado.click()
-        page.wait_for_timeout(800)
+    _destravar_busca(page, grupo)
     palavras = prof["name"].split()
     # Só o primeiro nome primeiro: a busca do portal pode não achar sem acento ("GONCALVES").
     termos = [t for t in dict.fromkeys([palavras[0] if palavras else "", " ".join(palavras[:2])]) if t]
@@ -1153,6 +1169,13 @@ def _escolher_executante(portal, page, prof):
                               ".select2-results__option:visible, .ui-select-choices-row:visible").all()
         escolhida = _opcao_do_executante(opcoes, prof)
         if escolhida is None:
+            # Só "Selecionar outro...": o cadeado está fechado. Fecha a lista, abre o cadeado e repete.
+            if all(re.search(r"selecionar outro", " ".join((op.inner_text() or "").split()), re.I) for op in opcoes):
+                try:
+                    page.keyboard.press("Escape")
+                except Exception:
+                    pass
+                _destravar_busca(page, grupo)
             continue
         portal.log(f"   passo 5: escolhendo '{' '.join((escolhida.inner_text() or '').split())}'")
         escolhida.click()
