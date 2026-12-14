@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { DEV_CLINIC_ID } from "@/lib/constants";
+import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
@@ -12,6 +12,9 @@ import { deltaLabel, percentOf } from "@/lib/particulares-pure";
 import { ChoosePackage } from "./choose-package";
 import { JourneyTimeline } from "./journey-timeline";
 import { ParticularesTabs } from "./particulares-tabs";
+import { SessionChecklist, type ChecklistSession } from "./session-checklist";
+import { monthBounds } from "@/lib/period";
+import { todayInTimeZone } from "@/lib/timezone";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +54,8 @@ export default async function ParticularesPage() {
 
   const patients = patientRows ?? [];
   const ids = patients.map((p) => p.id);
-  const [journeys, { data: contracts }] = await Promise.all([
+  const { monthStart, nextMonthStart } = monthBounds(todayInTimeZone(CLINIC_TIMEZONE));
+  const [journeys, { data: contracts }, { data: sessionRows }] = await Promise.all([
     getPatientJourneys(supabase, patients),
     admin
       .from("patient_contracts")
@@ -60,12 +64,29 @@ export default async function ParticularesPage() {
       .eq("plan_type", "particular")
       .eq("status", "ativo")
       .in("patient_id", ids),
+    admin
+      .from("appointments")
+      .select("id, patient_id, starts_at, discipline, auto_marked, private_settled_at")
+      .in("patient_id", ids)
+      .eq("status", "realizada")
+      .eq("is_evaluation", false)
+      .gte("starts_at", `${monthStart}T00:00:00-03:00`)
+      .lt("starts_at", `${nextMonthStart}T00:00:00-03:00`)
+      .order("starts_at"),
   ]);
 
   const contractByPatient = new Map((contracts ?? []).map((c) => [c.patient_id, c]));
   const labelOf = new Map((specialties ?? []).map((s) => [s.value, s.label]));
   // Sem pacote primeiro: é o que pede ação.
   const ordered = [...patients].sort((a, b) => Number(contractByPatient.has(a.id)) - Number(contractByPatient.has(b.id)));
+
+  const sessionsByPatient = new Map<string, ChecklistSession[]>();
+  for (const a of sessionRows ?? []) {
+    const d = new Date(a.starts_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: CLINIC_TIMEZONE });
+    const list = sessionsByPatient.get(a.patient_id) ?? [];
+    list.push({ id: a.id, label: `${d} · ${(labelOf.get(a.discipline) ?? a.discipline)}`, auto: a.auto_marked, settled: !!a.private_settled_at });
+    sessionsByPatient.set(a.patient_id, list);
+  }
 
   const expected = Number(kpis?.expected_month ?? 0);
   const billed = Number(kpis?.billed_month ?? 0);
@@ -133,6 +154,7 @@ export default async function ParticularesPage() {
                 ) : (
                   <ChoosePackage patientId={p.id} plans={plans} />
                 )}
+                {contract && <SessionChecklist sessions={sessionsByPatient.get(p.id) ?? []} perMonth={contract.sessions_per_month} />}
               </li>
             );
           })}

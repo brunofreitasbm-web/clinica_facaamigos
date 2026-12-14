@@ -10,3 +10,9 @@ export function deltaLabel(current: number, previous: number): string {
 export function percentOf(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 100) : 0;
 }
+
+/** Resumo "3 de 8 sessões baixadas" (N = sessões do pacote; sem pacote, só as feitas). */
+export function settledSummary(settled: number, done: number, perMonth: number | null): string {
+  const total = perMonth ?? done;
+  return `${settled} de ${total} sessões baixadas`;
+}

@@ -727,6 +727,8 @@ export type Database = {
           attendance_started_at: string | null
           authorization_id: string | null
           auto_marked: boolean
+          private_settled_at: string | null
+          private_settled_by: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -761,6 +763,8 @@ export type Database = {
           attendance_started_at?: string | null
           authorization_id?: string | null
           auto_marked?: boolean
+          private_settled_at?: string | null
+          private_settled_by?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -795,6 +799,8 @@ export type Database = {
           attendance_started_at?: string | null
           authorization_id?: string | null
           auto_marked?: boolean
+          private_settled_at?: string | null
+          private_settled_by?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
