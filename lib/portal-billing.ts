@@ -11,6 +11,7 @@ import {
   BILLING_PORTAL,
   billingProfessional,
   buildBillingGuides,
+  isBillingAgentVersion,
   therapyForCouncil,
   digits,
   monthEndIso,
@@ -223,13 +224,16 @@ export async function loadBillingBoard(clinicId: string, month: string): Promise
 /** O que a tela da cobrança pelo número usa: robô ligado, últimos pedidos e supervisores. */
 export async function loadBillingPage(clinicId: string): Promise<{ agentOnline: boolean; recent: BillingRecentJob[]; therapists: BillingTherapistOption[] }> {
   const [{ data: agents }, recent, therapists] = await Promise.all([
-    robotAdmin().from("portal_robot_agents").select("last_seen_at").eq("clinic_id", clinicId).eq("active", true),
+    robotAdmin().from("portal_robot_agents").select("last_seen_at, last_version").eq("clinic_id", clinicId).eq("active", true),
     loadRecentBillingJobs(clinicId),
     loadTherapistOptions(clinicId),
   ]);
   const now = new Date();
   return {
-    agentOnline: ((agents ?? []) as { last_seen_at: string | null }[]).some((a) => isAgentOnline(a.last_seen_at, now)),
+    // Só conta o robô marcado para a cobrança.
+    agentOnline: ((agents ?? []) as { last_seen_at: string | null; last_version: string | null }[]).some(
+      (a) => isBillingAgentVersion(a.last_version) && isAgentOnline(a.last_seen_at, now),
+    ),
     recent,
     therapists,
   };

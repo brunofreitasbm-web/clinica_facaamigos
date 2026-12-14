@@ -27,7 +27,7 @@ export default async function CobrancaPortalPage() {
       <PageHeader title="Cobrança no portal" context="IASEP" />
       {!page.agentOnline && (
         <p role="status" className="m-0 rounded-2xl border border-status-negative-text bg-white px-4 py-3 text-sm font-semibold text-status-negative-text">
-          Robô desligado: ligue o robô no computador da clínica para ele fazer as cobranças.
+          Robô da cobrança desligado: ligue o robô do computador que faz as cobranças (com FAZ_COBRANCA=1 no .env dele).
         </p>
       )}
       <ManualBilling therapists={page.therapists} />

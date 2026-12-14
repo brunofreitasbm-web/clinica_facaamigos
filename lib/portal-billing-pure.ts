@@ -8,7 +8,13 @@
 /** Marca do pedido de cobrança em portal_robot_jobs.portal (os de autorização são "conecta_iasep"). */
 export const BILLING_PORTAL = "conecta_iasep_cobranca";
 /** Primeira versão do agente que sabe fazer a cobrança; os mais antigos se atualizam antes. */
-export const BILLING_MIN_AGENT_VERSION = "1.6.3";
+export const BILLING_MIN_AGENT_VERSION = "1.6.5";
+/**
+ * Só o robô marcado para a cobrança (FAZ_COBRANCA=1 no .env dele) pega pedido de cobrança: ele manda
+ * a versão com este final ("1.6.5+cobranca"). Os outros só pegam autorizações.
+ */
+export const BILLING_AGENT_SUFFIX = "+cobranca";
+export const isBillingAgentVersion = (version: string | null | undefined): boolean => String(version ?? "").includes(BILLING_AGENT_SUFFIX);
 
 export type BillingJobStatus =
   | "na_fila"
