@@ -9,7 +9,6 @@ import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import {
   type OtpChannel,
   isValidEmail,
-  maskEmail,
   pickOtpChannel,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_MS,
@@ -60,7 +59,7 @@ export async function resolveInviteToken(token: string): Promise<{ phone: string
 export async function requestFamilyOtp(
   rawPhone: string,
   opts: { forceWhatsApp?: boolean } = {},
-): Promise<{ success: boolean; error?: string; message?: string; channel?: OtpChannel; maskedEmail?: string }> {
+): Promise<{ success: boolean; error?: string; message?: string; channel?: OtpChannel }> {
   const digits = normalizeDigits(rawPhone);
 
   if (!digits || digits.length < 10) {
@@ -191,8 +190,8 @@ export async function requestFamilyOtp(
   return {
     success: true,
     message: "Código de verificação enviado! Digite os 6 dígitos para continuar.",
+    // Nunca devolver o e-mail (nem mascarado): quem pede o código só provou conhecer o telefone.
     channel,
-    maskedEmail: channel === "email" && guardianEmail ? maskEmail(guardianEmail) : undefined,
   };
 }
 

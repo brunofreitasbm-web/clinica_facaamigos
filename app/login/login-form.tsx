@@ -33,7 +33,7 @@ export function LoginForm() {
   const [requiresCpf, setRequiresCpf] = useState(false);
   const [requiresEmail, setRequiresEmail] = useState(false);
   const [emailInput, setEmailInput] = useState("");
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentByEmail, setSentByEmail] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export function LoginForm() {
         setError(res.error || "Erro ao solicitar código.");
       } else {
         setPhoneSubmitted(true);
-        setSentTo(res.maskedEmail ?? null);
+        setSentByEmail(res.channel === "email");
         setResendTimer(60);
         setSuccessMsg(res.message || "Código enviado com sucesso!");
       }
@@ -112,7 +112,7 @@ export function LoginForm() {
       if (!res.success) {
         setError(res.error || "Erro ao reenviar código.");
       } else {
-        setSentTo(res.maskedEmail ?? null);
+        setSentByEmail(res.channel === "email");
         setResendTimer(60);
         setSuccessMsg("Um novo código de 6 dígitos foi enviado!");
       }
@@ -273,7 +273,7 @@ export function LoginForm() {
                   <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="otp_code">
                     Código de 6 dígitos
                   </label>
-                  <span className="text-xs text-ink-soft">{sentTo ? `Enviado para ${sentTo}` : `Enviado por WhatsApp para ${phone}`}</span>
+                  <span className="text-xs text-ink-soft">{sentByEmail ? "Enviado para o e-mail cadastrado" : `Enviado por WhatsApp para ${phone}`}</span>
                 </div>
                 <input
                   id="otp_code"
@@ -364,7 +364,7 @@ export function LoginForm() {
                   {resendTimer > 0 ? `Reenviar código em ${resendTimer}s` : "Reenviar código"}
                 </button>
 
-                {sentTo && (
+                {sentByEmail && (
                   <button type="button" onClick={() => handleResendOtp(true)} disabled={resendTimer > 0 || isPending} className="btn btn-link">
                     Receber por WhatsApp
                   </button>
@@ -379,7 +379,7 @@ export function LoginForm() {
                     setRequiresCpf(false);
                     setRequiresEmail(false);
                     setEmailInput("");
-                    setSentTo(null);
+                    setSentByEmail(false);
                     setError(null);
                     setSuccessMsg(null);
                   }}
