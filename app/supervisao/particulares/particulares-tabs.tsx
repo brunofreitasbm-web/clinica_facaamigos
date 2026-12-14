@@ -3,9 +3,10 @@ import Link from "next/link";
 const TABS = [
   { key: "pacientes", label: "Pacientes", href: "/supervisao/particulares" },
   { key: "contratos", label: "Contratos e cobranças", href: "/supervisao/contratos" },
+  { key: "cobranca", label: "Cobrança (Asaas)", href: "/supervisao/particulares/cobranca" },
 ] as const;
 
-/** Abas do menu Particular: duas telas irmãs, mesma navegação nas duas. */
+/** Abas do menu Particular: telas irmãs, mesma navegação em todas. */
 export function ParticularesTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
   return (
     <nav aria-label="Seções de Particular" className="flex gap-1 border-b border-neutral-200">
