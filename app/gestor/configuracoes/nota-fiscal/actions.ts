@@ -62,6 +62,11 @@ export async function salvarNotaFiscal(formData: FormData): Promise<ActionResult
     : await admin.from("nfse_config").insert({ clinic_id: DEV_CLINIC_ID, ...linha });
   if (error) return falha("Não foi possível salvar. Tente de novo.");
 
+  // Ligar/desligar a emissão automática. Se a coluna ainda não existe no banco, desligar passa e ligar avisa.
+  const automatico = formData.get("emitir_automatico") === "on";
+  const { error: erroAuto } = await admin.from("nfse_config").update({ emitir_automatico: automatico }).eq("clinic_id", DEV_CLINIC_ID);
+  if (erroAuto && automatico) return falha("Os dados foram salvos, mas a emissão automática ainda não está disponível no banco de dados.");
+
   revalidatePath("/gestor/configuracoes/nota-fiscal");
   return { success: true };
 }

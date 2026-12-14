@@ -10,6 +10,7 @@ import { aplicarStatus } from "@/lib/asaas/sync";
 import { avisoDevido } from "@/lib/asaas/regua-pure";
 import { enviarAviso } from "@/lib/asaas/avisar";
 import { enviarEducacaoDevida } from "@/lib/asaas/educar";
+import { emitirNotasAutomaticas } from "@/lib/nfse/auto";
 
 export const maxDuration = 60;
 
@@ -94,7 +95,11 @@ export const POST = cronRoute(async () => {
       console.error("[Asaas Educação Error]:", e);
       return 0;
     });
-    return NextResponse.json({ emitidas, conciliadas, avisados, educados });
+    const notas = await emitirNotasAutomaticas().catch((e) => {
+      console.error("[Asaas NFS-e Auto Error]:", e);
+      return 0;
+    });
+    return NextResponse.json({ emitidas, conciliadas, avisados, educados, notas });
   } catch (error) {
     console.error("[Asaas Tick Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });

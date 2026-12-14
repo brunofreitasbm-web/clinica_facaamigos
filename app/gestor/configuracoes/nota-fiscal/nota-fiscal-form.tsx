@@ -11,6 +11,7 @@ type Config = {
   serie: string;
   certificado_titular: string;
   certificado_validade: string;
+  emitir_automatico: boolean;
 };
 
 const ROTULO = "flex flex-col gap-1 text-xs font-semibold text-ink-faint";
@@ -67,6 +68,13 @@ export function NotaFiscalForm({ config }: { config: Config | null }) {
           <input name="serie" inputMode="numeric" defaultValue={config?.serie ?? "1"} required className="input" />
         </label>
       </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="emitir_automatico" defaultChecked={config?.emitir_automatico ?? false} className="mt-1 h-5 w-5" />
+        <span>
+          Emitir a nota sozinha quando a mensalidade for paga
+          <span className="block text-xs text-ink-faint">Só vale para plano particular. Se a nota falhar, a supervisão vê o motivo e tenta de novo.</span>
+        </span>
+      </label>
       <p className="text-xs text-ink-faint">
         O CNPJ vem de <Link href="/gestor/configuracoes/dados-da-clinica" className="underline">Dados da Clínica</Link>.
       </p>

@@ -2203,6 +2203,8 @@ export type Database = {
           appointment_id: string | null
           description: string | null
           asaas_error: string | null
+          nfse_auto_error: string | null
+          nfse_auto_tentada_em: string | null
           asaas_payment_id: string | null
           asaas_status: string | null
           invoice_url: string | null
@@ -2221,6 +2223,8 @@ export type Database = {
           appointment_id?: string | null
           description?: string | null
           asaas_error?: string | null
+          nfse_auto_error?: string | null
+          nfse_auto_tentada_em?: string | null
           asaas_payment_id?: string | null
           asaas_status?: string | null
           invoice_url?: string | null
@@ -2239,6 +2243,8 @@ export type Database = {
           appointment_id?: string | null
           description?: string | null
           asaas_error?: string | null
+          nfse_auto_error?: string | null
+          nfse_auto_tentada_em?: string | null
           asaas_payment_id?: string | null
           asaas_status?: string | null
           invoice_url?: string | null
