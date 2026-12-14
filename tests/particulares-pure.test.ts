@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deltaLabel, percentOf } from "../lib/particulares-pure.ts";
+import { deltaLabel, percentOf, settledSummary } from "../lib/particulares-pure.ts";
 import { isParticularInsurerName } from "../lib/patient-plan-pure.ts";
 import { computeJourney } from "../lib/patient-journey-pure.ts";
 
@@ -28,4 +28,9 @@ test("particular não espera guia: depois da avaliação vai para o PTS", () => 
     planStatus: "nenhum",
   });
   assert.equal(journey.key, "criar_pts");
+});
+
+test("resumo de baixas compara com o pacote", () => {
+  assert.equal(settledSummary(3, 5, 8), "3 de 8 sessões baixadas");
+  assert.equal(settledSummary(2, 4, null), "2 de 4 sessões baixadas");
 });
