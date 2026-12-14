@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { cronRoute } from "@/lib/cron-route";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
+import { nextCalendarDay, todayInTimeZone } from "@/lib/timezone";
+import { asaas, carregarConfig } from "@/lib/asaas/client";
+import { emitirBoleto } from "@/lib/asaas/cobrar";
+import { statusDaCobranca } from "@/lib/asaas/pure";
+import { aplicarStatus } from "@/lib/asaas/sync";
+
+export const maxDuration = 60;
+
+/**
+ * Chamado de 15 em 15 min pelo pg_cron (migration 20261214160000_asaas_cobranca.sql):
+ * 1) emite o boleto das faturas particulares que vencem em até 10 dias e ainda não têm;
+ * 2) concilia faturas abertas com o Asaas (rede de segurança se um webhook se perder).
+ */
+export const POST = cronRoute(async () => {
+  try {
+    const cfg = await carregarConfig();
+    if (!cfg) return NextResponse.json({ skipped: "asaas_nao_conectado" });
+
+    const db = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    let limite = todayInTimeZone(CLINIC_TIMEZONE);
+    for (let i = 0; i < 10; i++) limite = nextCalendarDay(limite);
+
+    const [{ data: novas }, { data: abertas }] = await Promise.all([
+      db
+        .from("contract_invoices")
+        .select("id, patient_contracts!inner(clinic_id, plan_type)")
+        .is("asaas_payment_id", null)
+        .is("asaas_error", null) // fatura com erro só tenta de novo pelo botão (evita martelar o Asaas)
+        .in("status", ["pendente", "atrasado"])
+        .lte("due_date", limite)
+        .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
+        .eq("patient_contracts.plan_type", "particular")
+        .order("due_date")
+        .limit(20),
+      db
+        .from("contract_invoices")
+        .select("id, asaas_payment_id")
+        .not("asaas_payment_id", "is", null)
+        .in("status", ["pendente", "atrasado"])
+        .order("due_date")
+        .limit(30),
+    ]);
+
+    let emitidas = 0;
+    for (const f of novas ?? []) if ((await emitirBoleto(f.id)).ok) emitidas++;
+
+    let conciliadas = 0;
+    for (const f of abertas ?? []) {
+      const c = await asaas.consultarCobranca(cfg, f.asaas_payment_id).catch(() => null);
+      const novo = c && statusDaCobranca(c.status);
+      if (c && novo && (await aplicarStatus(f.asaas_payment_id, novo, { billingType: c.billingType, asaasStatus: c.status })) === "mudou") conciliadas++;
+    }
+    return NextResponse.json({ emitidas, conciliadas });
+  } catch (error) {
+    console.error("[Asaas Tick Error]:", error);
+    return NextResponse.json({ error: "internal_error" }, { status: 500 });
+  }
+});

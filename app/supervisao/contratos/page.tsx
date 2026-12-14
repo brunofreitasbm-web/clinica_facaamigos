@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
-import { GenerateInvoiceButton, MarkInvoicePaidButton } from "./invoice-actions";
+import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { ParticularesTabs } from "../particulares/particulares-tabs";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
@@ -62,12 +62,16 @@ export default async function SupervisaoContratosPage() {
     amount: number;
     status: string;
     paid_at: string | null;
+    boleto_url: string | null;
+    invoice_url: string | null;
+    pix_code: string | null;
+    asaas_error: string | null;
   };
 
   const { data: invoiceRowsRaw } = contractIds.length
     ? await admin
         .from("contract_invoices")
-        .select("id, contract_id, due_date, amount, status, paid_at")
+        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error")
         .in("contract_id", contractIds)
         .order("due_date", { ascending: false })
     : { data: [] as InvoiceRow[] };
@@ -181,7 +185,10 @@ export default async function SupervisaoContratosPage() {
                     </td>
                     <td className="tabular-figure text-sm font-bold">{formatCurrency(Number(inv.amount))}</td>
                     <td>
-                      <MarkInvoicePaidButton invoiceId={inv.id} />
+                      <div className="flex flex-col gap-1">
+                        <BoletoButton fatura={inv} />
+                        <MarkInvoicePaidButton invoiceId={inv.id} />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -265,6 +272,7 @@ export default async function SupervisaoContratosPage() {
                                 {inv.status === "pago" ? "Paga" : inv.status === "atrasado" ? "Atrasada" : inv.status === "pendente" ? "Pendente" : "Cancelada"}
                               </span>
                               <span className="text-xs">{formatCurrency(Number(inv.amount))}</span>
+                              {inv.status !== "pago" && inv.status !== "cancelado" && <BoletoButton fatura={inv} />}
                               {inv.status !== "pago" && <MarkInvoicePaidButton invoiceId={inv.id} />}
                             </div>
                           ))}

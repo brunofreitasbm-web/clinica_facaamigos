@@ -7,6 +7,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { billingModeForPlan } from "@/lib/particular-plans-pure";
 import type { ActionResult } from "@/lib/action-result";
+import { cancelarBoleto, emitirBoleto } from "@/lib/asaas/cobrar";
 
 const PLAN_TYPES = ["particular", "reembolso_assistido", "coparticipacao"] as const;
 const CONTRATOS_PATH = "/supervisao/contratos";
@@ -128,16 +129,17 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
   const paymentDay = Math.min(contract.payment_day, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
   const dueDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(paymentDay).padStart(2, "0")}`;
 
-  const { error } = await admin.from("contract_invoices").insert({
-    contract_id: contractId,
-    due_date: dueDate,
-    amount: contract.monthly_fee,
-    status: "pendente",
-  });
+  const { data: criada, error } = await admin
+    .from("contract_invoices")
+    .insert({ contract_id: contractId, due_date: dueDate, amount: contract.monthly_fee, status: "pendente" })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !criada) {
     return { success: false, error: "Não foi possível gerar a fatura." };
   }
+  // Boleto na hora; se o Asaas não estiver conectado ou falhar, a fatura fica e o botão "Gerar boleto" tenta de novo.
+  await emitirBoleto(criada.id);
 
   revalidatePath(CONTRATOS_PATH);
   return { success: true };
@@ -151,7 +153,7 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
 
   const { data: invoice } = await admin
     .from("contract_invoices")
-    .select("id, patient_contracts!inner(clinic_id)")
+    .select("id, asaas_payment_id, patient_contracts!inner(clinic_id)")
     .eq("id", invoiceId)
     .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
@@ -162,13 +164,35 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
 
   const { error } = await admin
     .from("contract_invoices")
-    .update({ status: "pago", paid_at: new Date().toISOString() })
+    .update({ status: "pago", paid_at: new Date().toISOString(), paid_method: "manual" })
     .eq("id", invoiceId);
 
   if (error) {
     return { success: false, error: "Não foi possível marcar a fatura como paga." };
   }
+  // Pago por fora (dinheiro, PIX direto): o boleto aberto no Asaas não pode ser cobrado de novo.
+  await cancelarBoleto(invoice.asaas_payment_id);
 
+  revalidatePath(CONTRATOS_PATH);
+  return { success: true };
+}
+
+/** Gera (ou gera de novo, após erro) o boleto de uma fatura aberta. */
+export async function gerarBoleto(invoiceId: string): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+
+  const admin = createAdminClient();
+  const { data: invoice } = await admin
+    .from("contract_invoices")
+    .select("id, patient_contracts!inner(clinic_id)")
+    .eq("id", invoiceId)
+    .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+  if (!invoice) return { success: false, error: "Fatura não encontrada." };
+
+  const r = await emitirBoleto(invoiceId);
+  if (!r.ok) return { success: false, error: r.erro };
   revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }

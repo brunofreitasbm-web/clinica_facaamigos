@@ -2200,6 +2200,13 @@ export type Database = {
       contract_invoices: {
         Row: {
           amount: number
+          appointment_id: string | null
+          description: string | null
+          asaas_error: string | null
+          asaas_payment_id: string | null
+          asaas_status: string | null
+          invoice_url: string | null
+          paid_method: string | null
           boleto_url: string | null
           contract_id: string
           created_at: string
@@ -2211,6 +2218,13 @@ export type Database = {
         }
         Insert: {
           amount: number
+          appointment_id?: string | null
+          description?: string | null
+          asaas_error?: string | null
+          asaas_payment_id?: string | null
+          asaas_status?: string | null
+          invoice_url?: string | null
+          paid_method?: string | null
           boleto_url?: string | null
           contract_id: string
           created_at?: string
@@ -2222,6 +2236,13 @@ export type Database = {
         }
         Update: {
           amount?: number
+          appointment_id?: string | null
+          description?: string | null
+          asaas_error?: string | null
+          asaas_payment_id?: string | null
+          asaas_status?: string | null
+          invoice_url?: string | null
+          paid_method?: string | null
           boleto_url?: string | null
           contract_id?: string
           created_at?: string
