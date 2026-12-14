@@ -1049,14 +1049,23 @@ def _passo4_cobranca(portal, page, payload):
         # supervisor da terapia dela (pelo nome do procedimento). Um supervisor só = ele em todas.
         profs_lista = payload["professionals"]
         por_terapia = {p.get("therapy"): p for p in profs_lista if p.get("therapy")}
-        seqs = {}
+        seqs, plano, faltam = {}, [], {}
+        rotulos = {"psicologia": "Psicologia", "fonoaudiologia": "Fonoaudiologia", "terapia_ocupacional": "Terapia ocupacional",
+                   "fisioterapia": "Fisioterapia", "nutricao": "Nutrição"}
         for i, linha in enumerate(linhas):
             terapia = _terapia_do_procedimento(linha.get("procedure"))
             prof = por_terapia.get(terapia) or (profs_lista[0] if len(profs_lista) == 1 else None)
             if prof is None:
-                nome = linha.get("procedure") or "procedimento sem nome"
-                raise RuntimeError(f"não sei quem assina '{nome}' (sessão {i + 1}): defina o supervisor dessa terapia na tela "
-                                   "de cobrança. Nada foi salvo")
+                nome = (linha.get("procedure") or "procedimento sem nome").split(" - ")[0].strip()
+                faltam.setdefault(rotulos.get(terapia, "terapia não reconhecida"), set()).add(nome)
+                continue
+            plano.append((i, linha, prof))
+        if faltam:
+            # Confere tudo antes de mexer no portal e diz de uma vez todos os supervisores que faltam.
+            lista = "; ".join(f"{t} ({', '.join(sorted(p))})" for t, p in faltam.items())
+            raise RuntimeError(f"falta quem assina: {lista}. Defina em 'Quem assina no portal' e mande a guia de novo. "
+                               "Nada foi salvo")
+        for i, linha, prof in plano:
             _escolher_cbo(page.locator(f'select[name="{linha["name"]}"]').first, prof["cbo"], f"CBO da sessão {i + 1}")
             seqs.setdefault(prof["key"], []).append(i + 1)
         portal.log("   sessões executadas no portal: " + ", ".join((l["date"] or "?")[:5] for l in linhas))
