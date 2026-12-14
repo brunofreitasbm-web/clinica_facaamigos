@@ -4,6 +4,8 @@ export type ThreadMessage = {
   sent_at: string | null;
   direction: string;
   read_at: string | null;
+  sender_type?: string | null;
+  template_key?: string | null;
   patients: { full_name: string } | { full_name: string }[] | null;
 };
 
@@ -15,10 +17,27 @@ export type FamilyThread = {
   unread: number;
 };
 
+/**
+ * Só entram no Chat Famílias mensagens trocadas diretamente entre família e equipe
+ * (sem avisos automáticos, templates ou alertas internos gravados com template_key/bot/system).
+ */
+export function isFamilyChatMessage(msg: {
+  direction: string;
+  sender_type?: string | null;
+  template_key?: string | null;
+}): boolean {
+  if (msg.template_key != null) return false;
+  if (msg.direction !== "inbound" && msg.direction !== "outbound") return false;
+  if (msg.sender_type == null) return true;
+  if (msg.direction === "inbound") return msg.sender_type === "user";
+  return msg.sender_type === "agent";
+}
+
 /** Agrupa mensagens do portal por criança: não respondidas primeiro, depois a mais recente. */
 export function groupFamilyThreads(rows: ThreadMessage[]): FamilyThread[] {
   const byPatient = new Map<string, FamilyThread>();
   for (const m of rows) {
+    if (!isFamilyChatMessage(m)) continue;
     const patient = Array.isArray(m.patients) ? m.patients[0] : m.patients;
     const t = byPatient.get(m.patient_id) ?? {
       patientId: m.patient_id,

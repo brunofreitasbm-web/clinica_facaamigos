@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
-import { groupFamilyThreads, type FamilyThread, type ThreadMessage } from "@/lib/family-threads-pure";
+import {
+  groupFamilyThreads,
+  isFamilyChatMessage,
+  type FamilyThread,
+  type ThreadMessage,
+} from "@/lib/family-threads-pure";
 import type { ActionResult } from "@/lib/action-result";
 
 export type FamilyChatMessage = { id: string; direction: "inbound" | "outbound"; body: string; sentAt: string | null };
@@ -13,22 +18,24 @@ export type FamilyPatientHit = { id: string; name: string };
 const THREADS_WINDOW = 300;
 const THREAD_LIMIT = 100;
 
-/** Conversas do portal por criança: não respondidas primeiro. */
+/** Conversas do portal por criança: só mensagens diretas (enviadas e recebidas), não respondidas primeiro. */
 export async function listFamilyThreads(): Promise<FamilyThread[]> {
   const staff = await requireStaff(["supervisor"]);
   if (!staff.ok) return [];
   const supabase = await createClient();
   const { data } = await supabase
     .from("messages")
-    .select("patient_id, body, sent_at, direction, read_at, patients(full_name)")
+    .select("patient_id, body, sent_at, direction, read_at, sender_type, template_key, patients(full_name)")
     .eq("channel", "portal")
+    .is("template_key", null)
+    .in("sender_type", ["user", "agent"])
     .not("patient_id", "is", null)
     .order("sent_at", { ascending: false })
     .limit(THREADS_WINDOW);
   return groupFamilyThreads((data ?? []) as ThreadMessage[]);
 }
 
-/** Quantas mensagens da família ainda não foram tratadas (balão do botão). */
+/** Quantas mensagens diretas da família ainda não foram tratadas (balão do botão). */
 export async function countFamilyUnread(): Promise<number> {
   const staff = await requireStaff(["supervisor"]);
   if (!staff.ok) return 0;
@@ -38,6 +45,9 @@ export async function countFamilyUnread(): Promise<number> {
     .select("id", { count: "exact", head: true })
     .eq("channel", "portal")
     .eq("direction", "inbound")
+    .eq("sender_type", "user")
+    .is("template_key", null)
+    .not("patient_id", "is", null)
     .is("read_at", null);
   return count ?? 0;
 }
@@ -48,12 +58,15 @@ export async function getFamilyThread(patientId: string): Promise<FamilyChatMess
   const supabase = await createClient();
   const { data } = await supabase
     .from("messages")
-    .select("id, direction, body, sent_at")
+    .select("id, direction, body, sent_at, sender_type, template_key")
     .eq("patient_id", patientId)
     .eq("channel", "portal")
+    .is("template_key", null)
+    .in("sender_type", ["user", "agent"])
     .order("sent_at", { ascending: false })
     .limit(THREAD_LIMIT);
   return (data ?? [])
+    .filter(isFamilyChatMessage)
     .reverse()
     .map((m) => ({ id: m.id, direction: m.direction as "inbound" | "outbound", body: m.body ?? "", sentAt: m.sent_at }));
 }
@@ -87,6 +100,8 @@ export async function sendFamilyMessage(patientId: string, body: string): Promis
     .select("guardian_id")
     .eq("patient_id", patientId)
     .eq("channel", "portal")
+    .is("template_key", null)
+    .in("sender_type", ["user", "agent"])
     .not("guardian_id", "is", null)
     .order("sent_at", { ascending: false })
     .limit(1)
@@ -110,6 +125,8 @@ export async function sendFamilyMessage(patientId: string, body: string): Promis
     .eq("patient_id", patientId)
     .eq("channel", "portal")
     .eq("direction", "inbound")
+    .eq("sender_type", "user")
+    .is("template_key", null)
     .is("read_at", null);
 
   revalidatePath("/familia");
@@ -127,6 +144,8 @@ export async function resolveFamilyThread(patientId: string): Promise<ActionResu
     .eq("patient_id", patientId)
     .eq("channel", "portal")
     .eq("direction", "inbound")
+    .eq("sender_type", "user")
+    .is("template_key", null)
     .is("read_at", null);
   if (error) return { success: false, error: "Não foi possível marcar como resolvido." };
   return { success: true };
