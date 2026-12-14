@@ -10,6 +10,8 @@ import {
   clinicDate,
   councilAcronym,
   defaultBillingMonth,
+  manualBillingPayload,
+  parseGuideNumbers,
   registerNumber,
   versionAtLeast,
   type BillingAuthorizationRow,
@@ -136,4 +138,30 @@ test("versão mínima do agente", () => {
   assert.equal(versionAtLeast("1.10.0", "1.6.0"), true);
   assert.equal(versionAtLeast("1.5.3", "1.6.0"), false);
   assert.equal(versionAtLeast(null, "1.6.0"), false);
+});
+
+test("números digitados: um por linha ou separados, sem repetir", () => {
+  assert.deepEqual(parseGuideNumbers("51684918\n 22483829, 51684918;  abc 12"), ["51684918", "22483829"]);
+});
+
+test("cobrança manual salva leva as sessões até o pedido; as depois voltam", () => {
+  const [g] = build({
+    sessions: [session("s1", "25"), session("s2", "26"), session("s3", "28")],
+    jobs: [job({ manual: true, appointmentIds: [], requestedAt: "2026-11-27T12:00:00Z" })],
+  });
+  assert.equal(g.state.kind, "pronta");
+  assert.deepEqual(g.payload?.sessions.map((s) => s.appointment_id), ["s3"]);
+});
+
+test("pedido manual leva o número digitado e um profissional", () => {
+  const p = manualBillingPayload({
+    typedNumber: "51684918",
+    authorization: auth,
+    providerGuide: null,
+    professional: { key: "t1", name: "Isabela", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
+  });
+  assert.equal(p.manual, true);
+  assert.equal(p.typed_number, "51684918");
+  assert.equal(p.operator_guide, "22483829");
+  assert.deepEqual(p.sessions, []);
 });

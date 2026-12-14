@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { BillingGuide } from "@/lib/portal-billing-pure";
 import { cancelPortalBilling, requestPortalBilling } from "./actions";
@@ -16,20 +16,12 @@ function datesLabel(dates: string[]): string {
   return list.length === 1 ? list[0] : `${list.slice(0, -1).join(", ")} e ${list.at(-1)}`;
 }
 
-export function BillingList({ month, guides, agentOnline }: { month: string; guides: BillingGuide[]; agentOnline: boolean }) {
+export function BillingList({ month, guides }: { month: string; guides: BillingGuide[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "erro"; text: string } | null>(null);
   const ready = guides.filter((g) => g.state.kind === "pronta");
-  const working = guides.some((g) => g.state.kind === "no_robo");
-
-  // Enquanto o robô trabalha, a lista se atualiza sozinha.
-  useEffect(() => {
-    if (!working) return;
-    const t = setInterval(() => router.refresh(), 5000);
-    return () => clearInterval(t);
-  }, [working, router]);
 
   const run = (mode: "simular" | "autorizar", ids?: string[]) => {
     setNotice(null);
@@ -60,12 +52,6 @@ export function BillingList({ month, guides, agentOnline }: { month: string; gui
 
   return (
     <div className="flex flex-col gap-4">
-      {!agentOnline && (
-        <p role="status" className="m-0 rounded-2xl border border-status-negative-text bg-white px-4 py-3 text-sm font-semibold text-status-negative-text">
-          Robô desligado: ligue o robô no computador da clínica para ele fazer as cobranças.
-        </p>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-base text-ink-soft">
           {ready.length === 0
@@ -73,7 +59,7 @@ export function BillingList({ month, guides, agentOnline }: { month: string; gui
             : `${ready.length} ${ready.length === 1 ? "guia pronta" : "guias prontas"} para o robô cobrar no portal.`}
         </p>
         {ready.length > 0 && (
-          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run("autorizar")}>
+          <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => run("autorizar")}>
             {busyId === "todas" ? "Pondo na fila…" : `Cobrar ${ready.length === 1 ? "1 guia" : `${ready.length} guias`} pelo robô`}
           </button>
         )}

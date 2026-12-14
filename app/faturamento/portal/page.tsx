@@ -9,6 +9,8 @@ import { billingUser, loadBillingBoard } from "@/lib/portal-billing";
 import { defaultBillingMonth } from "@/lib/portal-billing-pure";
 import { todayInClinic } from "@/lib/autorizacoes/load-board";
 import { BillingList } from "./billing-list";
+import { ManualBilling } from "./manual-billing";
+import { RecentJobs } from "./recent-jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +55,17 @@ export default async function CobrancaPortalPage({ searchParams }: { searchParam
           </span>
         }
       />
-      <BillingList month={month} guides={board.guides} agentOnline={board.agentOnline} />
+      {!board.agentOnline && (
+        <p role="status" className="m-0 rounded-2xl border border-status-negative-text bg-white px-4 py-3 text-sm font-semibold text-status-negative-text">
+          Robô desligado: ligue o robô no computador da clínica para ele fazer as cobranças.
+        </p>
+      )}
+      <ManualBilling therapists={board.therapists} />
+      <RecentJobs jobs={board.recent} alsoWorking={board.guides.some((g) => g.state.kind === "no_robo")} />
+      <section aria-label="Guias com sessões realizadas no CRM" className="flex flex-col gap-2">
+        <h2 className="m-0 text-base font-bold text-ink">Pelo CRM: sessões realizadas no mês</h2>
+        <BillingList month={month} guides={board.guides} />
+      </section>
     </PageContainer>
   );
 }
