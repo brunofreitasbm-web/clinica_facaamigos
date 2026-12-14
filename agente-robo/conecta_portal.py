@@ -925,7 +925,9 @@ def _achar_guia_para_cobrar(portal, page, payload):
     """Pesquisa de Guias pelo nº da guia do prestador ou, sem ele, pela senha / nº da operadora; marca a guia."""
     from datetime import datetime, timedelta
     tentativas, vistos = [], set()
-    for tipo, numero in (("prestador", payload.get("provider_guide")), ("senha", payload.get("operator_guide")),
+    # Número digitado (guia impressa) primeiro: pode ser o do prestador ou a senha.
+    for tipo, numero in (("prestador", payload.get("typed_number")), ("prestador", payload.get("provider_guide")),
+                         ("senha", payload.get("typed_number")), ("senha", payload.get("operator_guide")),
                          ("senha", payload.get("password"))):
         n = _so_digitos(numero)
         if n and (tipo, n) not in vistos:
@@ -980,6 +982,13 @@ def _passo4_cobranca(portal, page, payload):
     linhas = page.evaluate(_JS_LINHAS_COBRANCA)
     if not linhas:
         raise RuntimeError("o portal não trouxe nenhum atendimento executado nesta guia: execute as sessões no portal antes de cobrar")
+    if payload.get("manual"):
+        # Pelo número digitado: cobra o que o portal trouxe executado, tudo com o profissional escolhido.
+        prof = payload["professionals"][0]
+        for i, linha in enumerate(linhas):
+            _escolher_cbo(page.locator(f'select[name="{linha["name"]}"]').first, prof["cbo"], f"CBO da sessão {i + 1}")
+        portal.log("   sessões executadas no portal: " + ", ".join((l["date"] or "?")[:5] for l in linhas))
+        return {prof["key"]: list(range(1, len(linhas) + 1))}, len(linhas)
     profs = {p["key"]: p for p in payload["professionals"]}
     restantes = list(payload["sessions"])
     sobra_portal, plano = [], []

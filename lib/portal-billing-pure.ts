@@ -8,7 +8,7 @@
 /** Marca do pedido de cobrança em portal_robot_jobs.portal (os de autorização são "conecta_iasep"). */
 export const BILLING_PORTAL = "conecta_iasep_cobranca";
 /** Primeira versão do agente que sabe fazer a cobrança; os mais antigos se atualizam antes. */
-export const BILLING_MIN_AGENT_VERSION = "1.6.0";
+export const BILLING_MIN_AGENT_VERSION = "1.6.1";
 
 export type BillingJobStatus =
   | "na_fila"
@@ -54,6 +54,8 @@ export type BillingTherapistRow = {
 export type BillingJobRow = {
   id: string;
   authorizationId: string;
+  /** Pedido pelo número digitado (guia impressa): cobra o que o portal trouxe, sem lista de sessões. */
+  manual?: boolean;
   status: BillingJobStatus;
   mode: "simular" | "autorizar";
   appointmentIds: string[];
@@ -80,6 +82,9 @@ export type BillingSession = { appointment_id: string; date: string; professiona
 /** O que o agente recebe para cobrar uma guia (foto do momento do pedido). */
 export type BillingPayload = {
   kind: "cobranca";
+  /** Pelo número digitado: o robô cobra todas as sessões executadas que o portal trouxer, com um profissional. */
+  manual?: boolean;
+  typed_number?: string;
   patient_name: string;
   card_number: string;
   /** Nº da guia do prestador na solicitação (o que o robô de autorização leu), quando o CRM sabe. */
@@ -226,10 +231,13 @@ export function buildBillingGuides(input: {
 
   for (const auth of input.authorizations) {
     const jobs = input.jobs.filter((j) => j.authorizationId === auth.id);
-    // Cobrança salva (ou que pode ter salvado): as sessões dela não entram de novo.
-    const billed = new Set(jobs.filter((j) => j.mode === "autorizar" && (j.status === "enviado" || j.status === "verificar")).flatMap((j) => j.appointmentIds));
+    // Cobrança salva (ou que pode ter salvado): as sessões dela não entram de novo. A manual (pelo
+    // número digitado) levou tudo o que estava executado no portal até o pedido.
+    const saved = jobs.filter((j) => j.mode === "autorizar" && (j.status === "enviado" || j.status === "verificar"));
+    const billed = new Set(saved.flatMap((j) => j.appointmentIds));
+    const manualUntil = saved.filter((j) => j.manual).reduce((max, j) => (j.requestedAt > max ? j.requestedAt : max), "");
     const sessions = input.sessions
-      .filter((s) => s.authorizationId === auth.id && s.startsAt < end && !billed.has(s.appointmentId))
+      .filter((s) => s.authorizationId === auth.id && s.startsAt < end && !billed.has(s.appointmentId) && !(manualUntil && s.startsAt <= manualUntil))
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const open = jobs.find((j) => OPEN.has(j.status)) ?? null;
     const lastJob = lastBy(jobs, (j) => j.requestedAt);
@@ -315,4 +323,35 @@ export function versionAtLeast(version: string | null | undefined, min: string):
     if (d !== 0) return d > 0;
   }
   return true;
+}
+
+/** Números de guia digitados (um por linha, ou separados por espaço, vírgula ou ponto e vírgula). */
+export function parseGuideNumbers(text: string): string[] {
+  const out: string[] = [];
+  for (const token of text.split(/[\s,;]+/)) {
+    const n = digits(token);
+    if (n.length >= 4 && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** Pedido pelo número digitado: um profissional para todas as sessões que o portal trouxer. */
+export function manualBillingPayload(input: {
+  typedNumber: string;
+  authorization: BillingAuthorizationRow;
+  providerGuide: string | null;
+  professional: BillingProfessional;
+}): BillingPayload {
+  return {
+    kind: "cobranca",
+    manual: true,
+    typed_number: input.typedNumber,
+    patient_name: input.authorization.patientName,
+    card_number: digits(input.authorization.cardNumber),
+    provider_guide: input.providerGuide,
+    operator_guide: digits(input.authorization.guideNumber) || null,
+    password: digits(input.authorization.password) || null,
+    sessions: [],
+    professionals: [input.professional],
+  };
 }
