@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { corpoCobranca, escolherPagador, metodoPago, podeMudar, statusDaCobranca, statusDoEvento, vencimentoValido } from "../lib/asaas/pure.ts";
+import { novaDataValida, corpoCobranca, escolherPagador, metodoPago, podeMudar, statusDaCobranca, statusDoEvento, vencimentoValido } from "../lib/asaas/pure.ts";
 
 test("eventos do webhook viram status da fatura", () => {
   assert.equal(statusDoEvento("PAYMENT_RECEIVED"), "pago");
@@ -43,4 +43,13 @@ test("corpo da cobrança liga a fatura pelo externalReference e omite multa zera
   assert.equal(c.externalReference, "inv1");
   assert.equal("fine" in c, false);
   assert.deepEqual((c as { interest?: unknown }).interest, { value: 1 });
+});
+
+test("nova data: hoje até 90 dias, formato válido", () => {
+  assert.equal(novaDataValida("2026-12-14", "2026-12-14").ok, true);
+  assert.equal(novaDataValida("2027-03-14", "2026-12-14").ok, true);
+  assert.equal(novaDataValida("2027-03-15", "2026-12-14").ok, false);
+  assert.equal(novaDataValida("2026-12-13", "2026-12-14").ok, false);
+  assert.equal(novaDataValida("14/12/2026", "2026-12-14").ok, false);
+  assert.equal(novaDataValida("2026-02-31", "2026-12-14").ok, false);
 });

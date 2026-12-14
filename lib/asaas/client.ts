@@ -61,6 +61,7 @@ export const asaas = {
     chamar<{ id: string }>(c, "POST", "/customers", { ...d, notificationDisabled: false }),
   criarCobranca: (c: AsaasConfig, corpo: unknown) => chamar<Cobranca>(c, "POST", "/payments", corpo),
   consultarCobranca: (c: AsaasConfig, id: string) => chamar<Cobranca>(c, "GET", `/payments/${id}`),
+  atualizarCobranca: (c: AsaasConfig, id: string, corpo: { dueDate: string }) => chamar<Cobranca>(c, "PUT", `/payments/${id}`, corpo),
   cancelarCobranca: (c: AsaasConfig, id: string) => chamar<unknown>(c, "DELETE", `/payments/${id}`),
   pixQrCode: (c: AsaasConfig, id: string) => chamar<{ payload?: string }>(c, "GET", `/payments/${id}/pixQrCode`),
   registrarWebhook: (c: AsaasConfig, d: { url: string; email: string }) =>
