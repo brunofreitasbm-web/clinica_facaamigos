@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta, preparar_cobranca, salvar_cobranca
 
-VERSAO = "1.6.9"
+VERSAO = "1.7.0"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -403,7 +403,11 @@ def processar(page, portal, job):
 PORTAL_COBRANCA = "conecta_iasep_cobranca"
 
 
-def processar_cobranca(page, portal, job):
+def _navegador_caiu(e):
+    return "has been closed" in str(e) or "Target closed" in str(e)
+
+
+def processar_cobranca(page, portal, job, navegador=None):
     jid = job["id"]
     p = job["payload"]
     nome = p.get("patient_name") or p.get("card_number") or f"guia {p.get('typed_number') or '?'}"
@@ -414,19 +418,28 @@ def processar_cobranca(page, portal, job):
         if st == "cancelado":
             raise Cancelado()
 
-    try:
-        portal._login(page)
-        info = preparar_cobranca(portal, page, p, passo)
-        print_png = page.screenshot(full_page=True)
-    except Cancelado:
-        log("   cancelado pelo faturamento antes de salvar.", "aviso")
-        resultado(jid, "erro", message="Cancelado pelo faturamento.", print_png=_print(page))
-        return
-    except Exception as e:  # nada foi salvo no portal
-        log(f"   ERRO (nada foi salvo): {e}", "erro")
-        traceback.print_exc()
-        resultado(jid, "erro", message=msg_curta(e), print_png=_print(page))
-        return
+    for tentativa in (1, 2):
+        try:
+            portal._login(page)
+            info = preparar_cobranca(portal, page, p, passo)
+            print_png = page.screenshot(full_page=True)
+            break
+        except Cancelado:
+            log("   cancelado pelo faturamento antes de salvar.", "aviso")
+            resultado(jid, "erro", message="Cancelado pelo faturamento.", print_png=_print(page))
+            return
+        except Exception as e:  # nada foi salvo no portal
+            if tentativa == 1 and navegador is not None and _navegador_caiu(e):
+                # A janela fechou no meio (antes de Salvar): abre outra e refaz esta cobrança do começo.
+                log("   o navegador fechou no meio; abrindo de novo e refazendo esta cobrança (nada foi salvo).", "aviso")
+                page = navegador(novo=True)
+                continue
+            log(f"   ERRO (nada foi salvo): {e}", "erro")
+            traceback.print_exc()
+            mensagem = ("a janela do navegador do robô fechou no meio; nada foi salvo, mande esta guia de novo"
+                        if _navegador_caiu(e) else msg_curta(e))
+            resultado(jid, "erro", message=mensagem, print_png=_print(page))
+            return
 
     guia_cob = info.get("guia_cobranca")
     if job["mode"] == "simular":
@@ -505,24 +518,28 @@ def main():
         fechado = {"sim": False}  # vira True quando a janela do navegador é fechada
         ultima_conferencia = 0.0
 
-        def navegador():
+        def navegador(novo=False):
             # Se alguém fechou a janela do navegador, abre de novo em vez de
             # falhar em todos os pedidos seguintes. O aviso de "fechado" só
             # chega quando o Playwright é usado, então testamos o navegador
-            # de verdade antes de cada uso.
+            # de verdade antes de cada uso. novo=True: fecha e abre outro.
             nonlocal ctx
-            page = _pagina_viva(ctx) if ctx is not None else None
-            if ctx is not None and (page is None or fechado["sim"]):
-                log("A janela do navegador foi fechada: abrindo de novo.", "aviso")
+            page = _pagina_viva(ctx) if ctx is not None and not novo else None
+            if ctx is not None and (novo or page is None or fechado["sim"]):
+                log("Abrindo o navegador de novo." if novo else "A janela do navegador foi fechada: abrindo de novo.", "aviso")
                 try:
                     ctx.close()
                 except Exception:
                     pass
                 ctx, page = None, None
+                # Um Chrome antigo ainda segurando a pasta da sessão derruba o novo logo depois de abrir.
+                _liberar_sessao_navegador()
             if ctx is None:
                 fechado["sim"] = False
                 ctx = abrir_navegador(pw)
-                ctx.on("close", lambda *_: fechado.update(sim=True))
+                atual = ctx
+                # Só o navegador de agora avisa que fechou (o aviso do antigo pode chegar atrasado).
+                ctx.on("close", lambda *_: fechado.update(sim=True) if ctx is atual else None)
                 page = _pagina_viva(ctx) or ctx.new_page()
             page.set_default_timeout(TIMEOUT_MS)
             return page
@@ -569,7 +586,7 @@ def main():
                 page = navegador()
                 try:
                     if job.get("portal") == PORTAL_COBRANCA or (job.get("payload") or {}).get("kind") == "cobranca":
-                        processar_cobranca(page, portal, job)
+                        processar_cobranca(page, portal, job, navegador)
                     else:
                         processar(page, portal, job)
                 except Exception as e:
