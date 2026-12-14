@@ -235,3 +235,43 @@ export async function novaDataFatura(invoiceId: string, novaData: string): Promi
   revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }
+
+/** Devolve ao pagador um pagamento recebido pelo Asaas (PIX ou cartão). Boleto e baixa manual não estornam por aqui. */
+export async function estornarFatura(invoiceId: string): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+
+  const admin = createAdminClient();
+  const { data: fatura } = await admin
+    .from("contract_invoices")
+    .select("id, status, paid_method, asaas_payment_id, patient_contracts!inner(clinic_id)")
+    .eq("id", invoiceId)
+    .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+  if (!fatura) return { success: false, error: "Fatura não encontrada." };
+  if (fatura.status !== "pago") return { success: false, error: "Só uma fatura paga pode ser estornada." };
+  if (!fatura.asaas_payment_id || !["pix", "cartao"].includes(fatura.paid_method ?? "")) {
+    return { success: false, error: "Só pagamentos por PIX ou cartão feitos pelo Asaas podem ser estornados aqui." };
+  }
+
+  const { data: nota } = await (admin as any) // eslint-disable-line @typescript-eslint/no-explicit-any
+    .from("nfse_docs")
+    .select("id")
+    .eq("invoice_id", invoiceId)
+    .eq("status", "autorizada")
+    .maybeSingle();
+  if (nota) return { success: false, error: "Esta fatura tem nota fiscal emitida. Cancele a nota antes de estornar." };
+
+  const cfg = await carregarConfig();
+  if (!cfg) return { success: false, error: "Cobrança não conectada. Abra a aba Cobrança e informe a chave do Asaas." };
+  try {
+    await asaas.estornar(cfg, fatura.asaas_payment_id);
+  } catch (e) {
+    return { success: false, error: e instanceof AsaasError ? e.message : "Não foi possível estornar. Tente de novo." };
+  }
+
+  const { error } = await admin.from("contract_invoices").update({ status: "cancelado", asaas_status: "REFUNDED" }).eq("id", invoiceId);
+  if (error) return { success: false, error: "O Asaas estornou, mas a fatura não foi atualizada aqui. Atualize a página e avise a gestão." };
+  revalidatePath(CONTRATOS_PATH);
+  return { success: true };
+}

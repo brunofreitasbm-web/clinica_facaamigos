@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
-import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton, NovaDataButton } from "./invoice-actions";
+import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton, NovaDataButton, EstornarButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { ParticularesTabs } from "../particulares/particulares-tabs";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
@@ -66,12 +66,13 @@ export default async function SupervisaoContratosPage() {
     invoice_url: string | null;
     pix_code: string | null;
     asaas_error: string | null;
+    paid_method: string | null;
   };
 
   const { data: invoiceRowsRaw } = contractIds.length
     ? await admin
         .from("contract_invoices")
-        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error")
+        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error, paid_method")
         .in("contract_id", contractIds)
         .order("due_date", { ascending: false })
     : { data: [] as InvoiceRow[] };
@@ -275,6 +276,7 @@ export default async function SupervisaoContratosPage() {
                               <span className="text-xs">{formatCurrency(Number(inv.amount))}</span>
                               {inv.status !== "pago" && inv.status !== "cancelado" && <BoletoButton fatura={inv} />}
                               {inv.status !== "pago" && <MarkInvoicePaidButton invoiceId={inv.id} />}
+                              {inv.status === "pago" && (inv.paid_method === "pix" || inv.paid_method === "cartao") && <EstornarButton invoiceId={inv.id} />}
                             </div>
                           ))}
                         </div>

@@ -47,3 +47,9 @@ Responsável com `is_financial` e CPF em `guardians`; senão qualquer responsáv
   - `fa_clinica_cobranca_atraso` → `TWILIO_COBRANCA_ATRASO_TEMPLATE_CONTENT_SID`
   - Variáveis: `1` responsável, `2` criança, `3` valor, `4` vencimento (dd/mm), `5` link. Corpo não começa nem termina com variável. Exemplo (emitida): "Olá, {{1}}! A cobrança de {{2}} no valor de {{3}} vence em {{4}}. Para pagar por PIX ou boleto, acesse: {{5}} Dúvidas? É só responder esta mensagem. FaçaAmigos".
 - Pendente: "Cobrar" avulso (consulta/avaliação sem contrato) a partir do atendimento.
+
+## Painel de recebimentos e estorno (Fase 3)
+- Migration `20261214200000_particular_recebimentos_view.sql` (**não aplicada**): view `metabase_particular_recebimentos` (por mês de vencimento, com o mês anterior ao lado). Sem ela a aba mostra "Os números de recebimentos ainda não foram ativados".
+- Aba **Recebimentos** em Supervisão > Particular (`/supervisao/particulares/painel`): recebido no mês, % em atraso, prazo médio para pagar e saldo do Asaas, todos com comparativo; abaixo, famílias com cobrança vencida. Saldo vem de `GET /finance/balance` com cache de 5 min por instância; falha do Asaas mostra "—".
+- **Estornar** na fatura paga por PIX ou cartão pelo Asaas (confirmação em 2 passos, `estornarFatura`): `POST /payments/{id}/refund`, fatura vira cancelada. Bloqueia se há NFS-e autorizada. Boleto e baixa manual não estornam. **Não testado no sandbox.**
+- Fora desta fase: alerta de divergência no tick. A conciliação já aplica o pagamento do Asaas em fatura aberta, e a baixa manual já cancela o boleto, então o caso que sobra (fatura cancelada aqui e paga lá) é raro e fica anotado.
