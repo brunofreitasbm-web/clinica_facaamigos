@@ -53,3 +53,10 @@ Responsável com `is_financial` e CPF em `guardians`; senão qualquer responsáv
 - Aba **Recebimentos** em Supervisão > Particular (`/supervisao/particulares/painel`): recebido no mês, % em atraso, prazo médio para pagar e saldo do Asaas, todos com comparativo; abaixo, famílias com cobrança vencida. Saldo vem de `GET /finance/balance` com cache de 5 min por instância; falha do Asaas mostra "—".
 - **Estornar** na fatura paga por PIX ou cartão pelo Asaas (confirmação em 2 passos, `estornarFatura`): `POST /payments/{id}/refund`, fatura vira cancelada. Bloqueia se há NFS-e autorizada. Boleto e baixa manual não estornam. **Não testado no sandbox.**
 - Fora desta fase: alerta de divergência no tick. A conciliação já aplica o pagamento do Asaas em fatura aberta, e a baixa manual já cancela o boleto, então o caso que sobra (fatura cancelada aqui e paga lá) é raro e fica anotado.
+
+## NFS-e automática (Fase 4)
+- Migration `20261214210000_nfse_auto.sql` (**não aplicada**): `nfse_config.emitir_automatico` (padrão desligado), `contract_invoices.nfse_auto_tentada_em` e `nfse_auto_error`.
+- O gestor liga em Configurações > Nota Fiscal ("Emitir a nota sozinha quando a mensalidade for paga"). Ligado, o `asaas_tick` emite até 3 notas por rodada das faturas particulares pagas nos últimos 30 dias (`lib/nfse/auto.ts`, regra em `lib/nfse/auto-pure.ts`).
+- Cada fatura é tentada **uma única vez** pelo automático (reserva `nfse_auto_tentada_em` antes de emitir, então dois ticks não repetem). Falha vira texto em `nfse_auto_error` e aparece no botão da lista "Notas fiscais" de Contratos, onde a supervisão tenta de novo.
+- **O ambiente continua `HOMOLOGACAO` (`lib/nfse/dps.ts`): as notas não têm valor fiscal.** Ligar o automático em produção exige antes trocar o ambiente e validar uma nota real com o contador.
+- Não feito: enviar a nota à família por e-mail. Hoje só o XML é guardado; falta gerar o PDF/DANFSe.

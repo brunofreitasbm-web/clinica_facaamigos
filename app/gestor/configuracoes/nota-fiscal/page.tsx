@@ -20,6 +20,9 @@ export default async function NotaFiscalPage() {
     .eq("clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
 
+  // Em consulta separada: sem a coluna nova no banco, o resto da tela continua funcionando.
+  const { data: auto } = await admin.from("nfse_config").select("emitir_automatico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <PageHeader
@@ -28,7 +31,7 @@ export default async function NotaFiscalPage() {
         description="Dados usados para emitir a NFS-e. Ambiente de teste: as notas não têm valor fiscal."
       />
       <PageContainer>
-        <NotaFiscalForm config={data ?? null} />
+        <NotaFiscalForm config={data ? { ...data, emitir_automatico: !!auto?.emitir_automatico } : null} />
       </PageContainer>
     </div>
   );

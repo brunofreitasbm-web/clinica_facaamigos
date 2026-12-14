@@ -67,12 +67,13 @@ export default async function SupervisaoContratosPage() {
     pix_code: string | null;
     asaas_error: string | null;
     paid_method: string | null;
+    nfse_auto_error: string | null;
   };
 
   const { data: invoiceRowsRaw } = contractIds.length
     ? await admin
         .from("contract_invoices")
-        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error, paid_method")
+        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error, paid_method, nfse_auto_error")
         .in("contract_id", contractIds)
         .order("due_date", { ascending: false })
     : { data: [] as InvoiceRow[] };
@@ -212,7 +213,7 @@ export default async function SupervisaoContratosPage() {
                   {emitida(inv.id) ? (
                     <span className="tag-status st-realizada">Nota {notaPorFatura.get(inv.id)?.nfse_numero ?? ""} emitida</span>
                   ) : (
-                    <EmitirNotaButton faturaId={inv.id} erroAnterior={notaPorFatura.get(inv.id)?.erro} />
+                    <EmitirNotaButton faturaId={inv.id} erroAnterior={notaPorFatura.get(inv.id)?.erro ?? inv.nfse_auto_error} />
                   )}
                 </li>
               ))}
