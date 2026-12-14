@@ -11,6 +11,8 @@ import { CLINIC_BRAND } from "@/lib/clinic-identity";
  * item existente apaga o histórico de cobrança dele na tela — acrescente um
  * item novo em vez de renomear.
  *
+ * `article` é o artigo definido que concorda com o documento ("o laudo", "a carteirinha").
+ *
  * Todo texto fecha com o mesmo motivo (o pedido de autorização junto ao
  * plano fica parado sem o documento): é o que faz a família responder, e é a
  * informação que a recepção repetia à mão em cada conversa.
@@ -18,6 +20,7 @@ import { CLINIC_BRAND } from "@/lib/clinic-identity";
 export const MISSING_DOCUMENT_TEMPLATES = [
   {
     key: "laudo_medico",
+    article: "o",
     label: "Laudo médico",
     // Primeiro da lista de propósito: é a cobrança recorrente do dia a dia —
     // sem laudo com CID o convênio nem abre a análise da autorização.
@@ -25,26 +28,31 @@ export const MISSING_DOCUMENT_TEMPLATES = [
   },
   {
     key: "pedido_medico",
+    article: "o",
     label: "Pedido médico",
     documentName: "*pedido médico* atualizado, com o CID e a quantidade de sessões",
   },
   {
     key: "carteirinha",
+    article: "a",
     label: "Carteirinha",
     documentName: "*carteirinha do plano de saúde* (frente e verso, com a validade legível)",
   },
   {
     key: "documento_responsavel",
+    article: "o",
     label: "Doc. do responsável",
     documentName: "*documento do responsável* (RG ou CNH, com CPF)",
   },
   {
     key: "certidao_nascimento",
+    article: "a",
     label: "Certidão de nascimento",
     documentName: "*certidão de nascimento da criança*",
   },
   {
     key: "comprovante_residencia",
+    article: "o",
     label: "Comprovante de residência",
     documentName: "*comprovante de residência* dos últimos 3 meses",
   },
@@ -114,7 +122,7 @@ export function buildMissingDocumentMessage(
   return [
     `Olá! Aqui é da ${CLINIC_BRAND}. 💙`,
     "",
-    `Para darmos início ao processo de autorização ${child} junto ao plano de saúde, ainda está faltando o ${template.documentName}.`,
+    `Para darmos início ao processo de autorização ${child} junto ao plano de saúde, ainda está faltando ${template.article} ${template.documentName}.`,
     "",
     "Pode enviar por aqui mesmo: uma foto legível ou o PDF já resolve.",
     "",
