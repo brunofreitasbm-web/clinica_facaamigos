@@ -23,6 +23,8 @@ import { revalidatePath } from "next/cache";
 import { scheduleEvaluation } from "@/app/recepcao/pacientes/[id]/stage-actions";
 import { rescheduleAppointmentAction } from "@/app/recepcao/agenda/session-actions";
 import { sendEvaluationConfirmationNotification } from "@/lib/evaluation-confirmation";
+import { sendPatientFeedbackConfirmationNotification } from "@/lib/patient-feedback-confirmation";
+import { findValidPsychologyAuthorizationId } from "@/lib/active-authorization";
 import { allocateEvaluator } from "@/lib/evaluation-allocation";
 import { computeEvaluationOfferSlots } from "@/lib/evaluation-offer-slots";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
@@ -136,6 +138,7 @@ export type PendingConfirmationItem = {
   roomId: string;
   roomName: string;
   offerId?: string;
+  isPatientFeedback?: boolean;
 };
 
 export async function getPendingConfirmationsAction(): Promise<
@@ -147,9 +150,9 @@ export async function getPendingConfirmationsAction(): Promise<
     const admin = createAdminClient();
     const { data: appointments, error } = await admin
       .from("appointments")
-      .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)")
+      .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, is_patient_feedback, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)")
       .eq("is_provisional", true)
-      .eq("is_evaluation", true)
+      .or("is_evaluation.eq.true,is_patient_feedback.eq.true")
       // Só o que ainda espera o OK: avaliação já realizada/em atendimento/falta
       // mantém is_provisional=true (guard de autorização no checkout) mas não é pendência.
       .not("status", "in", "(cancelada_familia,cancelada_terapeuta,cancelada_clinica,remarcada,realizada,em_atendimento,falta_familia,falta_terapeuta)")
@@ -190,6 +193,7 @@ export async function getPendingConfirmationsAction(): Promise<
         roomId: a.room_id,
         roomName: room?.name ?? "Sala",
         offerId: offerByAppt.get(a.id),
+        isPatientFeedback: Boolean(a.is_patient_feedback),
       };
     });
 
@@ -514,7 +518,7 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
 
   const { data: appointment, error: fetchErr } = await admin
     .from("appointments")
-    .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, status, checkin_at")
+    .select("id, patient_id, therapist_id, room_id, starts_at, ends_at, is_provisional, is_patient_feedback, status, checkin_at")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -526,11 +530,16 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
   // o agendamento e mandava aviso de confirmação à família depois do atendimento.
   if (appointment.status === "realizada" || appointment.checkin_at) {
     revalidatePath("/supervisao");
-    return { success: false, error: "Esta avaliação já foi realizada; não precisa de confirmação." };
+    return { success: false, error: "Este atendimento já foi realizado; não precisa de confirmação." };
   }
 
+  const [date, fullTime] = new Date(appointment.starts_at)
+    .toLocaleString("sv-SE", { timeZone: CLINIC_TIMEZONE })
+    .split(" ");
+  const time = fullTime.slice(0, 5);
+
   // Horário escolhido pelo responsável na oferta automática: a RPC confirma
-  // appointment e oferta juntos; depois do aviso segue o link da anamnese.
+  // appointment e oferta juntos.
   const offer = await getActiveOfferForAppointment(appointmentId);
   if (offer) {
     const { data: rpc, error: rpcErr } = await admin.rpc(
@@ -545,7 +554,7 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
     const { error: updateErr } = await admin
       .from("appointments")
       .update({
-        is_provisional: false,
+        is_provisional: appointment.is_patient_feedback ? true : false,
         confirmed_at: new Date().toISOString(),
         confirmed_via: "whatsapp_supervisor_ok",
         status: "confirmada",
@@ -557,10 +566,27 @@ export async function confirmEvaluationAppointmentAction(appointmentId: string):
     }
   }
 
-  const [date, fullTime] = new Date(appointment.starts_at)
-    .toLocaleString("sv-SE", { timeZone: CLINIC_TIMEZONE })
-    .split(" ");
-  const time = fullTime.slice(0, 5);
+  if (appointment.is_patient_feedback) {
+    // Devolutiva consome sessão de Psicologia se houver guia vigente com saldo, sem bloquear se não houver.
+    const psychologyAuthId = await findValidPsychologyAuthorizationId(admin, appointment.patient_id, date);
+    if (psychologyAuthId) {
+      await admin
+        .from("appointments")
+        .update({ authorization_id: psychologyAuthId, is_provisional: false })
+        .eq("id", appointmentId);
+    }
+
+    const fbNotice = await sendPatientFeedbackConfirmationNotification({
+      patientId: appointment.patient_id,
+      supervisorId: appointment.therapist_id,
+      roomId: appointment.room_id,
+      date,
+      time,
+    });
+    const warning = fbNotice?.success === false ? fbNotice.error : undefined;
+    revalidatePath("/supervisao");
+    return { success: true, warning };
+  }
 
   // Disparar WhatsApp com a confirmação final (já com as orientações). É a mensagem final:
   // sem convite/botões de pré-anamnese (fluxo descontinuado).

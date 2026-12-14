@@ -1,8 +1,18 @@
 import { classifyAppointmentKind, KIND_STYLE, THERAPIST_KIND_LABEL } from "@/lib/appointment-status-style";
 
-/** Selo colorido na área do Terapeuta: Anamnese (amarelo) e Sessão avulsa (vermelho). Terapia recorrente não leva selo. */
-export function SessionKindTag({ isEvaluation, isProvisional, discipline }: { isEvaluation: boolean; isProvisional: boolean; discipline: string }) {
-  const kind = classifyAppointmentKind({ isEvaluation, isProvisional, discipline });
+/** Selo colorido na área do Terapeuta: Anamnese, Devolutiva e Sessão avulsa. Terapia recorrente não leva selo. */
+export function SessionKindTag({
+  isEvaluation,
+  isProvisional,
+  isPatientFeedback,
+  discipline,
+}: {
+  isEvaluation: boolean;
+  isProvisional: boolean;
+  isPatientFeedback?: boolean;
+  discipline: string;
+}) {
+  const kind = classifyAppointmentKind({ isEvaluation, isProvisional, isPatientFeedback, discipline });
   const label = THERAPIST_KIND_LABEL[kind];
   if (!label) return null;
   const s = KIND_STYLE[kind];

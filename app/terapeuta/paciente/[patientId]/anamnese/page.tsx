@@ -2,9 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { AnamnesePanel } from "@/components/anamnese-panel";
 import { canConductFirstAssessment } from "@/lib/anamnese-access";
 import { logRecordAccess } from "@/lib/record-access-log";
+import { CompleteEvaluationsButton } from "@/app/terapeuta/complete-evaluations-button";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,13 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
   // sem revelar nada sobre o paciente.
   if (!(await canConductFirstAssessment(supabase, user.id, patientId))) notFound();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: completionRow } = await (createAdminClient() as any)
+    .from("patients")
+    .select("evaluations_completed_at")
+    .eq("id", patientId)
+    .maybeSingle();
+
   await logRecordAccess(supabase, patientId, "anamnese");
 
   return (
@@ -45,6 +54,12 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
             ← Ficha de {patient.full_name}
           </Link>
         </div>
+        <CompleteEvaluationsButton
+          patientId={patientId}
+          patientName={patient.full_name}
+          alreadyCompleted={Boolean((completionRow as { evaluations_completed_at?: string | null } | null)?.evaluations_completed_at)}
+          variant="banner"
+        />
         <AnamnesePanel
           patientId={patientId}
           returnHref={`/terapeuta/paciente/${patientId}`}

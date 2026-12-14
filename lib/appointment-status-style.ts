@@ -71,6 +71,7 @@ export function classifyAppointmentKind(appointment: {
 /** Nomes usados na área do Terapeuta (a recepção chama a "provisória" de sessão avulsa). */
 export const THERAPIST_KIND_LABEL: Partial<Record<AppointmentKind, string>> = {
   avaliacao: "Anamnese",
+  devolutiva_paciente: "Devolutiva",
   provisoria: "Sessão avulsa",
 };
 

@@ -18,8 +18,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { CLINIC_NAME } from "@/lib/clinic-identity";
-import { civilDateInTimeZone } from "@/lib/timezone";
-import { canResuggest } from "@/lib/evaluation-offer-slots-pure";
+import { civilDateInTimeZone, todayInTimeZone } from "@/lib/timezone";
+import { canResuggest, DEVOLUTIVA_OFFER_PAGE_SIZE, devolutivaMinOfferDate } from "@/lib/evaluation-offer-slots-pure";
 import { findOrCreateConversation, formatE164Phone, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { resetChatbotSession } from "@/lib/chatbot-session";
 import { recordBotMessage } from "@/lib/bot-outbound-log";
@@ -50,12 +50,16 @@ const MAX_INVALID_REPLIES = 2;
 type Loose = SupabaseClient<any>;
 const loose = () => createAdminClient() as unknown as Loose;
 
+export type OfferKind = "avaliacao" | "devolutiva";
+
 type OfferRow = {
   id: string;
   clinic_id: string;
   patient_id: string;
   phone_e164: string;
   status: string;
+  offer_kind?: OfferKind | null;
+  min_offer_date?: string | null;
   offered_slots: EvaluationOfferSlot[] | null;
   page: number;
   offer_anchor_date: string | null;
@@ -63,6 +67,19 @@ type OfferRow = {
   sent_at: string | null;
   reminder_sent_at: string | null;
 };
+
+function isDevolutivaOffer(row: Pick<OfferRow, "offer_kind">): boolean {
+  return row.offer_kind === "devolutiva";
+}
+
+function slotOptionsForRow(row: Pick<OfferRow, "offer_kind" | "min_offer_date">) {
+  if (!isDevolutivaOffer(row)) return {};
+  return {
+    minDate: row.min_offer_date ?? devolutivaMinOfferDate(todayInTimeZone(CLINIC_TIMEZONE)),
+    pageSize: DEVOLUTIVA_OFFER_PAGE_SIZE,
+    preferDistinctDays: true,
+  };
+}
 
 /** Âncora da janela: data (fuso da clínica) do 1º horário da lista. */
 function anchorOf(slots: EvaluationOfferSlot[]): string | null {
@@ -228,6 +245,7 @@ export async function startEvaluationOffer(params: {
     .from("evaluation_offers")
     .select("id")
     .eq("patient_id", params.patientId)
+    .eq("offer_kind", "avaliacao")
     .in("status", OPEN_OFFER_STATUSES)
     .limit(1)
     .maybeSingle();
@@ -271,6 +289,7 @@ export async function startEvaluationOffer(params: {
     .from("evaluation_offers")
     .select("id, expires_at")
     .eq("phone_e164", phone)
+    .eq("offer_kind", "avaliacao")
     .eq("status", "aguardando_interesse")
     .not("sent_at", "is", null)
     .limit(1)
@@ -324,7 +343,7 @@ export async function startEvaluationOffer(params: {
   if (insertError || !offer) {
     // 23505 = outra chamada simultânea criou a oferta viva primeiro.
     if (insertError?.code === "23505") {
-      const { data: winner } = await admin.from("evaluation_offers").select("id").eq("patient_id", params.patientId).in("status", OPEN_OFFER_STATUSES).limit(1).maybeSingle();
+      const { data: winner } = await admin.from("evaluation_offers").select("id").eq("patient_id", params.patientId).eq("offer_kind", "avaliacao").in("status", OPEN_OFFER_STATUSES).limit(1).maybeSingle();
       if (winner) return { status: "duplicate", offerId: winner.id };
     }
     return { status: "failed", error: "Não foi possível registrar a oferta." };
@@ -364,6 +383,163 @@ export async function startEvaluationOffer(params: {
       lead_id: null,
       current_step: STEP_INTEREST,
       collected_data: { offer_id: offer.id, child_name: childName },
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "phone_number" },
+  );
+
+  return { status: "sent", offerId: offer.id };
+}
+
+/**
+ * Dispara a oferta automática de agendamento da sessão de devolutiva via
+ * WhatsApp assim que o avaliador confirma o término das avaliações do paciente.
+ * Regras: 2 opções de data/horário a partir de D+6, com qualquer avaliador livre.
+ */
+export async function startDevolutivaOffer(params: {
+  patientId: string;
+  clinicId?: string;
+}): Promise<StartOfferResult> {
+  const admin = loose();
+  const clinicId = params.clinicId ?? DEV_CLINIC_ID;
+
+  const { data: existing } = await admin
+    .from("evaluation_offers")
+    .select("id")
+    .eq("patient_id", params.patientId)
+    .eq("offer_kind", "devolutiva")
+    .in("status", OPEN_OFFER_STATUSES)
+    .limit(1)
+    .maybeSingle();
+  if (existing) return { status: "duplicate", offerId: existing.id };
+
+  const nowIso = new Date().toISOString();
+  const [{ data: patient }, { data: guardians }, { data: futureDevolutivas }] = await Promise.all([
+    admin.from("patients").select("full_name").eq("id", params.patientId).maybeSingle(),
+    admin.from("guardians").select("full_name, phone, is_financial").eq("patient_id", params.patientId),
+    admin
+      .from("appointments")
+      .select("id")
+      .eq("patient_id", params.patientId)
+      .eq("is_patient_feedback", true)
+      .in("status", ["agendada", "confirmada"])
+      .gt("ends_at", nowIso)
+      .limit(1),
+  ]);
+
+  if ((futureDevolutivas ?? []).length > 0) {
+    return { status: "already_evaluated", error: "Esta criança já tem uma sessão de devolutiva agendada." };
+  }
+
+  const guardianList = (guardians ?? []) as { full_name: string | null; phone: string | null; is_financial: boolean | null }[];
+  const guardian = guardianList.find((g) => g.is_financial && g.phone) ?? guardianList.find((g) => g.phone);
+  const phone = formatE164Phone(guardian?.phone ?? "");
+  const childName = (patient as { full_name?: string } | null)?.full_name ?? "seu(sua) filho(a)";
+  const minOfferDate = devolutivaMinOfferDate(todayInTimeZone(CLINIC_TIMEZONE));
+
+  const recordFailure = async (status: "falhou" | "sem_horario", error: string) => {
+    const { data } = await admin
+      .from("evaluation_offers")
+      .insert({
+        clinic_id: clinicId,
+        patient_id: params.patientId,
+        offer_kind: "devolutiva",
+        min_offer_date: minOfferDate,
+        phone_e164: phone || "-",
+        status,
+        last_error: error,
+      })
+      .select("id")
+      .maybeSingle();
+    return data?.id as string | undefined;
+  };
+
+  if (!phone) {
+    const offerId = await recordFailure("falhou", "Responsável sem telefone cadastrado.");
+    return { status: "no_phone", offerId, error: "Responsável sem telefone cadastrado." };
+  }
+
+  const { data: session } = await admin.from("chatbot_sessions").select("current_step, flow, updated_at, collected_data").eq("phone_number", phone).maybeSingle();
+  const free = isPhoneFreeForOffer(session, EVAL_OFFER_FLOW, Date.now(), childName);
+  if (!free) {
+    const error = "Este telefone está em outro atendimento automático no momento.";
+    const offerId = await recordFailure("falhou", error);
+    return { status: "busy", offerId, error };
+  }
+
+  const probe = await computeEvaluationOfferSlots(admin, clinicId, {
+    page: 0,
+    minDate: minOfferDate,
+    pageSize: DEVOLUTIVA_OFFER_PAGE_SIZE,
+    preferDistinctDays: true,
+  });
+  if (probe.length === 0) {
+    const error = "Nenhum horário livre de devolutiva a partir de 6 dias nos próximos 21 dias.";
+    const offerId = await recordFailure("sem_horario", error);
+    return { status: "no_slots", offerId, error };
+  }
+
+  const now = Date.now();
+  const { data: offer, error: insertError } = await admin
+    .from("evaluation_offers")
+    .insert({
+      clinic_id: clinicId,
+      patient_id: params.patientId,
+      offer_kind: "devolutiva",
+      min_offer_date: minOfferDate,
+      phone_e164: phone,
+      status: "aguardando_interesse",
+      sent_at: new Date(now).toISOString(),
+      expires_at: new Date(now + EXPIRE_AFTER_MS).toISOString(),
+    })
+    .select("id")
+    .maybeSingle();
+
+  if (insertError || !offer) {
+    if (insertError?.code === "23505") {
+      const { data: winner } = await admin
+        .from("evaluation_offers")
+        .select("id")
+        .eq("patient_id", params.patientId)
+        .eq("offer_kind", "devolutiva")
+        .in("status", OPEN_OFFER_STATUSES)
+        .limit(1)
+        .maybeSingle();
+      if (winner) return { status: "duplicate", offerId: winner.id };
+    }
+    return { status: "failed", error: "Não foi possível registrar a oferta de devolutiva." };
+  }
+
+  const guardianName = firstName(guardian?.full_name, "responsável");
+  const text =
+    `Olá, ${guardianName}! 💙\n\n` +
+    `Finalizamos todas as avaliações de *${childName}* no FaçaAmigos e já podemos agendar a *sessão de devolutiva*.\n\n` +
+    `Podemos enviar 2 opções de data para você escolher? Responda *1* para ver os horários, ou *2* se preferir deixar para depois.\n\n${BRAND_LINE}`;
+
+  const contentSid = getTwilioContentSidForCategory("agendamento_devolutiva");
+  const send = await sendAndLog({
+    patientId: params.patientId,
+    phoneE164: phone,
+    text,
+    ...(contentSid ? { contentSid, contentVariables: { "1": guardianName, "2": childName } } : {}),
+  });
+
+  if (!send.success) {
+    const error = contentSid
+      ? (send.error ?? "Falha ao enviar o template de devolutiva.")
+      : "Template de devolutiva não configurado (TWILIO_DEVOLUTIVA_OFFER_TEMPLATE_CONTENT_SID) e a janela de 24h está fechada.";
+    await admin.from("evaluation_offers").update({ status: "falhou", last_error: error, updated_at: new Date().toISOString() }).eq("id", offer.id);
+    return { status: "failed", offerId: offer.id, error };
+  }
+
+  await admin.from("evaluation_offers").update({ first_message_sid: send.messageId ?? null, updated_at: new Date().toISOString() }).eq("id", offer.id);
+  await admin.from("chatbot_sessions").upsert(
+    {
+      phone_number: phone,
+      flow: EVAL_OFFER_FLOW,
+      lead_id: null,
+      current_step: STEP_INTEREST,
+      collected_data: { offer_id: offer.id, child_name: childName, offer_kind: "devolutiva" },
       updated_at: new Date().toISOString(),
     },
     { onConflict: "phone_number" },
@@ -438,11 +614,14 @@ export async function processEvaluationOfferStep(params: {
     return { handled: true, replyMessage: hint };
   };
 
+  const isDevolutiva = isDevolutivaOffer(row);
+  const kindLabel = isDevolutiva ? "sessão de devolutiva" : "1ª avaliação";
+
   const cancel = async (): Promise<EvaluationOfferBotResult> => {
     await touch({ status: "cancelado" });
-    await closeGroupMembers(admin, phone, "cancelado", row.id);
+    if (!isDevolutiva) await closeGroupMembers(admin, phone, "cancelado", row.id);
     await setSessionIdle(phone);
-    return { handled: true, replyMessage: "Tudo bem! 💙 Quando quiser agendar a 1ª avaliação, é só nos chamar por aqui." };
+    return { handled: true, replyMessage: `Tudo bem! 💙 Quando quiser agendar a ${kindLabel}, é só nos chamar por aqui.` };
   };
 
   // --- Passo 1: quer agendar? -------------------------------------------------
@@ -454,17 +633,21 @@ export async function processEvaluationOfferStep(params: {
       return { handled: true, replyMessage: "Certo! 💙 Vou chamar um atendente da nossa equipe para te ajudar por aqui." };
     }
     if (reply.kind !== "yes") {
-      return registerInvalid("Para agendar a 1ª avaliação, responda *1*. Se preferir deixar para depois, responda *2*.");
+      return registerInvalid(`Para agendar a ${kindLabel}, responda *1*. Se preferir deixar para depois, responda *2*.`);
     }
 
-    const members = await findGroupMembers(admin, phone, row.id);
+    const members = isDevolutiva ? [] : await findGroupMembers(admin, phone, row.id);
     const groupIds = [row.id, ...members.map((m) => m.id)];
-    const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, groupSize: groupIds.length });
+    const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, {
+      page: 0,
+      groupSize: groupIds.length,
+      ...slotOptionsForRow(row),
+    });
     if (slots.length === 0) {
       const lastError = groupIds.length > 1 ? "Nenhum horário seguido livre para os irmãos." : "Nenhum horário livre no momento da resposta.";
       await admin.from("evaluation_offers").update({ status: "sem_horario", last_error: lastError, updated_at: new Date().toISOString() }).in("id", groupIds);
       await setSessionIdle(phone);
-      return { handled: true, replyMessage: "No momento não temos horários livres para a 1ª avaliação. 💙 Nossa equipe vai entrar em contato assim que abrir uma vaga." };
+      return { handled: true, replyMessage: `No momento não temos horários livres para a ${kindLabel}. 💙 Nossa equipe vai entrar em contato assim que abrir uma vaga.` };
     }
 
     await touch({ status: "aguardando_escolha", offered_slots: slots, page: 0, invalid_attempts: 0, offer_anchor_date: anchorOf(slots) });
@@ -475,7 +658,10 @@ export async function processEvaluationOfferStep(params: {
       .from("chatbot_sessions")
       .update({ current_step: STEP_CHOICE, collected_data: { ...(session.collected_data as object), group_offer_ids: groupIds }, updated_at: new Date().toISOString() })
       .eq("phone_number", phone);
-    await sendSlotList(row, slots, await groupIntro(admin, groupIds, "Ótimo! 💙 Escolha o melhor horário para a 1ª avaliação:"));
+    const intro = isDevolutiva
+      ? "Ótimo! 💙 Escolha uma das opções de data para a sessão de devolutiva:"
+      : "Ótimo! 💙 Escolha o melhor horário para a 1ª avaliação:";
+    await sendSlotList(row, slots, await groupIntro(admin, groupIds, intro));
     return { handled: true, replyMessage: "" };
   }
 
@@ -488,7 +674,7 @@ export async function processEvaluationOfferStep(params: {
 
     if (reply.kind === "stop") return cancel();
     if (reply.kind === "resend") {
-      await sendSlotList(row, slots, await groupIntro(admin, groupIds, "Estes são os horários disponíveis para a 1ª avaliação:"));
+      await sendSlotList(row, slots, await groupIntro(admin, groupIds, `Estes são os horários disponíveis para a ${kindLabel}:`));
       return { handled: true, replyMessage: "" };
     }
     if (reply.kind === "human") {
@@ -499,7 +685,12 @@ export async function processEvaluationOfferStep(params: {
     if (reply.kind === "none") {
       const nextPage = row.page + 1;
       const next = canResuggest(row.page)
-        ? await computeEvaluationOfferSlots(admin, row.clinic_id, { page: nextPage, anchorDate: row.offer_anchor_date, groupSize })
+        ? await computeEvaluationOfferSlots(admin, row.clinic_id, {
+            page: nextPage,
+            anchorDate: row.offer_anchor_date,
+            groupSize,
+            ...slotOptionsForRow(row),
+          })
         : [];
       if (next.length === 0) {
         await escalateToHuman(phone, "sem_mais_horarios");
@@ -552,7 +743,12 @@ export async function processEvaluationOfferStep(params: {
 
       if (failed.conflict) {
         // Horário tomado por outra família (ou fora da janela): recalcula a lista em vez de repetir a velha.
-        const fresh = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, anchorDate: row.offer_anchor_date, groupSize });
+        const fresh = await computeEvaluationOfferSlots(admin, row.clinic_id, {
+          page: 0,
+          anchorDate: row.offer_anchor_date,
+          groupSize,
+          ...slotOptionsForRow(row),
+        });
         if (fresh.length === 0) {
           await escalateToHuman(phone, "sem_mais_horarios");
           return { handled: true, replyMessage: "Esse horário acabou de ser reservado e não temos outros livres agora. 💙 Vou chamar um atendente para te ajudar." };
@@ -614,11 +810,15 @@ export async function cancelEvaluationOffer(offerId: string): Promise<{ success:
  * escolher um horário (2ª avaliação) e receber lembrete/confirmação em dobro.
  * Se ele já escolheu (aguardando_supervisor), já existe um horário reservado: recusa.
  */
-export async function releaseOfferForManualScheduling(patientId: string): Promise<{ success: true } | { success: false; error: string }> {
+export async function releaseOfferForManualScheduling(
+  patientId: string,
+  offerKind: OfferKind = "avaliacao",
+): Promise<{ success: true } | { success: false; error: string }> {
   const { data } = await loose()
     .from("evaluation_offers")
     .select("id, status")
     .eq("patient_id", patientId)
+    .eq("offer_kind", offerKind)
     .in("status", OPEN_OFFER_STATUSES)
     .limit(1)
     .maybeSingle();
@@ -643,15 +843,19 @@ export async function reofferAfterRejection(offerId: string): Promise<{ success:
   const row = data as OfferRow | null;
   if (!row || row.status !== "aguardando_escolha") return { success: false, error: "Oferta não está aguardando escolha." };
 
-  const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0 });
+  const isDevolutiva = isDevolutivaOffer(row);
+  const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, ...slotOptionsForRow(row) });
   if (slots.length === 0) return { success: false, error: "Nenhum horário livre para reofertar." };
 
   await admin.from("evaluation_offers").update({ offered_slots: slots, page: 0, offer_anchor_date: anchorOf(slots), updated_at: new Date().toISOString() }).eq("id", offerId);
   await admin.from("chatbot_sessions").upsert(
-    { phone_number: row.phone_e164, flow: EVAL_OFFER_FLOW, lead_id: null, current_step: STEP_CHOICE, collected_data: { offer_id: offerId }, updated_at: new Date().toISOString() },
+    { phone_number: row.phone_e164, flow: EVAL_OFFER_FLOW, lead_id: null, current_step: STEP_CHOICE, collected_data: { offer_id: offerId, offer_kind: row.offer_kind ?? "avaliacao" }, updated_at: new Date().toISOString() },
     { onConflict: "phone_number" },
   );
-  const send = await sendSlotList(row, slots, "Precisamos reagendar a 1ª avaliação. 💙 Estas são as novas opções:");
+  const intro = isDevolutiva
+    ? "Precisamos reagendar a sessão de devolutiva. 💙 Estas são as novas opções:"
+    : "Precisamos reagendar a 1ª avaliação. 💙 Estas são as novas opções:";
+  const send = await sendSlotList(row, slots, intro);
   return send.success ? { success: true } : { success: false, error: send.error };
 }
 
@@ -689,15 +893,22 @@ export async function tickEvaluationOffers(nowMs: number = Date.now()): Promise<
       // não só desde o template: quem acabou de responder ainda está dentro da janela.
       if ((await msSinceLastContact(admin, row, nowMs)) < REMINDER_AFTER_MS) continue;
       const { guardianName, childName } = await getOfferNames(admin, row.patient_id);
-      const text =
-        `Olá, ${guardianName}! 💙\n\n` +
-        `Ainda aguardamos sua resposta para agendar a 1ª avaliação de *${childName}*, autorizada pelo plano de saúde. ` +
-        // Em texto livre, "1" já é o 1º horário de quem recebeu a lista; os botões do template (Ver horários) valem nos dois estados.
-        (row.status === "aguardando_interesse"
-          ? `Responda *1* para ver os horários, ou *2* se preferir deixar para depois.`
-          : `Os horários continuam disponíveis: responda com o *número* do horário que preferir.`) +
-        `\n\n${BRAND_LINE}`;
-      const contentSid = getTwilioContentSidForCategory("lembrete_avaliacao");
+      const isDevolutiva = isDevolutivaOffer(row);
+      const text = isDevolutiva
+        ? `Olá, ${guardianName}! 💙\n\n` +
+          `Ainda aguardamos sua resposta para agendar a sessão de devolutiva de *${childName}*. ` +
+          (row.status === "aguardando_interesse"
+            ? `Responda *1* para ver as 2 opções de data, ou *2* se preferir deixar para depois.`
+            : `As opções continuam disponíveis: responda com o *número* da data que preferir.`) +
+          `\n\n${BRAND_LINE}`
+        : `Olá, ${guardianName}! 💙\n\n` +
+          `Ainda aguardamos sua resposta para agendar a 1ª avaliação de *${childName}*, autorizada pelo plano de saúde. ` +
+          // Em texto livre, "1" já é o 1º horário de quem recebeu a lista; os botões do template (Ver horários) valem nos dois estados.
+          (row.status === "aguardando_interesse"
+            ? `Responda *1* para ver os horários, ou *2* se preferir deixar para depois.`
+            : `Os horários continuam disponíveis: responda com o *número* do horário que preferir.`) +
+          `\n\n${BRAND_LINE}`;
+      const contentSid = getTwilioContentSidForCategory(isDevolutiva ? "lembrete_devolutiva" : "lembrete_avaliacao");
       const send = await sendAndLog({
         patientId: row.patient_id,
         phoneE164: row.phone_e164,

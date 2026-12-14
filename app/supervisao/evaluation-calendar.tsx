@@ -26,6 +26,7 @@ import {
 import type { EvaluationCalendarAppointment, EvaluationPoolItem } from "@/lib/evaluation-agenda";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { aguardaConfirmacao } from "@/lib/evaluation-pending-pure";
+import { getEvaluationCalendarCardStyle } from "@/lib/evaluation-calendar-card-pure";
 import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
 import { addCalendarDays, mondayOf } from "@/lib/period";
@@ -622,7 +623,7 @@ export function EvaluationCalendar({
               }),
             120_000,
           );
-          toast("Um responsável escolheu o horário da 1ª avaliação — confira o card piscando na agenda e confirme.", "info");
+          toast("Um responsável escolheu o horário pelo WhatsApp — confira o card piscando na agenda e confirme.", "info");
         }
         scheduleRefresh();
       })
@@ -956,16 +957,23 @@ export function EvaluationCalendar({
         </div>
       )}
 
-      {legendTherapists.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legenda de avaliadores">
-          {legendTherapists.map((t) => (
-            <li key={t.id} className="flex items-center gap-1.5">
-              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} />
-              {t.name}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legenda da agenda">
+        <li className="flex items-center gap-1.5 font-medium text-ink">
+          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-paper)", borderColor: "var(--color-neutral-600)" }} />
+          Anamnese
+        </li>
+        <li className="flex items-center gap-1.5 font-medium text-ink">
+          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-accent-2-100)", borderColor: "var(--color-accent-2-700)" }} />
+          Devolutiva
+        </li>
+        {legendTherapists.length > 0 && <li aria-hidden className="text-ink-faint">·</li>}
+        {legendTherapists.map((t) => (
+          <li key={t.id} className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} />
+            {t.name}
+          </li>
+        ))}
+      </ul>
 
       {pendingConfirmations.length > 0 && (
         <div className="rounded-xl border-2 border-status-pending bg-status-pending-soft p-4 shadow-sm animate-in fade-in">
@@ -997,7 +1005,19 @@ export function EvaluationCalendar({
                   className="flex items-center justify-between gap-3 rounded-lg border-2 border-status-pending bg-white p-3 shadow-xs hover:border-status-pending hover:shadow-sm transition-all"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-ink">{p.patientName}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs font-bold text-ink">{p.patientName}</p>
+                      <span
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
+                        style={
+                          p.isPatientFeedback
+                            ? { background: "var(--color-accent-2-100)", color: "var(--color-accent-2-700)" }
+                            : { background: "var(--color-paper)", color: "var(--color-ink)" }
+                        }
+                      >
+                        {p.isPatientFeedback ? "Devolutiva" : "Anamnese"}
+                      </span>
+                    </div>
                     <p className="text-[11px] font-semibold text-status-pending-text">
                       📅 {dateFormatted} às {timeFormatted}
                     </p>
@@ -1169,6 +1189,7 @@ export function EvaluationCalendar({
                       const durationMinutes = Math.max(30, (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000);
                       const top = (startMinutes / ROW_MINUTES) * ROW_HEIGHT_PX;
                       const height = (durationMinutes / ROW_MINUTES) * ROW_HEIGHT_PX;
+                      const cardStyle = getEvaluationCalendarCardStyle(a);
                       return (
                         <div
                           key={a.id}
@@ -1185,18 +1206,18 @@ export function EvaluationCalendar({
                             e.dataTransfer.setData("application/json", JSON.stringify(payload));
                           }}
                           className={`grid-cell-focusable absolute left-1 right-1 cursor-pointer overflow-hidden rounded-[14px] p-2 text-xs shadow-xs hover:ring-2 active:cursor-grabbing transition-all hover:scale-[1.01] ${
-                            aguardaConfirmacao(a)
+                            cardStyle.isPending
                               ? "border-2 border-status-pending bg-status-pending-soft ring-2 ring-status-pending/50 hover:ring-status-pending shadow-md"
-                              : "border border-neutral-600 bg-paper hover:ring-chart/50"
+                              : "border hover:ring-chart/50"
                           } ${flashIds.has(a.id) ? "animate-pulse ring-4 ring-status-pending" : ""}`}
                           style={{
                             top,
                             height,
-                            background: aguardaConfirmacao(a) ? "var(--color-status-pending-soft)" : "var(--color-paper)",
-                            borderColor: aguardaConfirmacao(a) ? "var(--color-status-pending)" : "var(--color-neutral-600)",
+                            background: cardStyle.background,
+                            borderColor: cardStyle.borderColor,
                           }}
-                          title={`${a.patientName} · ${timeLabel(a.startsAt, CLINIC_TIMEZONE)} · ${a.therapistName} · ${a.roomName}${
-                            aguardaConfirmacao(a) ? " (⏳ Aguardando aprovação do supervisor — clique para confirmar e enviar WhatsApp)" : ""
+                          title={`${cardStyle.kindLabel} · ${a.patientName} · ${timeLabel(a.startsAt, CLINIC_TIMEZONE)} · ${a.therapistName} · ${a.roomName}${
+                            cardStyle.isPending ? " (⏳ Aguardando aprovação do supervisor — clique para confirmar e enviar WhatsApp)" : ""
                           } — clique para editar/confirmar/desmarcar`}
                         >
                           <div className="flex items-center justify-between gap-1 leading-snug">
@@ -1208,16 +1229,23 @@ export function EvaluationCalendar({
                               />
                               <span className="truncate">{a.patientName}</span>
                             </p>
-                            {aguardaConfirmacao(a) && (
+                            {cardStyle.isPending ? (
                               <span className="shrink-0 rounded bg-status-pending-text px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-xs animate-pulse">
-                                ⚡ PENDENTE
+                                {cardStyle.badgeText}
                               </span>
-                            )}
+                            ) : cardStyle.badgeText ? (
+                              <span
+                                className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold"
+                                style={{ background: "var(--color-accent-2-200)", color: "var(--color-accent-2-800)" }}
+                              >
+                                {cardStyle.badgeText}
+                              </span>
+                            ) : null}
                           </div>
                           <p className="truncate text-ink-soft text-[11px] mt-0.5 font-medium">
                             {timeLabel(a.startsAt, CLINIC_TIMEZONE)}
                           </p>
-                          {aguardaConfirmacao(a) && (
+                          {cardStyle.isPending && (
                             <div className="mt-1 flex items-center justify-between gap-1 rounded bg-status-pending-soft/90 px-1.5 py-0.5 text-[10px] font-bold text-status-pending-text border border-status-pending">
                               <span className="flex items-center gap-1 truncate">
                                 👉 Clique p/ confirmar

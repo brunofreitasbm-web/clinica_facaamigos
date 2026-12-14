@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { sendPatientFeedbackConfirmationNotification } from "@/lib/patient-feedback-confirmation";
+import { findValidPsychologyAuthorizationId } from "@/lib/active-authorization";
+import { releaseOfferForManualScheduling } from "@/lib/evaluation-offer";
 import type { ActionResult } from "@/lib/action-result";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
@@ -107,9 +109,15 @@ export async function bookPatientFeedbackAction(params: {
     .maybeSingle();
   if (!patient) return { success: false, error: "Paciente não encontrado." };
 
+  const release = await releaseOfferForManualScheduling(params.patientId, "devolutiva");
+  if (!release.success) return { success: false, error: release.error };
+
   const durationMinutes = Math.min(Math.max(params.durationMinutes ?? 30, 15), 180);
   const startsAt = zonedDateTimeToUtc(params.date, params.time, CLINIC_TIMEZONE);
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
+
+  // Consome sessão de Psicologia se houver guia vigente com saldo, mas nunca bloqueia sem guia.
+  const psychologyAuthId = await findValidPsychologyAuthorizationId(admin, params.patientId, params.date);
 
   const { error } = await admin.from("appointments").insert({
     patient_id: params.patientId,
@@ -118,14 +126,13 @@ export async function bookPatientFeedbackAction(params: {
     discipline: "devolutiva_paciente",
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
-    status: "agendada",
+    status: "confirmada",
+    confirmed_at: new Date().toISOString(),
+    authorization_id: psychologyAuthId,
     is_evaluation: false,
     is_family_meeting: false,
     is_patient_feedback: true,
-    // Devolutiva não tem guia/autorização de convênio — mesma convenção de
-    // bookFamilyMeetingAction (não bloqueia o guard de check-out em
-    // appointments_authorization_guard).
-    is_provisional: true,
+    is_provisional: !psychologyAuthId,
   });
 
   if (error) {
