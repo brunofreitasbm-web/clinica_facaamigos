@@ -908,20 +908,32 @@ def _na_etapa_cobranca(page, etapa):
     return bool(re.search(rf"Faturamento de SP/SADT\s*-\s*Passo\s+{etapa}\s+de\s+6", texto))
 
 
-def _esperar_etapa_cobranca(portal, page, etapa, clicar_proximo=True):
-    if clicar_proximo:
-        page.locator("a:visible, button:visible").filter(has_text=re.compile(r"^\s*Próximo")).first.click()
+def _etapa_cobranca(page):
+    """Em que passo da Guia de Faturamento a tela está: 1 a 6, "Resumo" ou None."""
+    texto = _titulo_cobranca(page)
+    if re.search(r"Faturamento de SP/SADT\s*-\s*Resumo", texto):
+        return "Resumo"
+    m = re.search(r"Faturamento de SP/SADT\s*-\s*Passo\s+(\d)\s+de\s+6", texto)
+    return int(m.group(1)) if m else None
+
+
+def _esperar_alguma_etapa(portal, page, depois_de=0):
+    """
+    Espera a tela mostrar um passo depois de `depois_de` (ou o Resumo). O portal pula sozinho os
+    passos que já vieram completos (ex.: abre direto no 3), então não dá para esperar um número fixo.
+    """
     inicio = time.time()
     while time.time() - inicio < portal.timeout / 1000:
-        if _na_etapa_cobranca(page, etapa):
+        etapa = _etapa_cobranca(page)
+        if etapa == "Resumo" or (isinstance(etapa, int) and etapa > depois_de):
             page.wait_for_timeout(500)
-            return
-        if time.time() - inicio > 2.5:
+            return etapa
+        if depois_de and time.time() - inicio > 2.5:
             alerta = portal._alerta(page)
             if alerta:
-                raise ErroPortal(f"o portal não avançou para {'o Resumo' if etapa == 'Resumo' else f'o passo {etapa}'}: {alerta}", alerta)
+                raise ErroPortal(f"o portal não saiu do passo {depois_de}: {alerta}", alerta)
         time.sleep(0.4)
-    raise ErroPortal(f"o portal não chegou {'ao Resumo' if etapa == 'Resumo' else f'ao passo {etapa}'} da cobrança")
+    raise ErroPortal("o portal não abriu a Guia de Faturamento" if not depois_de else f"o portal não saiu do passo {depois_de} da cobrança")
 
 
 def _achar_guia_para_cobrar(portal, page, payload):
@@ -1259,7 +1271,8 @@ def _passo3_cobranca(portal, page):
 
 def preparar_cobranca(portal, page, payload, passo):
     """
-    Faz a Guia de Faturamento de SP/SADT até o Resumo, sem salvar.
+    Faz a Guia de Faturamento de SP/SADT até o Resumo, sem salvar. O portal abre no primeiro passo
+    que precisa de atenção (às vezes já no 3); o robô segue de onde a tela estiver.
     passo(n, texto) avisa o CRM do andamento. Devolve dict com o nº da guia de cobrança e as sessões.
     """
     passo(1, "Procurando a guia no portal")
@@ -1268,36 +1281,37 @@ def preparar_cobranca(portal, page, payload, passo):
     if not botao.count():
         botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"Cobran", re.I))
     botao.first.click()
-    _esperar_etapa_cobranca(portal, page, 1, clicar_proximo=False)
-    guia_cobranca = beneficiario = None
-    try:
-        _label, grupo = portal._grupo(page, re.compile(r"N[ºo°]\s*Guia Prestador", re.I))
-        guia_cobranca = _so_digitos(grupo.locator("input").first.input_value()) or None
-    except Exception:
-        pass
-    try:
-        # "00000000 - NOME DO BENEFICIARIO" -> nome do beneficiário.
-        _label, grupo = portal._grupo(page, re.compile(r"^\s*Benefici[áa]rio", re.I))
-        texto = grupo.locator("input").first.input_value() or portal._texto_campo(grupo, _label)
-        beneficiario = re.sub(r"^\s*\d+\s*-\s*", "", " ".join(texto.split())) or None
-    except Exception:
-        pass
-    portal.log(f"   guia {numero} · {beneficiario or '?'} · guia de cobrança {guia_cobranca or '?'}")
-    passo(2, "Dados do solicitante")
-    _esperar_etapa_cobranca(portal, page, 2)
-    passo(3, "Dados do atendimento")
-    _esperar_etapa_cobranca(portal, page, 3)
-    _passo3_cobranca(portal, page)
-    _esperar_etapa_cobranca(portal, page, 4)
-    passo(4, "Sessões executadas e CBO")
-    seqs, total = _passo4_cobranca(portal, page, payload)
-    _esperar_etapa_cobranca(portal, page, 5)
-    passo(5, "Profissionais executantes")
-    profs = {p["key"]: p for p in payload["professionals"]}
-    for chave, lista in seqs.items():
-        _incluir_executante(portal, page, profs[chave], set(lista), todas=len(seqs) == 1)
-    _esperar_etapa_cobranca(portal, page, 6)
-    _esperar_etapa_cobranca(portal, page, "Resumo")
+    etapa = _esperar_alguma_etapa(portal, page)
+    portal.log(f"   guia {numero} · a Guia de Faturamento abriu no {'Resumo' if etapa == 'Resumo' else f'passo {etapa}'}")
+
+    textos = {1: "Numeração da guia", 2: "Dados do solicitante", 3: "Dados do atendimento",
+              4: "Sessões executadas e CBO", 5: "Profissionais executantes", 6: "Anexos"}
+    seqs, total, feito4 = {}, 0, False
+    while etapa != "Resumo":
+        passo(min(etapa, 6), textos.get(etapa, f"Passo {etapa}"))
+        if etapa == 3:
+            _passo3_cobranca(portal, page)
+        elif etapa == 4:
+            seqs, total = _passo4_cobranca(portal, page, payload)
+            feito4 = True
+        elif etapa == 5:
+            if not feito4:
+                raise RuntimeError("o portal pulou a lista de sessões (passo 4); confira a guia no portal")
+            profs = {p["key"]: p for p in payload["professionals"]}
+            for chave, lista in seqs.items():
+                _incluir_executante(portal, page, profs[chave], set(lista), todas=len(seqs) == 1)
+        page.locator("a:visible, button:visible").filter(has_text=re.compile(r"^\s*Próximo")).first.click()
+        etapa = _esperar_alguma_etapa(portal, page, depois_de=etapa)
+    if not feito4:
+        raise RuntimeError("o portal foi direto ao Resumo sem a lista de sessões; confira a guia no portal")
+
+    # No Resumo: nº da guia de cobrança e o beneficiário.
+    texto = _titulo_cobranca(page)
+    guia_cobranca = _busca(texto, r"N[ºo°]\s*Guia Prestador:\s*(\d+)")
+    beneficiario = _busca(texto, r"Benefici[áa]rio:\s*\d+\s*-\s*([^\n\t]+)")
+    if beneficiario:
+        beneficiario = " ".join(beneficiario.split())
+    portal.log(f"   Resumo: {beneficiario or '?'} · guia de cobrança {guia_cobranca or '?'} · {total} sessões")
     return {"guia": numero, "guia_cobranca": guia_cobranca, "sessoes": total, "beneficiario": beneficiario}
 
 
