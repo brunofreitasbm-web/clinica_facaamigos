@@ -10,6 +10,7 @@ import {
   type MetaTrabalhada,
 } from "@/lib/session-note-fields";
 import { getBehaviorCatalog } from "@/lib/behavior-catalog";
+import { validateFamilySummaryInput } from "@/lib/family-session-summary-pure";
 import { hashPin, isValidPinFormat, verifyPin } from "@/lib/signature-pin";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
@@ -295,6 +296,30 @@ export async function createSessionNote(
       };
     }
     return { success: false, error: "Não foi possível salvar a evolução. Tente de novo." };
+  }
+
+  // Resumo acolhedor opcional para o Mural da Família (best-effort: nunca desfaz a assinatura clínica).
+  if (formData.get("family_summary_enabled") === "1") {
+    const validatedSummary = validateFamilySummaryInput({
+      mood: String(formData.get("family_summary_mood") ?? ""),
+      engagement: String(formData.get("family_summary_engagement") ?? ""),
+      highlight: String(formData.get("family_summary_highlight") ?? ""),
+    });
+    if (validatedSummary.ok) {
+      await (supabase as any).from("family_session_summaries").upsert(
+        {
+          appointment_id: appointmentId,
+          patient_id: appointment.patient_id,
+          therapist_id: user.id,
+          mood: validatedSummary.data.mood,
+          engagement: validatedSummary.data.engagement,
+          highlight: validatedSummary.data.highlight,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "appointment_id" },
+      );
+      revalidatePath("/familia");
+    }
   }
 
   revalidatePath("/terapeuta");

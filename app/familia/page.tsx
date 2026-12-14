@@ -30,9 +30,11 @@ import { GoogleReviewCard } from "./google-review-card";
 import { UpcomingMeetingsCard, type FamilyMeetingItem } from "./upcoming-meetings-card";
 import { HomeActivitiesCard, type GuidanceCheckinRow } from "./home-activities-card";
 import { DocumentRequestsCard, type FamilyDocumentRequestItem } from "./document-requests-card";
+import { SessionSummaryCard, type FamilySessionSummaryItem } from "./session-summary-card";
 import { pickVisibleSurveyPrompt } from "@/lib/nps-priority-pure";
 import { portalChatSubjectLabel } from "@/lib/portal-chat-subjects";
 import type { DocumentRequestStatus, DocumentRequestType } from "@/lib/document-requests-pure";
+import type { FamilyEngagement, FamilyMood } from "@/lib/family-session-summary-pure";
 import {
   buildTurnoWhatsappLink,
   childFirstNameOrFallback,
@@ -217,6 +219,7 @@ export default async function FamiliaPage({
     { data: upcomingMeetingsRaw },
     { data: guidanceCheckinsRaw },
     { data: documentRequestsRaw },
+    { data: sessionSummariesRaw },
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -317,6 +320,13 @@ export default async function FamiliaPage({
       .eq("patient_id", patientId)
       .order("created_at", { ascending: false })
       .limit(10)
+      .then((r: any) => r, () => ({ data: null })),
+    (supabase as any)
+      .from("family_session_summaries")
+      .select("id, mood, engagement, highlight, created_at, appointments(starts_at, discipline), profiles!therapist_id(full_name)")
+      .eq("patient_id", patientId)
+      .order("created_at", { ascending: false })
+      .limit(3)
       .then((r: any) => r, () => ({ data: null })),
   ]);
 
@@ -484,6 +494,20 @@ export default async function FamiliaPage({
     staffNote: r.staff_note ?? null,
     createdAt: r.created_at,
   }));
+
+  const sessionSummaries: FamilySessionSummaryItem[] = ((sessionSummariesRaw as any[]) ?? []).map((s) => {
+    const appt = Array.isArray(s.appointments) ? s.appointments[0] : s.appointments;
+    const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+    return {
+      id: s.id,
+      dateIso: appt?.starts_at ?? s.created_at,
+      discipline: appt?.discipline ?? null,
+      therapistName: prof?.full_name ?? null,
+      mood: s.mood as FamilyMood,
+      engagement: s.engagement as FamilyEngagement,
+      highlight: s.highlight,
+    };
+  });
 
   const unreadPortalReplies = ((familyMessages as any[]) ?? []).filter(
     (m) => m.direction === "outbound" && !m.family_read_at,
@@ -722,6 +746,8 @@ export default async function FamiliaPage({
         )}
 
         <UpcomingMeetingsCard meetings={upcomingMeetings} />
+
+        <SessionSummaryCard summaries={sessionSummaries} firstName={firstName} />
 
         <section id="agenda">
           <div className="flex items-center justify-between mb-2">

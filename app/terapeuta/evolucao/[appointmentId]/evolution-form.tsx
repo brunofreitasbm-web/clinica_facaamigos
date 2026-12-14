@@ -20,6 +20,8 @@ import { uploadSessionNoteMedia } from "./media-actions";
 import { prepareUpload } from "@/lib/compress-image";
 import { saveDraft, loadDraft, clearDraft } from "@/lib/offline-draft";
 import { useBackLayers } from "@/lib/use-back-handler";
+import { suggestFamilyEngagement } from "@/lib/family-session-summary-pure";
+import { FamilySummaryFields, type FamilySummaryDraftValue } from "./family-summary-fields";
 
 const PRESENCE_SCALE = [1, 2, 3, 4, 5] as const;
 
@@ -48,6 +50,7 @@ type DraftShape = {
   intensities: Record<string, string>;
   selectedOrientations: Record<string, boolean>;
   metas: Record<string, GoalResultLevel | null>;
+  familySummary?: FamilySummaryDraftValue;
   openedAt: string;
 };
 
@@ -127,6 +130,12 @@ export function EvolutionForm({
   });
   const [mediaUploads, setMediaUploads] = useState<MediaUpload[]>([]);
   const [freeText, setFreeText] = useState(editing?.initialFreeText ?? "");
+  const [familySummary, setFamilySummary] = useState<FamilySummaryDraftValue>({
+    enabled: false,
+    mood: null,
+    engagement: suggestFamilyEngagement(editing?.initialPresence ?? null),
+    highlight: "",
+  });
   const [editJustification, setEditJustification] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -258,6 +267,7 @@ export function EvolutionForm({
           if (data!.intensities) setIntensities(data!.intensities);
           if (data!.selectedOrientations) setSelectedOrientations(data!.selectedOrientations);
           if (data!.metas && Object.keys(data!.metas).length > 0) setMetas(data!.metas);
+          if (data!.familySummary) setFamilySummary(data!.familySummary);
           if (data!.openedAt) draftOpenedAtRef.current = data!.openedAt;
         });
       }
@@ -288,6 +298,7 @@ export function EvolutionForm({
         intensities,
         selectedOrientations,
         metas,
+        familySummary,
         openedAt: draftOpenedAtRef.current,
       }).then(() => {
         setIsSavingDraft(false);
@@ -296,7 +307,7 @@ export function EvolutionForm({
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [presence, freeText, selectedBehaviors, intensities, selectedOrientations, metas, appointmentId, signed, editing]);
+  }, [presence, freeText, selectedBehaviors, intensities, selectedOrientations, metas, familySummary, appointmentId, signed, editing]);
 
   useEffect(() => {
     if (!attendanceStartedAt) return;
@@ -546,6 +557,12 @@ export function EvolutionForm({
               return;
             }
             formData.set("signature_pin", signaturePin);
+            if (familySummary.enabled && familySummary.mood && familySummary.highlight.trim().length >= 3) {
+              formData.set("family_summary_enabled", "1");
+              formData.set("family_summary_mood", familySummary.mood);
+              formData.set("family_summary_engagement", familySummary.engagement);
+              formData.set("family_summary_highlight", familySummary.highlight.trim());
+            }
             // Marcador de "assinatura em andamento" — se a aba for fechada
             // ou o app for encerrado enquanto esta chamada ainda está
             // pendente (rede fora do ar), este marcador sobra no
@@ -897,6 +914,12 @@ export function EvolutionForm({
                 />
               </div>
             )}
+
+            <FamilySummaryFields
+              value={familySummary}
+              presence={presence}
+              onChange={setFamilySummary}
+            />
 
             {pinIsConfigured ? (
               <div className="space-y-2">

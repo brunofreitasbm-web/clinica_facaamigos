@@ -13,7 +13,9 @@ import { PROTOCOL_LABEL, getEnabledProtocolsForClinic } from "@/lib/protocol-cat
 import { getEnabledInstrumentKeys } from "@/lib/clinic-instruments";
 import type { NativeInstrumentKey } from "@/lib/native-instruments";
 import { EvolutionForm, type EditingContext } from "./evolution-form";
+import { StandaloneFamilySummaryCard } from "./family-summary-fields";
 import { TrialDataPanel } from "./trial-data-panel";
+import type { FamilyEngagement, FamilyMood } from "@/lib/family-session-summary-pure";
 import { getMetasTrabalhadas, type GoalResultLevel, type SessionNoteStructured } from "@/lib/session-note-fields";
 
 export default async function EvolucaoPage({
@@ -64,13 +66,28 @@ export default async function EvolucaoPage({
     appointment.patient_id,
   );
 
-  const { data: existingNote } = await supabase
-    .from("session_notes")
-    .select("id, version, signed_at, structured, free_text")
-    .eq("appointment_id", appointmentId)
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: existingNote }, { data: existingFamilySummaryRaw }] = await Promise.all([
+    supabase
+      .from("session_notes")
+      .select("id, version, signed_at, structured, free_text")
+      .eq("appointment_id", appointmentId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    (supabase as any)
+      .from("family_session_summaries")
+      .select("mood, engagement, highlight")
+      .eq("appointment_id", appointmentId)
+      .maybeSingle()
+      .then((r: any) => r, () => ({ data: null })),
+  ]);
+  const existingFamilySummary = existingFamilySummaryRaw
+    ? {
+        mood: existingFamilySummaryRaw.mood as FamilyMood,
+        engagement: existingFamilySummaryRaw.engagement as FamilyEngagement,
+        highlight: String(existingFamilySummaryRaw.highlight ?? ""),
+      }
+    : null;
 
   const patientRecord = appointment.patients as { full_name: string; clinic_id: string } | null;
   const patientName = patientRecord?.full_name ?? "";
@@ -333,6 +350,13 @@ export default async function EvolucaoPage({
                 </Link>
               </div>
             </details>
+            {canEdit && (
+              <StandaloneFamilySummaryCard
+                appointmentId={appointment.id}
+                initial={existingFamilySummary}
+                presence={(existingNote.structured as SessionNoteStructured | null)?.presenca_engajamento ?? null}
+              />
+            )}
           </div>
         ) : (
           <div className="card">
