@@ -7,6 +7,8 @@ import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
 import { listJourneyPending } from "@/lib/journey-pending";
 import { PendenciasPanel } from "./pendencias-panel";
+import { CobrarHojePanel } from "./cobrar-hoje-panel";
+import { carregarFilaCobranca } from "@/lib/asaas/fila-cobranca";
 import { computeIntakeStaleWarning } from "@/lib/insurance-intake-stale";
 import { currentWeek, weekBounds, dayIndexInWeek, timeLabel } from "./grade-data";
 import { classifyAppointmentKind, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
@@ -55,6 +57,7 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     journeyPending,
     { data: rawNatVisits },
     { data: rawLocations },
+    filaCobranca,
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -117,6 +120,8 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       .in("playground_series.status", ["rascunho", "liberada", "concluida"])
       .order("scheduled_start", { ascending: true }),
     supabase.from("playground_locations").select("id, name").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("name"),
+    // Falha na fila de cobrança nunca derruba a supervisão.
+    carregarFilaCobranca(supabase, todayInTimeZone(CLINIC_TIMEZONE)).catch(() => []),
   ]);
 
   const nAgenda1a = evaluationPool.length;
@@ -371,8 +376,13 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       nAcolhimentos={nAcolhimentos}
       nAcolhimentosUrgent={nPendingValidation > 0}
       nAgenda1a={nAgenda1a}
-      nPendencias={journeyPending.length}
-      pendenciasTab={<PendenciasPanel items={journeyPending} />}
+      nPendencias={journeyPending.length + filaCobranca.length}
+      pendenciasTab={
+        <>
+          <CobrarHojePanel itens={filaCobranca} />
+          <PendenciasPanel items={journeyPending} />
+        </>
+      }
       agenda1aTab={
         <AgendaAvaliacoesPanel
           pool={evaluationPool}
