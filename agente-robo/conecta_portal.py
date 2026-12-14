@@ -985,6 +985,9 @@ def _achar_guia_para_cobrar(portal, page, payload):
 
 def _terapia_do_procedimento(texto):
     t = _sem_acento(texto or "").upper()
+    # Psicomotricidade é da fisioterapia (CBO 223605), não da psicologia: vem antes do "PSICO".
+    if "PSICOMOTRIC" in t:
+        return "fisioterapia"
     if re.search(r"PSICO|ABA\b|COMPORTAMENT", t):
         return "psicologia"
     if "FONO" in t:
