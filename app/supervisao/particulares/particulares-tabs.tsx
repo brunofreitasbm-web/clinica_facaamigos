@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { key: "pacientes", label: "Pacientes", href: "/supervisao/particulares" },
   { key: "contratos", label: "Contratos e cobranças", href: "/supervisao/contratos" },
+  { key: "painel", label: "Recebimentos", href: "/supervisao/particulares/painel" },
   { key: "cobranca", label: "Cobrança (Asaas)", href: "/supervisao/particulares/cobranca" },
 ] as const;
 

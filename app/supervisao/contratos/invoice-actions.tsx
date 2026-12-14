@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Send, FileText } from "lucide-react";
-import { gerarBoleto, generateMonthlyInvoice, markInvoicePaid, novaDataFatura } from "./actions";
+import { gerarBoleto, generateMonthlyInvoice, markInvoicePaid, novaDataFatura, estornarFatura } from "./actions";
 
 export function GenerateInvoiceButton({ contractId }: { contractId: string }) {
   const router = useRouter();
@@ -146,6 +146,48 @@ export function NovaDataButton({ invoiceId }: { invoiceId: string }) {
           }}
         >
           {isPending ? "Salvando…" : "Salvar"}
+        </button>
+      </div>
+      {error && <span className="text-[11px]" style={{ color: "var(--status-falta)" }}>{error}</span>}
+    </div>
+  );
+}
+
+/** Estorno em duas etapas (pede confirmação): devolve o valor ao pagador pelo Asaas. */
+export function EstornarButton({ invoiceId }: { invoiceId: string }) {
+  const router = useRouter();
+  const [confirmando, setConfirmando] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  if (!confirmando) {
+    return (
+      <button type="button" className="btn btn-ghost text-xs" onClick={() => setConfirmando(true)}>
+        Estornar
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span className="text-[11px] text-ink-soft">Devolver o valor ao pagador?</span>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          className="btn btn-primary text-xs"
+          disabled={isPending}
+          onClick={() => {
+            setError(null);
+            startTransition(async () => {
+              const res = await estornarFatura(invoiceId);
+              if (!res.success) return setError(res.error);
+              router.refresh();
+            });
+          }}
+        >
+          {isPending ? "Estornando…" : "Sim, estornar"}
+        </button>
+        <button type="button" className="btn btn-ghost text-xs" disabled={isPending} onClick={() => setConfirmando(false)}>
+          Voltar
         </button>
       </div>
       {error && <span className="text-[11px]" style={{ color: "var(--status-falta)" }}>{error}</span>}
