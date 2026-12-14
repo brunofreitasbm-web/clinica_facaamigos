@@ -2,8 +2,8 @@ import "server-only";
 import { createPosAdminClient } from "@/lib/finance-hub/pos-client";
 
 /**
- * Cupons do Portal da Família, emitidos no projeto do PDV (Playground/Circuito) pela Edge Function
- * `wifi-mural-coupon` e usados no caixa de lá. Aqui só pedimos o cupom do responsável logado.
+ * Cupons do Portal da Família, emitidos no projeto do PDV (Playground/Circuito) pela função SQL
+ * `fa_wifi_mural_coupon` (só service_role) e usados no caixa de lá. Aqui só pedimos o cupom do responsável logado.
  *
  * Dois tipos (`kind`):
  *  - "mural": ESPERA-XXXX do Wi-Fi (30 dias por responsável, 15 de validade, um benefício por cupom).
@@ -33,8 +33,8 @@ export async function fetchWifiCoupon(
   // A função exige e-mail. No boas-vindas o Portal pede; no ESPERA a recepção completa o cadastro.
   if (!email) return kind === "boas_vindas" ? { state: "sem_email" } : { state: "indisponivel" };
   const call = (peek: boolean) =>
-    pos.functions.invoke("wifi-mural-coupon", {
-      body: {
+    pos.rpc("fa_wifi_mural_coupon", {
+      p: {
         guardian_id: guardian.id,
         guardian_name: guardian.full_name,
         guardian_phone: guardian.phone,

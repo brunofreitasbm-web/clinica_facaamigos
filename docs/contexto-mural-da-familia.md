@@ -129,7 +129,7 @@ Consumo: a foto aparece no portal e na tela "Cadastro e gestão" do paciente. N�
 ## 7. Fluxo C: cupom "mural"
 
 - Cartão "Seu cupom do Wi-Fi", exige termo LGPD aceito e e-mail do responsável.
-- O portal chama a função externa `wifi-mural-coupon` (no projeto do PDV) com `{ guardian_id, guardian_name, guardian_phone, guardian_email, kind, peek }`. `peek: true` só consulta; o botão "Pegar meu cupom" emite.
+- O portal chama a função SQL `fa_wifi_mural_coupon` (no projeto do PDV, via RPC) com `{ guardian_id, guardian_name, guardian_phone, guardian_email, kind, peek }`. `peek: true` só consulta; o botão "Pegar meu cupom" emite.
 - Resposta: `{ ok, status, kind, code, expires_at, next_coupon_at }`, com `status` em `none`, `issued`, `redeemed` ou `expired`.
 - Tipos: `mural` (código `ESPERA-XXXX`, um a cada 30 dias por responsável, validade de 15 dias, um benefício) e `boas_vindas` (`BEMVINDO-XXXX`, um por responsável, após a 1ª avaliação, de segunda a quinta, uso único).
 - Um cupom ativo por responsável; as regras ficam na função externa. Sem configuração, o portal funciona sem o cartão.
