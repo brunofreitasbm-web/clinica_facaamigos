@@ -1084,8 +1084,45 @@ def _passo4_cobranca(portal, page, payload):
     return seqs, len(linhas)
 
 
+def _opcao_do_executante(opcoes, prof):
+    """
+    Na lista do portal ("NOME - CONSELHO NÚMERO/UF"), a opção da pessoa: pelo número do registro
+    (o portal pode mostrar só o fim: CRP 10/04727 aparece como 04727) ou pelo primeiro e último nome.
+    """
+    registro = _so_digitos(prof.get("register"))
+    palavras = _sem_acento(prof["name"]).upper().split()
+    textos = [(op, " ".join((op.inner_text() or "").split())) for op in opcoes]
+    textos = [(op, t) for op, t in textos if t and not re.search(r"nenhum|no matches|digite", t, re.I)]
+    if registro:
+        for op, t in textos:
+            numeros = [g for g in re.findall(r"\d+", t) if len(g) >= 4]
+            if any(registro.endswith(g) or g.endswith(registro) for g in numeros):
+                return op
+    if palavras:
+        primeiro, ultimo = palavras[0], palavras[-1]
+        for op, t in textos:
+            nomes = _sem_acento(t).upper().split()
+            if primeiro in nomes and ultimo in nomes:
+                return op
+        so_um = [op for op, t in textos if primeiro in _sem_acento(t).upper().split()]
+        if len(so_um) == 1:
+            return so_um[0]
+    return None
+
+
+def _registro_preenchido(portal, page):
+    try:
+        _label, grupo = portal._grupo(page, re.compile(r"N[úu]mero Registro", re.I))
+        return bool(_so_digitos(grupo.locator("input").first.input_value()))
+    except Exception:
+        return False
+
+
 def _escolher_executante(portal, page, prof):
-    """Cadeado -> busca pelo nome -> escolhe a opção com o nº do registro ("NOME - CONSELHO NÚMERO/UF")."""
+    """
+    Cadeado -> digita o nome na busca -> clica na pessoa que aparece embaixo. O portal preenche
+    conselho, número e UF sozinho; o robô espera esses campos antes de seguir.
+    """
     label, grupo = portal._grupo(page, re.compile(r"Nome do Profissional Executante", re.I))
     cadeado = grupo.locator("button:has(.fa-lock), button:has(.fa-unlock), button:has(.fa-unlock-alt), "
                             "a:has(.fa-lock), a:has(.fa-unlock), button:has(.glyphicon-lock)").first
@@ -1094,44 +1131,39 @@ def _escolher_executante(portal, page, prof):
     if cadeado.count():
         cadeado.click()
         page.wait_for_timeout(800)
-    registro = _so_digitos(prof.get("register"))
     palavras = prof["name"].split()
-    for termo in (" ".join(palavras[:2]), palavras[0] if palavras else ""):
+    # Só o primeiro nome primeiro: a busca do portal pode não achar sem acento ("GONCALVES").
+    termos = [t for t in dict.fromkeys([palavras[0] if palavras else "", " ".join(palavras[:2])]) if t]
+    for termo in termos:
         busca = portal._busca_visivel(page)
         if not busca.count():
-            grupo.locator(".select2-choice:visible, .select2-selection:visible, .ui-select-toggle:visible, "
-                          ".ui-select-match:visible, .select2-container:visible").first.click()
-            page.wait_for_timeout(500)
+            grupo.locator(".select2-arrow:visible, .select2-choice:visible, .select2-selection:visible, "
+                          ".ui-select-toggle:visible, .ui-select-match:visible, .select2-container:visible").first.click()
+            page.wait_for_timeout(600)
             busca = portal._busca_visivel(page)
         if not busca.count():
             raise RuntimeError("a lista de profissionais do portal não abriu")
         busca.fill("")
         busca.press_sequentially(termo, delay=40)
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(1800)
         opcoes = page.locator(".select2-drop-active .select2-results li:visible, .select2-results li:visible, "
                               ".select2-results__option:visible, .ui-select-choices-row:visible").all()
-        nome = _sem_acento(" ".join(palavras))
-        escolhida = None
-        for op in opcoes:
-            t = op.inner_text() or ""
-            if registro and re.search(rf"(?<!\d){registro}(?!\d)", t):
-                escolhida = op
-                break
+        escolhida = _opcao_do_executante(opcoes, prof)
         if escolhida is None:
-            for op in opcoes:
-                if nome and nome in _sem_acento(" ".join((op.inner_text() or "").split())):
-                    escolhida = op
-                    break
-        if escolhida is not None:
-            escolhida.click()
-            page.wait_for_timeout(1000)
-            return
+            continue
+        portal.log(f"   passo 5: escolhendo '{' '.join((escolhida.inner_text() or '').split())}'")
+        escolhida.click()
+        for _ in range(20):  # até ~10 s para o portal preencher conselho, número e UF
+            page.wait_for_timeout(500)
+            if _registro_preenchido(portal, page):
+                return
+        raise RuntimeError(f"escolhi {prof['name']} na lista, mas o portal não preencheu o conselho e o número do registro")
     try:
         page.keyboard.press("Escape")
     except Exception:
         pass
-    raise RuntimeError(f"não achei {prof['name']} ({prof.get('council', '')} {registro}) na lista de profissionais do portal; "
-                       "confira se ela está cadastrada no portal")
+    raise RuntimeError(f"não achei {prof['name']} ({prof.get('council', '')} {_so_digitos(prof.get('register'))}) na lista de "
+                       "profissionais do portal; confira o nome e o registro em 'Quem assina no portal'")
 
 
 def _incluir_executante(portal, page, prof, seqs, todas):
@@ -1175,6 +1207,8 @@ def _incluir_executante(portal, page, prof, seqs, todas):
     if adicionar.count() and adicionar.first.is_visible():
         adicionar.first.click()
         page.wait_for_timeout(600)
+    if not _registro_preenchido(portal, page):
+        raise RuntimeError(f"o conselho e o registro de {prof['name']} ficaram em branco no passo 5")
     salvar = page.locator("#btn-SalvarProfissional:visible")
     if not salvar.count():
         salvar = page.get_by_role("button", name=re.compile(r"Confirmar", re.I))
