@@ -5,7 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTwilioSMS, isTwilioConfigured, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { sendWhatsApp } from "@/lib/whatsapp";
+import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import {
+  type OtpChannel,
+  isValidEmail,
+  pickOtpChannel,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_MS,
   canIssueOtp,
@@ -54,7 +58,8 @@ export async function resolveInviteToken(token: string): Promise<{ phone: string
 
 export async function requestFamilyOtp(
   rawPhone: string,
-): Promise<{ success: boolean; error?: string; message?: string }> {
+  opts: { forceWhatsApp?: boolean } = {},
+): Promise<{ success: boolean; error?: string; message?: string; channel?: OtpChannel }> {
   const digits = normalizeDigits(rawPhone);
 
   if (!digits || digits.length < 10) {
@@ -68,10 +73,15 @@ export async function requestFamilyOtp(
 
   // Responsável com esse telefone, direto no índice de guardians.phone_digits (mesma regra de
   // normalizeDigits, ver migration 20261128120000). Só precisamos saber se existe.
-  const { data: matchingGuardian, error: gError } = await admin
+  // Mesma escolha determinística do verifyFamilyOtp (conta vinculada primeiro, depois menor id).
+  // portal_first_login_at ainda não está em lib/database.types.ts.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: matchingGuardian, error: gError } = await (admin as any)
     .from("guardians")
-    .select("id")
+    .select("id, email, portal_first_login_at")
     .eq("phone_digits", digits)
+    .order("profile_id", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: true })
     .limit(1)
     .maybeSingle();
 
@@ -136,9 +146,29 @@ export async function requestFamilyOtp(
     console.log(`[OTP FAMÍLIA] Código gerado para o telefone ${digits}: ${code}`);
   }
 
-  if (isTwilioConfigured()) {
-    const messageText = `Seu código de acesso ao Portal da Família FaçaAmigos é: ${code}\n\nEle expira em 5 minutos. Não compartilhe este código.`;
+  const messageText = `Seu código de acesso ao Portal da Família FaçaAmigos é: ${code}\n\nEle expira em 5 minutos. Não compartilhe este código.`;
 
+  // 1º acesso: WhatsApp. Depois: e-mail cadastrado (corta o custo do WhatsApp). Falhou o e-mail, cai no WhatsApp.
+  const guardianEmail = matchingGuardian?.email?.trim() ?? null;
+  let channel: OtpChannel = pickOtpChannel(
+    { firstLoginAt: (matchingGuardian as { portal_first_login_at?: string | null } | null)?.portal_first_login_at, email: guardianEmail },
+    opts.forceWhatsApp,
+  );
+  if (channel === "email" && guardianEmail) {
+    const sent = await sendEmail({
+      to: guardianEmail,
+      subject: "Seu código de acesso ao Portal da Família",
+      text: messageText,
+      html: renderBrandEmailHtml({
+        title: "Seu código de acesso",
+        preheader: `Seu código é ${code}`,
+        contentHtml: `<p>Use este código para entrar no Portal da Família:</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:16px 0;">${code}</p><p>Ele expira em 5 minutos. Não compartilhe este código.</p>`,
+      }),
+    });
+    if (!sent.success) channel = "whatsapp";
+  }
+
+  if (channel === "whatsapp" && isTwilioConfigured()) {
     // WhatsApp primeiro (template de autenticação, `{{1}}` = código): custa uma fração do SMS no
     // Brasil. Sem o template configurado, ou se a entrega falhar, cai no SMS.
     const whatsappSid = getTwilioContentSidForCategory("otp_whatsapp");
@@ -160,6 +190,8 @@ export async function requestFamilyOtp(
   return {
     success: true,
     message: "Código de verificação enviado! Digite os 6 dígitos para continuar.",
+    // Nunca devolver o e-mail (nem mascarado): quem pede o código só provou conhecer o telefone.
+    channel,
   };
 }
 
@@ -167,7 +199,8 @@ export async function verifyFamilyOtp(
   rawPhone: string,
   code: string,
   cpf?: string,
-): Promise<{ success: boolean; error?: string; requiresCpf?: boolean }> {
+  emailInput?: string,
+): Promise<{ success: boolean; error?: string; requiresCpf?: boolean; requiresEmail?: boolean }> {
   const digits = normalizeDigits(rawPhone);
   const cleanCode = code.trim();
 
@@ -264,6 +297,23 @@ export async function verifyFamilyOtp(
     }
   }
 
+  // Sem e-mail no cadastro: pede agora (sem gastar o código) e grava já na ficha do responsável. Os próximos
+  // códigos chegam por esse e-mail em vez do WhatsApp.
+  if (!guardian.email?.trim()) {
+    const typed = (emailInput ?? "").trim().toLowerCase();
+    if (!typed) {
+      return { success: false, requiresEmail: true, error: "Informe seu e-mail. Os próximos códigos chegam por ele." };
+    }
+    if (!isValidEmail(typed)) {
+      return { success: false, requiresEmail: true, error: "E-mail inválido. Confira e tente de novo." };
+    }
+    const { error: emailErr } = await admin.from("guardians").update({ email: typed }).eq("id", guardian.id);
+    if (emailErr) {
+      console.error("Erro ao salvar e-mail do responsável:", emailErr);
+      return { success: false, requiresEmail: true, error: "Não consegui salvar o e-mail. Tente novamente." };
+    }
+  }
+
   await admin.from("family_otp_codes").update({ used: true }).eq("id", otp.id);
 
   const { data: patient } = await admin
@@ -276,9 +326,9 @@ export async function verifyFamilyOtp(
     return { success: false, error: "Paciente vinculado não encontrado." };
   }
 
-  let email = guardian.email
-    ? guardian.email.toLowerCase().trim()
-    : `responsavel_${digits}@familia.clinica.local`;
+  // E-mail da conta de auth: sempre o sintético do telefone. O e-mail do cadastro (digitado pelo responsável)
+  // serve só para receber o código; usá-lo aqui deixaria alguém herdar a conta de outra família digitando o e-mail dela.
+  let email = `responsavel_${digits}@familia.clinica.local`;
 
   // Senha da conta de auth: aleatória a cada login e nunca guardada. Antes era montada com telefone +
   // clinic_id (derivável), o que dava login sem OTP a quem soubesse o telefone. O OTP acima é a única

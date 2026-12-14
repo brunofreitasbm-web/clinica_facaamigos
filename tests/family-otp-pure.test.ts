@@ -9,7 +9,9 @@ import {
   generateOtpCode,
   generateSessionPassword,
   hashOtpCode,
+  isValidEmail,
   maskEmail,
+  pickOtpChannel,
   normalizeDigits,
   otpMatches,
   signerCpfMatches,
@@ -120,4 +122,13 @@ test("e-mail do documento assinado: sem destino nem texto vindos do cliente", ()
   assert.match(fn, /document_signatures/);
   assert.match(fn, /email_sent_to/);
   assert.ok(fn.indexOf("Este documento ainda não foi assinado") < fn.indexOf("sendEmail("));
+});
+
+test("canal do código: WhatsApp no 1º acesso; e-mail depois, se houver e-mail válido", () => {
+  assert.equal(pickOtpChannel({ firstLoginAt: null, email: "a@b.com" }), "whatsapp");
+  assert.equal(pickOtpChannel({ firstLoginAt: "2026-12-01", email: "a@b.com" }), "email");
+  assert.equal(pickOtpChannel({ firstLoginAt: "2026-12-01", email: null }), "whatsapp");
+  assert.equal(pickOtpChannel({ firstLoginAt: "2026-12-01", email: "sem-arroba" }), "whatsapp");
+  assert.equal(pickOtpChannel({ firstLoginAt: "2026-12-01", email: "a@b.com" }, true), "whatsapp");
+  assert.ok(isValidEmail(" mae@gmail.com ") && !isValidEmail("mae@") && !isValidEmail(""));
 });
