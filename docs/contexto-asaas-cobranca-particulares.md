@@ -60,3 +60,18 @@ Responsável com `is_financial` e CPF em `guardians`; senão qualquer responsáv
 - Cada fatura é tentada **uma única vez** pelo automático (reserva `nfse_auto_tentada_em` antes de emitir, então dois ticks não repetem). Falha vira texto em `nfse_auto_error` e aparece no botão da lista "Notas fiscais" de Contratos, onde a supervisão tenta de novo.
 - **O ambiente continua `HOMOLOGACAO` (`lib/nfse/dps.ts`): as notas não têm valor fiscal.** Ligar o automático em produção exige antes trocar o ambiente e validar uma nota real com o contador.
 - Não feito: enviar a nota à família por e-mail. Hoje só o XML é guardado; falta gerar o PDF/DANFSe.
+
+## Aceite de pagamento recorrente por link (desenho; desligado)
+Decisões do dono: habilitar chave PIX e pedir PIX Automático ao gerente do Asaas; a clínica paga a taxa do cartão; **todo aceite da família é por link enviado por e-mail ou WhatsApp, nunca pelo Mural**.
+
+**Estado da conta Asaas em 14/12/2026 (consulta só leitura):** conta ainda não aprovada (documentação e conta bancária pendentes), sem chave PIX, PIX Automático sem permissão (403), assinaturas e cartão disponíveis. Nenhuma cobrança criada. Taxas: boleto e PIX R$ 0,99 (R$ 1,99 após 14/03/2027); cartão à vista 1,99% promocional (2,99% depois) + R$ 0,49.
+
+**Fluxo**
+1. Supervisão, no contrato, escolhe "Pedir pagamento automático" (uma ação) e a forma liberada. O sistema gera um link único (256 bits, só o hash fica no banco, vale 7 dias) e envia ao responsável financeiro por e-mail e, se houver modelo aprovado, por WhatsApp. Reenviar cancela o link anterior.
+2. A família abre o link (sem login), vê o resumo (valor, dia do mês, forma, como cancelar) e toca em **Aceitar**. Registramos data, IP e aparelho.
+3. Cartão recorrente: o aceite leva à tela segura do Asaas para digitar o cartão (assinatura mensal); o número nunca passa pelo nosso sistema. PIX Automático: o aceite leva à autorização no app do banco.
+4. A baixa continua pelo webhook existente. Cancelar é por outro link no mesmo e-mail/mensagem ou pela clínica.
+
+**Já neste PR:** migration `20261214230000_payment_consents.sql` (**não aplicada**: tabela `payment_consents` e a chave `asaas_cobranca.aceite_recorrente_ativo`, padrão desligada) e as regras puras testadas em `lib/asaas/aceite-pure.ts` (token, prazo, situação do link, "pode oferecer?", resumo).
+
+**Falta (só depois de o Asaas aprovar a conta):** página pública do link, envio por e-mail/WhatsApp (modelo novo na Meta), chamadas ao Asaas (assinatura de cartão e autorização de PIX Automático, cujo contrato exato só dá para validar com a permissão liberada) e o botão na supervisão.
