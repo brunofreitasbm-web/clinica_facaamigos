@@ -102,11 +102,11 @@ export function RoboPortalManager({ agents }: { agents: RobotAgentView[] }) {
             {isPending ? "Cadastrando…" : "Cadastrar robô"}
           </button>
         </form>
-        {error && <p className="text-sm font-semibold text-red-700">{error}</p>}
+        {error && <p className="text-sm font-semibold text-status-negative-text">{error}</p>}
       </section>
 
       {created && (
-        <section className="flex flex-col gap-3 rounded-md border-2 border-amber-400 bg-amber-50 p-4">
+        <section className="flex flex-col gap-3 rounded-md border-2 border-status-pending bg-status-pending-soft p-4">
           <h2 className="text-sm font-semibold text-ink">Chave do &quot;{created.name}&quot;</h2>
           <p className="text-sm text-ink">
             Copie a linha abaixo e cole no arquivo <code>.env</code> da pasta <code>agente-robo</code> desse
@@ -147,7 +147,7 @@ export function RoboPortalManager({ agents }: { agents: RobotAgentView[] }) {
                     {!agent.active ? (
                       "Desativado"
                     ) : agent.online ? (
-                      <span className="font-semibold text-emerald-700">● Ligado agora</span>
+                      <span className="font-semibold text-status-positive-text">● Ligado agora</span>
                     ) : (
                       <>○ Desligado · último sinal: {formatWhen(agent.lastSeenAt)}</>
                     )}

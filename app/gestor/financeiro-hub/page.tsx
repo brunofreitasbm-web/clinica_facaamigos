@@ -5,6 +5,9 @@ import { FinanceiroHubSubnav } from "@/components/financeiro-hub-subnav";
 import { FinanceHubMonthPicker } from "@/components/finance-hub-month-picker";
 import { getConsolidatedFinancials } from "@/lib/finance-hub/dre";
 import { resolveMonthParam, monthLabel } from "@/lib/finance-hub/month";
+import { previousMonthStartOf } from "@/lib/period";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +21,16 @@ export default async function FinanceiroHubDrePage({
   const { mes } = await searchParams;
   const competenceMonth = resolveMonthParam(mes);
   const supabase = await createClient();
-  const rows = await getConsolidatedFinancials(supabase, competenceMonth);
+  // Mês escolhido e mês anterior (base do comparativo) em paralelo.
+  const [rows, previousRows] = await Promise.all([
+    getConsolidatedFinancials(supabase, competenceMonth),
+    getConsolidatedFinancials(supabase, previousMonthStartOf(competenceMonth).slice(0, 7)),
+  ]);
 
   const totalReceita = rows.reduce((s, r) => s + r.receitaOperacional, 0);
   const totalResultado = rows.reduce((s, r) => s + r.resultadoLiquido, 0);
+  const previousReceita = previousRows.reduce((s, r) => s + r.receitaOperacional, 0);
+  const previousResultado = previousRows.reduce((s, r) => s + r.resultadoLiquido, 0);
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
@@ -36,23 +45,19 @@ export default async function FinanceiroHubDrePage({
       <PageContainer>
 
         <section className="grid grid-cols-2 gap-6 pt-8 sm:grid-cols-2">
-          <div className="card">
-            <span className="card-kicker">Receita operacional total</span>
-            <span className="card-title tabular-figure" style={{ fontSize: 26 }}>
-              {currency.format(totalReceita)}
-            </span>
-            <span className="card-body">Playground + Circuito + Clínica, no mês</span>
-          </div>
-          <div className="card">
-            <span className="card-kicker">Resultado líquido total</span>
-            <span
-              className="card-title tabular-figure"
-              style={{ fontSize: 26, color: totalResultado >= 0 ? "var(--color-accent)" : "var(--status-falta)" }}
-            >
-              {currency.format(totalResultado)}
-            </span>
-            <span className="card-body">após impostos, depreciação e financeiro</span>
-          </div>
+          <KpiCard
+            label="Receita operacional total"
+            value={currency.format(totalReceita)}
+            caption="Playground + Circuito + Clínica, no mês"
+            comparison={computeVariation(totalReceita, previousReceita, { reference: "mês anterior" })}
+          />
+          <KpiCard
+            label="Resultado líquido total"
+            value={currency.format(totalResultado)}
+            valueClassName={totalResultado >= 0 ? "text-status-positive-text" : "text-status-negative-text"}
+            caption="após impostos, depreciação e financeiro"
+            comparison={computeVariation(totalResultado, previousResultado, { reference: "mês anterior" })}
+          />
         </section>
 
         <section className="pt-8 overflow-x-auto">

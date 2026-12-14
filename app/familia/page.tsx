@@ -499,14 +499,14 @@ export default async function FamiliaPage({
       {showLgpdGate && <LgpdConsentGate />}
       <header
         style={{
-          background: "linear-gradient(155deg, var(--color-pink) 0%, var(--color-accent-700) 65%, var(--color-dark) 100%)",
+          background: "linear-gradient(155deg, var(--color-accent) 0%, var(--color-accent-800) 65%, var(--color-dark) 100%)",
           color: "var(--color-on-accent)",
           padding: "28px 20px 24px",
           display: "flex",
           flexDirection: "column",
           gap: 18,
           borderRadius: "0 0 var(--radius-lg) var(--radius-lg)",
-          boxShadow: "var(--shadow-pink)",
+          boxShadow: "var(--shadow-accent)",
         }}
       >
         <BrandLockup module="Família" size="sm" suffixColor="var(--color-yellow)" />
@@ -648,7 +648,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between mb-2">
             <h6 style={{ color: "var(--color-accent-2-600)" }} className="m-0">Agenda & Próximas Sessões</h6>
             {(upcomingAppts ?? []).length > 0 && (
-              <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-ink-faint bg-neutral-100 px-2 py-0.5 rounded-full">
                 {(upcomingAppts ?? []).length} agendadas
               </span>
             )}
@@ -675,7 +675,7 @@ export default async function FamiliaPage({
                         </span>
                       </div>
                       {isAbsenceReported ? (
-                        <span className="tag-status st-falta font-semibold text-xs px-2 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                        <span className="tag-status st-falta font-semibold text-xs px-2 py-1 rounded bg-status-pending-soft text-status-pending-text border border-status-pending">
                           ⚠️ Ausência Informada
                         </span>
                       ) : isCancelled ? (
@@ -686,7 +686,7 @@ export default async function FamiliaPage({
                     </div>
 
                     {!isAbsenceReported && !isCancelled && (
-                      <div className="pt-1.5 border-t border-gray-100 flex justify-end">
+                      <div className="pt-1.5 border-t border-neutral-100 flex justify-end">
                         <ReportAbsence appointmentId={appt.id} sessionLabel={label} />
                       </div>
                     )}
@@ -771,7 +771,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between">
             <h6>O que estamos trabalhando (Progresso ABA)</h6>
             {(goalsRaw ?? []).length > 0 && (
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded-full">
                 {(goalsRaw ?? []).filter((g) => g.status === "atingida").length}/{(goalsRaw ?? []).length} metas conquistadas
               </span>
             )}
@@ -851,7 +851,7 @@ export default async function FamiliaPage({
           <PatientPhotoUpload patientId={patientId} firstName={firstName} currentPhotoUrl={patientPhotoUrl} />
         </section>
 
-        <section>
+        <section id="mural">
           <h6>📣 Mural</h6>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
             {feedPosts.length > 0 ? (
@@ -899,7 +899,7 @@ export default async function FamiliaPage({
           <div className="flex items-center justify-between">
             <h6>💬 Mensagens com a Coordenação</h6>
             {(familyMessages ?? []).some((m) => m.direction === "outbound") && (
-              <span className="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded-full">
                 ✓ Resposta Recebida
               </span>
             )}

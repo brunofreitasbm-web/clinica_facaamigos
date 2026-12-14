@@ -83,6 +83,7 @@ function ChatFabButton() {
       rel="noopener"
       aria-label={label}
       title={waiting > 0 ? `Chat: ${waiting} aguardando resposta` : "Chat"}
+      /* ui-exempt: verde oficial da marca WhatsApp (cor externa, não é da paleta) */
       className="fixed bottom-5 right-5 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_6px_20px_rgba(37,211,102,0.55)] transition hover:scale-105 hover:bg-[#1ebe5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128C7E] print:hidden"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -90,7 +91,7 @@ function ChatFabButton() {
       {waiting > 0 && (
         <span
           aria-hidden
-          className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold leading-none text-white ring-2 ring-white"
+          className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-status-negative-text px-1.5 text-xs font-bold leading-none text-white ring-2 ring-white"
         >
           {formatBadgeCount(waiting)}
         </span>

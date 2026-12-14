@@ -74,7 +74,7 @@ export function AbsenceReportsList({
                 type="button"
                 onClick={() => openAttachment(r.id)}
                 disabled={isPending}
-                className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink"
+                className="btn btn-secondary btn-sm"
               >
                 Ver anexo
               </button>
@@ -83,7 +83,7 @@ export function AbsenceReportsList({
               type="button"
               onClick={() => resolve(r.id, "aprovado")}
               disabled={isPending}
-              className="rounded-md bg-chart px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50"
+              className="btn btn-primary btn-sm disabled:opacity-50"
             >
               {isPending && activeId === r.id ? "Salvando…" : "Aprovar (falta justificada)"}
             </button>
@@ -91,7 +91,7 @@ export function AbsenceReportsList({
               type="button"
               onClick={() => resolve(r.id, "rejeitado")}
               disabled={isPending}
-              className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink disabled:opacity-50"
+              className="btn btn-secondary btn-sm disabled:opacity-50"
             >
               Rejeitar
             </button>

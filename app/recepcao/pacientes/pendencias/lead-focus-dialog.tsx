@@ -108,7 +108,7 @@ export function LeadFocusDialog({
             type="button"
             onClick={close}
             aria-label="Fechar"
-            className="shrink-0 rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-paper-line-strong hover:text-ink"
+            className="btn btn-ghost btn-icon shrink-0"
           >
             <X className="h-5 w-5" />
           </button>

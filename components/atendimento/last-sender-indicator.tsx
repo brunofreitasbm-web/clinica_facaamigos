@@ -12,7 +12,7 @@ export function LastSenderIndicator({ sender }: { sender: LastMessageSender | nu
   if (sender === "contact") {
     return (
       <span
-        className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-status-pending-soft px-1.5 py-px text-[10px] font-bold uppercase text-status-pending-text"
         title="Última mensagem enviada pelo cliente"
         aria-label="Última mensagem enviada pelo cliente"
       >
@@ -28,19 +28,19 @@ export function LastSenderIndicator({ sender }: { sender: LastMessageSender | nu
       // `messages` não guarda QUEM da equipe enviou — "Você" seria chute.
       label: "Equipe",
       title: "Última mensagem enviada pela equipe",
-      className: "text-teal-700 dark:text-teal-400",
+      className: "text-teal-700",
     },
     bot: {
       Icon: Bot,
       label: "Bot",
       title: "Última mensagem enviada pelo bot",
-      className: "text-slate-500 dark:text-slate-400",
+      className: "text-ink-faint",
     },
     automation: {
       Icon: Megaphone,
       label: "Auto",
       title: "Última mensagem foi um aviso automático",
-      className: "text-slate-500 dark:text-slate-400",
+      className: "text-ink-faint",
     },
   }[sender];
 

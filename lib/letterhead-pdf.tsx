@@ -18,6 +18,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 16,
     paddingBottom: 12,
+    // ui-exempt: react-pdf não lê variável CSS (hex exigido)
     borderBottom: "2 solid #065264",
   },
   // 5,82:1 é a proporção da marca com assinatura (ver lib/brand-assets.ts).

@@ -4,10 +4,10 @@ import React, { useState } from "react";
 import { PLRStatementModal, type PLRBonusRow } from "./plr-statement-modal";
 
 const STATUS_STYLE: Record<string, string> = {
-  atingida: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  perto: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  abaixo: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-  sem_dado: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  atingida: "bg-status-positive-soft text-status-positive-text",
+  perto: "bg-status-pending-soft text-status-pending-text",
+  abaixo: "bg-status-negative-soft text-status-negative-text",
+  sem_dado: "bg-neutral-100 text-ink-soft",
 };
 const STATUS_LABEL: Record<string, string> = {
   atingida: "✓ Meta atingida",
@@ -62,7 +62,7 @@ export function PLRSectionClient({ bonusRows }: PLRSectionClientProps) {
 
         <button
           onClick={() => setModalOpen(true)}
-          className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
+          className="btn btn-primary btn-sm"
         >
           <span>📄 Extrato de PLR (PDF Auditável)</span>
         </button>

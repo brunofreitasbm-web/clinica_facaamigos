@@ -73,8 +73,8 @@ export function PTSCalendarView({
     switch (status) {
       case "OK":
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span className="inline-flex items-center gap-1 text-[10px] text-status-positive-text font-semibold bg-status-positive-soft px-2 py-0.5 rounded border border-status-positive/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-positive"></span>
             Conciliado OK
           </span>
         );
@@ -82,9 +82,9 @@ export function PTSCalendarView({
         return (
           <span
             title={note || "Sessão alocada em horário continuado próximo na mesma data"}
-            className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-semibold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20"
+            className="inline-flex items-center gap-1 text-[10px] text-status-pending-text font-semibold bg-status-pending-soft px-2 py-0.5 rounded border border-status-pending/20"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-status-pending"></span>
             Horário Continuado
           </span>
         );
@@ -92,9 +92,9 @@ export function PTSCalendarView({
         return (
           <span
             title={note || "Ocupado na data preferencial, alocado no próximo dia útil"}
-            className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-semibold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20"
+            className="inline-flex items-center gap-1 text-[10px] text-status-pending-text font-semibold bg-status-pending-soft px-2 py-0.5 rounded border border-status-pending/20"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-status-pending"></span>
             Dia Reajustado
           </span>
         );
@@ -102,9 +102,9 @@ export function PTSCalendarView({
         return (
           <span
             title={note || "Ocupado nos dias preferenciais do turno, realocado em turno alternativo"}
-            className="inline-flex items-center gap-1 text-[10px] text-orange-300 font-semibold bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20"
+            className="inline-flex items-center gap-1 text-[10px] text-status-pending-text font-semibold bg-status-pending-soft px-2 py-0.5 rounded border border-status-pending/20"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-status-pending"></span>
             Turno Reajustado
           </span>
         );
@@ -113,7 +113,7 @@ export function PTSCalendarView({
         return (
           <span
             title={note || "Ocupação persistente. Clique em Ajustar para alocar manualmente."}
-            className="inline-flex items-center gap-1 text-[10px] text-rose-300 font-bold bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/40 animate-pulse"
+            className="inline-flex items-center gap-1 text-[10px] text-status-negative-text font-bold bg-status-negative-soft px-2 py-0.5 rounded border border-status-negative/40 animate-pulse"
           >
             ⚠️ Ajuste Manual
           </span>
@@ -142,7 +142,7 @@ export function PTSCalendarView({
         <button
           onClick={onOpenPrintModal}
           type="button"
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-chart hover:bg-chart-strong rounded-md shadow-sm transition-all"
+          className="btn btn-primary btn-sm"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -206,10 +206,10 @@ export function PTSCalendarView({
                   <span
                     className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
                       session.shift === "MANHA"
-                        ? "bg-amber-100 text-amber-900 border border-amber-300"
+                        ? "bg-status-pending-soft text-status-pending-text border border-status-pending"
                         : session.shift === "TARDE"
-                        ? "bg-blue-100 text-blue-900 border border-blue-300"
-                        : "bg-purple-100 text-purple-900 border border-purple-300"
+                        ? "bg-teal-100 text-teal-800 border border-teal-300"
+                        : "bg-teal-100 text-teal-800 border border-teal-300"
                     }`}
                   >
                     {session.shift === "MANHA" ? "Manhã" : session.shift === "TARDE" ? "Tarde" : "Noite"} ({session.timeSlot})
@@ -222,7 +222,7 @@ export function PTSCalendarView({
                   <button
                     type="button"
                     onClick={() => setEditingSession(session)}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-chart bg-chart-soft hover:bg-chart-soft/80 rounded border border-chart/30 transition-all"
+                    className="btn btn-secondary btn-sm"
                   >
                     ✏️ Ajustar
                   </button>
@@ -242,7 +242,7 @@ export function PTSCalendarView({
               </h4>
               <button
                 onClick={() => setEditingSession(null)}
-                className="text-ink-faint hover:text-ink text-xs font-bold"
+                className="btn btn-link"
               >
                 ✕
               </button>
@@ -255,7 +255,7 @@ export function PTSCalendarView({
                   type="text"
                   disabled
                   value={editingSession.disciplineLabel}
-                  className="w-full rounded bg-paper border border-paper-line-strong px-3 py-1.5 text-ink-soft opacity-70"
+                  className="input"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export function PTSCalendarView({
                     const dayName = d.toLocaleDateString("pt-BR", { weekday: "short" }).toUpperCase();
                     setEditingSession({ ...editingSession, date: newDate, dayOfWeek: dayName });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 />
               </div>
 
@@ -288,7 +288,7 @@ export function PTSCalendarView({
                         timeSlot: slotsForShift[0] || "",
                       });
                     }}
-                    className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                    className="input"
                   >
                     <option value="MANHA">Manhã</option>
                     <option value="TARDE">Tarde</option>
@@ -301,7 +301,7 @@ export function PTSCalendarView({
                   <select
                     value={editingSession.timeSlot}
                     onChange={(e) => setEditingSession({ ...editingSession, timeSlot: e.target.value })}
-                    className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                    className="input"
                   >
                     {!generate40MinSlotsForShift(editingSession.shift).includes(editingSession.timeSlot) &&
                       editingSession.timeSlot && (
@@ -328,7 +328,7 @@ export function PTSCalendarView({
                       therapistName: therapists.find((t) => t.id === id)?.full_name,
                     });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 >
                   <option value="">Sem direcionamento (não será salvo como sessão real)</option>
                   {therapists.map((t) => (
@@ -351,7 +351,7 @@ export function PTSCalendarView({
                       roomName: rooms.find((r) => r.id === id)?.name,
                     });
                   }}
-                  className="w-full rounded bg-white border border-paper-line-strong px-3 py-1.5 text-ink"
+                  className="input"
                 >
                   <option value="">Sem sala definida (não será salvo como sessão real)</option>
                   {rooms.map((r) => (

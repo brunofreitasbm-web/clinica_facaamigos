@@ -113,7 +113,7 @@ export function GoalForm({
               <div className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border border-paper-line-strong bg-white py-1 shadow-lg text-xs">
                 {filteredOptions.length > 0 ? (
                   filteredOptions.map((opt) => (
-                    <button
+                    <button /* ui-exempt: opção de lista de busca */
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectOption(opt)}
@@ -133,7 +133,7 @@ export function GoalForm({
                 ) : (
                   <div className="px-3 py-2 text-ink-faint text-center">
                     {allowCreate && searchTerm.trim() ? (
-                      <button
+                      <button /* ui-exempt: opção de lista de busca */
                         type="button"
                         onClick={() => {
                           setIsOpen(false);

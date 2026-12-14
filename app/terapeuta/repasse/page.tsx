@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 
 const STATUS_BADGE: Record<string, string> = {
-  Pago: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  "A pagar": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  Pago: "bg-status-positive-soft text-status-positive-text",
+  "A pagar": "bg-status-pending-soft text-status-pending-text",
   "Sem módulos": "bg-paper-subtle text-ink-faint",
 };
 

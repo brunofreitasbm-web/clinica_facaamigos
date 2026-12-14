@@ -157,7 +157,12 @@ export async function submitSurvey(
  * 20260908030000_nps_externo_portal_only.sql), que valida posse, faixa de
  * nota por trigger_type e impede responder duas vezes.
  */
-export async function submitNpsResponse(surveyId: string, score: number, feedback: string): Promise<ActionResult> {
+export async function submitNpsResponse(
+  surveyId: string,
+  score: number,
+  feedback: string,
+  scoreEquipe?: number,
+): Promise<ActionResult> {
   const gate = await requireGuardian();
   if (!gate.ok) return { success: false, error: gate.error };
 
@@ -170,11 +175,22 @@ export async function submitNpsResponse(surveyId: string, score: number, feedbac
     return { success: false, error: "Sessão expirada. Faça login de novo." };
   }
 
-  const { error } = await (supabase as any).rpc("submit_nps_response", {
+  // Pesquisa de espaço e equipe: `score` é a nota do espaço e `scoreEquipe` a da equipe.
+  let { error } = await (supabase as any).rpc("submit_nps_response", {
     p_survey_id: surveyId,
     p_score: score,
     p_feedback: feedback.trim() || undefined,
+    ...(scoreEquipe != null ? { p_score_equipe: scoreEquipe } : {}),
   });
+
+  // Banco ainda sem a versão de duas notas (migration pendente): grava a média na função antiga.
+  if (error && scoreEquipe != null && (error.code === "PGRST202" || /could not find the function/i.test(error.message ?? ""))) {
+    ({ error } = await (supabase as any).rpc("submit_nps_response", {
+      p_survey_id: surveyId,
+      p_score: Math.round((score + scoreEquipe) / 2),
+      p_feedback: feedback.trim() || undefined,
+    }));
+  }
 
   if (error) {
     return { success: false, error: error.message || "Não foi possível enviar sua resposta." };

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { NpsMetricsCards, type ScoreDistribution } from "./nps-metrics-cards";
+import { NpsMetricsCards, type NpsPrevious, type ScoreDistribution } from "./nps-metrics-cards";
+import { KpiCard } from "@/components/kpi-card";
+import { computeVariation } from "@/lib/kpi-variation";
 import { FamilyFeedbackPanel, type FamilyFeedbackRow } from "./family-feedback-panel";
 import Link from "next/link";
 
@@ -13,6 +15,8 @@ export function NpsTabbedView({
   combinedResponseCount,
   monthlyAvgScore,
   monthlyResponseCount,
+  satisfiedPct,
+  previous,
   pendingAlertsCount,
   familyFeedback,
 }: {
@@ -23,6 +27,8 @@ export function NpsTabbedView({
   combinedResponseCount: number;
   monthlyAvgScore: number | null;
   monthlyResponseCount: number;
+  satisfiedPct: number | null;
+  previous: NpsPrevious;
   pendingAlertsCount: number;
   familyFeedback: FamilyFeedbackRow[];
 }) {
@@ -38,12 +44,12 @@ export function NpsTabbedView({
           onClick={() => setActiveTab("externo")}
           className={`flex items-center gap-2 border-b-[4px] px-5 py-3 text-sm font-semibold transition-all ${
             activeTab === "externo"
-              ? "border-rose-600 text-rose-800 dark:text-rose-300 bg-rose-50/40 dark:bg-rose-950/20"
-              : "border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              ? "border-status-negative text-status-negative-text bg-status-negative-soft/40"
+              : "border-transparent text-ink-soft hover:text-ink"
           }`}
         >
           <span>NPS & CSAT Externo</span>
-          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs text-rose-800 font-medium dark:bg-rose-950 dark:text-rose-300">
+          <span className="rounded-full bg-status-negative-soft px-2 py-0.5 text-xs text-status-negative-text font-medium">
             Pacientes & Famílias
           </span>
         </button>
@@ -55,12 +61,12 @@ export function NpsTabbedView({
           onClick={() => setActiveTab("interno")}
           className={`flex items-center gap-2 border-b-[4px] px-5 py-3 text-sm font-semibold transition-all ${
             activeTab === "interno"
-              ? "border-rose-600 text-rose-800 dark:text-rose-300 bg-rose-50/40 dark:bg-rose-950/20"
-              : "border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              ? "border-status-negative text-status-negative-text bg-status-negative-soft/40"
+              : "border-transparent text-ink-soft hover:text-ink"
           }`}
         >
           <span>NPS Interno</span>
-          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800 font-medium dark:bg-blue-950 dark:text-blue-300">
+          <span className="rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-800 font-medium">
             Equipe Multidisciplinar
           </span>
         </button>
@@ -79,34 +85,34 @@ export function NpsTabbedView({
               Critérios fixos avaliados continuamente via WhatsApp e Portal pelos pacientes e responsáveis.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border-l-4 border-l-rose-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-status-negative border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Atendimento da Recepção</span>
-                  <span className="rounded bg-rose-100 dark:bg-rose-950 px-1.5 py-0.5 text-[11px] font-medium text-rose-800 dark:text-rose-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-status-negative-soft px-1.5 py-0.5 text-[11px] font-medium text-status-negative-text">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Cortesia, agilidade e suporte no atendimento</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-rose-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-status-negative border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Evolução Terapêutica & Equipe</span>
-                  <span className="rounded bg-rose-100 dark:bg-rose-950 px-1.5 py-0.5 text-[11px] font-medium text-rose-800 dark:text-rose-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-status-negative-soft px-1.5 py-0.5 text-[11px] font-medium text-status-negative-text">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Progresso clínico e relacionamento com terapeutas</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-rose-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-status-negative border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Pontualidade & Agendamento</span>
-                  <span className="rounded bg-rose-100 dark:bg-rose-950 px-1.5 py-0.5 text-[11px] font-medium text-rose-800 dark:text-rose-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-status-negative-soft px-1.5 py-0.5 text-[11px] font-medium text-status-negative-text">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Respeito aos horários e facilidade na marcação</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-rose-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-status-negative border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Instalações & Conforto</span>
-                  <span className="rounded bg-rose-100 dark:bg-rose-950 px-1.5 py-0.5 text-[11px] font-medium text-rose-800 dark:text-rose-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-status-negative-soft px-1.5 py-0.5 text-[11px] font-medium text-status-negative-text">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Limpeza, acessibilidade e ambiente</p>
               </div>
@@ -121,17 +127,19 @@ export function NpsTabbedView({
             combinedResponseCount={combinedResponseCount}
             monthlyAvgScore={monthlyAvgScore}
             monthlyResponseCount={monthlyResponseCount}
+            satisfiedPct={satisfiedPct}
+            previous={previous}
           />
 
           {pendingAlertsCount > 0 && (
             <Link
               href="/supervisao"
-              className="flex items-center justify-between gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm no-underline"
+              className="flex items-center justify-between gap-3 rounded-md border border-status-negative bg-status-negative-soft px-4 py-3 text-sm no-underline"
             >
-              <span className="font-semibold text-red-800">
+              <span className="font-semibold text-status-negative-text">
                 {pendingAlertsCount} alerta(s) de insatisfação aguardando contato
               </span>
-              <span className="text-xs font-medium text-red-700">Triagem e resolução ficam na Supervisão →</span>
+              <span className="text-xs font-medium text-status-negative-text">Triagem e resolução ficam na Supervisão →</span>
             </Link>
           )}
 
@@ -142,23 +150,23 @@ export function NpsTabbedView({
       {activeTab === "interno" && (
         <div className="flex flex-col gap-8">
           {/* Banner Informativo de disparo automático e anonimato */}
-          <div className="rounded-xl border border-blue-200 bg-blue-50/75 p-5 dark:border-blue-900/50 dark:bg-blue-950/30">
+          <div className="rounded-xl border border-teal-300 bg-teal-100/75 p-5">
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-blue-600 px-2 py-0.5 text-xs font-bold text-white uppercase tracking-wider">
+                <span className="rounded-md bg-chart-strong px-2 py-0.5 text-xs font-bold text-white uppercase tracking-wider">
                   Disparo automático via chatbot (WhatsApp)
                 </span>
-                <span className="rounded-md bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-800">
+                <span className="rounded-md bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-800">
                   Público: Funcionários CLT e PJ (Exclui Estagiários)
                 </span>
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                <span className="rounded-md bg-status-positive-soft px-2 py-0.5 text-xs font-semibold text-status-positive-text">
                   100% Anônimo & Sigiloso
                 </span>
               </div>
-              <h2 className="text-base font-bold text-blue-950 dark:text-blue-200">
+              <h2 className="text-base font-bold text-teal-800">
                 Pesquisa de Clima & Satisfação Interna (Equipe Multidisciplinar e Terapeutas)
               </h2>
-              <p className="text-xs leading-relaxed text-blue-900 dark:text-blue-300">
+              <p className="text-xs leading-relaxed text-teal-800">
                 Esta avaliação tem <strong>caráter exclusivo de melhoria contínua dos processos e suporte interno</strong>. 
                 O disparo é feito de forma automática no <strong>último dia útil de cada mês</strong> via chatbot do WhatsApp para o número cadastrado dos colaboradores (contratos CLT e PJ). As respostas são registradas com total garantia de anonimato.
               </p>
@@ -176,34 +184,34 @@ export function NpsTabbedView({
               Avaliação do clima de trabalho, ferramentas e suporte fornecido pela gestão.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border-l-4 border-l-blue-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-chart border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Clima Organizacional</span>
-                  <span className="rounded bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:text-blue-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[11px] font-medium text-teal-800">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Ambiente de trabalho, cooperação e bem-estar da equipe</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-blue-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-chart border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Estrutura & Recursos</span>
-                  <span className="rounded bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:text-blue-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[11px] font-medium text-teal-800">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Disponibilidade de materiais, salas e equipamentos</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-blue-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-chart border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Suporte da Gestão</span>
-                  <span className="rounded bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:text-blue-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[11px] font-medium text-teal-800">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Escuta ativa, orientações técnicas e liderança</p>
               </div>
 
-              <div className="rounded-lg border-l-4 border-l-blue-500 border border-divider/60 bg-slate-50 dark:bg-slate-900/40 p-3.5 select-none">
+              <div className="rounded-lg border-l-4 border-l-chart border border-divider/60 bg-neutral-100 p-3.5 select-none">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-sm font-semibold text-ink">Processos & Sistemas</span>
-                  <span className="rounded bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:text-blue-300">CSAT 1-5 ★</span>
+                  <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[11px] font-medium text-teal-800">CSAT 1-5 ★</span>
                 </div>
                 <p className="text-xs text-ink-soft">Agilidade dos fluxos internos e uso da plataforma</p>
               </div>
@@ -211,33 +219,32 @@ export function NpsTabbedView({
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <div className="card min-w-[220px]">
-              <span className="card-kicker">NPS Interno do Mês (0-10)</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                8.9
-              </span>
-              <span className="text-xs text-ink-faint">78% de participação da equipe</span>
-            </div>
-
-            <div className="card min-w-[180px]">
-              <span className="card-kicker">Clima Organizacional</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                4.7 ★
-              </span>
-              <span className="text-xs text-ink-faint">Média da equipe</span>
-            </div>
-
-            <div className="card min-w-[180px]">
-              <span className="card-kicker">Suporte da Gestão</span>
-              <span className="text-3xl font-bold text-ink" style={{ fontFamily: "var(--font-heading)" }}>
-                4.5 ★
-              </span>
-              <span className="text-xs text-ink-faint">Média da equipe</span>
-            </div>
+            {/* Valores de exemplo fixos (a pesquisa interna ainda não grava respostas): sem histórico, sem base. */}
+            <KpiCard
+              className="min-w-[220px]"
+              label="NPS Interno do Mês (0-10)"
+              value="8.9"
+              caption="78% de participação da equipe"
+              comparison={computeVariation(null, null)}
+            />
+            <KpiCard
+              className="min-w-[180px]"
+              label="Clima Organizacional"
+              value="4.7 ★"
+              caption="Média da equipe"
+              comparison={computeVariation(null, null)}
+            />
+            <KpiCard
+              className="min-w-[180px]"
+              label="Suporte da Gestão"
+              value="4.5 ★"
+              caption="Média da equipe"
+              comparison={computeVariation(null, null)}
+            />
 
             <div className="card min-w-[200px] flex-1">
               <span className="card-kicker">Próximo Disparo Agendado</span>
-              <span className="text-base font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+              <span className="text-base font-semibold text-status-positive-text mt-1">
                 Último dia útil do mês
               </span>
               <span className="text-xs text-ink-faint">Envio automático anônimo a todos os membros</span>

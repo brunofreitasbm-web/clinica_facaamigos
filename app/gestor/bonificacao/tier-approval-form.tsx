@@ -13,7 +13,7 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
   const [isPending, startTransition] = useTransition();
 
   if (doneMsg) {
-    return <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">✓ {doneMsg}</span>;
+    return <span className="text-xs font-medium text-status-positive-text">✓ {doneMsg}</span>;
   }
 
   if (mode === "none") {
@@ -22,14 +22,14 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
         <button
           type="button"
           onClick={() => setMode("promote")}
-          className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+          className="btn btn-primary btn-sm"
         >
           ✓ Aprovar Faixa
         </button>
         <button
           type="button"
           onClick={() => setMode("reject")}
-          className="rounded-md bg-paper border border-paper-line px-2 py-1 text-xs font-medium text-ink-soft hover:bg-paper-subtle transition-colors"
+          className="btn btn-secondary btn-sm"
         >
           ✕ Manter Faixa
         </button>
@@ -60,26 +60,26 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
           placeholder="Motivo da não-progressão (obrigatório)..."
-          className="w-64 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink placeholder:text-ink-faint"
+          className="input w-64"
           required
         />
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMode("none")}
-            className="text-[11px] text-ink-soft underline"
+            className="btn btn-link"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending || !justification.trim()}
-            className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
+            className="btn btn-primary btn-sm disabled:opacity-40"
           >
             {isPending ? "Gravando…" : "Confirmar Manutenção"}
           </button>
         </div>
-        {error && <p className="text-[11px] text-red-600">{error}</p>}
+        {error && <p className="text-[11px] text-status-negative-text">{error}</p>}
       </form>
     );
   }
@@ -108,7 +108,7 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           value={tier}
           onChange={(e) => setTier(e.target.value)}
           placeholder="Nova faixa (ex.: Sênior)"
-          className="w-36 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink"
+          className="input w-36"
         />
         <span className="text-xs text-ink-soft">R$/módulo</span>
         <input
@@ -116,26 +116,26 @@ export function TierApprovalForm({ row }: { row: TierRow }) {
           step="0.01"
           value={rate}
           onChange={(e) => setRate(Number(e.target.value))}
-          className="w-20 rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink"
+          className="input w-20"
         />
       </div>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setMode("none")}
-          className="text-[11px] text-ink-soft underline"
+          className="btn btn-link"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isPending || !tier.trim() || rate <= 0}
-          className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40"
+          className="btn btn-primary btn-sm"
         >
           {isPending ? "Gravando…" : "Confirmar Faixa"}
         </button>
       </div>
-      {error && <p className="text-[11px] text-red-600">{error}</p>}
+      {error && <p className="text-[11px] text-status-negative-text">{error}</p>}
     </form>
   );
 }

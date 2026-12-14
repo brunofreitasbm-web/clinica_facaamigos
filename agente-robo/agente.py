@@ -2,10 +2,11 @@
 """
 Agente do robô de autorização — roda num computador da clínica.
 
-Fica perguntando ao CRM (rotas /api/portal-robot/*) se há guia para enviar ao
-plano. Quando há, abre o portal Conecta Saúde (IASEP), preenche os 5 passos,
-anexa o laudo, para no resumo e espera a recepção confirmar NA TELA DO CRM.
-Só então clica em Autorizar e devolve ao CRM o resultado e o print da tela.
+Fica perguntando ao CRM (rotas /api/portal-robot/*) se há pedido. Pedido de
+autorização: abre o portal Conecta Saúde (IASEP), preenche os 5 passos, anexa o
+laudo e clica em Autorizar. Pedido de cobrança (1.6.0+): gera a Guia de
+Faturamento de SP/SADT da guia (6 passos) e salva. Devolve ao CRM o resultado e
+o print da tela. "Só simular" para no resumo, sem enviar nem salvar.
 
 A senha do portal fica só no .env deste computador; o CRM nunca a recebe.
 Ver docs/portal-robot.md no projeto do CRM.
@@ -24,9 +25,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from conecta_portal import ConectaPortal, consultar_guia, msg_curta
+from conecta_portal import ConectaPortal, consultar_guia, msg_curta, preparar_cobranca, salvar_cobranca
 
-VERSAO = "1.5.3"
+VERSAO = "1.6.7"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -41,6 +42,8 @@ INTERVALO = float(env("INTERVALO_SEGUNDOS", "10"))
 CONFIRMACAO_MAX = float(env("CONFIRMACAO_MAX_MINUTOS", "20")) * 60
 TIMEOUT_MS = int(env("TIMEOUT_PADRAO_SEGUNDOS", "60")) * 1000
 HEADLESS = env("HEADLESS", "0") == "1"
+# Só o robô com FAZ_COBRANCA=1 no .env pega os pedidos de cobrança do faturamento (um computador só).
+FAZ_COBRANCA = env("FAZ_COBRANCA", "0") == "1"
 # Conferência da resposta do plano: de quanto em quanto tempo, parado, olha o portal (0 desliga).
 CONSULTA_MINUTOS = float(env("CONSULTA_MINUTOS", "30"))
 CONSULTA_POR_RODADA = int(env("CONSULTA_POR_RODADA", "5"))
@@ -54,6 +57,10 @@ CFG = {
     "TIPO_DOCUMENTO_ANEXO": env("TIPO_DOCUMENTO_ANEXO", "2661"),
     "JUSTIFICATIVA_BIOMETRIA": env("JUSTIFICATIVA_BIOMETRIA", "Validação Pelo Call Center"),
     "CONDICAO_ATENDIMENTO": env("CONDICAO_ATENDIMENTO", "Paciente no local"),
+    # Cobrança, passo 3: usados só quando o portal deixa o campo em branco.
+    "TIPO_ATENDIMENTO_COBRANCA": env("TIPO_ATENDIMENTO_COBRANCA", "Terapias"),
+    "INDICACAO_ACIDENTE_COBRANCA": env("INDICACAO_ACIDENTE_COBRANCA", "Outros Acidentes"),
+    "REGIME_ATENDIMENTO_COBRANCA": env("REGIME_ATENDIMENTO_COBRANCA", "Ambulatorial"),
 }
 
 
@@ -77,7 +84,7 @@ def _requisicao(caminho, corpo=None, content_type="application/json", timeout=60
         headers={
             "Authorization": f"Bearer {AGENT_TOKEN}",
             "Content-Type": content_type,
-            "X-Agent-Version": VERSAO,
+            "X-Agent-Version": VERSAO + ("+cobranca" if FAZ_COBRANCA else ""),
             "User-Agent": f"agente-robo-portal/{VERSAO}",
         },
     )
@@ -193,11 +200,14 @@ def andamento(job_id, step=None, label=None, status=None, resumo=None):
     return st
 
 
-def resultado(job_id, outcome, portal_status=None, guide_number=None, message=None, print_png=None):
+def resultado(job_id, outcome, portal_status=None, guide_number=None, message=None, print_png=None,
+              billing_guide_number=None, billing_id=None, billing_patient=None):
     limite = uuid.uuid4().hex
     partes = []
     for nome, valor in (("job_id", job_id), ("outcome", outcome), ("portal_status", portal_status),
-                        ("guide_number", guide_number), ("message", message)):
+                        ("guide_number", guide_number), ("message", message),
+                        ("billing_guide_number", billing_guide_number), ("billing_id", billing_id),
+                        ("billing_patient", billing_patient)):
         if valor:
             partes.append(f'--{limite}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n{valor}\r\n'.encode("utf-8"))
     if print_png:
@@ -389,6 +399,67 @@ def processar(page, portal, job):
     resultado(jid, "enviado", portal_status=status_portal, guide_number=guia, print_png=_print(page))
 
 
+# ------------------------------------------------------------------ uma cobrança
+PORTAL_COBRANCA = "conecta_iasep_cobranca"
+
+
+def processar_cobranca(page, portal, job):
+    jid = job["id"]
+    p = job["payload"]
+    nome = p.get("patient_name") or p.get("card_number") or f"guia {p.get('typed_number') or '?'}"
+    log(f"Cobrança {jid[:8]} · {nome} · {job['mode']} · {len(p.get('sessions') or [])} sessões")
+
+    def passo(n, texto):
+        st = andamento(jid, n, texto)
+        if st == "cancelado":
+            raise Cancelado()
+
+    try:
+        portal._login(page)
+        info = preparar_cobranca(portal, page, p, passo)
+        print_png = page.screenshot(full_page=True)
+    except Cancelado:
+        log("   cancelado pelo faturamento antes de salvar.", "aviso")
+        resultado(jid, "erro", message="Cancelado pelo faturamento.", print_png=_print(page))
+        return
+    except Exception as e:  # nada foi salvo no portal
+        log(f"   ERRO (nada foi salvo): {e}", "erro")
+        traceback.print_exc()
+        resultado(jid, "erro", message=msg_curta(e), print_png=_print(page))
+        return
+
+    guia_cob = info.get("guia_cobranca")
+    if job["mode"] == "simular":
+        log("   simulação: parou no Resumo, nada salvo.")
+        resultado(jid, "simulado", print_png=print_png, billing_guide_number=guia_cob, billing_patient=info.get("beneficiario"),
+                  message=f"preencheu as {info['sessoes']} sessões e parou no Resumo, sem salvar.")
+        return
+
+    st = andamento(jid, 6, "Resumo", status="aguardando_confirmacao", resumo={"provider_guide": info.get("guia")})
+    inicio = time.time()
+    while st == "aguardando_confirmacao" and time.time() - inicio < CONFIRMACAO_MAX:
+        time.sleep(3)
+        st = andamento(jid)
+    if st != "confirmado":
+        motivo = "Cancelado pelo faturamento." if st == "cancelado" else "Ninguém confirmou a tempo. Nada foi salvo."
+        resultado(jid, "erro", message=motivo, print_png=print_png)
+        return
+
+    # Daqui em diante a cobrança pode ter sido salva no portal: nunca repetir sozinho.
+    andamento(jid, 6, "Salvando a cobrança")
+    try:
+        portal_id, guia = salvar_cobranca(portal, page)
+    except Exception as e:
+        log(f"   ATENÇÃO: cliquei em Salvar mas não li o resultado: {e}", "erro")
+        resultado(jid, "verificar", billing_guide_number=guia_cob, billing_patient=info.get("beneficiario"), print_png=_print(page),
+                  message="Cliquei em Salvar mas não consegui ler a resposta do portal. Confira a cobrança no portal.")
+        return
+    log(f"   OK: cobrança salva (guia {guia or guia_cob or '?'}, id {portal_id or '?'})")
+    resultado(jid, "enviado", portal_status="Cobrança salva", print_png=_print(page),
+              billing_guide_number=guia or guia_cob, billing_id=portal_id, billing_patient=info.get("beneficiario"),
+              message=f"Cobrança salva no portal com {info['sessoes']} sessões.")
+
+
 def _pagina_viva(ctx):
     """Uma aba que responde, ou None se o navegador foi fechado."""
     try:
@@ -424,6 +495,8 @@ def main():
     portal = ConectaPortal(CFG, TIMEOUT_MS, log, env("PORTAL_URL", "https://portalconectasaude.com.br/"),
                            env("PORTAL_USUARIO"), env("PORTAL_SENHA"))
     log(f"Agente {VERSAO} ligado. CRM: {CRM_URL}. Esperando pedidos (Ctrl+C para parar).")
+    log("Este robô faz as cobranças do faturamento." if FAZ_COBRANCA else
+        "Este robô não faz cobranças (só autorizações). Para fazer, FAZ_COBRANCA=1 no .env.")
     if CONSULTA_MINUTOS > 0:
         log(f"Conferência da resposta do plano a cada {CONSULTA_MINUTOS:g} min, quando não houver pedido.")
     with sync_playwright() as pw:
@@ -495,7 +568,10 @@ def main():
                     continue
                 page = navegador()
                 try:
-                    processar(page, portal, job)
+                    if job.get("portal") == PORTAL_COBRANCA or (job.get("payload") or {}).get("kind") == "cobranca":
+                        processar_cobranca(page, portal, job)
+                    else:
+                        processar(page, portal, job)
                 except Exception as e:
                     log(f"Falha inesperada: {e}", "erro")
                     traceback.print_exc()

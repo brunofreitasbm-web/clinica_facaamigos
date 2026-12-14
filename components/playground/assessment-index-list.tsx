@@ -47,7 +47,7 @@ export function PlaygroundAssessmentIndexList({
         >
           <div
             className="hidden border-b px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint lg:grid lg:grid-cols-[minmax(180px,1.2fr)_minmax(180px,1fr)_170px_auto] lg:gap-4"
-            style={{ borderColor: "var(--color-neutral-200)", background: "var(--color-paper-surface, #fafaf8)" }}
+            style={{ borderColor: "var(--color-neutral-200)", background: "var(--color-paper-surface)" }}
             aria-hidden
           >
             <span>Criança</span>

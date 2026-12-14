@@ -121,7 +121,7 @@ export function ReportEditor({
             type="date"
             value={periodStart}
             onChange={(e) => setPeriodStart(e.target.value)}
-            className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-base md:min-h-11"
+            className="input mt-1"
           />
         </div>
         <div>
@@ -130,14 +130,14 @@ export function ReportEditor({
             type="date"
             value={periodEnd}
             onChange={(e) => setPeriodEnd(e.target.value)}
-            className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-base md:min-h-11"
+            className="input mt-1"
           />
         </div>
         <button
           type="button"
           disabled={isPending}
           onClick={handleGenerate}
-          className="self-end rounded-md bg-chart px-4 py-2 text-base font-medium text-paper disabled:opacity-50 md:min-h-11"
+          className="btn btn-primary btn-sm self-end disabled:opacity-50"
         >
           {isPending ? "Gerando…" : "Gerar rascunho com IA"}
         </button>
@@ -164,14 +164,14 @@ export function ReportEditor({
               onChange={(e) => setFinalText(e.target.value)}
               disabled={!canEdit || isPending}
               rows={14}
-              className="mt-3 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-base disabled:opacity-70"
+              className="input mt-3"
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={!canEdit || isPending}
                 onClick={handleSave}
-                className="rounded-md border border-paper-line-strong px-4 py-2 text-base text-ink disabled:opacity-50 md:min-h-11"
+                className="btn btn-secondary btn-sm disabled:opacity-50"
               >
                 Salvar edição
               </button>
@@ -179,7 +179,7 @@ export function ReportEditor({
                 type="button"
                 disabled={!canApprove || isPending}
                 onClick={handleApprove}
-                className="rounded-md bg-chart px-4 py-2 text-base font-medium text-paper disabled:opacity-50 md:min-h-11"
+                className="btn btn-primary btn-sm disabled:opacity-50"
               >
                 Aprovar
               </button>
@@ -187,7 +187,7 @@ export function ReportEditor({
                 type="button"
                 disabled={!canSend || isPending}
                 onClick={handleSend}
-                className="rounded-md bg-gold px-4 py-2 text-base font-medium text-paper disabled:opacity-50 md:min-h-11"
+                className="btn btn-gold disabled:opacity-50"
               >
                 {report.status === "enviado" ? "Já enviado" : "Enviar ao mural da família"}
               </button>

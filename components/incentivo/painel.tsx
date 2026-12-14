@@ -157,7 +157,7 @@ export async function PainelIncentivo({ modo, caminho, mes: mesPedido, erro }: {
                       <input type="hidden" name="competence" value={mes} />
                       <input type="hidden" name="profile_id" value={pid} />
                       <input type="hidden" name="amount_cents" value={valor} />
-                      <button type="submit" className="min-h-[44px] rounded-lg border px-5 text-sm font-semibold" style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>Marcar como pago</button>
+                      <button type="submit" className="btn btn-secondary btn-sm" style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>Marcar como pago</button>
                     </form>
                   )}
                 </li>

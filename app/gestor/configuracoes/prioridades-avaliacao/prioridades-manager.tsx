@@ -18,6 +18,7 @@ export type PriorityRow = {
 
 type InsurerOption = { id: string; name: string };
 
+// ui-exempt-start: paleta de dados: a cor escolhida é gravada na prioridade
 const PRIORITY_COLORS = [
   "#ef4444",
   "#f97316",
@@ -26,6 +27,7 @@ const PRIORITY_COLORS = [
   "#3b82f6",
   "#8b5cf6",
 ];
+// ui-exempt-end
 
 function PriorityRowView({
   priority,
@@ -143,14 +145,14 @@ function PriorityRowView({
             <>
               <button
                 type="button"
-                className="text-xs text-chart"
+                className="btn btn-link"
                 onClick={() => setEditing(true)}
               >
                 Editar
               </button>
               <button
                 type="button"
-                className="ml-3 text-xs text-chart"
+                className="btn btn-link ml-3"
                 disabled={isPending}
                 onClick={() =>
                   startTransition(() => {

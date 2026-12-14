@@ -34,7 +34,7 @@ export default async function AutorizacoesPage({
     <main className="flex flex-1 flex-col">
       <PageHeader
         hideTitle
-        title="Autorizações"
+        title="Guias"
         description={`Guias dos pacientes ${board.insurerLabel}, renovação e envio pelo robô.`}
       />
       <PageContainer className="gap-4">

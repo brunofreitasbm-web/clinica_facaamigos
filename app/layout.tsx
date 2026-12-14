@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#065264",
+  themeColor: "#065264", // ui-exempt: themeColor do navegador não lê var CSS; é o petróleo da marca
 };
 
 import { ToastProvider } from "@/components/toast-provider";

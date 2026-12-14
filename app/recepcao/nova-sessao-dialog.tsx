@@ -153,7 +153,7 @@ export function NovaSessaoDialog({
         type="button"
         aria-label="Nova Sessão (Ctrl+N)"
         title="Agendar nova sessão (Ctrl+N)"
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-teal-700 active:bg-teal-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-teal-600 focus-visible:outline-offset-2 cursor-pointer"
+        className="btn btn-primary btn-sm"
         onClick={() => setOpen(true)}
       >
         <svg width="16" height="16" viewBox="0 0 256 256" fill="none" aria-hidden>
@@ -215,7 +215,7 @@ export function NovaSessaoDialog({
                       )}
                       {patientMatches.map((p) => (
                         <li key={p.id}>
-                          <button
+                          <button /* ui-exempt: item de lista de opções, não é botão de ação */
                             type="button"
                             className="block w-full px-3 py-2 text-left text-sm hover:bg-chart-soft"
                             onMouseDown={(e) => e.preventDefault()}

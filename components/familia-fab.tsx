@@ -47,7 +47,7 @@ export function FamiliaFab() {
 
   return (
     <>
-      <button
+      <button /* ui-exempt: botão flutuante circular (FAB) */
         type="button"
         onClick={() => setOpen(true)}
         aria-label={unread > 0 ? `Falar com as famílias: ${unread} mensagem(ns) sem resposta` : "Falar com as famílias"}
@@ -59,7 +59,7 @@ export function FamiliaFab() {
         {unread > 0 && (
           <span
             aria-hidden
-            className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold leading-none text-white ring-2 ring-white"
+            className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-status-negative-text px-1.5 text-xs font-bold leading-none text-white ring-2 ring-white"
           >
             {formatBadgeCount(unread)}
           </span>

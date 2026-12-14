@@ -66,17 +66,17 @@ export default async function WhatsappDashboardPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       {msg.status === "confirmado" && (
-                        <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        <span className="inline-flex items-center rounded-full bg-status-positive-soft px-2.5 py-0.5 text-xs font-medium text-status-positive-text">
                           ✓ Confirmado
                         </span>
                       )}
                       {msg.status === "reagendar_solicitado" && (
-                        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <span className="inline-flex items-center rounded-full bg-status-pending-soft px-2.5 py-0.5 text-xs font-medium text-status-pending-text">
                           ⚠ Cancelado/reagendar
                         </span>
                       )}
                       {msg.status === "enviado" && (
-                        <span className="inline-flex items-center rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-500 border border-gray-200">
+                        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-ink-faint border border-neutral-200">
                           Enviado, aguardando
                         </span>
                       )}

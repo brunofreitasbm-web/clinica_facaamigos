@@ -169,7 +169,7 @@ export function FilaDetailPanel({
       </div>
 
       {item.returned && (
-        <p role="status" className="m-0 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900">
+        <p role="status" className="m-0 rounded-xl border border-status-pending bg-status-pending-soft px-4 py-3 text-base text-status-pending-text">
           Devolvido pela Supervisão{item.returned.byName ? ` (${item.returned.byName})` : ""}: {item.returned.reason}
         </p>
       )}
@@ -218,7 +218,7 @@ export function FilaDetailPanel({
               Entrar
             </Link>
           ) : (
-            <button type="button" className="inline-flex min-h-10 items-center font-semibold underline" onClick={() => setReloadKey((k) => k + 1)}>
+            <button type="button" className="btn btn-link" onClick={() => setReloadKey((k) => k + 1)}>
               Tentar de novo
             </button>
           )}
@@ -255,7 +255,7 @@ export function FilaDetailPanel({
                     <li
                       key={pill.key}
                       className={`flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-[1.5px] px-3.5 py-2 ${
-                        pill.state === "faltando" ? "border-amber-700 bg-amber-50 text-amber-900" : "border-paper bg-paper text-ink"
+                        pill.state === "faltando" ? "border-status-pending bg-status-pending-soft text-status-pending-text" : "border-paper bg-paper text-ink"
                       }`}
                     >
                       <span className="text-base font-bold">{pill.label}</span>

@@ -45,7 +45,7 @@ export function AgendaToolbar({
         <span className="text-base font-semibold text-ink md:text-lg">{rangeLabel}</span>
       </div>
 
-      {/* .seg-opt espera um <input type=radio> aninhado (:has(input:checked)) —
+      {/* .seg-opt espera um radio aninhado (:has(input:checked)) —
           aqui a navegação é feita por link, não por estado de formulário, então
           usamos .seg-btn (estilizado via aria-pressed, que funciona em <a>). */}
       <div className="seg" role="tablist" aria-label="Visão da agenda">

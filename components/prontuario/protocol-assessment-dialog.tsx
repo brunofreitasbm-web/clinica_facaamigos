@@ -42,7 +42,7 @@ export function ProtocolAssessmentDialog({
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-2 rounded-md border border-accent bg-accent/5 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10 transition-colors"
+        className="btn btn-secondary btn-sm"
       >
         📋 Registrar Avaliação de Protocolo (VB-MAPP / Denver)
       </button>
@@ -59,7 +59,7 @@ export function ProtocolAssessmentDialog({
                   Paciente: <span className="font-semibold text-ink">{patientName}</span> · RLS Restrito a Supervisores e Terapeutas Certificados
                 </p>
               </div>
-              <button
+              <button /* ui-exempt: ícone de fechar */
                 onClick={() => setIsOpen(false)}
                 className="text-ink-soft hover:text-ink text-sm font-bold"
               >
@@ -76,7 +76,7 @@ export function ProtocolAssessmentDialog({
                   <select
                     value={protocol}
                     onChange={(e) => setProtocol(e.target.value as "vbmapp" | "ablls_r" | "esdm")}
-                    className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink"
+                    className="input mt-1"
                   >
                     <option value="vbmapp">VB-MAPP (Avaliação de Marcos)</option>
                     <option value="ablls_r">ABLLS-R (Currículo ABA)</option>
@@ -91,7 +91,7 @@ export function ProtocolAssessmentDialog({
                   <select
                     value={level}
                     onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)}
-                    className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm font-semibold text-ink"
+                    className="input mt-1"
                   >
                     <option value={1}>Nível 1 (0 a 18 meses)</option>
                     <option value={2}>Nível 2 (18 a 30 meses)</option>
@@ -101,7 +101,7 @@ export function ProtocolAssessmentDialog({
               </div>
 
               {/* Aviso RLS e Salvaguardas §9.4-A */}
-              <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200">
+              <div className="rounded-md border border-status-pending bg-status-pending-soft p-3 text-xs text-status-pending-text">
                 <span className="font-bold">Salvaguarda RLS:</span> Este conteúdo é estritamente de uso interno para acompanhamento clínico. Nunca é exposto ao portal da família ou exportado em PDF.
               </div>
 
@@ -130,7 +130,7 @@ export function ProtocolAssessmentDialog({
                           onClick={() => handleScoreChange(it.code, 0)}
                           className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                             it.score === 0
-                              ? "bg-red-600 text-white font-bold"
+                              ? "bg-status-negative-text text-white font-bold"
                               : "bg-paper-subtle text-ink-soft border border-paper-line"
                           }`}
                         >
@@ -141,7 +141,7 @@ export function ProtocolAssessmentDialog({
                           onClick={() => handleScoreChange(it.code, 0.5)}
                           className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                             it.score === 0.5
-                              ? "bg-amber-500 text-white font-bold"
+                              ? "bg-status-pending-text text-white font-bold"
                               : "bg-paper-subtle text-ink-soft border border-paper-line"
                           }`}
                         >
@@ -152,7 +152,7 @@ export function ProtocolAssessmentDialog({
                           onClick={() => handleScoreChange(it.code, 1)}
                           className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                             it.score === 1
-                              ? "bg-emerald-600 text-white font-bold"
+                              ? "bg-status-positive-text text-white font-bold"
                               : "bg-paper-subtle text-ink-soft border border-paper-line"
                           }`}
                         >
@@ -168,13 +168,13 @@ export function ProtocolAssessmentDialog({
             <div className="flex items-center justify-end gap-3 border-t border-paper-line px-6 py-4 bg-paper-subtle">
               <button
                 onClick={() => setIsOpen(false)}
-                className="rounded-md border border-paper-line-strong px-4 py-2 text-xs font-medium text-ink hover:bg-paper-line"
+                className="btn btn-secondary btn-sm"
               >
                 Cancelar
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+                className="btn btn-primary btn-sm"
               >
                 ✓ Salvar Pontuação no Prontuário
               </button>

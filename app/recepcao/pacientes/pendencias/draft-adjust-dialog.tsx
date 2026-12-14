@@ -153,7 +153,7 @@ function DraftAdjustDialog({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-paper-line-strong hover:text-ink"
+            className="btn btn-ghost btn-icon"
           >
             <X className="h-5 w-5" />
           </button>

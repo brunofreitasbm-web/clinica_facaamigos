@@ -32,7 +32,7 @@ export function PatternAcknowledgeButton({ patternId }: { patternId: string }) {
         type="button"
         onClick={handleAcknowledge}
         disabled={isPending}
-        className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink hover:border-chart disabled:opacity-50"
+        className="btn btn-secondary btn-sm disabled:opacity-50"
       >
         {isPending ? "Marcando…" : "Reconhecer"}
       </button>

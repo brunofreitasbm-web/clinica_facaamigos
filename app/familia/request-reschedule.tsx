@@ -70,9 +70,9 @@ export function RequestReschedule({
 
             {sent ? (
               <>
-                <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 mb-4 text-emerald-900 text-sm">
+                <div className="p-4 rounded-md bg-status-positive-soft border border-status-positive mb-4 text-status-positive-text text-sm">
                   <p className="font-semibold mb-1">✓ Pedido enviado!</p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-status-positive-text">
                     A recepção recebeu sua solicitação e vai entrar em contato para combinar o novo horário.
                   </p>
                 </div>
@@ -119,7 +119,7 @@ export function RequestReschedule({
 
                 {error && <p style={{ fontSize: 12, color: "var(--status-falta)" }}>{error}</p>}
 
-                <div className="dialog-actions pt-2 border-t border-gray-100">
+                <div className="dialog-actions pt-2 border-t border-neutral-100">
                   <button type="button" className="btn btn-secondary" onClick={close} disabled={isPending}>
                     Cancelar
                   </button>

@@ -50,7 +50,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
               Competência: {competenceMonth || new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
             </p>
           </div>
-          <button
+          <button /* ui-exempt: ícone de fechar */
             onClick={onClose}
             className="rounded-lg p-2 text-ink-soft hover:bg-paper hover:text-ink transition-colors"
           >
@@ -77,7 +77,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
           </div>
 
           {hasAnyEliminatoryViolation && (
-            <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-300 space-y-1">
+            <div className="rounded-lg border border-status-negative bg-status-negative-soft p-4 text-xs text-status-negative-text space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <span>⚠️ Trava Eliminatória Ativada</span>
               </div>
@@ -104,7 +104,7 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
                   const cappedProgress = Math.min(100, Math.max(0, row.progressPct));
                   const weightedPoints = row.hasViolatedEliminatory ? 0 : (cappedProgress * row.weight) / 100;
                   return (
-                    <tr key={idx} className={row.hasViolatedEliminatory ? "bg-red-50/50 dark:bg-red-950/20" : ""}>
+                    <tr key={idx} className={row.hasViolatedEliminatory ? "bg-status-negative-soft/50" : ""}>
                       <td className="p-3 font-medium text-ink">{row.role}</td>
                       <td className="p-3 text-ink-soft">{row.metricLabel}</td>
                       <td className="p-3 font-semibold text-ink">{row.actualLabel}</td>
@@ -149,13 +149,13 @@ export function PLRStatementModal({ isOpen, onClose, bonusRows, competenceMonth 
           <div className="flex gap-3">
             <button
               onClick={onClose}
-              className="rounded-lg border border-paper-line bg-paper px-4 py-2 text-xs font-medium text-ink hover:bg-paper-subtle transition-colors"
+              className="btn btn-secondary btn-sm"
             >
               Fechar
             </button>
             <button
               onClick={handlePrint}
-              className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
+              className="btn btn-primary btn-sm"
             >
               <span>🖨️ Imprimir / Exportar PDF</span>
             </button>

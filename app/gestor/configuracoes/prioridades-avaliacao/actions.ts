@@ -13,7 +13,7 @@ export async function createPriority(
   const priority_level = parseInt(String(formData.get("priority_level") ?? "0"));
   const label = String(formData.get("label") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  const color = String(formData.get("color") ?? "#6366f1").trim();
+  const color = String(formData.get("color") ?? "#6366f1").trim(); // ui-exempt: cor padrão gravada na prioridade
 
   if (!insurance_id) {
     return { success: false, error: "Selecione um plano de saúde." };

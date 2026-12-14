@@ -39,7 +39,7 @@ export function FaltaQuickPanel({
   const chip = "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
 
   return (
-    <div className="mt-2 flex w-full flex-col gap-2 rounded-lg border border-slate-200 bg-white p-2.5" role="group" aria-label="Registrar falta ou cancelamento">
+    <div className="mt-2 flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-2.5" role="group" aria-label="Registrar falta ou cancelamento">
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="O que aconteceu">
         {NEGATIVE_STATUSES.map((s) => (
           <button
@@ -49,7 +49,7 @@ export function FaltaQuickPanel({
             aria-checked={status === s.value}
             disabled={disabled}
             onClick={() => setStatus(s.value)}
-            className={`${chip} ${status === s.value ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`${chip} ${status === s.value ? "border-teal-700 bg-teal-700 text-white" : "border-neutral-300 bg-white text-ink-soft hover:bg-neutral-100"}`}
           >
             {s.label}
           </button>
@@ -58,7 +58,7 @@ export function FaltaQuickPanel({
 
       {!askDetail ? (
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-semibold text-slate-600">Qual o motivo? Toque para registrar.</span>
+          <span className="text-[11px] font-semibold text-ink-soft">Qual o motivo? Toque para registrar.</span>
           <div className="flex flex-wrap gap-1.5">
             {CANCEL_REASONS.map((r) => (
               <button
@@ -66,7 +66,7 @@ export function FaltaQuickPanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => (reasonNeedsDetail(r.value) ? setAskDetail(true) : submit(r.value))}
-                className={`${chip} border-slate-300 bg-white text-slate-800 hover:border-rose-300 hover:bg-rose-50`}
+                className={`${chip} border-neutral-300 bg-white text-ink hover:border-status-negative hover:bg-status-negative-soft`}
               >
                 {r.label}
               </button>
@@ -101,7 +101,7 @@ export function FaltaQuickPanel({
       )}
 
       {error && <p className="m-0 text-[11px] text-status-negative-text">{error}</p>}
-      <button type="button" onClick={onClose} className="self-start text-[11px] font-medium text-slate-500 underline decoration-dotted hover:text-slate-800">
+      <button type="button" onClick={onClose} className="btn btn-link self-start">
         Fechar
       </button>
     </div>

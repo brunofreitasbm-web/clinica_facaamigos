@@ -56,16 +56,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             aria-live="polite"
             className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold transition-all duration-150 animate-in slide-in-from-bottom-3 ${
               t.type === "success"
-                ? "bg-emerald-950 text-emerald-50 border-emerald-700/80 shadow-emerald-950/20"
+                ? "bg-status-positive-text text-status-positive-soft border-status-positive/80 shadow-status-positive/20"
                 : t.type === "error"
-                ? "bg-rose-950 text-rose-50 border-rose-700/80 shadow-rose-950/20"
-                : "bg-slate-950 text-slate-50 border-slate-700/80 shadow-slate-950/20"
+                ? "bg-status-negative-text text-status-negative-soft border-status-negative/80 shadow-status-negative/20"
+                : "bg-neutral-900 text-neutral-50 border-neutral-700/80 shadow-neutral-900/20"
             }`}
           >
             <div className="flex items-center gap-3">
-              {t.type === "success" && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
-              {t.type === "error" && <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />}
-              {t.type === "info" && <Info className="w-5 h-5 text-sky-400 shrink-0" />}
+              {t.type === "success" && <CheckCircle2 className="w-5 h-5 text-status-positive-soft shrink-0" />}
+              {t.type === "error" && <AlertCircle className="w-5 h-5 text-status-negative-soft shrink-0" />}
+              {t.type === "info" && <Info className="w-5 h-5 text-teal-300 shrink-0" />}
               <span className="leading-snug">{t.text}</span>
             </div>
 
@@ -77,12 +77,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     t.undoAction?.();
                     removeToast(t.id);
                   }}
-                  className="min-h-[36px] px-2.5 py-1 text-xs underline font-bold hover:bg-white/10 rounded-lg transition-colors text-emerald-300 active:scale-95"
+                  className="btn btn-link"
                 >
                   Desfazer
                 </button>
               )}
-              <button
+              <button /* ui-exempt: ícone de fechar o aviso */
                 type="button"
                 onClick={() => removeToast(t.id)}
                 aria-label="Fechar notificação"

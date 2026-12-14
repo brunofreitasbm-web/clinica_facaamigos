@@ -19,21 +19,21 @@ function FilterGroup({
 }) {
   return (
     <details className={minWidthClass} open={selected.size > 0 ? true : undefined}>
-      <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
+      <summary className="cursor-pointer text-xs font-bold text-ink select-none">
         {title} {selected.size > 0 ? `(${selected.size})` : ""}
       </summary>
       <div className="mt-1.5 flex flex-col gap-1 max-h-40 overflow-y-auto pr-1">
-        {emptyMessage && options.length === 0 && <p className="text-xs text-slate-500 italic">{emptyMessage}</p>}
+        {emptyMessage && options.length === 0 && <p className="text-xs text-ink-faint italic">{emptyMessage}</p>}
         {options.map((o) => (
           <label
             key={o.id}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs font-medium text-slate-800 hover:bg-slate-200/60 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-teal-600"
+            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs font-medium text-ink hover:bg-neutral-200/60 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-teal-600"
           >
             <input
               type="checkbox"
               checked={selected.has(o.id)}
               onChange={() => onToggle(o.id)}
-              className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600 cursor-pointer"
+              className="h-4 w-4 rounded border-neutral-300 text-teal-600 focus:ring-teal-600 cursor-pointer"
             />
             <span>{o.label}</span>
           </label>
@@ -59,8 +59,8 @@ export function TodayAgendaAdvancedFilters({
   onClearAll: () => void;
 }) {
   return (
-    <details className="rounded-xl border border-slate-200 bg-white shadow-2xs transition-all" open={activeFilterCount > 0 ? true : undefined}>
-      <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-slate-900 select-none">
+    <details className="rounded-xl border border-neutral-200 bg-white shadow-2xs transition-all" open={activeFilterCount > 0 ? true : undefined}>
+      <summary className="flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink-soft hover:text-ink select-none">
         <div className="flex items-center gap-2">
           <span>Filtros avançados</span>
           {activeFilterCount > 0 && (
@@ -77,13 +77,13 @@ export function TodayAgendaAdvancedFilters({
               e.stopPropagation();
               onClearAll();
             }}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
+            className="btn btn-link text-status-negative-text"
           >
             Limpar filtros
           </button>
         )}
       </summary>
-      <div className="flex flex-wrap items-start gap-6 border-t border-slate-200 p-3.5 bg-slate-50/40 rounded-b-xl">
+      <div className="flex flex-wrap items-start gap-6 border-t border-neutral-200 p-3.5 bg-neutral-100/40 rounded-b-xl">
         <FilterGroup
           title="Terapeutas"
           minWidthClass="min-w-[170px]"

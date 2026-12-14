@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
       `Sistema de gestão da ${CLINIC_NAME} (TEA/TDAH).`,
     start_url: "/terapeuta",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#065264",
+    background_color: "#ffffff", // ui-exempt: manifest PWA não lê var CSS (fundo do app)
+    theme_color: "#065264", // ui-exempt: manifest PWA não lê var CSS; petróleo da marca
     icons: [
       {
         src: "/icons/icon-192.png",
