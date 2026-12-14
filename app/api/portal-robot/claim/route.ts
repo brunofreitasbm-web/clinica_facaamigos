@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticateAgent, signedLaudoUrl, type PortalRobotJobRow } from "@/lib/portal-robot";
 import { agentLatestVersion } from "@/lib/portal-robot-agent-files";
+import { BILLING_MIN_AGENT_VERSION, BILLING_PORTAL, versionAtLeast } from "@/lib/portal-billing-pure";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,16 @@ export async function POST(req: Request) {
       .limit(1);
     // Versão publicada do agente: o 1.5.0+ se atualiza sozinho quando está parado.
     return NextResponse.json({ job: null, check_now: (asked ?? []).length > 0, latest_version: await agentLatestVersion() });
+  }
+
+  // Cobrança é do agente 1.6.0+: o mais antigo devolve o pedido à fila e, parado, se atualiza.
+  if (job.portal === BILLING_PORTAL && !versionAtLeast(req.headers.get("x-agent-version"), BILLING_MIN_AGENT_VERSION)) {
+    await admin
+      .from("portal_robot_jobs")
+      .update({ status: "na_fila", agent_id: null, claimed_at: null, step: 0, step_label: null })
+      .eq("id", job.id)
+      .eq("status", "em_andamento");
+    return NextResponse.json({ job: null, check_now: false, latest_version: await agentLatestVersion() });
   }
 
   const laudoUrl = job.payload?.laudo?.storage_path ? await signedLaudoUrl(admin, job.payload.laudo.storage_path) : null;

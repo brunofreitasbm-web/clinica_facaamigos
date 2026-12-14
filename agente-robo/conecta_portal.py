@@ -863,3 +863,307 @@ def consultar_guia(portal, page, guia_prestador, desde=None, ate=None, pasta_tis
         # A lista já deu a situação; sem os Detalhes a recepção confere a quantidade na tela.
         portal.log(f"   não consegui abrir os Detalhes da guia ({msg_curta(e)}); envio só a situação da lista.", "aviso")
     return resposta
+
+
+# ------------------------------------------------------------------ cobrança (Guia de Faturamento de SP/SADT)
+# Caminho gravado pela equipe (12/2026, playwright codegen + prints): Pesquisa de Guias -> marca a
+# guia -> "Gerar SADT Cobrança" -> passos 1 a 6 -> Resumo -> Salvar. Passos 1, 2, 3 e 6 já vêm
+# preenchidos; o robô escolhe o CBO de cada sessão (passo 4) e inclui os profissionais (passo 5).
+
+_JS_LINHAS_COBRANCA = r"""() => {
+  const out = []; let cur = null;
+  for (const el of document.querySelectorAll('select[name^="CodigoCbo_"], input')) {
+    if (el.tagName === 'SELECT') {
+      cur = { name: el.name, date: null, value: el.value,
+              options: [...el.options].map(o => [o.value, (o.textContent || '').trim()]) };
+      out.push(cur);
+      continue;
+    }
+    const v = (el.value || '').trim();
+    if (cur && !cur.date && /^\d{2}\/\d{2}\/\d{4}$/.test(v)) cur.date = v;
+  }
+  return out;
+}"""
+
+
+def _sem_acento(txt):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", txt or "") if unicodedata.category(c) != "Mn").lower()
+
+
+def _titulo_cobranca(page):
+    try:
+        return page.locator("body").inner_text(timeout=5000)
+    except Exception:
+        return ""
+
+
+def _na_etapa_cobranca(page, etapa):
+    texto = _titulo_cobranca(page)
+    if etapa == "Resumo":
+        return bool(re.search(r"Faturamento de SP/SADT\s*-\s*Resumo", texto))
+    return bool(re.search(rf"Faturamento de SP/SADT\s*-\s*Passo\s+{etapa}\s+de\s+6", texto))
+
+
+def _esperar_etapa_cobranca(portal, page, etapa, clicar_proximo=True):
+    if clicar_proximo:
+        page.locator("a:visible, button:visible").filter(has_text=re.compile(r"^\s*Próximo")).first.click()
+    inicio = time.time()
+    while time.time() - inicio < portal.timeout / 1000:
+        if _na_etapa_cobranca(page, etapa):
+            page.wait_for_timeout(500)
+            return
+        if time.time() - inicio > 2.5:
+            alerta = portal._alerta(page)
+            if alerta:
+                raise ErroPortal(f"o portal não avançou para {'o Resumo' if etapa == 'Resumo' else f'o passo {etapa}'}: {alerta}", alerta)
+        time.sleep(0.4)
+    raise ErroPortal(f"o portal não chegou {'ao Resumo' if etapa == 'Resumo' else f'ao passo {etapa}'} da cobrança")
+
+
+def _achar_guia_para_cobrar(portal, page, payload):
+    """Pesquisa de Guias pelo nº da guia do prestador ou, sem ele, pela senha / nº da operadora; marca a guia."""
+    from datetime import datetime, timedelta
+    tentativas, vistos = [], set()
+    for tipo, numero in (("prestador", payload.get("provider_guide")), ("senha", payload.get("operator_guide")),
+                         ("senha", payload.get("password"))):
+        n = _so_digitos(numero)
+        if n and (tipo, n) not in vistos:
+            vistos.add((tipo, n))
+            tentativas.append((tipo, n))
+    if not tentativas:
+        raise RuntimeError("a guia não tem número no CRM para procurar no portal")
+    desde = (datetime.now() - timedelta(days=200)).strftime("%d/%m/%Y")
+    ate = datetime.now().strftime("%d/%m/%Y")
+    for tipo, numero in tentativas:
+        campo = _abrir_pesquisa(portal, page)
+        campo.fill("")
+        if tipo == "prestador":
+            campo.fill(numero)
+        else:
+            senha = page.locator('input[name="NumeroSolicitacaoSenha"]:visible')
+            if not senha.count():
+                senha = page.get_by_role("textbox", name=re.compile(r"Senha", re.I))
+            if not senha.count():
+                continue
+            senha.first.fill(numero)
+        _ajustar_periodo(page, desde, ate)
+        page.get_by_role("button", name=re.compile(r"Pesquisar\s*$")).first.click()
+        try:
+            page.wait_for_load_state("networkidle", timeout=portal.timeout)
+        except Exception:
+            pass
+        linha = page.locator("tr:visible").filter(has_text=re.compile(rf"\b{numero}\b")).filter(
+            has=page.locator("input[type=checkbox]"))
+        try:
+            linha.first.wait_for(state="visible", timeout=15000)
+        except Exception:
+            portal.log(f"   cobrança: guia {numero} não apareceu procurando pelo nº {'do prestador' if tipo == 'prestador' else 'da senha'}.")
+            continue
+        linha.first.locator("input[type=checkbox]").first.check()
+        return numero
+    raise RuntimeError("não achei a guia na Pesquisa de Guias do portal (procurei por " +
+                       ", ".join(n for _, n in tentativas) + ")")
+
+
+def _escolher_cbo(select, cbo, nome_campo):
+    opcoes = select.evaluate("s => [...s.options].map(o => [o.value, (o.textContent || '').trim()])")
+    for valor, texto in opcoes:
+        if texto.startswith(cbo) or valor.endswith(cbo):
+            select.select_option(value=valor)
+            return
+    raise RuntimeError(f"o CBO {cbo} não está na lista '{nome_campo}' do portal")
+
+
+def _passo4_cobranca(portal, page, payload):
+    """Confere as sessões executadas que o portal trouxe com as realizadas no CRM e escolhe o CBO de cada uma."""
+    linhas = page.evaluate(_JS_LINHAS_COBRANCA)
+    if not linhas:
+        raise RuntimeError("o portal não trouxe nenhum atendimento executado nesta guia: execute as sessões no portal antes de cobrar")
+    profs = {p["key"]: p for p in payload["professionals"]}
+    restantes = list(payload["sessions"])
+    sobra_portal, plano = [], []
+    for i, linha in enumerate(linhas):
+        achou = next((s for s in restantes if s["date"] == linha["date"]), None)
+        if achou is None:
+            sobra_portal.append((linha["date"] or "?")[:5])
+            continue
+        restantes.remove(achou)
+        plano.append((i, linha, profs[achou["professional"]]))
+    falta = [s["date"][:5] for s in restantes]
+    if falta:
+        raise RuntimeError("falta executar no portal: " + ", ".join(falta) +
+                           " (o CRM tem como realizadas). Execute no portal e mande cobrar de novo; nada foi salvo")
+    if sobra_portal:
+        raise RuntimeError("o portal tem atendimento executado em " + ", ".join(sobra_portal) +
+                           " que o CRM não tem como realizado nesta guia; confira a agenda. Nada foi salvo")
+    for i, linha, prof in plano:
+        _escolher_cbo(page.locator(f'select[name="{linha["name"]}"]').first, prof["cbo"], f"CBO da sessão {i + 1}")
+    # Sequencial de cada sessão (1, 2, 3...) por profissional, para marcar no passo 5.
+    seqs = {}
+    for i, _linha, prof in plano:
+        seqs.setdefault(prof["key"], []).append(i + 1)
+    return seqs, len(linhas)
+
+
+def _escolher_executante(portal, page, prof):
+    """Cadeado -> busca pelo nome -> escolhe a opção com o nº do registro ("NOME - CONSELHO NÚMERO/UF")."""
+    label, grupo = portal._grupo(page, re.compile(r"Nome do Profissional Executante", re.I))
+    cadeado = grupo.locator("button:has(.fa-lock), button:has(.fa-unlock), button:has(.fa-unlock-alt), "
+                            "a:has(.fa-lock), a:has(.fa-unlock), button:has(.glyphicon-lock)").first
+    if not cadeado.count():
+        cadeado = grupo.locator("button:visible, .input-group-btn a:visible").last
+    if cadeado.count():
+        cadeado.click()
+        page.wait_for_timeout(800)
+    registro = _so_digitos(prof.get("register"))
+    palavras = prof["name"].split()
+    for termo in (" ".join(palavras[:2]), palavras[0] if palavras else ""):
+        busca = portal._busca_visivel(page)
+        if not busca.count():
+            grupo.locator(".select2-choice:visible, .select2-selection:visible, .ui-select-toggle:visible, "
+                          ".ui-select-match:visible, .select2-container:visible").first.click()
+            page.wait_for_timeout(500)
+            busca = portal._busca_visivel(page)
+        if not busca.count():
+            raise RuntimeError("a lista de profissionais do portal não abriu")
+        busca.fill("")
+        busca.press_sequentially(termo, delay=40)
+        page.wait_for_timeout(1500)
+        opcoes = page.locator(".select2-drop-active .select2-results li:visible, .select2-results li:visible, "
+                              ".select2-results__option:visible, .ui-select-choices-row:visible").all()
+        nome = _sem_acento(" ".join(palavras))
+        escolhida = None
+        for op in opcoes:
+            t = op.inner_text() or ""
+            if registro and re.search(rf"(?<!\d){registro}(?!\d)", t):
+                escolhida = op
+                break
+        if escolhida is None:
+            for op in opcoes:
+                if nome and nome in _sem_acento(" ".join((op.inner_text() or "").split())):
+                    escolhida = op
+                    break
+        if escolhida is not None:
+            escolhida.click()
+            page.wait_for_timeout(1000)
+            return
+    try:
+        page.keyboard.press("Escape")
+    except Exception:
+        pass
+    raise RuntimeError(f"não achei {prof['name']} ({prof.get('council', '')} {registro}) na lista de profissionais do portal; "
+                       "confira se ela está cadastrada no portal")
+
+
+def _incluir_executante(portal, page, prof, seqs, todas):
+    """Passo 5: "+ Incluir novo" -> profissional, CPF, CBO -> marca as sessões dela -> Confirmar."""
+    page.locator("a:visible, button:visible").filter(has_text=re.compile(r"Incluir novo", re.I)).first.click()
+    page.get_by_text(re.compile(r"Nome do Profissional Executante", re.I)).first.wait_for(state="visible", timeout=portal.timeout)
+    page.wait_for_timeout(500)
+    _escolher_executante(portal, page, prof)
+
+    # CPF: o portal não traz sozinho.
+    label, grupo = portal._grupo(page, re.compile(r"^\s*CPF", re.I))
+    cpf = grupo.locator("input:visible").first
+    if cpf.count() and cpf.is_enabled() and _so_digitos(cpf.input_value()) != prof["cpf"]:
+        cpf.fill("")
+        cpf.press_sequentially(prof["cpf"], delay=30)
+        cpf.press("Tab")
+    # CBO da janela do profissional.
+    label, grupo = portal._grupo(page, re.compile(r"^\s*CBO", re.I))
+    sel = grupo.locator("select:visible").first
+    if sel.count() and prof["cbo"] not in (sel.evaluate("s => s.options[s.selectedIndex]?.textContent || ''") or ""):
+        _escolher_cbo(sel, prof["cbo"], "CBO do profissional")
+
+    # Sessões dela na tabela "Procedimentos / Itens Assistenciais com Participação do Profissional".
+    tabela = page.locator("table:visible").filter(has_text=re.compile(r"SequencialEvento", re.I)).first
+    if todas:
+        cabecalho = page.get_by_role("row", name=re.compile(r"SequencialEvento", re.I)).get_by_role("checkbox")
+        if not cabecalho.count():
+            cabecalho = tabela.locator("thead input[type=checkbox]")
+        cabecalho.first.check()
+    else:
+        marcadas = 0
+        for linha in tabela.locator("tbody tr").all():
+            cels = [c.strip() for c in linha.locator("td").all_inner_texts()]
+            seq = next((c for c in cels if c.isdigit()), None)
+            if seq and int(seq) in seqs:
+                linha.locator("input[type=checkbox]").first.check()
+                marcadas += 1
+        if marcadas != len(seqs):
+            raise RuntimeError(f"não consegui marcar as sessões de {prof['name']} na tabela do passo 5")
+    adicionar = page.locator("#AdicionarParticipacaoSemGrau")
+    if adicionar.count() and adicionar.first.is_visible():
+        adicionar.first.click()
+        page.wait_for_timeout(600)
+    salvar = page.locator("#btn-SalvarProfissional:visible")
+    if not salvar.count():
+        salvar = page.get_by_role("button", name=re.compile(r"Confirmar", re.I))
+    salvar.first.click()
+    try:
+        page.get_by_text(re.compile(r"Nome do Profissional Executante", re.I)).first.wait_for(state="hidden", timeout=15000)
+    except Exception:
+        alerta = portal._alerta(page)
+        raise ErroPortal(f"o portal não aceitou {prof['name']} no passo 5" + (f": {alerta}" if alerta else ""), alerta)
+    page.wait_for_timeout(600)
+
+
+def preparar_cobranca(portal, page, payload, passo):
+    """
+    Faz a Guia de Faturamento de SP/SADT até o Resumo, sem salvar.
+    passo(n, texto) avisa o CRM do andamento. Devolve dict com o nº da guia de cobrança e as sessões.
+    """
+    passo(1, "Procurando a guia no portal")
+    numero = _achar_guia_para_cobrar(portal, page, payload)
+    botao = page.locator("#GerarSadtCobranca")
+    if not botao.count():
+        botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"Cobran", re.I))
+    botao.first.click()
+    _esperar_etapa_cobranca(portal, page, 1, clicar_proximo=False)
+    guia_cobranca = None
+    try:
+        _label, grupo = portal._grupo(page, re.compile(r"N[ºo°]\s*Guia Prestador", re.I))
+        guia_cobranca = _so_digitos(grupo.locator("input").first.input_value()) or None
+    except Exception:
+        pass
+    portal.log(f"   guia {numero} · guia de cobrança {guia_cobranca or '?'}")
+    passo(2, "Dados do solicitante")
+    _esperar_etapa_cobranca(portal, page, 2)
+    passo(3, "Dados do atendimento")
+    _esperar_etapa_cobranca(portal, page, 3)
+    _esperar_etapa_cobranca(portal, page, 4)
+    passo(4, "Sessões executadas e CBO")
+    seqs, total = _passo4_cobranca(portal, page, payload)
+    _esperar_etapa_cobranca(portal, page, 5)
+    passo(5, "Profissionais executantes")
+    profs = {p["key"]: p for p in payload["professionals"]}
+    for chave, lista in seqs.items():
+        _incluir_executante(portal, page, profs[chave], set(lista), todas=len(seqs) == 1)
+    _esperar_etapa_cobranca(portal, page, 6)
+    _esperar_etapa_cobranca(portal, page, "Resumo")
+    return {"guia": numero, "guia_cobranca": guia_cobranca, "sessoes": total}
+
+
+def salvar_cobranca(portal, page):
+    """Resumo -> Salvar (aceita a pergunta do portal). Devolve (id da cobrança no portal, nº da guia de cobrança)."""
+    page.once("dialog", lambda d: d.accept())
+    page.get_by_role("button", name=re.compile(r"Salvar", re.I)).first.click()
+    inicio = time.time()
+    while time.time() - inicio < portal.timeout / 1000:
+        if "SpSadtCobranca/Detalhes" in page.url:
+            break
+        if time.time() - inicio > 3:
+            alerta = portal._alerta(page)
+            if alerta:
+                raise ErroPortal(f"o portal não salvou a cobrança: {alerta}", alerta)
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("cliquei em Salvar, mas o portal não abriu a cobrança salva")
+    m = re.search(r"[?&]id=(\d+)", page.url)
+    try:
+        page.wait_for_load_state("networkidle", timeout=20000)
+    except Exception:
+        pass
+    guia = _busca(_titulo_cobranca(page), r"N[ºo°]\s*Guia Prestador:\s*(\d+)")
+    return (m.group(1) if m else None), guia

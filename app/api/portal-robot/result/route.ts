@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { canAgentFinish, type AgentOutcome } from "@/lib/portal-robot-pure";
 import { authenticateAgent, loadAgentJob, markDraftGuideSentByRobot, saveScreenshot } from "@/lib/portal-robot";
+import { BILLING_PORTAL } from "@/lib/portal-billing-pure";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +43,20 @@ export async function POST(req: Request) {
 
   // Pedido cancelado pela recepção enquanto o robô preenchia: continua "cancelado", só guarda o print.
   const finalStatus = job.status === "cancelado" ? "cancelado" : outcome;
+  // Cobrança: o número é da guia de cobrança (não entra em guide_number, que é o que a conferência do plano lê).
+  const billing = job.portal === BILLING_PORTAL;
+  const result = billing
+    ? {
+        portal_status: text("portal_status", 200),
+        message: text("message", 1000),
+        billing: { guide_number: text("billing_guide_number", 60), portal_id: text("billing_id", 60) },
+      }
+    : { portal_status: text("portal_status", 200), guide_number: text("guide_number", 60), message: text("message", 1000) };
   const { data: updated, error } = await admin
     .from("portal_robot_jobs")
     .update({
       status: finalStatus,
-      result: { portal_status: text("portal_status", 200), guide_number: text("guide_number", 60), message: text("message", 1000) },
+      result,
       error: outcome === "erro" || outcome === "verificar" ? text("message", 1000) : null,
       ...(screenshotPath ? { screenshot_path: screenshotPath } : {}),
       finished_at: new Date().toISOString(),
@@ -62,6 +72,7 @@ export async function POST(req: Request) {
 
   if (finalStatus === "enviado") await markDraftGuideSentByRobot(admin, job);
 
+  if (billing) revalidatePath("/faturamento/portal");
   revalidatePath("/recepcao/fila");
   revalidatePath("/recepcao/pacientes/pendencias");
   return NextResponse.json({ status: finalStatus });
