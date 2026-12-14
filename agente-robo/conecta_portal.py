@@ -1175,6 +1175,32 @@ def _incluir_executante(portal, page, prof, seqs, todas):
     page.wait_for_timeout(600)
 
 
+def _passo3_cobranca(portal, page):
+    """
+    Passo 3 (Dados do Atendimento): em algumas guias o portal deixa em branco os campos
+    obrigatórios. O robô preenche só o que estiver vazio, com os valores da clínica (.env).
+    """
+    campos = (
+        ("Tipo de Atendimento", portal.cfg.get("TIPO_ATENDIMENTO_COBRANCA") or "Terapias"),
+        ("Indicação Acidente", portal.cfg.get("INDICACAO_ACIDENTE_COBRANCA") or "Outros Acidentes"),
+        ("Regime de Atendimento", portal.cfg.get("REGIME_ATENDIMENTO_COBRANCA") or "Ambulatorial"),
+    )
+    for rotulo, valor in campos:
+        try:
+            label, grupo = portal._grupo(page, rotulo)
+        except RuntimeError:
+            continue
+        nativo = grupo.locator("select:visible")
+        if nativo.count():
+            atual = (nativo.first.evaluate("s => s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : ''") or "").strip()
+        else:
+            atual = " ".join(portal._texto_campo(grupo, label).replace("×", " ").split())
+        if atual and not re.fullmatch(r"(selecione|selecionar|escolha)\b.*", atual, re.I):
+            continue
+        portal.log(f"   passo 3: '{rotulo}' estava em branco; escolhendo '{valor}'.")
+        portal._escolher_lista(page, rotulo, valor, modo="contem")
+
+
 def preparar_cobranca(portal, page, payload, passo):
     """
     Faz a Guia de Faturamento de SP/SADT até o Resumo, sem salvar.
@@ -1205,6 +1231,7 @@ def preparar_cobranca(portal, page, payload, passo):
     _esperar_etapa_cobranca(portal, page, 2)
     passo(3, "Dados do atendimento")
     _esperar_etapa_cobranca(portal, page, 3)
+    _passo3_cobranca(portal, page)
     _esperar_etapa_cobranca(portal, page, 4)
     passo(4, "Sessões executadas e CBO")
     seqs, total = _passo4_cobranca(portal, page, payload)
