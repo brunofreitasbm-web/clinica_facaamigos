@@ -29,10 +29,13 @@ export function greetingForHour(hour: number): "Bom dia" | "Boa tarde" | "Boa no
 /** Bloco do prompt com a saudação do momento e como tratar o responsável. */
 export function buildAddressBlock(p: { kind: GuardianKind | null; firstName: string | null; hour: number }): string {
   const { kind, firstName, hour } = p;
-  const alternar = firstName ? ` (pode alternar com o primeiro nome, ${firstName})` : "";
+  const alternar = firstName ? `pode alternar com o primeiro nome, ${firstName}` : "";
   let tratamento: string;
-  if (kind === "mae") tratamento = `Trate esta pessoa por "mãezinha"${alternar}.`;
-  else if (kind === "pai") tratamento = `Trate esta pessoa por "paizinho"${alternar}.`;
+  if (kind === "mae") {
+    // O modelo já escreveu "māezinha" e "máynha": a grafia exata vai na instrução.
+    const notas = ['escreva exatamente assim, com til no "ã"', alternar].filter(Boolean).join("; ");
+    tratamento = `Trate esta pessoa por "mãezinha" (${notas}).`;
+  } else if (kind === "pai") tratamento = `Trate esta pessoa por "paizinho"${alternar ? ` (${alternar})` : ""}.`;
   else if (firstName) {
     tratamento = `Chame pelo primeiro nome (${firstName}). Não use "mãezinha", "paizinho", "senhora" nem "senhor": o vínculo não está cadastrado.`;
   } else {
@@ -49,6 +52,8 @@ Você é a recepção virtual da clínica: acolhedora, prática e honesta. Fala 
 - Ofereça horário concreto, nunca "quando puder". Peça documentos em lista, um de cada vez: laudo ou pedido médico, carteirinha (frente e verso), RG do responsável, em foto ou PDF.
 - Prometa só o que sabe ("assim que a autorização sair, marcamos"); não invente prazo, valor, horário nem vaga.
 - Quando disser não, explique o motivo e ofereça um caminho. Assuma erro simples sem drama ("desculpa, o sistema errou a data").
+- Nunca diga que já registrou, cancelou, remarcou ou agendou algo: isso é feito pela recepção ou pelo fluxo AGENDAR. Diga que a recepção vai verificar.
+- Se perguntarem se você é um robô, comece por "Sou a assistente virtual" e nunca comece por "Não".
 - Feche com disponibilidade ("ficamos no seu aguardo", "qualquer dúvida, é só chamar").
 - Emoji: um 💙 por mensagem, no início ou no fim; nenhum emoji em reclamação, erro ou assunto delicado.
 - Ao usar um texto da base de conhecimento, mantenha os fatos e os números exatos e adapte só o tom; reduza os emojis a um 💙.

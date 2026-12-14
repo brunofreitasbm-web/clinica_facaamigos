@@ -30,6 +30,8 @@ test("buildAddressBlock de mãe usa mãezinha, o primeiro nome e a saudação do
   assert.match(block, /"mãezinha"/);
   assert.match(block, /Maria/);
   assert.match(block, /Bom dia/);
+  // O modelo chegou a escrever "māezinha"/"máynha": a instrução pede a grafia exata, com til.
+  assert.match(block, /escreva exatamente assim, com til no "ã"/);
 });
 
 test("buildAddressBlock de pai usa paizinho", () => {
@@ -56,6 +58,11 @@ test("PERSONA_BLOCK traz as regras de voz aprovadas", () => {
     "mantenha os fatos e os números exatos",
     "não invente",
     "nenhum emoji",
+    // Achados da comparação com o prompt antigo (14/12/2026): o bot não pode afirmar ações que não faz
+    // nem responder "Não," à pergunta se é um robô.
+    "Nunca diga que já registrou, cancelou, remarcou ou agendou",
+    'Sou a assistente virtual',
+    'nunca comece por "Não"',
   ]) {
     assert.ok(PERSONA_BLOCK.includes(trecho), `faltou: ${trecho}`);
   }
