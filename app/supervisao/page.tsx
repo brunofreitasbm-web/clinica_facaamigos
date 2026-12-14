@@ -24,11 +24,12 @@ export const dynamic = "force-dynamic";
 const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export default async function SupervisaoPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: initialTab } = await searchParams;
+export default async function SupervisaoPage({ searchParams }: { searchParams: Promise<{ tab?: string; semana?: string }> }) {
+  const { tab: initialTab, semana } = await searchParams;
   const supabase = await createClient();
 
-  const week = currentWeek(todayInTimeZone(CLINIC_TIMEZONE));
+  // ?semana=YYYY-MM-DD (qualquer dia da semana) navega a Agenda Geral; sem ele, a semana atual.
+  const week = currentWeek(/^\d{4}-\d{2}-\d{2}$/.test(semana ?? "") ? semana! : todayInTimeZone(CLINIC_TIMEZONE));
   const bounds = weekBounds(week);
   const weekStartIso = zonedDateTimeToUtc(bounds.start, "00:00", CLINIC_TIMEZONE).toISOString();
   const weekEndIso = zonedDateTimeToUtc(bounds.end, "00:00", CLINIC_TIMEZONE).toISOString();
@@ -52,6 +53,8 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     evaluationPool,
     pendingConfirmationsRes,
     journeyPending,
+    { data: rawNatVisits },
+    { data: rawLocations },
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -104,6 +107,16 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     getEvaluationPool(supabase, DEV_CLINIC_ID),
     getPendingConfirmationsAction(),
     listJourneyPending(supabase),
+    // Avaliações em ambiente naturalístico da semana (Parque, Grão-Pará e outros locais cadastrados).
+    supabase
+      .from("playground_visits")
+      .select("id, scheduled_start, playground_series!inner(status, patients(full_name), playground_locations(id, name))")
+      .gte("scheduled_start", weekStartIso)
+      .lt("scheduled_start", weekEndIso)
+      .is("cancelled_at", null)
+      .in("playground_series.status", ["rascunho", "liberada", "concluida"])
+      .order("scheduled_start", { ascending: true }),
+    supabase.from("playground_locations").select("id, name").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("name"),
   ]);
 
   const nAgenda1a = evaluationPool.length;
@@ -126,6 +139,7 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
         therapistName: therapist?.full_name ?? "—",
         roomId: a.room_id,
         roomName: room?.name ?? "—",
+        place: room?.name ?? "—",
         status: a.status,
         kind: classifyAppointmentKind({
           isEvaluation: a.is_evaluation,
@@ -138,6 +152,28 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       };
     })
     .filter((a): a is GradeAppointment => a !== null);
+
+  for (const v of rawNatVisits ?? []) {
+    const dayIndex = dayIndexInWeek(v.scheduled_start, week, CLINIC_TIMEZONE);
+    if (dayIndex < 0) continue;
+    const series = Array.isArray(v.playground_series) ? v.playground_series[0] : v.playground_series;
+    const patient = Array.isArray(series?.patients) ? series.patients[0] : series?.patients;
+    const location = Array.isArray(series?.playground_locations) ? series.playground_locations[0] : series?.playground_locations;
+    gradeAppointments.push({
+      id: v.id,
+      dayIndex,
+      timeLabel: timeLabel(v.scheduled_start, CLINIC_TIMEZONE),
+      patientName: patient?.full_name ?? "—",
+      therapistId: "",
+      therapistName: "Ambiente naturalístico",
+      roomId: location?.id ?? "",
+      roomName: location?.name ?? "—",
+      place: location?.name ?? "—",
+      status: "confirmada",
+      kind: "avaliacao",
+      naturalistic: true,
+    });
+  }
 
   const pendingNoteRows: PendingNote[] = pendingNotes.map((p) => ({
     appointmentId: p.appointmentId,
@@ -359,11 +395,14 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       gradeTab={
         <GradePanel
           weekLabel={week.rangeLabel}
+          weekStart={week.days[0]}
+          isCurrentWeek={week.days[0] === currentWeek(today).days[0]}
           weekNumber={week.weekNumber}
           activePatientsCount={activePatientsCount ?? 0}
           dueReassessments={dueReassessments ?? 0}
           therapists={(therapists ?? []).map((t) => ({ id: t.id, name: t.full_name }))}
           rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name, capacity: r.capacity }))}
+          locations={(rawLocations ?? []).map((l) => ({ id: l.id, name: l.name }))}
           appointments={gradeAppointments}
           pendingNotes={pendingNoteRows}
           pendingPlans={pendingPlanRows}

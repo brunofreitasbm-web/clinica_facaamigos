@@ -75,7 +75,7 @@ function HeaderLink({ link, also = [] }: { link: { href: string; label: string; 
  * pra lá antes de selecionar, em vez de tentar trocar uma aba que não existe
  * na tela atual.
  *
- * O botão "Agenda" (canto direito, renomeado de "Agenda Manual" em
+ * O botão "Agenda Geral" (canto direito, renomeado de "Agenda Manual" em
  * 14/09/2026) não é uma aba: abre a grade semanal completa em tela cheia
  * por cima de qualquer rota do módulo — é o único ponto de entrada pra
  * essa visão desde que a antiga aba "Grade" foi removida por redundância
@@ -121,7 +121,7 @@ export function SupervisaoHeader({ temIncentivo }: { userName?: string | null; t
             className="btn menu-trigger menu-trigger--solid"
           >
             <CalendarDays size={15} aria-hidden />
-            Agenda
+            Agenda Geral
           </button>
         </div>
       }

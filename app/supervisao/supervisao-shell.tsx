@@ -72,11 +72,11 @@ export function SupervisaoShell({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Agenda · grade semanal completa da clínica"
+          aria-label="Agenda Geral · grade completa da clínica"
           className="fixed inset-0 z-[100] overflow-y-auto bg-paper"
         >
           <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-paper/95 px-6 py-3 backdrop-blur-sm" style={{ borderColor: "var(--color-divider)" }}>
-            <span className="text-sm font-semibold text-ink-soft">Agenda · visão total da clínica</span>
+            <span className="text-sm font-semibold text-ink-soft">Agenda Geral · visão total da clínica</span>
             <button
               type="button"
               onClick={() => setManualScheduleOpen(false)}

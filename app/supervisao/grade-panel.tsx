@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { HelpHint } from "@/components/ui/help-hint";
 import { KIND_STYLE, type AppointmentKind } from "@/lib/appointment-status-style";
 import { isBookedAppointmentStatus } from "@/lib/status-sets";
 import { WEEKDAY_LABEL } from "./grade-data";
+import { addCalendarDays } from "@/lib/period";
 import { swapAppointmentPatientsAction } from "./grade-actions";
 import { PageHeader } from "@/components/page-header";
 
@@ -19,6 +21,10 @@ export type GradeAppointment = {
   therapistName: string;
   roomId: string;
   roomName: string;
+  /** Local do atendimento: sala da clínica ou ambiente naturalístico. */
+  place: string;
+  /** Visita de avaliação em ambiente naturalístico (fora da clínica; sem permuta nem conflito de sala). */
+  naturalistic?: boolean;
   kind: AppointmentKind;
   discipline?: string;
   hasGuide?: boolean;
@@ -60,6 +66,8 @@ export function sanitizePatientName(name?: string | null): { displayName: string
   return { displayName: trimmed, isInvalid: false };
 }
 
+const NATURALISTIC_STYLE = { label: "Ambiente naturalístico", bg: "var(--color-teal-100)", text: "var(--color-teal-800)", border: "var(--color-teal-100)", badge: undefined };
+
 function AppointmentChip({
   appt,
   onClick,
@@ -75,9 +83,9 @@ function AppointmentChip({
   /** 1, 2 ou 3 se este agendamento está selecionado pra permuta; undefined se não está. */
   selectionOrder?: number;
 }) {
-  const style = KIND_STYLE[appt.kind];
+  const style = appt.naturalistic ? NATURALISTIC_STYLE : KIND_STYLE[appt.kind];
   const { displayName, isInvalid } = sanitizePatientName(appt.patientName);
-  const swappable = isBookedAppointmentStatus(appt.status);
+  const swappable = !appt.naturalistic && isBookedAppointmentStatus(appt.status);
   const disabledInEditMode = editMode && !swappable;
 
   return (
@@ -99,7 +107,7 @@ function AppointmentChip({
       }}
       title={
         disabledInEditMode
-          ? "Só sessões agendadas/confirmadas podem ser permutadas"
+          ? "Só sessões agendadas/confirmadas da clínica podem ser permutadas"
           : `${style.label} · ${appt.timeLabel} · ${displayName}${isInvalid ? " (Cadastro incompleto - atualize os dados)" : ""}`
       }
     >
@@ -132,6 +140,10 @@ function AppointmentChip({
         <span>{appt.timeLabel}</span>
         <span className="truncate opacity-80">{appt.discipline ?? appt.therapistName}</span>
       </div>
+      <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium">
+        <MapPin size={11} aria-hidden className="shrink-0" />
+        <span className="truncate">{appt.place}</span>
+      </div>
       {hasConflict && (
         <div className="mt-1 font-bold text-status-negative-text text-[10px]">⚠️ Conflito de Horário</div>
       )}
@@ -141,29 +153,42 @@ function AppointmentChip({
 
 export function GradePanel({
   weekLabel,
+  weekStart,
+  isCurrentWeek,
   weekNumber,
   activePatientsCount,
   dueReassessments,
   therapists,
   rooms,
-  appointments,
+  locations,
+  appointments: allAppointments,
   pendingNotes,
   pendingPlans,
   carteira,
 }: {
   weekLabel: string;
+  /** Segunda-feira da semana exibida (`YYYY-MM-DD`). */
+  weekStart: string;
+  isCurrentWeek: boolean;
   weekNumber: number;
   activePatientsCount: number;
   dueReassessments: number;
   therapists: { id: string; name: string }[];
   rooms: { id: string; name: string; capacity?: number }[];
+  /** Ambientes naturalísticos ativos (Parque, Grão-Pará e os que forem cadastrados). */
+  locations: { id: string; name: string }[];
   appointments: GradeAppointment[];
   pendingNotes: PendingNote[];
   pendingPlans: PendingPlan[];
   carteira: { sessionsInGrid: number; provisionalNoGuide: number; onTimePercent: number | null };
 }) {
   const router = useRouter();
+  const [navigating, startNav] = useTransition();
+  const goToWeek = (date: string | null) =>
+    startNav(() => router.push(date ? `/supervisao?semana=${date}` : "/supervisao"));
   const [mode, setMode] = useState<"terapeuta" | "sala">("terapeuta");
+  // null = semana inteira; 0..4 = só aquele dia.
+  const [dayView, setDayView] = useState<number | null>(null);
   const [disciplineFilter, setDisciplineFilter] = useState<string>("todos");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [notification, setNotification] = useState<string | null>(null);
@@ -218,11 +243,11 @@ export function GradePanel({
 
   const disciplines = useMemo(() => {
     const set = new Set<string>();
-    appointments.forEach((a) => {
+    allAppointments.forEach((a) => {
       if (a.discipline) set.add(a.discipline);
     });
     return Array.from(set);
-  }, [appointments]);
+  }, [allAppointments]);
 
   const roomCapacity = useMemo(() => new Map(rooms.map((r) => [r.id, r.capacity ?? 1])), [rooms]);
 
@@ -242,6 +267,7 @@ export function GradePanel({
   // capacidade cadastrada. Conflito de sala é sempre por capacidade.
   const conflictIds = useMemo(() => {
     const conflicts = new Set<string>();
+    const appointments = allAppointments.filter((a) => !a.naturalistic);
 
     if (mode === "sala") {
       const byRoomSlot = new Map<string, GradeAppointment[]>();
@@ -280,10 +306,10 @@ export function GradePanel({
     });
 
     return conflicts;
-  }, [appointments, mode, roomCapacity]);
+  }, [allAppointments, mode, roomCapacity]);
 
   const filteredAppointments = useMemo(() => {
-    return appointments.filter((a) => {
+    return allAppointments.filter((a) => {
       const { displayName } = sanitizePatientName(a.patientName);
       const matchesDiscipline =
         disciplineFilter === "todos" || a.discipline?.toLowerCase() === disciplineFilter.toLowerCase();
@@ -292,32 +318,48 @@ export function GradePanel({
         displayName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         a.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         a.therapistName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        a.roomName.toLowerCase().includes(searchTerm.toLowerCase());
+        a.place.toLowerCase().includes(searchTerm.toLowerCase());
 
       return matchesDiscipline && matchesSearch;
     });
-  }, [appointments, disciplineFilter, searchTerm]);
+  }, [allAppointments, disciplineFilter, searchTerm]);
 
   const rows = useMemo(() => {
-    const source = mode === "terapeuta" ? therapists : rooms;
+    const source = [...(mode === "terapeuta" ? therapists : rooms), ...locations];
     return source.map((entity) => ({
       id: entity.id,
       name: entity.name,
+      natural: locations.some((l) => l.id === entity.id),
       days: Array.from({ length: 5 }, (_, dayIndex) =>
         filteredAppointments
           .filter((a) =>
-            dayIndex === a.dayIndex && (mode === "terapeuta" ? a.therapistId === entity.id : a.roomId === entity.id),
+            dayIndex === a.dayIndex &&
+            (a.naturalistic || mode === "sala" ? a.roomId === entity.id : a.therapistId === entity.id),
           )
           .sort((a, b) => a.timeLabel.localeCompare(b.timeLabel)),
       ),
     }));
-  }, [mode, therapists, rooms, filteredAppointments]);
+  }, [mode, therapists, rooms, locations, filteredAppointments]);
 
   return (
     <section>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
           <PageHeader hideTitle title="Grade semanal" context={`Semana ${weekNumber} · ${weekLabel}`} />
+          <div className="mt-2 flex items-center gap-1.5" aria-busy={navigating}>
+            <button type="button" className="btn btn-secondary px-2" disabled={navigating} aria-label="Semana anterior" onClick={() => goToWeek(addCalendarDays(weekStart, -7))}>
+              <ChevronLeft size={16} aria-hidden />
+            </button>
+            <button type="button" className="btn btn-secondary px-2" disabled={navigating} aria-label="Próxima semana" onClick={() => goToWeek(addCalendarDays(weekStart, 7))}>
+              <ChevronRight size={16} aria-hidden />
+            </button>
+            {!isCurrentWeek && (
+              <button type="button" className="btn btn-ghost text-xs" disabled={navigating} onClick={() => goToWeek(null)}>
+                Voltar para esta semana
+              </button>
+            )}
+            {navigating && <span className="text-xs text-ink-soft">Carregando…</span>}
+          </div>
           <p className="mt-1 text-[13px] text-ink-soft">
             {activePatientsCount} pacientes ativos · {dueReassessments} reavaliações a vencer
             {conflictIds.size > 0 && (
@@ -369,8 +411,22 @@ export function GradePanel({
                 checked={mode === "sala"}
                 onChange={() => setMode("sala")}
               />
-              Por sala
+              Por local
             </label>
+          </div>
+
+          <div className="seg" role="group" aria-label="Período">
+            {([null, 0, 1, 2, 3, 4] as const).map((d) => (
+              <button
+                key={d ?? "semana"}
+                type="button"
+                aria-pressed={dayView === d}
+                onClick={() => setDayView(d)}
+                className={`seg-opt ${dayView === d ? "font-bold text-ink" : ""}`}
+              >
+                {d === null ? "Semana" : WEEKDAY_LABEL[d]}
+              </button>
+            ))}
           </div>
 
           <button
@@ -432,11 +488,14 @@ export function GradePanel({
       )}
 
       <div className="overflow-x-auto rounded-md" style={{ boxShadow: "var(--shadow-sm)" }}>
-        <div className="grid min-w-[760px]" style={{ gridTemplateColumns: "160px repeat(5, 1fr)" }}>
+        <div
+          className={`grid ${dayView === null ? "min-w-[760px]" : ""}`}
+          style={{ gridTemplateColumns: dayView === null ? "160px repeat(5, 1fr)" : "160px 1fr" }}
+        >
           <div className="border-b p-2 font-semibold text-xs text-ink-soft uppercase" style={{ borderColor: "var(--color-divider)" }}>
-            {mode === "terapeuta" ? "Terapeuta" : "Sala"}
+            {mode === "terapeuta" ? "Terapeuta" : "Local"}
           </div>
-          {WEEKDAY_LABEL.map((label) => (
+          {WEEKDAY_LABEL.map((label, i) => (dayView === null || dayView === i) && (
             <div
               key={label}
               className="border-b p-2 text-xs font-medium uppercase tracking-wide text-ink-soft"
@@ -446,7 +505,7 @@ export function GradePanel({
             </div>
           ))}
           {rows.length === 0 && (
-            <div className="col-span-6 p-6 text-sm text-ink-faint">
+            <div className="col-span-full p-6 text-sm text-ink-faint">
               {mode === "terapeuta" ? "Nenhum terapeuta cadastrado." : "Nenhuma sala cadastrada."}
             </div>
           )}
@@ -456,12 +515,15 @@ export function GradePanel({
                 className="border-b p-2 text-sm font-medium flex items-center"
                 style={{ borderColor: "var(--color-divider)" }}
               >
-                {row.name}
+                <span className="flex items-center gap-1">
+                  {row.natural && <MapPin size={13} aria-hidden className="shrink-0 text-ink-soft" />}
+                  {row.name}
+                </span>
               </div>
-              {row.days.map((dayAppointments, dayIndex) => (
+              {row.days.map((dayAppointments, dayIndex) => (dayView === null || dayView === dayIndex) && (
                 <div
                   key={`${row.id}-day-${dayIndex}`}
-                  className="min-h-20 border-b p-1 bg-paper/30 hover:bg-paper/80 transition-colors"
+                  className={`min-h-20 border-b p-1 ${dayView === null ? "" : "flex flex-wrap content-start gap-1.5"}  bg-paper/30 hover:bg-paper/80 transition-colors`}
                   style={{ borderColor: "var(--color-divider)" }}
                 >
                   {dayAppointments.map((appt) => (
@@ -509,6 +571,13 @@ export function GradePanel({
               </div>
             );
           })}
+          <div
+            className="inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-semibold shadow-2xs"
+            style={{ background: NATURALISTIC_STYLE.bg, color: NATURALISTIC_STYLE.text, border: `1px solid ${NATURALISTIC_STYLE.border}` }}
+          >
+            <MapPin size={11} aria-hidden />
+            {NATURALISTIC_STYLE.label}
+          </div>
         </div>
       </div>
 
@@ -541,12 +610,14 @@ export function GradePanel({
                 <span className="font-medium text-ink">{selectedAppt.therapistName}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-neutral-100">
-                <span className="text-ink-soft">Sala:</span>
-                <span className="font-medium text-ink">{selectedAppt.roomName}</span>
+                <span className="text-ink-soft">Local:</span>
+                <span className="font-medium text-ink">{selectedAppt.place}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Tipo:</span>
-                <span className="font-medium text-ink">{KIND_STYLE[selectedAppt.kind].label}</span>
+                <span className="font-medium text-ink">
+                  {selectedAppt.naturalistic ? NATURALISTIC_STYLE.label : KIND_STYLE[selectedAppt.kind].label}
+                </span>
               </div>
               {selectedAppt.discipline && (
                 <div className="flex justify-between py-1 border-b border-neutral-100">
@@ -554,12 +625,14 @@ export function GradePanel({
                   <span className="font-medium text-ink">{selectedAppt.discipline}</span>
                 </div>
               )}
+              {!selectedAppt.naturalistic && (
               <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Status de Guia:</span>
                 <span className={`font-semibold ${selectedAppt.kind === "provisoria" ? "text-status-negative-text" : "text-status-positive-text"}`}>
                   {selectedAppt.kind === "provisoria" ? "⚠️ Provisória · Sem Guia Autorizada" : "✓ Guia Vigente OK"}
                 </span>
               </div>
+              )}
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
