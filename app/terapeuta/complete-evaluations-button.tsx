@@ -48,10 +48,7 @@ export function CompleteEvaluationsButton({
 
   if (doneLabel) {
     return (
-      <span
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-        style={{ background: "var(--status-realizada-bg, #ecfdf5)", color: "var(--status-realizada, #047857)" }}
-      >
+      <span className="tag-status st-realizada inline-flex items-center gap-1.5 text-xs font-semibold">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {doneLabel}
       </span>
@@ -75,8 +72,7 @@ export function CompleteEvaluationsButton({
           onClick={handleComplete}
           disabled={isPending}
           aria-label={`Finalizar avaliações de ${patientName}`}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity disabled:opacity-60"
-          style={{ background: "var(--color-accent)" }}
+          className="btn btn-primary min-h-[44px] shrink-0 gap-2 text-sm disabled:opacity-60"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
           {isPending ? "Enviando WhatsApp..." : "Dar OK nas avaliações"}
@@ -91,8 +87,7 @@ export function CompleteEvaluationsButton({
       onClick={handleComplete}
       disabled={isPending}
       aria-label={`Finalizar avaliações de ${patientName}`}
-      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-opacity disabled:opacity-60"
-      style={{ background: "var(--color-accent)" }}
+      className="btn btn-primary min-h-[40px] shrink-0 gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
     >
       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
       {isPending ? "Enviando..." : "Finalizar avaliações"}

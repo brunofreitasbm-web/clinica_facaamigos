@@ -959,11 +959,11 @@ export function EvaluationCalendar({
 
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legenda da agenda">
         <li className="flex items-center gap-1.5 font-medium text-ink">
-          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "#fdf6e9", borderColor: "#4a6358" }} />
+          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-paper)", borderColor: "var(--color-neutral-600)" }} />
           Anamnese
         </li>
         <li className="flex items-center gap-1.5 font-medium text-ink">
-          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "#ede9fe", borderColor: "#6d28d9" }} />
+          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-accent-2-100)", borderColor: "var(--color-accent-2-700)" }} />
           Devolutiva
         </li>
         {legendTherapists.length > 0 && <li aria-hidden className="text-ink-faint">·</li>}
@@ -1011,8 +1011,8 @@ export function EvaluationCalendar({
                         className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
                         style={
                           p.isPatientFeedback
-                            ? { background: "#ede9fe", color: "#5b21b6" }
-                            : { background: "#fdf6e9", color: "#365314" }
+                            ? { background: "var(--color-accent-2-100)", color: "var(--color-accent-2-700)" }
+                            : { background: "var(--color-paper)", color: "var(--color-ink)" }
                         }
                       >
                         {p.isPatientFeedback ? "Devolutiva" : "Anamnese"}
@@ -1236,7 +1236,7 @@ export function EvaluationCalendar({
                             ) : cardStyle.badgeText ? (
                               <span
                                 className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold"
-                                style={{ background: "#ddd6fe", color: "#4c1d95" }}
+                                style={{ background: "var(--color-accent-2-200)", color: "var(--color-accent-2-800)" }}
                               >
                                 {cardStyle.badgeText}
                               </span>

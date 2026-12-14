@@ -10,10 +10,10 @@ export type CalendarCardStyle = {
 };
 
 /**
- * Diferenciação visual na Agenda de Anamnese e Devolutiva:
- * - Anamnese / 1ª Avaliação: creme com borda verde-musgo (#fdf6e9 / #4a6358)
- * - Sessão de Devolutiva: lavanda suave com borda índigo (#ede9fe / #6d28d9)
- * - Aguardando confirmação (WhatsApp): destaque âmbar (#fff9eb / #f59e0b)
+ * Diferenciação visual na Agenda de Anamnese e Devolutiva usando tokens do DESIGN.md:
+ * - Anamnese / 1ª Avaliação: papel com borda neutra (var(--color-paper) / var(--color-neutral-600))
+ * - Sessão de Devolutiva: destaque secundário (var(--color-accent-2-100) / var(--color-accent-2-700))
+ * - Aguardando confirmação (WhatsApp): destaque pendente (var(--color-status-pending-soft) / var(--color-status-pending))
  */
 export function getEvaluationCalendarCardStyle(a: {
   origin: string;
@@ -29,8 +29,8 @@ export function getEvaluationCalendarCardStyle(a: {
     return {
       isDevolutiva,
       isPending: true,
-      background: "#fff9eb",
-      borderColor: "#f59e0b",
+      background: "var(--color-status-pending-soft)",
+      borderColor: "var(--color-status-pending)",
       badgeText: isDevolutiva ? "⚡ DEVOLUTIVA" : "⚡ PENDENTE",
       kindLabel: isDevolutiva ? "Devolutiva" : "Anamnese",
     };
@@ -40,8 +40,8 @@ export function getEvaluationCalendarCardStyle(a: {
     return {
       isDevolutiva: true,
       isPending: false,
-      background: "#ede9fe",
-      borderColor: "#6d28d9",
+      background: "var(--color-accent-2-100)",
+      borderColor: "var(--color-accent-2-700)",
       badgeText: "Devolutiva",
       kindLabel: "Devolutiva",
     };
@@ -50,8 +50,8 @@ export function getEvaluationCalendarCardStyle(a: {
   return {
     isDevolutiva: false,
     isPending: false,
-    background: "#fdf6e9",
-    borderColor: "#4a6358",
+    background: "var(--color-paper)",
+    borderColor: "var(--color-neutral-600)",
     badgeText: null,
     kindLabel: "Anamnese",
   };
