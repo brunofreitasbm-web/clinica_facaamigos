@@ -72,6 +72,6 @@ Decisões do dono: habilitar chave PIX e pedir PIX Automático ao gerente do Asa
 3. Cartão recorrente: o aceite leva à tela segura do Asaas para digitar o cartão (assinatura mensal); o número nunca passa pelo nosso sistema. PIX Automático: o aceite leva à autorização no app do banco.
 4. A baixa continua pelo webhook existente. Cancelar é por outro link no mesmo e-mail/mensagem ou pela clínica.
 
-**Já neste PR:** migration `20261214230000_payment_consents.sql` (**não aplicada**: tabela `payment_consents` e a chave `asaas_cobranca.aceite_recorrente_ativo`, padrão desligada) e as regras puras testadas em `lib/asaas/aceite-pure.ts` (token, prazo, situação do link, "pode oferecer?", resumo).
+**Já neste PR:** migration `20261214230000_payment_consents.sql` (**aplicada em 14/12/2026**: tabela `payment_consents` e a chave `asaas_config.aceite_recorrente_ativo`, padrão desligada) e as regras puras testadas em `lib/asaas/aceite-pure.ts` (token, prazo, situação do link, "pode oferecer?", resumo).
 
 **Falta (só depois de o Asaas aprovar a conta):** página pública do link, envio por e-mail/WhatsApp (modelo novo na Meta), chamadas ao Asaas (assinatura de cartão e autorização de PIX Automático, cujo contrato exato só dá para validar com a permissão liberada) e o botão na supervisão.

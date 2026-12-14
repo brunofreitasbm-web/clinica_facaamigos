@@ -1,6 +1,6 @@
 -- Aceite de pagamento recorrente (PIX Automático / cartão recorrente) por link único enviado por e-mail ou WhatsApp.
--- Só o hash do link fica guardado. Desligado por padrão: asaas_cobranca.aceite_recorrente_ativo.
-alter table asaas_cobranca add column if not exists aceite_recorrente_ativo boolean not null default false;
+-- Só o hash do link fica guardado. Desligado por padrão: asaas_config.aceite_recorrente_ativo.
+alter table asaas_config add column if not exists aceite_recorrente_ativo boolean not null default false;
 
 create table if not exists payment_consents (
   id uuid primary key default gen_random_uuid(),
