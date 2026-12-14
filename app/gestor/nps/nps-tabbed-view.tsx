@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { NpsMetricsCards, type ScoreDistribution } from "./nps-metrics-cards";
 import { FamilyFeedbackPanel, type FamilyFeedbackRow } from "./family-feedback-panel";
+import { NpsMessagesPanel } from "./nps-messages-panel";
+import type { NpsMessageItem } from "./nps-messages-pure";
 import Link from "next/link";
 
 export function NpsTabbedView({
@@ -15,6 +17,7 @@ export function NpsTabbedView({
   monthlyResponseCount,
   pendingAlertsCount,
   familyFeedback,
+  npsMessages,
 }: {
   avgScore: number | null;
   responseCount: number;
@@ -25,6 +28,7 @@ export function NpsTabbedView({
   monthlyResponseCount: number;
   pendingAlertsCount: number;
   familyFeedback: FamilyFeedbackRow[];
+  npsMessages: NpsMessageItem[];
 }) {
   const [activeTab, setActiveTab] = useState<"externo" | "interno">("externo");
 
@@ -134,6 +138,8 @@ export function NpsTabbedView({
               <span className="text-xs font-medium text-red-700">Triagem e resolução ficam na Supervisão →</span>
             </Link>
           )}
+
+          <NpsMessagesPanel items={npsMessages} />
 
           <FamilyFeedbackPanel items={familyFeedback} />
         </div>
