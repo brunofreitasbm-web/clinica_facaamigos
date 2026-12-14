@@ -8,6 +8,10 @@ import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { billingModeForPlan } from "@/lib/particular-plans-pure";
 import type { ActionResult } from "@/lib/action-result";
 import { cancelarBoleto, emitirBoleto } from "@/lib/asaas/cobrar";
+import { asaas, AsaasError, carregarConfig } from "@/lib/asaas/client";
+import { novaDataValida } from "@/lib/asaas/pure";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { todayInTimeZone } from "@/lib/timezone";
 
 const PLAN_TYPES = ["particular", "reembolso_assistido", "coparticipacao"] as const;
 const CONTRATOS_PATH = "/supervisao/contratos";
@@ -193,6 +197,41 @@ export async function gerarBoleto(invoiceId: string): Promise<ActionResult> {
 
   const r = await emitirBoleto(invoiceId);
   if (!r.ok) return { success: false, error: r.erro };
+  revalidatePath(CONTRATOS_PATH);
+  return { success: true };
+}
+
+/** Muda o vencimento do boleto aberto (Asaas e fatura) e reinicia a régua de avisos. */
+export async function novaDataFatura(invoiceId: string, novaData: string): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+
+  const valida = novaDataValida(novaData, todayInTimeZone(CLINIC_TIMEZONE));
+  if (!valida.ok) return { success: false, error: valida.erro };
+
+  const admin = createAdminClient();
+  const { data: fatura } = await admin
+    .from("contract_invoices")
+    .select("id, status, asaas_payment_id, patient_contracts!inner(clinic_id)")
+    .eq("id", invoiceId)
+    .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
+    .maybeSingle();
+  if (!fatura) return { success: false, error: "Fatura não encontrada." };
+  if (fatura.status === "pago" || fatura.status === "cancelado") return { success: false, error: "Esta fatura já foi paga ou cancelada." };
+  if (!fatura.asaas_payment_id) return { success: false, error: "Gere o boleto antes de mudar a data." };
+
+  const cfg = await carregarConfig();
+  if (!cfg) return { success: false, error: "Cobrança não conectada. Abra a aba Cobrança e informe a chave do Asaas." };
+  try {
+    await asaas.atualizarCobranca(cfg, fatura.asaas_payment_id, { dueDate: novaData });
+  } catch (e) {
+    return { success: false, error: e instanceof AsaasError ? e.message : "Não foi possível mudar a data. Tente de novo." };
+  }
+
+  const { error } = await admin.from("contract_invoices").update({ due_date: novaData, status: "pendente" }).eq("id", invoiceId);
+  if (error) return { success: false, error: "A data mudou no Asaas, mas não foi salva aqui. Tente de novo." };
+  // Data nova = régua nova: os lembretes e o aviso de atraso voltam a valer (o "emitida" já foi dado).
+  await (admin as any).from("invoice_reminders").delete().eq("invoice_id", invoiceId).neq("kind", "emitida"); // eslint-disable-line @typescript-eslint/no-explicit-any
   revalidatePath(CONTRATOS_PATH);
   return { success: true };
 }

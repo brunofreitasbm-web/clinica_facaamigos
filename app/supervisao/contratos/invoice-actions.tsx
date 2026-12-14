@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Send, FileText } from "lucide-react";
-import { gerarBoleto, generateMonthlyInvoice, markInvoicePaid } from "./actions";
+import { gerarBoleto, generateMonthlyInvoice, markInvoicePaid, novaDataFatura } from "./actions";
 
 export function GenerateInvoiceButton({ contractId }: { contractId: string }) {
   const router = useRouter();
@@ -107,6 +107,47 @@ export function BoletoButton({ fatura }: { fatura: BoletoInfo }) {
       >
         {isPending ? "Gerando…" : "Gerar boleto"}
       </button>
+      {error && <span className="text-[11px]" style={{ color: "var(--status-falta)" }}>{error}</span>}
+    </div>
+  );
+}
+
+/** Ação secundária de fatura com boleto: escolher outro vencimento (até 90 dias). */
+export function NovaDataButton({ invoiceId }: { invoiceId: string }) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [data, setData] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  if (!aberto) {
+    return (
+      <button type="button" className="btn btn-ghost text-xs" onClick={() => setAberto(true)}>
+        Nova data
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="flex items-center gap-1">
+        <input type="date" aria-label="Novo vencimento" className="input text-xs" value={data} onChange={(e) => setData(e.target.value)} />
+        <button
+          type="button"
+          className="btn btn-secondary text-xs"
+          disabled={isPending || !data}
+          onClick={() => {
+            setError(null);
+            startTransition(async () => {
+              const res = await novaDataFatura(invoiceId, data);
+              if (!res.success) return setError(res.error);
+              setAberto(false);
+              router.refresh();
+            });
+          }}
+        >
+          {isPending ? "Salvando…" : "Salvar"}
+        </button>
+      </div>
       {error && <span className="text-[11px]" style={{ color: "var(--status-falta)" }}>{error}</span>}
     </div>
   );

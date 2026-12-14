@@ -23,6 +23,7 @@ import { LgpdConsentGate } from "./lgpd-consent-gate";
 import { WifiCouponCard } from "./wifi-coupon-card";
 import { WelcomeCouponCard } from "./welcome-coupon-card";
 import { MetodoCard } from "./metodo-card";
+import { PagamentosCard, type FaturaFamilia } from "./pagamentos-card";
 import { ChatComposer } from "./chat-composer";
 import {
   buildTurnoWhatsappLink,
@@ -299,6 +300,13 @@ export default async function FamiliaPage({
   // Mural (PRD §4) — mural independente das evoluções clínicas, só leitura
   // pro responsável (feed_posts_read/feed_media_read decidem o que aparece).
   const feedPosts = await getFeedPosts(supabase, patientId);
+
+  // Pagamentos: faturas abertas com PIX/boleto, via função security definer (só colunas da tela, só do filho vinculado).
+  // Falha aqui nunca derruba o portal.
+  const { data: faturasRaw } = await (supabase as unknown as { rpc: (fn: string, args: object) => PromiseLike<{ data: FaturaFamilia[] | null }> })
+    .rpc("family_open_invoices", { p_patient_id: patientId })
+    .then((r) => r, () => ({ data: null }));
+  const faturas = (faturasRaw ?? []).map((f) => ({ ...f, amount: Number(f.amount) }));
 
   // "Orientação dada à família" (PRD §3.5/§9.7) — único dado clínico
   // visível, exposto via RPC security definer (family_guidance_feed,
@@ -850,6 +858,8 @@ export default async function FamiliaPage({
         <section>
           <PatientPhotoUpload patientId={patientId} firstName={firstName} currentPhotoUrl={patientPhotoUrl} />
         </section>
+
+        <PagamentosCard faturas={faturas} hoje={todayInTimeZone(CLINIC_TIMEZONE)} />
 
         <section id="mural">
           <h6>📣 Mural</h6>

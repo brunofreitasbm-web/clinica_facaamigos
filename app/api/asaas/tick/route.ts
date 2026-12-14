@@ -9,6 +9,7 @@ import { statusDaCobranca } from "@/lib/asaas/pure";
 import { aplicarStatus } from "@/lib/asaas/sync";
 import { avisoDevido } from "@/lib/asaas/regua-pure";
 import { enviarAviso } from "@/lib/asaas/avisar";
+import { enviarEducacaoDevida } from "@/lib/asaas/educar";
 
 export const maxDuration = 60;
 
@@ -89,7 +90,11 @@ export const POST = cronRoute(async () => {
     }
     // Régua de avisos: faturas abertas com boleto emitido (a conciliação acima já atualizou os status).
     const avisados = await enviarAvisosDevidos(hoje);
-    return NextResponse.json({ emitidas, conciliadas, avisados });
+    const educados = await enviarEducacaoDevida(cfg, hoje).catch((e) => {
+      console.error("[Asaas Educação Error]:", e);
+      return 0;
+    });
+    return NextResponse.json({ emitidas, conciliadas, avisados, educados });
   } catch (error) {
     console.error("[Asaas Tick Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });

@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
-import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton } from "./invoice-actions";
+import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton, NovaDataButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { ParticularesTabs } from "../particulares/particulares-tabs";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
@@ -187,6 +187,7 @@ export default async function SupervisaoContratosPage() {
                     <td>
                       <div className="flex flex-col gap-1">
                         <BoletoButton fatura={inv} />
+                        {(inv.boleto_url || inv.invoice_url) && <NovaDataButton invoiceId={inv.id} />}
                         <MarkInvoicePaidButton invoiceId={inv.id} />
                       </div>
                     </td>

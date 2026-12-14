@@ -87,3 +87,13 @@ export function corpoCobranca(args: {
     ...(args.jurosMesPct > 0 && { interest: { value: args.jurosMesPct } }),
   };
 }
+
+/** Nova data de vencimento pedida pela equipe: formato AAAA-MM-DD, de hoje até 90 dias à frente. */
+export function novaDataValida(nova: string, hoje: string): { ok: true } | { ok: false; erro: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(nova) || Number.isNaN(Date.parse(`${nova}T00:00:00Z`))) return { ok: false, erro: "Escolha uma data válida." };
+  if (nova < hoje) return { ok: false, erro: "A nova data não pode ser anterior a hoje." };
+  const max = new Date(`${hoje}T00:00:00Z`);
+  max.setUTCDate(max.getUTCDate() + 90);
+  if (nova > max.toISOString().slice(0, 10)) return { ok: false, erro: "Escolha uma data de até 90 dias." };
+  return { ok: true };
+}
