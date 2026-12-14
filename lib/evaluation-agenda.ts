@@ -97,6 +97,7 @@ export type EvaluationOfferItem = {
   id: string;
   patientId: string;
   patientName: string;
+  offerKind?: "avaliacao" | "devolutiva";
   status: "aguardando_interesse" | "aguardando_escolha" | "falhou" | "sem_horario";
   sentAt: string | null;
   reminderSentAt: string | null;
@@ -113,7 +114,7 @@ export async function getEvaluationOffers(supabase: Supa): Promise<EvaluationOff
   const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await looseDb(supabase)
     .from("evaluation_offers")
-    .select("id, patient_id, status, sent_at, reminder_sent_at, last_error, created_at, patients(full_name)")
+    .select("id, patient_id, offer_kind, status, sent_at, reminder_sent_at, last_error, created_at, patients(full_name)")
     .in("status", ["aguardando_interesse", "aguardando_escolha", "falhou", "sem_horario"])
     .gte("created_at", since)
     .order("created_at", { ascending: true });
@@ -124,6 +125,7 @@ export async function getEvaluationOffers(supabase: Supa): Promise<EvaluationOff
   type Row = {
     id: string;
     patient_id: string;
+    offer_kind?: "avaliacao" | "devolutiva" | null;
     status: EvaluationOfferItem["status"];
     sent_at: string | null;
     reminder_sent_at: string | null;
@@ -132,15 +134,20 @@ export async function getEvaluationOffers(supabase: Supa): Promise<EvaluationOff
   };
   const rows = (data ?? []) as Row[];
   // Falha antiga de quem já tem oferta viva (ou nova tentativa) não precisa aparecer.
-  const live = new Set(rows.filter((r) => r.status === "aguardando_interesse" || r.status === "aguardando_escolha").map((r) => r.patient_id));
+  const live = new Set(
+    rows
+      .filter((r) => r.status === "aguardando_interesse" || r.status === "aguardando_escolha")
+      .map((r) => `${r.patient_id}:${r.offer_kind ?? "avaliacao"}`),
+  );
   return rows
-    .filter((r) => (r.status === "falhou" || r.status === "sem_horario" ? !live.has(r.patient_id) : true))
+    .filter((r) => (r.status === "falhou" || r.status === "sem_horario" ? !live.has(`${r.patient_id}:${r.offer_kind ?? "avaliacao"}`) : true))
     .map((r) => {
       const patient = Array.isArray(r.patients) ? r.patients[0] : r.patients;
       return {
         id: r.id,
         patientId: r.patient_id,
         patientName: patient?.full_name ?? "—",
+        offerKind: r.offer_kind ?? "avaliacao",
         status: r.status,
         sentAt: r.sent_at,
         reminderSentAt: r.reminder_sent_at,

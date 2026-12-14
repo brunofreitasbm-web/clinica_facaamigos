@@ -30,6 +30,8 @@ export type ShiftOccupancy = Map<string, number>;
 
 export const SHIFT_SPLIT_MIN = 12 * 60;
 export const OFFER_PAGE_SIZE = 3;
+export const DEVOLUTIVA_OFFER_PAGE_SIZE = 2;
+export const DEVOLUTIVA_MIN_LEAD_DAYS = 6;
 
 export function shiftOf(startMin: number): Shift {
   return startMin < SHIFT_SPLIT_MIN ? "manha" : "tarde";
@@ -93,6 +95,29 @@ export function pickOfferPage(
 }
 
 /**
+ * Variante usada na devolutiva (2 opções): prioriza datas distintas já na
+ * página 0 (1º melhor horário de cada dia em ordem de data), evitando mandar
+ * dois horários no mesmo dia quando há outros dias livres; só repete dia se
+ * não houver datas distintas suficientes.
+ */
+export function pickDistinctDayOfferPage(
+  candidates: OfferCandidate[],
+  occupancy: ShiftOccupancy,
+  page = 0,
+  size = DEVOLUTIVA_OFFER_PAGE_SIZE,
+): OfferCandidate[] {
+  const sorted = [...candidates].sort((a, b) => compareCandidates(a, b, occupancy));
+  const seenInDay = new Map<string, number>();
+  const ranked = sorted.map((c, order) => {
+    const round = seenInDay.get(c.date) ?? 0;
+    seenInDay.set(c.date, round + 1);
+    return { c, round, order };
+  });
+  ranked.sort((x, y) => x.round - y.round || (x.c.date < y.c.date ? -1 : x.c.date > y.c.date ? 1 : 0) || x.order - y.order);
+  return ranked.slice(page * size, (page + 1) * size).map((r) => r.c);
+}
+
+/**
  * Blocos de `size` horários SEGUIDOS (mesma avaliadora, mesmo dia, cada um começando quando o anterior
  * termina) para irmãos atendidos em sequência. Blocos da mesma avaliadora não se sobrepõem (08:00-08:50-09:40
  * não gera também um bloco começando às 08:50). Cada bloco é a lista dos candidatos, o primeiro é o da criança 1.
@@ -149,6 +174,12 @@ export const FIRST_EVALUATION_EARLIEST_DATE = "2026-11-06";
 /** Primeiro dia varrido: hoje, ou o piso se ele for mais tarde ("YYYY-MM-DD" compara como texto). */
 export function firstOfferDay(today: string, floor: string = FIRST_EVALUATION_EARLIEST_DATE): string {
   return floor > today ? floor : today;
+}
+
+/** Data mínima (civil, "YYYY-MM-DD") para oferta de devolutiva: D+6 após o OK do avaliador. */
+export function devolutivaMinOfferDate(today: string, leadDays: number = DEVOLUTIVA_MIN_LEAD_DAYS): string {
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + leadDays)).toISOString().slice(0, 10);
 }
 
 /** Máximo de "Nenhum serve" atendidos após a 1ª lista (depois disso, atendente). */

@@ -163,11 +163,15 @@ export function getTwilioContentSidForCategory(category: string): string | undef
       return process.env.TWILIO_PATIENT_FEEDBACK_TEMPLATE_CONTENT_SID;
     case "abertura_documentos":
       return process.env.TWILIO_DOCUMENTS_OPENER_TEMPLATE_CONTENT_SID;
-    // Oferta automática de horários da 1ª avaliação (lib/evaluation-offer.ts).
+    // Oferta automática de horários da 1ª avaliação e devolutiva (lib/evaluation-offer.ts).
     case "agendamento_avaliacao":
       return process.env.TWILIO_EVAL_OFFER_TEMPLATE_CONTENT_SID;
     case "lembrete_avaliacao":
       return process.env.TWILIO_EVAL_REMINDER_TEMPLATE_CONTENT_SID;
+    case "agendamento_devolutiva":
+      return process.env.TWILIO_DEVOLUTIVA_OFFER_TEMPLATE_CONTENT_SID;
+    case "lembrete_devolutiva":
+      return process.env.TWILIO_DEVOLUTIVA_REMINDER_TEMPLATE_CONTENT_SID;
     case "confirmacao_d1":
       return process.env.TWILIO_EVAL_CONFIRM_TEMPLATE_CONTENT_SID;
     // Convite ao Portal da Família + cupom de boas-vindas (lib/portal-invite.ts). Template de marketing.

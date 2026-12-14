@@ -17,6 +17,7 @@ export type TodaySession = {
   /** Sessão de 1ª avaliação — abre a anamnese ampliada em vez da evolução. */
   isEvaluation: boolean;
   isProvisional: boolean;
+  isPatientFeedback?: boolean;
   startsAt: string;
   endsAt: string;
   discipline: string;
@@ -110,7 +111,7 @@ export function TodaySessionsList({
                 </div>
               </div>
                 <div className="flex items-center gap-2">
-                  <SessionKindTag isEvaluation={current.isEvaluation} isProvisional={current.isProvisional} discipline={current.discipline} />
+                  <SessionKindTag isEvaluation={current.isEvaluation} isProvisional={current.isProvisional} isPatientFeedback={current.isPatientFeedback} discipline={current.discipline} />
                   {current.modality === "grupo" && (
                     <span className="rounded bg-purple-100 px-2 py-0.5 text-sm font-semibold text-purple-700">
                       Co-atendimento / Grupo
@@ -207,7 +208,7 @@ export function TodaySessionsList({
                   </span>
                 </span>
                 <div className="flex flex-col items-end gap-1.5">
-                  <SessionKindTag isEvaluation={s.isEvaluation} isProvisional={s.isProvisional} discipline={s.discipline} />
+                  <SessionKindTag isEvaluation={s.isEvaluation} isProvisional={s.isProvisional} isPatientFeedback={s.isPatientFeedback} discipline={s.discipline} />
                   <span className={`tag-status ${UI_STATE_TAG_CLASS[s.ui]}`}>{UI_STATE_LABEL[s.ui]}</span>
                   {canStart(s.ui) && (
                     <button

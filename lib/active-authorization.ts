@@ -43,3 +43,50 @@ export async function getActiveAuthorizationId(
 
   return authorization?.id ?? null;
 }
+
+/**
+ * Busca uma guia ativa de Psicologia, vigente na data (`YYYY-MM-DD`) e com
+ * saldo restante (`sessions_used < sessions_authorized`), para consumo na
+ * sessão de devolutiva. Nunca lança erro nem bloqueia quando não há guia.
+ */
+export async function findValidPsychologyAuthorizationId(
+  admin: SupabaseClient<Database>,
+  patientId: string,
+  sessionDate: string,
+): Promise<string | null> {
+  try {
+    const [{ data: psyTypes }, { data: auths }] = await Promise.all([
+      admin
+        .from("appointment_types")
+        .select("procedure_code, name")
+        .or("name.ilike.%psicolog%,name.ilike.%psicoterap%"),
+      admin
+        .from("authorizations")
+        .select("id, procedure_code, sessions_used, sessions_authorized, valid_from, valid_to, patient_insurance!inner(patient_id)")
+        .eq("patient_insurance.patient_id", patientId)
+        .eq("status", "ativa")
+        .lte("valid_from", sessionDate)
+        .gte("valid_to", sessionDate)
+        .order("valid_to", { ascending: true }),
+    ]);
+
+    const psyCodes = new Set(
+      (psyTypes ?? [])
+        .map((t) => (t.procedure_code ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+
+    for (const a of auths ?? []) {
+      const used = a.sessions_used ?? 0;
+      const authorized = a.sessions_authorized ?? 0;
+      if (used >= authorized) continue;
+      const code = (a.procedure_code ?? "").trim().toLowerCase();
+      if (psyCodes.has(code) || code.includes("psico")) {
+        return a.id;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

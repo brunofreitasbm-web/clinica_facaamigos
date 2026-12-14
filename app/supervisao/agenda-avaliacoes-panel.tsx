@@ -55,7 +55,7 @@ function AnamneseSearch({ onPick }: { onPick: (date: string) => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Buscar criança, responsável, telefone ou CPF"
-        aria-label="Buscar agendamento de anamnese"
+        aria-label="Buscar agendamento de anamnese ou devolutiva"
         className="input w-full text-sm"
       />
       {q.trim().length >= 2 ? (
@@ -128,7 +128,7 @@ export function AgendaAvaliacoesPanel({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-ink">Agenda de Anamnese</h2>
+        <h2 className="text-sm font-bold text-ink">Agenda de Anamnese e Devolutiva</h2>
         <AnamneseSearch
           onPick={(date) => {
             setSubTab("calendario");

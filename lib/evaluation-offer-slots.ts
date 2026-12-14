@@ -12,8 +12,11 @@ import { minutesToHHMM, timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-p
 import {
   buildOccupancy,
   filterByWindow,
+  FIRST_EVALUATION_EARLIEST_DATE,
   firstOfferDay,
   generateEvaluationCandidates,
+  OFFER_PAGE_SIZE,
+  pickDistinctDayOfferPage,
   pickOfferBlockPage,
   pickOfferPage,
   type BusyRange,
@@ -49,13 +52,23 @@ export async function computeEvaluationOfferSlots(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any>,
   clinicId: string,
-  opts: { page?: number; nowMs?: number; anchorDate?: string | null; groupSize?: number } = {},
+  opts: {
+    page?: number;
+    nowMs?: number;
+    anchorDate?: string | null;
+    groupSize?: number;
+    minDate?: string | null;
+    pageSize?: number;
+    preferDistinctDays?: boolean;
+  } = {},
 ): Promise<EvaluationOfferSlot[]> {
   const page = opts.page ?? 0;
   const nowMs = opts.nowMs ?? Date.now();
+  const pageSize = opts.pageSize ?? OFFER_PAGE_SIZE;
 
+  const floor = opts.minDate && opts.minDate > FIRST_EVALUATION_EARLIEST_DATE ? opts.minDate : FIRST_EVALUATION_EARLIEST_DATE;
   const days: string[] = [];
-  let cursor = firstOfferDay(todayInTimeZone(CLINIC_TIMEZONE));
+  let cursor = firstOfferDay(todayInTimeZone(CLINIC_TIMEZONE), floor);
   for (let i = 0; i < HORIZON_DAYS; i++) {
     days.push(cursor);
     cursor = nextCalendarDay(cursor);
@@ -143,7 +156,11 @@ export async function computeEvaluationOfferSlots(
     }));
   }
 
-  return pickOfferPage(windowed, buildOccupancy(busy), page).map((c, i) => ({
+  const picked = opts.preferDistinctDays
+    ? pickDistinctDayOfferPage(windowed, buildOccupancy(busy), page, pageSize)
+    : pickOfferPage(windowed, buildOccupancy(busy), page, pageSize);
+
+  return picked.map((c, i) => ({
     index: i + 1,
     label: formatOfferSlotLabel(c.date, c.startMin),
     starts_at: c.startsAtIso,

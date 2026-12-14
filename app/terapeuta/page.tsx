@@ -88,7 +88,7 @@ export default async function TerapeutaPage({
     ? await supabase
         .from("appointments")
         .select(
-          "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, is_provisional, patients(full_name), rooms(name)",
+          "id, patient_id, starts_at, ends_at, discipline, status, checkin_at, attendance_started_at, checkout_at, is_evaluation, is_provisional, is_patient_feedback, patients(full_name), rooms(name)",
         )
         .eq("therapist_id", therapistId)
         .gte("starts_at", dayStart)
@@ -271,6 +271,7 @@ export default async function TerapeutaPage({
                   patientId: a.patient_id,
                   isEvaluation: a.is_evaluation,
                   isProvisional: a.is_provisional,
+                  isPatientFeedback: a.is_patient_feedback,
                   startsAt: a.starts_at,
                   endsAt: a.ends_at,
                   discipline: a.discipline,
