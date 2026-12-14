@@ -12,6 +12,7 @@ import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { todayInTimeZone } from "@/lib/timezone";
 import { monthBounds, overdueInvoices, daysLate } from "@/lib/invoice-overdue-pure";
 import { PageHeader } from "@/components/page-header";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ export default async function SupervisaoContratosPage() {
     loadParticularPlanCatalog(admin, true),
   ]);
 
+  const { data: asaasConfig } = await (admin as any).from("asaas_config").select("ambiente").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(); // eslint-disable-line @typescript-eslint/no-explicit-any
   const contracts = contractRows ?? [];
   const contractIds = contracts.map((c) => c.id);
 
@@ -120,6 +122,12 @@ export default async function SupervisaoContratosPage() {
       <PageContainer>
         <PageHeader hideTitle title="Particular" actions={<NewContractDialog patients={allPatients ?? []} plans={plans} />} />
         <ParticularesTabs active="contratos" />
+
+        {!asaasConfig && (
+          <p className="rounded-xl border p-4 text-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
+            Boleto e PIX ainda não estão ativos. <Link href="/supervisao/particulares/cobranca" className="font-semibold underline">Conectar o Asaas</Link> para gerar a cobrança de cada fatura.
+          </p>
+        )}
 
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
