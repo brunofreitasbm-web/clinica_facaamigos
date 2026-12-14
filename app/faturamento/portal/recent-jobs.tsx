@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { BillingRecentJob } from "@/lib/portal-billing";
+import { cancelPortalBilling } from "./actions";
 
 const PORTAL_DETALHES = "https://portalconectasaude.com.br/Guias/SpSadtCobranca/Detalhes?id=";
 const OPEN = new Set(["na_fila", "em_andamento", "aguardando_confirmacao", "confirmado"]);
@@ -15,6 +16,19 @@ function when(iso: string): string {
 export function RecentJobs({ jobs, alsoWorking }: { jobs: BillingRecentJob[]; alsoWorking: boolean }) {
   const router = useRouter();
   const working = alsoWorking || jobs.some((j) => OPEN.has(j.status));
+  const [pending, startTransition] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const cancel = (id: string) => {
+    setError(null);
+    setBusyId(id);
+    startTransition(async () => {
+      const res = await cancelPortalBilling(id);
+      setBusyId(null);
+      if (!res.success) setError(res.error);
+      router.refresh();
+    });
+  };
   useEffect(() => {
     if (!working) return;
     const t = setInterval(() => router.refresh(), 5000);
@@ -25,6 +39,11 @@ export function RecentJobs({ jobs, alsoWorking }: { jobs: BillingRecentJob[]; al
   return (
     <section aria-label="Pedidos ao robô" className="flex flex-col gap-2">
       <h2 className="m-0 text-base font-bold text-ink">Pedidos ao robô</h2>
+      {error && (
+        <p role="alert" className="m-0 text-sm font-semibold text-status-negative-text">
+          {error}
+        </p>
+      )}
       <ul className="m-0 flex list-none flex-col overflow-hidden rounded-2xl border border-paper-line-strong bg-white p-0">
         {jobs.map((j) => {
           const sim = j.mode === "simular";
@@ -58,6 +77,11 @@ export function RecentJobs({ jobs, alsoWorking }: { jobs: BillingRecentJob[]; al
               </span>
               <span className={`text-sm font-semibold ${tone}`}>
                 {label}
+                {j.status === "na_fila" && (
+                  <button type="button" className="btn btn-ghost btn-sm ml-2" disabled={pending} onClick={() => cancel(j.id)}>
+                    {busyId === j.id ? "Tirando…" : "Tirar da fila"}
+                  </button>
+                )}
                 {j.status === "enviado" && j.portalId && (
                   <>
                     {" · "}

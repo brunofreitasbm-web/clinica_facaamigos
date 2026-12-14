@@ -8,7 +8,7 @@
 /** Marca do pedido de cobrança em portal_robot_jobs.portal (os de autorização são "conecta_iasep"). */
 export const BILLING_PORTAL = "conecta_iasep_cobranca";
 /** Primeira versão do agente que sabe fazer a cobrança; os mais antigos se atualizam antes. */
-export const BILLING_MIN_AGENT_VERSION = "1.6.2";
+export const BILLING_MIN_AGENT_VERSION = "1.6.3";
 
 export type BillingJobStatus =
   | "na_fila"
@@ -75,6 +75,8 @@ export type BillingProfessional = {
   register: string;
   uf: string;
   cbo: string;
+  /** Terapia que este supervisor assina no portal (cobrança pelo número da guia). */
+  therapy?: string;
 };
 
 export type BillingSession = { appointment_id: string; date: string; professional: string };
@@ -357,4 +359,54 @@ export function manualBillingPayload(input: {
     sessions: [],
     professionals: [input.professional],
   };
+}
+
+/** Terapias da lista do profissional digitado (o CBO sai daqui quando o conselho não basta). */
+export const BILLING_THERAPIES = [
+  { value: "psicologia", label: "Psicologia" },
+  { value: "fonoaudiologia", label: "Fonoaudiologia" },
+  { value: "terapia_ocupacional", label: "Terapia ocupacional" },
+  { value: "fisioterapia", label: "Fisioterapia" },
+  { value: "nutricao", label: "Nutrição" },
+] as const;
+
+export type TypedProfessional = { name: string; council: string; cpf: string; therapy: string };
+
+/** Terapia pelo conselho, para já vir escolhida ("CRP" → psicologia). */
+export function therapyForCouncil(council: string): string {
+  const c = councilAcronym(council);
+  if (c === "CRP") return "psicologia";
+  if (c === "CREFONO") return "fonoaudiologia";
+  if (c === "CRN") return "nutricao";
+  return "";
+}
+
+/**
+ * Profissional digitado na tela (como está na planilha): "CREFONO-PA 1234567" dá conselho,
+ * UF e registro; o CPF vai como está; a terapia decide o CBO quando o conselho não basta.
+ */
+export function typedBillingProfessional(t: TypedProfessional): ReturnType<typeof billingProfessional> {
+  const uf = (t.council.toUpperCase().match(/-\s*([A-Z]{2})\b/) ?? [])[1] ?? null;
+  return billingProfessional(
+    { id: `digitado:${digits(t.cpf)}`, name: t.name.split(/\s+/).filter(Boolean).join(" "), cpf: t.cpf, councilType: t.council, councilNumber: null, councilUf: uf, discipline: t.therapy || null },
+    t.therapy || null,
+  );
+}
+
+/** Terapia de um procedimento pelo nome que o portal mostra ("PSICOTERAPIA (SESSÃO) - CLÍNICO" → psicologia). */
+export function therapyOfProcedure(text: string | null | undefined): string {
+  const t = (text ?? "").toUpperCase();
+  if (/PSICO|NEUROPSICO|ABA\b|COMPORTAMENT/.test(t)) return "psicologia";
+  if (/FONO/.test(t)) return "fonoaudiologia";
+  if (/OCUPACIONAL|\bT\.?O\.?\b/.test(t)) return "terapia_ocupacional";
+  if (/FISIO/.test(t)) return "fisioterapia";
+  if (/NUTRI/.test(t)) return "nutricao";
+  return "";
+}
+
+/** Quem assina uma terapia: do cadastro do CRM (id) ou digitado como na planilha. */
+export type BillingSigner = { therapy: string; crmId?: string | null; typed?: TypedProfessional | null };
+
+export function therapyLabel(value: string): string {
+  return BILLING_THERAPIES.find((t) => t.value === value)?.label ?? value;
 }
