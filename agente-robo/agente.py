@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta, preparar_cobranca, salvar_cobranca
 
-VERSAO = "1.6.4"
+VERSAO = "1.6.5"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -42,6 +42,8 @@ INTERVALO = float(env("INTERVALO_SEGUNDOS", "10"))
 CONFIRMACAO_MAX = float(env("CONFIRMACAO_MAX_MINUTOS", "20")) * 60
 TIMEOUT_MS = int(env("TIMEOUT_PADRAO_SEGUNDOS", "60")) * 1000
 HEADLESS = env("HEADLESS", "0") == "1"
+# Só o robô com FAZ_COBRANCA=1 no .env pega os pedidos de cobrança do faturamento (um computador só).
+FAZ_COBRANCA = env("FAZ_COBRANCA", "0") == "1"
 # Conferência da resposta do plano: de quanto em quanto tempo, parado, olha o portal (0 desliga).
 CONSULTA_MINUTOS = float(env("CONSULTA_MINUTOS", "30"))
 CONSULTA_POR_RODADA = int(env("CONSULTA_POR_RODADA", "5"))
@@ -78,7 +80,7 @@ def _requisicao(caminho, corpo=None, content_type="application/json", timeout=60
         headers={
             "Authorization": f"Bearer {AGENT_TOKEN}",
             "Content-Type": content_type,
-            "X-Agent-Version": VERSAO,
+            "X-Agent-Version": VERSAO + ("+cobranca" if FAZ_COBRANCA else ""),
             "User-Agent": f"agente-robo-portal/{VERSAO}",
         },
     )
@@ -489,6 +491,8 @@ def main():
     portal = ConectaPortal(CFG, TIMEOUT_MS, log, env("PORTAL_URL", "https://portalconectasaude.com.br/"),
                            env("PORTAL_USUARIO"), env("PORTAL_SENHA"))
     log(f"Agente {VERSAO} ligado. CRM: {CRM_URL}. Esperando pedidos (Ctrl+C para parar).")
+    log("Este robô faz as cobranças do faturamento." if FAZ_COBRANCA else
+        "Este robô não faz cobranças (só autorizações). Para fazer, FAZ_COBRANCA=1 no .env.")
     if CONSULTA_MINUTOS > 0:
         log(f"Conferência da resposta do plano a cada {CONSULTA_MINUTOS:g} min, quando não houver pedido.")
     with sync_playwright() as pw:

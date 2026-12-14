@@ -10,6 +10,7 @@ import {
   clinicDate,
   councilAcronym,
   defaultBillingMonth,
+  isBillingAgentVersion,
   manualBillingPayload,
   parseGuideNumbers,
   therapyForCouncil,
@@ -202,4 +203,11 @@ test("terapia pelo nome do procedimento no portal", () => {
   assert.equal(therapyOfProcedure("SESSÃO DE FONOAUDIOLOGIA"), "fonoaudiologia");
   assert.equal(therapyOfProcedure("TERAPIA OCUPACIONAL"), "terapia_ocupacional");
   assert.equal(therapyOfProcedure("CONSULTA"), "");
+});
+
+test("só o robô marcado para a cobrança pega cobrança", () => {
+  assert.equal(isBillingAgentVersion("1.6.5+cobranca"), true);
+  assert.equal(isBillingAgentVersion("1.6.5"), false);
+  assert.equal(isBillingAgentVersion(null), false);
+  assert.equal(versionAtLeast("1.6.5+cobranca", "1.6.5"), true);
 });
