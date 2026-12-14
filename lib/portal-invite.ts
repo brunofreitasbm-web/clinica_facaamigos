@@ -7,7 +7,7 @@
 //   - O cron de 1 em 1 minuto chama /api/twilio/portal-invites/tick. Cada chamada envia NO MÁXIMO UMA
 //     mensagem, e só quando `next_send_at` venceu; depois sorteia o próximo horário. Nada de sleep dentro
 //     da função serverless: o intervalo aleatório mora no `next_send_at`.
-//   - Janela: dia útil, 09h às 18h, com a clínica aberta (canDispatchNow). Teto diário por dia civil de Belém.
+//   - Janela: dia útil, 09h às 21h, fora de feriado e fechamento (não depende do expediente, que fecha às 19h). Teto diário por dia civil de Belém.
 //   - Anti-banimento: o que derruba o número é a nota de qualidade do template (bloqueios e denúncias). Por isso
 //     só recebe quem já é da clínica, 1 convite por telefone, PARAR é respeitado (whatsapp_opt_outs) e o
 //     disparo pausa sozinho com 3 falhas seguidas ou código de qualidade/limite da Twilio.
@@ -17,8 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { minuteOfDayInTimeZone, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
-import { weekdayOf } from "@/lib/clinic-calendar-pure";
-import { canDispatchNow } from "@/lib/evaluation-offer-wave-pure";
+import { closureReason, weekdayOf } from "@/lib/clinic-calendar-pure";
 import { findOrCreateConversation, getTwilioContentSidForCategory } from "@/lib/twilio";
 import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -35,8 +34,9 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = SupabaseClient<any>;
 
-/** Convites só a partir das 09h (a janela geral de disparo começa às 08h). */
+/** Convites de 09h às 21h, seg–sex (a janela das ofertas de avaliação segue 08h–18h). */
 const INVITE_FROM_MIN = 9 * 60;
+const INVITE_TO_MIN = 21 * 60;
 
 type InviteRunResult =
   | { status: "disabled" }
@@ -145,9 +145,12 @@ export async function runPortalInviteTick(opts: { dryRun?: boolean; nowMs?: numb
   const today = todayInTimeZone(CLINIC_TIMEZONE);
   const calendar = await loadClinicCalendar(db, today, today, clinicId);
   const minutes = minuteOfDayInTimeZone(now, CLINIC_TIMEZONE);
-  const window = canDispatchNow({ date: today, minutes, weekday: weekdayOf(today), businessHours: calendar.businessHours, closures: calendar.closures });
-  if (!window.ok) return { status: "outside_window", reason: window.reason };
+  const weekday = weekdayOf(today);
+  if (weekday === 0 || weekday === 6) return { status: "outside_window", reason: "fim de semana" };
+  const closed = closureReason(today, minutes, minutes + 1, calendar.closures);
+  if (closed) return { status: "outside_window", reason: closed.label };
   if (minutes < INVITE_FROM_MIN) return { status: "outside_window", reason: "antes das 09h" };
+  if (minutes >= INVITE_TO_MIN) return { status: "outside_window", reason: "depois das 21h" };
 
   const dayStartIso = zonedDateTimeToUtc(today, "00:00", CLINIC_TIMEZONE).toISOString();
   const { count: sentToday } = await db.from("portal_invites").select("id", { count: "exact", head: true }).eq("clinic_id", clinicId).gte("sent_at", dayStartIso);
