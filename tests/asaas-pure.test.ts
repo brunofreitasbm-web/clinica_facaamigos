@@ -45,6 +45,16 @@ test("corpo da cobrança liga a fatura pelo externalReference e omite multa zera
   assert.deepEqual((c as { interest?: unknown }).interest, { value: 1 });
 });
 
+test("corpo da cobrança leva o desconto de pontualidade em % até N dias antes do vencimento", () => {
+  const base = { customer: "cus_1", invoiceId: "inv1", valor: 800, vencimento: "2026-12-10", descricao: "x", multaPct: 0, jurosMesPct: 0 };
+  assert.deepEqual((corpoCobranca({ ...base, desconto: { pct: 5, diasAntes: 5 } }) as { discount?: unknown }).discount, {
+    value: 5,
+    dueDateLimitDays: 5,
+    type: "PERCENTAGE",
+  });
+  assert.equal("discount" in corpoCobranca({ ...base, desconto: null }), false);
+});
+
 test("nova data: hoje até 90 dias, formato válido", () => {
   assert.equal(novaDataValida("2026-12-14", "2026-12-14").ok, true);
   assert.equal(novaDataValida("2027-03-14", "2026-12-14").ok, true);

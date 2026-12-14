@@ -69,6 +69,7 @@ export const POST = cronRoute(async () => {
         .lte("due_date", limite)
         .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
         .eq("patient_contracts.plan_type", "particular")
+        .in("patient_contracts.payment_method", ["asaas_boleto_pix", "link_recorrente"]) // cartão da clínica e pagamento direto não geram boleto
         .order("due_date")
         .limit(20),
       db

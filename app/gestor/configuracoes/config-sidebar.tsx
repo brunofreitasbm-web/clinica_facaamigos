@@ -18,6 +18,7 @@ const SIDEBAR_ITEMS = [
   { key: "prioridades", label: "Regras de Agendamento", href: "/gestor/configuracoes/prioridades-avaliacao" },
   { key: "usuarios", label: "Usuários & Permissões", href: "/gestor/cadastros/colaboradores", external: true },
   { key: "cupom-checkin", label: "Cupom de Check-in", href: "/gestor/configuracoes/cupom-checkin" },
+  { key: "mensalidade-particular", label: "Mensalidade particular", href: "/gestor/configuracoes/mensalidade-particular" },
   { key: "nota-fiscal", label: "Nota Fiscal", href: "/gestor/configuracoes/nota-fiscal" },
   { key: "robo-portal", label: "Envio de guias (robô)", href: "/gestor/configuracoes/robo-portal" },
 ] as const;

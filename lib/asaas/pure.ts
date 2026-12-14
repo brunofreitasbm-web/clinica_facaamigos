@@ -75,6 +75,8 @@ export function corpoCobranca(args: {
   descricao: string;
   multaPct: number;
   jurosMesPct: number;
+  /** Desconto de pontualidade: % válido até `diasAntes` dias antes do vencimento (0 = no próprio vencimento). */
+  desconto?: { pct: number; diasAntes: number } | null;
 }) {
   return {
     customer: args.customer,
@@ -85,6 +87,9 @@ export function corpoCobranca(args: {
     externalReference: args.invoiceId,
     ...(args.multaPct > 0 && { fine: { value: args.multaPct } }),
     ...(args.jurosMesPct > 0 && { interest: { value: args.jurosMesPct } }),
+    ...(args.desconto && args.desconto.pct > 0 && {
+      discount: { value: args.desconto.pct, dueDateLimitDays: args.desconto.diasAntes, type: "PERCENTAGE" },
+    }),
   };
 }
 

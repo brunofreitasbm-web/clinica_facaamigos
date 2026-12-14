@@ -61,15 +61,18 @@ export function TodaySessionsList({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const pendingSet = new Set(pendingNoteIds);
 
-  function runAction(id: string, action: (id: string) => Promise<{ success: boolean; error?: string }>) {
+  function runAction(id: string, action: (id: string) => Promise<{ success: boolean; error?: string; aviso?: string }>) {
     setErrors((prev) => ({ ...prev, [id]: "" }));
     setPendingId(id);
     startTransition(async () => {
       const result = await action(id);
       if (!result.success) {
         setErrors((prev) => ({ ...prev, [id]: result.error ?? "Não foi possível concluir." }));
+      } else if (result.aviso) {
+        setAviso(result.aviso);
       }
       setPendingId(null);
     });
@@ -93,6 +96,11 @@ export function TodaySessionsList({
 
   return (
     <div className="flex flex-col gap-7">
+      {aviso && (
+        <p role="status" className="rounded-lg bg-surface-2 px-3 py-2 text-sm font-semibold">
+          {aviso}
+        </p>
+      )}
       {current && (
         <div>
           <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-3">

@@ -8,6 +8,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { cancelarBoleto } from "@/lib/asaas/cobrar";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { nextCalendarDay, todayInTimeZone } from "@/lib/timezone";
+import { ehForma, formaDisponivel } from "@/lib/particular-pagamento-pure";
 
 /** Dá (ou desfaz) a baixa de uma sessão realizada de paciente particular. */
 export async function setSessionSettled(appointmentId: string, settled: boolean): Promise<ActionResult> {
@@ -17,20 +18,24 @@ export async function setSessionSettled(appointmentId: string, settled: boolean)
   const admin = createAdminClient();
   const { data: appt } = await admin
     .from("appointments")
-    .select("id, status, patient_id, starts_at, patients!inner(clinic_id, patient_insurance!inner(is_private))")
+    .select("id, status, patient_id, starts_at, checkout_at, auto_marked, patients!inner(clinic_id, patient_insurance!inner(is_private))")
     .eq("id", appointmentId)
     .eq("patients.clinic_id", DEV_CLINIC_ID)
     .eq("patients.patient_insurance.is_private", true)
     .maybeSingle();
   if (!appt) return { success: false, error: "Sessão de paciente particular não encontrada. Recarregue a página." };
-  if (appt.status !== "realizada") return { success: false, error: "Só dá para dar baixa em sessão realizada." };
+  // Baixa manual: a supervisão confirma a presença quando o terapeuta não fez o check-out. Sessão futura não conta.
+  const confirmaPresenca = settled && ["agendada", "confirmada"].includes(appt.status);
+  if (appt.status !== "realizada" && !confirmaPresenca) return { success: false, error: "Só dá para dar baixa em sessão realizada." };
+  if (confirmaPresenca && new Date(appt.starts_at) > new Date()) return { success: false, error: "Esta sessão ainda não aconteceu." };
 
   const { error } = await admin
     .from("appointments")
     .update(
       settled
-        ? { private_settled_at: new Date().toISOString(), private_settled_by: staff.userId }
-        : { private_settled_at: null, private_settled_by: null },
+        ? { private_settled_at: new Date().toISOString(), private_settled_by: staff.userId, ...(confirmaPresenca && { status: "realizada" }) }
+        // Desfazer presença confirmada à mão (sem check-out e sem marcação automática) devolve a sessão a "confirmada": o saldo volta.
+        : { private_settled_at: null, private_settled_by: null, ...(!appt.checkout_at && !appt.auto_marked && appt.status === "realizada" && { status: "confirmada" }) },
     )
     .eq("id", appointmentId);
   if (error) return { success: false, error: "Não foi possível salvar. Tente de novo." };
@@ -82,4 +87,29 @@ async function cobrarSessaoAvulsa(appointmentId: string, patientId: string, star
       status: "pendente",
       description: `Sessão avulsa — ${data}`,
   });
+}
+
+/** Define como o paciente paga o pacote (vale para as próximas mensalidades). */
+export async function definirFormaPagamento(contractId: string, forma: string): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  if (!ehForma(forma)) return { success: false, error: "Escolha uma forma de pagamento da lista." };
+
+  const admin = createAdminClient();
+  if (!formaDisponivel(forma, false)) {
+    const { data: cfg } = await (admin as any).from("asaas_config").select("aceite_recorrente_ativo").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(); // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!formaDisponivel(forma, !!cfg?.aceite_recorrente_ativo)) {
+      return { success: false, error: "O cartão recorrente por link ainda não está liberado: depende da aprovação da conta Asaas." };
+    }
+  }
+  const { data: updated, error } = await admin
+    .from("patient_contracts")
+    .update({ payment_method: forma })
+    .eq("id", contractId)
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .select("id");
+  if (error || !updated?.length) return { success: false, error: "Não foi possível salvar. Tente de novo." };
+
+  revalidatePath("/supervisao/particulares");
+  return { success: true };
 }

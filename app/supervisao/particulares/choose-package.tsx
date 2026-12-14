@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { createContract } from "../contratos/actions";
+import { comportamento, FORMA_PADRAO, FORMAS_PAGAMENTO } from "@/lib/particular-pagamento-pure";
 import { planLabel, type CatalogPlan } from "@/lib/particular-plans-pure";
 
-export function ChoosePackage({ patientId, plans }: { patientId: string; plans: CatalogPlan[] }) {
+export function ChoosePackage({ patientId, plans, diaPadrao = 10 }: { patientId: string; plans: CatalogPlan[]; diaPadrao?: number }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -45,7 +46,17 @@ export function ChoosePackage({ patientId, plans }: { patientId: string; plans: 
       </label>
       <label className="text-xs text-ink-soft">
         Vence dia
-        <input name="paymentDay" type="number" min={1} max={31} defaultValue={10} required className="input mt-1 w-20" />
+        <input name="paymentDay" type="number" min={1} max={31} defaultValue={diaPadrao} required className="input mt-1 w-20" />
+      </label>
+      <label className="text-xs text-ink-soft">
+        Como paga
+        <select name="paymentMethod" defaultValue={FORMA_PADRAO} className="input mt-1">
+          {FORMAS_PAGAMENTO.filter((f) => f !== "link_recorrente").map((f) => (
+            <option key={f} value={f}>
+              {comportamento(f).rotulo}
+            </option>
+          ))}
+        </select>
       </label>
       <button type="submit" disabled={isPending} className="btn btn-primary min-h-11 text-xs">
         {isPending ? "Salvando…" : "Confirmar"}
