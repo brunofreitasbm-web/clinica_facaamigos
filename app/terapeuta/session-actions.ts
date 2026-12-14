@@ -6,6 +6,11 @@ import { requireStaff } from "@/lib/require-staff";
 import { revalidatePath } from "next/cache";
 import { lockOn } from "@/lib/locks-server";
 import type { ActionResult } from "@/lib/action-result";
+import { carregarSaldos } from "@/lib/particular-saldo";
+import { avisoCheckout } from "@/lib/particular-saldo-pure";
+import { addCalendarDays, monthBounds, monthStartOf } from "@/lib/period";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { todayInTimeZone } from "@/lib/timezone";
 
 function mapAuthorizationGuardError(message: string): string {
   if (message.includes("exige authorization_id")) {
@@ -82,7 +87,7 @@ export async function startAttendance(appointmentId: string): Promise<ActionResu
  * auth.uid() (ou recepcao/supervisor/gestor), então não precisamos (nem
  * devemos) contornar com admin client aqui.
  */
-export async function checkOut(appointmentId: string): Promise<ActionResult> {
+export async function checkOut(appointmentId: string): Promise<ActionResult | { success: true; aviso?: string }> {
   const gate = await requireStaff(["terapeuta"]);
   if (!gate.ok) return { success: false, error: gate.error };
 
@@ -133,5 +138,18 @@ export async function checkOut(appointmentId: string): Promise<ActionResult> {
 
   revalidatePath("/terapeuta");
   revalidatePath("/terapeuta/agenda");
-  return { success: true };
+  return { success: true, aviso: appointment.is_evaluation ? undefined : await avisoSaldoDoPaciente(appointment.patient_id) };
+}
+
+/** Saldo do pacote particular depois do check-out. Nunca atrapalha o check-out: qualquer falha vira "sem aviso". */
+async function avisoSaldoDoPaciente(patientId: string | null): Promise<string | undefined> {
+  if (!patientId) return undefined;
+  try {
+    const hoje = todayInTimeZone(CLINIC_TIMEZONE);
+    const { monthStart } = monthBounds(hoje);
+    const saldo = (await carregarSaldos([patientId], monthStart, monthStartOf(addCalendarDays(monthStart, -1)))).get(patientId);
+    return saldo ? avisoCheckout(saldo.saldo) : undefined;
+  } catch {
+    return undefined;
+  }
 }

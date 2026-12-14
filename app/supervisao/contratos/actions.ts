@@ -12,6 +12,9 @@ import { asaas, AsaasError, carregarConfig } from "@/lib/asaas/client";
 import { novaDataValida } from "@/lib/asaas/pure";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
+import { comportamento, ehForma, FORMA_PADRAO } from "@/lib/particular-pagamento-pure";
+import { valorNaData } from "@/lib/particular-desconto-pure";
+import { creditarFatura, descontoDaFatura } from "@/lib/particular-saldo";
 
 const PLAN_TYPES = ["particular", "reembolso_assistido", "coparticipacao"] as const;
 const CONTRATOS_PATH = "/supervisao/contratos";
@@ -31,6 +34,8 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
   const paymentDay = Number(formData.get("paymentDay"));
   const startDate = String(formData.get("startDate") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
+  const formaTexto = String(formData.get("paymentMethod") ?? FORMA_PADRAO);
+  if (!ehForma(formaTexto)) return { success: false, error: "Escolha a forma de pagamento." };
 
   if (!patientId) return { success: false, error: "Selecione um paciente." };
   if (!PLAN_TYPES.includes(planType as (typeof PLAN_TYPES)[number])) {
@@ -80,6 +85,8 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     plan_type: planType,
     monthly_fee: monthlyFee,
     payment_day: paymentDay,
+    invoice_day: paymentDay, // a mensalidade automática vence no dia combinado
+    payment_method: formaTexto,
     start_date: startDate || undefined,
     notes: notes || null,
     ...(packageFields ?? {}),
@@ -102,7 +109,7 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
 
   const { data: contract, error: contractError } = await admin
     .from("patient_contracts")
-    .select("id, monthly_fee, payment_day, status")
+    .select("id, patient_id, monthly_fee, payment_day, status, payment_method, sessions_per_month")
     .eq("id", contractId)
     .eq("clinic_id", DEV_CLINIC_ID)
     .single();
@@ -135,12 +142,15 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
 
   const { data: criada, error } = await admin
     .from("contract_invoices")
-    .insert({ contract_id: contractId, due_date: dueDate, amount: contract.monthly_fee, status: "pendente" })
+    .insert({ contract_id: contractId, due_date: dueDate, amount: contract.monthly_fee, status: "pendente", ...(await descontoDaFatura(contractId, dueDate)) })
     .select("id")
     .single();
 
   if (error || !criada) {
     return { success: false, error: "Não foi possível gerar a fatura." };
+  }
+  if (contract.sessions_per_month && comportamento(contract.payment_method).creditaAoGerar) {
+    await creditarFatura({ contractId, patientId: contract.patient_id, invoiceId: criada.id, sessions: contract.sessions_per_month, validFrom: `${dueDate.slice(0, 7)}-01`, note: "Pacote mensal", userId: staff.userId }).catch(() => undefined);
   }
   // Boleto na hora; se o Asaas não estiver conectado ou falhar, a fatura fica e o botão "Gerar boleto" tenta de novo.
   await emitirBoleto(criada.id);
@@ -149,15 +159,23 @@ export async function generateMonthlyInvoice(contractId: string): Promise<Action
   return { success: true };
 }
 
-export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> {
+/**
+ * Confirma o recebimento de uma fatura (cartão da clínica, PIX/dinheiro direto). A data do recebimento decide o
+ * desconto de pontualidade; o método vem da forma de pagamento do contrato. Lança o crédito de sessões do pacote.
+ */
+export async function markInvoicePaid(invoiceId: string, dataRecebimento?: string): Promise<ActionResult> {
   const staff = await requireStaff(["supervisor"]);
   if (!staff.ok) return { success: false, error: staff.error };
 
   const admin = createAdminClient();
+  const hoje = todayInTimeZone(CLINIC_TIMEZONE);
+  const data = dataRecebimento || hoje;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(`${data}T00:00:00Z`))) return { success: false, error: "Escolha uma data de recebimento válida." };
+  if (data > hoje) return { success: false, error: "A data do recebimento não pode ser no futuro." };
 
   const { data: invoice } = await admin
     .from("contract_invoices")
-    .select("id, asaas_payment_id, patient_contracts!inner(clinic_id)")
+    .select("id, status, amount, asaas_payment_id, desconto_pct, desconto_ate, reference_month, contract_id, patient_contracts!inner(clinic_id, patient_id, payment_method, sessions_per_month)")
     .eq("id", invoiceId)
     .eq("patient_contracts.clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
@@ -165,11 +183,20 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
   if (!invoice) {
     return { success: false, error: "Fatura não encontrada." };
   }
+  if (invoice.status === "pago" || invoice.status === "cancelado") return { success: false, error: "Esta fatura já foi paga ou cancelada." };
 
+  const forma = comportamento(invoice.patient_contracts.payment_method);
+  const valor = valorNaData(Number(invoice.amount), invoice.desconto_pct == null ? null : Number(invoice.desconto_pct), invoice.desconto_ate, data);
   const { error } = await admin
     .from("contract_invoices")
-    .update({ status: "pago", paid_at: new Date().toISOString(), paid_method: "manual" })
-    .eq("id", invoiceId);
+    .update({
+      status: "pago",
+      paid_at: `${data}T12:00:00-03:00`,
+      paid_method: forma.metodoBaixa ?? "manual",
+      paid_amount: valor,
+    })
+    .eq("id", invoiceId)
+    .in("status", ["pendente", "atrasado"]); // clique duplo ou webhook ao mesmo tempo: só o primeiro grava
 
   if (error) {
     return { success: false, error: "Não foi possível marcar a fatura como paga." };
@@ -177,7 +204,25 @@ export async function markInvoicePaid(invoiceId: string): Promise<ActionResult> 
   // Pago por fora (dinheiro, PIX direto): o boleto aberto no Asaas não pode ser cobrado de novo.
   await cancelarBoleto(invoice.asaas_payment_id);
 
+  const sessoes = invoice.patient_contracts.sessions_per_month;
+  if (sessoes && !forma.creditaAoGerar) {
+    try {
+      await creditarFatura({
+        contractId: invoice.contract_id,
+        patientId: invoice.patient_contracts.patient_id,
+        invoiceId,
+        sessions: sessoes,
+        validFrom: invoice.reference_month ?? data.slice(0, 7) + "-01",
+        note: "Recebimento confirmado",
+        userId: staff.userId,
+      });
+    } catch {
+      return { success: false, error: "O pagamento foi registrado, mas o saldo de sessões não foi atualizado. Avise a gestão." };
+    }
+  }
+
   revalidatePath(CONTRATOS_PATH);
+  revalidatePath("/supervisao/particulares");
   return { success: true };
 }
 

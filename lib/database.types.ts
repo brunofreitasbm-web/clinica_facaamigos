@@ -2209,6 +2209,10 @@ export type Database = {
           asaas_status: string | null
           invoice_url: string | null
           paid_method: string | null
+          desconto_pct: number | null
+          desconto_ate: string | null
+          paid_amount: number | null
+          reference_month: string | null
           boleto_url: string | null
           contract_id: string
           created_at: string
@@ -2229,6 +2233,10 @@ export type Database = {
           asaas_status?: string | null
           invoice_url?: string | null
           paid_method?: string | null
+          desconto_pct?: number | null
+          desconto_ate?: string | null
+          paid_amount?: number | null
+          reference_month?: string | null
           boleto_url?: string | null
           contract_id: string
           created_at?: string
@@ -2249,6 +2257,10 @@ export type Database = {
           asaas_status?: string | null
           invoice_url?: string | null
           paid_method?: string | null
+          desconto_pct?: number | null
+          desconto_ate?: string | null
+          paid_amount?: number | null
+          reference_month?: string | null
           boleto_url?: string | null
           contract_id?: string
           created_at?: string
@@ -5698,6 +5710,18 @@ export type Database = {
           },
         ]
       }
+      package_session_credits: {
+        Row: { id: string; clinic_id: string; patient_id: string; contract_id: string | null; invoice_id: string | null; sessions: number; kind: string; valid_from: string; note: string | null; created_by: string | null; created_at: string }
+        Insert: { id?: string; clinic_id: string; patient_id: string; contract_id?: string | null; invoice_id?: string | null; sessions: number; kind?: string; valid_from?: string; note?: string | null; created_by?: string | null; created_at?: string }
+        Update: { id?: string; clinic_id?: string; patient_id?: string; contract_id?: string | null; invoice_id?: string | null; sessions?: number; kind?: string; valid_from?: string; note?: string | null; created_by?: string | null; created_at?: string }
+        Relationships: []
+      }
+      particular_billing_config: {
+        Row: { clinic_id: string; invoice_day: number; desconto_pct: number | null; desconto_ate_dia: number | null; updated_by: string | null; updated_at: string }
+        Insert: { clinic_id: string; invoice_day?: number; desconto_pct?: number | null; desconto_ate_dia?: number | null; updated_by?: string | null; updated_at?: string }
+        Update: { clinic_id?: string; invoice_day?: number; desconto_pct?: number | null; desconto_ate_dia?: number | null; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
       patient_contracts: {
         Row: {
           clinic_id: string
@@ -5717,6 +5741,9 @@ export type Database = {
           sessions_per_month: number | null
           specialty_value: string | null
           unit_price: number | null
+          payment_method: string
+          desconto_pct: number | null
+          desconto_ate_dia: number | null
         }
         Insert: {
           clinic_id: string
@@ -5736,6 +5763,9 @@ export type Database = {
           sessions_per_month?: number | null
           specialty_value?: string | null
           unit_price?: number | null
+          payment_method?: string
+          desconto_pct?: number | null
+          desconto_ate_dia?: number | null
         }
         Update: {
           clinic_id?: string
@@ -5755,6 +5785,9 @@ export type Database = {
           sessions_per_month?: number | null
           specialty_value?: string | null
           unit_price?: number | null
+          payment_method?: string
+          desconto_pct?: number | null
+          desconto_ate_dia?: number | null
         }
         Relationships: [
           {

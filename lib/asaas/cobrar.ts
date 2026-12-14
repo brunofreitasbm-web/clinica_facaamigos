@@ -4,6 +4,8 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
 import { asaas, AsaasError, carregarConfig } from "./client";
 import { corpoCobranca, escolherPagador, vencimentoValido } from "./pure";
+import { diasAntesDoVencimento } from "@/lib/particular-desconto-pure";
+import { comportamento } from "@/lib/particular-pagamento-pure";
 
 export type Resultado = { ok: true; jaExistia?: boolean } | { ok: false; erro: string };
 
@@ -16,12 +18,16 @@ export async function emitirBoleto(invoiceId: string): Promise<Resultado> {
   const db = admin();
   const { data: fatura } = await db
     .from("contract_invoices")
-    .select("id, due_date, amount, status, description, asaas_payment_id, patient_contracts!inner(patient_id, patients!inner(id, full_name, cpf, asaas_customer_id))")
+    .select("id, due_date, amount, status, description, asaas_payment_id, desconto_pct, desconto_ate, patient_contracts!inner(patient_id, payment_method, patients!inner(id, full_name, cpf, asaas_customer_id))")
     .eq("id", invoiceId)
     .maybeSingle();
   if (!fatura) return { ok: false, erro: "Fatura não encontrada." };
   if (fatura.asaas_payment_id) return { ok: true, jaExistia: true };
   if (fatura.status === "pago" || fatura.status === "cancelado") return { ok: false, erro: "Esta fatura já foi paga ou cancelada." };
+
+  if (!comportamento(fatura.patient_contracts.payment_method).emiteBoletoAsaas) {
+    return { ok: false, erro: "Esta mensalidade é paga na clínica. Confirme o recebimento quando o pagamento chegar." };
+  }
 
   const paciente = fatura.patient_contracts.patients;
   try {
@@ -38,13 +44,20 @@ export async function emitirBoleto(invoiceId: string): Promise<Resultado> {
       await db.from("patients").update({ asaas_customer_id: customer }).eq("id", paciente.id);
     }
 
+    const vencimento = vencimentoValido(fatura.due_date, todayInTimeZone(CLINIC_TIMEZONE));
+    // Vencimento adiado: o desconto vale até a data limite original; só envia se ainda cabe antes do vencimento.
+    const desconto =
+      fatura.desconto_pct && fatura.desconto_ate && fatura.desconto_ate <= vencimento
+        ? { pct: Number(fatura.desconto_pct), diasAntes: diasAntesDoVencimento(fatura.desconto_ate, vencimento) }
+        : null;
     const cobranca = await asaas.criarCobranca(
       cfg,
       corpoCobranca({
         customer,
         invoiceId,
         valor: Number(fatura.amount),
-        vencimento: vencimentoValido(fatura.due_date, todayInTimeZone(CLINIC_TIMEZONE)),
+        vencimento,
+        desconto,
         descricao: fatura.description ?? "Mensalidade — atendimento particular",
         multaPct: cfg.multaPct,
         jurosMesPct: cfg.jurosMesPct,

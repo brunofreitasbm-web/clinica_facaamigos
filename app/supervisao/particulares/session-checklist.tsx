@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { setSessionSettled } from "./actions";
 import { settledSummary } from "@/lib/particulares-pure";
 
-export type ChecklistSession = { id: string; label: string; auto: boolean; settled: boolean };
+export type ChecklistSession = { id: string; label: string; auto: boolean; settled: boolean; semCheckout?: boolean };
 
 /** Sessões realizadas do mês, com caixa de baixa. Marcação otimista; desfaz e avisa se o servidor recusar. */
 export function SessionChecklist({ sessions, perMonth }: { sessions: ChecklistSession[]; perMonth: number | null }) {
@@ -14,7 +14,7 @@ export function SessionChecklist({ sessions, perMonth }: { sessions: ChecklistSe
     cur.map((s) => (s.id === id ? { ...s, settled: !s.settled } : s)),
   );
 
-  if (sessions.length === 0) return <p className="text-xs text-ink-soft">Nenhuma sessão realizada neste mês.</p>;
+  if (sessions.length === 0) return <p className="text-xs text-ink-soft">Nenhuma sessão neste mês até agora.</p>;
 
   function onToggle(s: ChecklistSession) {
     setError(null);
@@ -36,7 +36,7 @@ export function SessionChecklist({ sessions, perMonth }: { sessions: ChecklistSe
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
               <input type="checkbox" className="size-5" checked={s.settled} onChange={() => onToggle(s)} />
               <span className="flex-1">{s.label}</span>
-              <span className="text-xs text-ink-soft">{s.auto ? "Automática" : "Manual"}</span>
+              <span className="text-xs text-ink-soft">{s.semCheckout && !s.settled ? "Sem check-out: marque se compareceu" : s.auto ? "Automática" : "Manual"}</span>
             </label>
           </li>
         ))}

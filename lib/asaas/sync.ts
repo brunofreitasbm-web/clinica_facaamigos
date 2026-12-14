@@ -1,7 +1,11 @@
 // Só servidor. Aplica na fatura o que o Asaas informou (webhook ou reconciliação), sem regredir fatura paga.
 import { createAdminClient } from "@/lib/supabase/admin";
+import { valorNaData } from "@/lib/particular-desconto-pure";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
+import { todayInTimeZone } from "@/lib/timezone";
 import { metodoPago, podeMudar, type FaturaStatus } from "./pure";
 
+const hojeBR = () => todayInTimeZone(CLINIC_TIMEZONE);
 const admin = () => createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export async function aplicarStatus(
@@ -10,7 +14,7 @@ export async function aplicarStatus(
   extra: { billingType?: string; asaasStatus?: string; paymentDate?: string | null },
 ): Promise<"mudou" | "ignorado"> {
   const db = admin();
-  const { data: fatura } = await db.from("contract_invoices").select("id, status").eq("asaas_payment_id", asaasPaymentId).maybeSingle();
+  const { data: fatura } = await db.from("contract_invoices").select("id, status, amount, desconto_pct, desconto_ate").eq("asaas_payment_id", asaasPaymentId).maybeSingle();
   if (!fatura || !podeMudar(fatura.status, novo)) return "ignorado";
   const { error } = await db
     .from("contract_invoices")
@@ -21,6 +25,8 @@ export async function aplicarStatus(
         paid_at: extra.paymentDate ? `${extra.paymentDate}T12:00:00-03:00` : new Date().toISOString(),
         paid_method: metodoPago(extra.billingType),
         paid_by_name: "Asaas (automático)",
+        // Valor esperado na data do pagamento (com desconto até o limite); o Asaas cobra o mesmo cálculo.
+        paid_amount: valorNaData(Number(fatura.amount), fatura.desconto_pct == null ? null : Number(fatura.desconto_pct), fatura.desconto_ate, (extra.paymentDate ?? hojeBR())),
       }),
     })
     .eq("id", fatura.id)
