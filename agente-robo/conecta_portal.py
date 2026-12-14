@@ -1175,6 +1175,67 @@ def _incluir_executante(portal, page, prof, seqs, todas):
     page.wait_for_timeout(600)
 
 
+def _valor_lista(portal, grupo, label):
+    """O que está escolhido numa lista do portal (a <select> escondida pelo select2 ou o texto da caixa)."""
+    try:
+        # Com a <select> no campo, vale só ela (a caixa desenhada pode ter ícones com texto).
+        v = grupo.evaluate("""g => { const s = g.querySelector('select');
+            if (!s) return null;
+            if (s.selectedIndex < 0 || !s.value) return '';
+            return (s.options[s.selectedIndex].text || '').trim(); }""")
+    except Exception:
+        v = None
+    if v is not None:
+        return v
+    texto = " ".join(portal._texto_campo(grupo, label).replace("×", " ").split())
+    return "" if re.fullmatch(r"(selecione|selecionar|escolha)\b.*", texto, re.I) else texto
+
+
+def _escolher_na_lista(portal, page, rotulo, valor):
+    """
+    Lista do portal (select2): abre clicando na seta do lado da caixa, digita se houver busca e
+    clica na opção. Se a lista não abrir, escolhe direto na <select> escondida e avisa o portal.
+    """
+    label, grupo = portal._grupo(page, rotulo)
+    alvo = valor.lower()
+    for abridor in (".select2-arrow:visible", ".select2-selection__arrow:visible", ".select2-choice:visible",
+                    ".select2-selection:visible", ".select2-container:visible"):
+        el = grupo.locator(abridor).first
+        if not el.count():
+            continue
+        try:
+            el.click(timeout=3000)
+        except Exception:
+            continue
+        page.wait_for_timeout(600)
+        busca = portal._busca_visivel(page)
+        if busca.count():
+            busca.fill("")
+            busca.press_sequentially(valor, delay=30)
+            page.wait_for_timeout(800)
+        opcao = portal._opcao(page, valor, "contem")
+        if opcao is not None:
+            opcao.click()
+            page.wait_for_timeout(500)
+            if alvo in _valor_lista(portal, grupo, label).lower():
+                return
+        try:
+            page.keyboard.press("Escape")
+        except Exception:
+            pass
+    ok = grupo.evaluate("""(g, v) => {
+        const s = g.querySelector('select'); if (!s) return false;
+        const o = [...s.options].find(o => (o.text || '').toLowerCase().includes(v.toLowerCase()));
+        if (!o) return false;
+        s.value = o.value;
+        if (window.jQuery) { window.jQuery(s).val(o.value).trigger('change'); }
+        else { s.dispatchEvent(new Event('change', { bubbles: true })); }
+        return true; }""", valor)
+    page.wait_for_timeout(500)
+    if not ok or alvo not in _valor_lista(portal, grupo, label).lower():
+        raise RuntimeError(f"não consegui escolher '{valor}' em '{rotulo}' no passo 3 do portal")
+
+
 def _passo3_cobranca(portal, page):
     """
     Passo 3 (Dados do Atendimento): em algumas guias o portal deixa em branco os campos
@@ -1190,15 +1251,10 @@ def _passo3_cobranca(portal, page):
             label, grupo = portal._grupo(page, rotulo)
         except RuntimeError:
             continue
-        nativo = grupo.locator("select:visible")
-        if nativo.count():
-            atual = (nativo.first.evaluate("s => s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : ''") or "").strip()
-        else:
-            atual = " ".join(portal._texto_campo(grupo, label).replace("×", " ").split())
-        if atual and not re.fullmatch(r"(selecione|selecionar|escolha)\b.*", atual, re.I):
+        if _valor_lista(portal, grupo, label):
             continue
         portal.log(f"   passo 3: '{rotulo}' estava em branco; escolhendo '{valor}'.")
-        portal._escolher_lista(page, rotulo, valor, modo="contem")
+        _escolher_na_lista(portal, page, rotulo, valor)
 
 
 def preparar_cobranca(portal, page, payload, passo):
