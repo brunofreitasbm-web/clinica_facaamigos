@@ -8,7 +8,7 @@
 /** Marca do pedido de cobrança em portal_robot_jobs.portal (os de autorização são "conecta_iasep"). */
 export const BILLING_PORTAL = "conecta_iasep_cobranca";
 /** Primeira versão do agente que sabe fazer a cobrança; os mais antigos se atualizam antes. */
-export const BILLING_MIN_AGENT_VERSION = "1.6.1";
+export const BILLING_MIN_AGENT_VERSION = "1.6.2";
 
 export type BillingJobStatus =
   | "na_fila"
@@ -85,7 +85,8 @@ export type BillingPayload = {
   /** Pelo número digitado: o robô cobra todas as sessões executadas que o portal trouxer, com um profissional. */
   manual?: boolean;
   typed_number?: string;
-  patient_name: string;
+  /** Null quando a guia não está no CRM (o robô lê o beneficiário no portal). */
+  patient_name: string | null;
   card_number: string;
   /** Nº da guia do prestador na solicitação (o que o robô de autorização leu), quando o CRM sabe. */
   provider_guide: string | null;
@@ -338,19 +339,21 @@ export function parseGuideNumbers(text: string): string[] {
 /** Pedido pelo número digitado: um profissional para todas as sessões que o portal trouxer. */
 export function manualBillingPayload(input: {
   typedNumber: string;
-  authorization: BillingAuthorizationRow;
+  /** Null: guia que ainda não está no CRM; o robô procura só pelo número digitado. */
+  authorization: BillingAuthorizationRow | null;
   providerGuide: string | null;
   professional: BillingProfessional;
 }): BillingPayload {
+  const a = input.authorization;
   return {
     kind: "cobranca",
     manual: true,
     typed_number: input.typedNumber,
-    patient_name: input.authorization.patientName,
-    card_number: digits(input.authorization.cardNumber),
+    patient_name: a?.patientName ?? null,
+    card_number: digits(a?.cardNumber),
     provider_guide: input.providerGuide,
-    operator_guide: digits(input.authorization.guideNumber) || null,
-    password: digits(input.authorization.password) || null,
+    operator_guide: digits(a?.guideNumber) || null,
+    password: digits(a?.password) || null,
     sessions: [],
     professionals: [input.professional],
   };

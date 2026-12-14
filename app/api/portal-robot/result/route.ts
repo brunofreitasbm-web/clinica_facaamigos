@@ -49,7 +49,12 @@ export async function POST(req: Request) {
     ? {
         portal_status: text("portal_status", 200),
         message: text("message", 1000),
-        billing: { guide_number: text("billing_guide_number", 60), portal_id: text("billing_id", 60) },
+        billing: {
+          guide_number: text("billing_guide_number", 60),
+          portal_id: text("billing_id", 60),
+          // Beneficiário lido no portal (guia que ainda não estava no CRM).
+          patient_name: text("billing_patient", 200),
+        },
       }
     : { portal_status: text("portal_status", 200), guide_number: text("guide_number", 60), message: text("message", 1000) };
   const { data: updated, error } = await admin

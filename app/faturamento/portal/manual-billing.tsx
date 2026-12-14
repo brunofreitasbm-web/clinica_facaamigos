@@ -67,7 +67,7 @@ export function ManualBilling({ therapists }: { therapists: BillingTherapistOpti
               </option>
             ))}
           </select>
-          <span className="text-xs font-normal text-ink-soft">Escolha só quando todas as guias forem da mesma pessoa.</span>
+          <span className="text-xs font-normal text-ink-soft">Escolha quando todas as guias forem da mesma pessoa ou a guia ainda não estiver no CRM.</span>
         </label>
       </div>
 
