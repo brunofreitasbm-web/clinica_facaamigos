@@ -20,15 +20,15 @@ const ALERT_STATUS_LABEL: Record<string, string> = {
 
 function starBadgeClasses(stars: NpsStarRating | null): string {
   if (stars == null) {
-    return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+    return "bg-surface-subtle text-ink-soft";
   }
   if (stars >= 4) {
-    return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300";
+    return "bg-status-positive-soft text-status-positive-text";
   }
   if (stars === 3) {
-    return "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300";
+    return "bg-status-warning-soft text-status-warning-text";
   }
-  return "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300";
+  return "bg-status-negative-soft text-status-negative-text";
 }
 
 export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
@@ -66,11 +66,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
             type="button"
             onClick={() => handleSelectFilter("all")}
             aria-pressed={starFilter === "all"}
-            className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-              starFilter === "all"
-                ? "border-rose-600 bg-rose-600 text-white"
-                : "border-divider bg-surface text-ink-soft hover:bg-surface-subtle"
-            }`}
+            className={`btn btn-sm rounded-full ${starFilter === "all" ? "btn-primary" : "btn-secondary"}`}
           >
             Todas ({items.length})
           </button>
@@ -83,14 +79,10 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
                 type="button"
                 onClick={() => handleSelectFilter(star)}
                 aria-pressed={active}
-                className={`flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "border-rose-600 bg-rose-600 text-white"
-                    : "border-divider bg-surface text-ink-soft hover:bg-surface-subtle"
-                }`}
+                className={`btn btn-sm rounded-full ${active ? "btn-primary" : "btn-secondary"}`}
               >
                 <span>{star} ★</span>
-                <span className={active ? "text-rose-100" : "text-ink-faint"}>({counts[star]})</span>
+                <span className={active ? "opacity-85" : "text-ink-faint"}>({counts[star]})</span>
               </button>
             );
           })}
@@ -99,7 +91,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-divider bg-surface-subtle/50 px-6 py-8 text-center">
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-ink-soft dark:bg-slate-800">
+          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-surface-subtle text-ink-soft">
             <MessageSquareText className="h-5 w-5" />
           </div>
           <p className="m-0 text-sm font-semibold text-ink">Nenhuma mensagem recebida ainda</p>
@@ -115,7 +107,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
           <button
             type="button"
             onClick={() => handleSelectFilter("all")}
-            className="min-h-[36px] rounded-lg border border-divider bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-subtle cursor-pointer"
+            className="btn btn-secondary btn-sm"
           >
             Ver todas as estrelas
           </button>
@@ -134,8 +126,8 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
                 key={item.id}
                 className="flex flex-col gap-2 rounded-lg border px-4 py-3"
                 style={{
-                  borderColor: isLow ? "var(--status-falta, #d92d20)" : "var(--color-divider)",
-                  background: isLow ? "rgba(217,45,32,0.04)" : "transparent",
+                  borderColor: isLow ? "var(--color-status-negative)" : "var(--color-divider)",
+                  background: isLow ? "var(--color-status-negative-soft)" : "transparent",
                 }}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -150,7 +142,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
                     )}
 
                     {item.scale === "0-10" && item.rawScore != null && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-soft">
                         Nota {item.rawScore}/10
                       </span>
                     )}
@@ -160,7 +152,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
                     </span>
 
                     {statusLabel && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-800 dark:bg-red-950/60 dark:text-red-300">
+                      <span className="rounded-full bg-status-negative-soft px-2 py-0.5 text-[11px] font-semibold text-status-negative-text">
                         {statusLabel}
                       </span>
                     )}
@@ -190,7 +182,7 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
             <button
               type="button"
               onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              className="self-start min-h-[36px] rounded-lg border border-divider bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:bg-surface-subtle transition-colors cursor-pointer"
+              className="btn btn-secondary btn-sm self-start"
             >
               Mostrar mais ({remaining} restante{remaining === 1 ? "" : "s"})
             </button>
