@@ -12,13 +12,12 @@ import {
   type FamilyChatMessage,
   type FamilyPatientHit,
 } from "@/app/supervisao/familia-actions";
-import { FeedPostForm } from "@/app/recepcao/pacientes/[id]/feed-post-form";
 import type { FamilyThread } from "@/lib/family-threads-pure";
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 
-/** Painel lateral do Módulo Responsável: lista de famílias → conversa + recado no Mural. */
+/** Painel lateral do Chat Famílias (Supervisão): lista de conversas e mensagens trocadas com as famílias. */
 export function FamiliaPainel({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
   const [threads, setThreads] = useState<FamilyThread[] | null>(null);
   const [query, setQuery] = useState("");
@@ -53,7 +52,7 @@ export function FamiliaPainel({ onClose, onChanged }: { onClose: () => void; onC
   return (
     <aside
       role="dialog"
-      aria-label="Famílias: mensagens e Mural"
+      aria-label="Chat Famílias"
       className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col border-l bg-paper shadow-2xl print:hidden"
       style={{ borderColor: "var(--color-divider)" }}
     >
@@ -63,7 +62,7 @@ export function FamiliaPainel({ onClose, onChanged }: { onClose: () => void; onC
             <ArrowLeft size={14} aria-hidden /> Voltar
           </button>
         ) : (
-          <h2 className="m-0 text-base font-bold">Famílias</h2>
+          <h2 className="m-0 text-base font-bold">Chat Famílias</h2>
         )}
         <button type="button" aria-label="Fechar" className="btn btn-secondary p-2" onClick={onClose}>
           <X size={16} aria-hidden />
@@ -134,7 +133,6 @@ function Conversa({ patient }: { patient: { id: string; name: string } }) {
   const [messages, setMessages] = useState<FamilyChatMessage[] | null>(null);
   const [reply, setReply] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [mural, setMural] = useState(false);
   const [pending, start] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -205,35 +203,21 @@ function Conversa({ patient }: { patient: { id: string; name: string } }) {
 
       <div className="flex flex-col gap-2 border-t p-4" style={{ borderColor: "var(--color-divider)" }}>
         {error && <p className="m-0 text-xs" style={{ color: "var(--status-falta)" }}>{error}</p>}
-        {mural ? (
-          <>
-            <FeedPostForm patientId={patient.id} />
-            <button type="button" className="btn btn-link self-start" onClick={() => setMural(false)}>
-              Voltar para mensagem
-            </button>
-          </>
-        ) : (
-          <>
-            <textarea
-              className="input"
-              rows={3}
-              placeholder="Escreva para a família…"
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
-              }}
-            />
-            <div className="flex items-center justify-between gap-2">
-              <button type="button" className="btn btn-link" onClick={() => setMural(true)}>
-                Publicar no Mural
-              </button>
-              <button type="button" className="btn btn-primary" disabled={pending || !reply.trim()} onClick={send}>
-                {pending ? "Enviando…" : "Enviar"}
-              </button>
-            </div>
-          </>
-        )}
+        <textarea
+          className="input"
+          rows={3}
+          placeholder="Escreva para a família…"
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
+          }}
+        />
+        <div className="flex justify-end">
+          <button type="button" className="btn btn-primary" disabled={pending || !reply.trim()} onClick={send}>
+            {pending ? "Enviando…" : "Enviar"}
+          </button>
+        </div>
       </div>
     </div>
   );

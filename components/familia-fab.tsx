@@ -14,8 +14,8 @@ const FamiliaPainel = dynamic(() => import("@/components/familia-painel").then((
 const POLL_MS = 60_000;
 
 /**
- * Botão flutuante do Módulo Responsável (Supervisão): fica logo acima do botão
- * do chat (bottom-5 + 4rem + folga) e abre o painel de mensagens/Mural.
+ * Botão flutuante do Chat Famílias (Supervisão): fica logo acima do botão
+ * do chat (bottom-5 + 4rem + folga) e abre o painel de mensagens com as famílias.
  */
 export function FamiliaFab() {
   const [open, setOpen] = useState(false);
@@ -51,7 +51,7 @@ export function FamiliaFab() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={unread > 0 ? `Falar com as famílias: ${unread} mensagem(ns) sem resposta` : "Falar com as famílias"}
-        title="Famílias"
+        title="Chat Famílias"
         className="fixed right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 print:hidden"
         style={{ bottom: "calc(1.25rem + 4rem + 0.75rem + env(safe-area-inset-bottom))", background: "var(--color-accent)" }}
       >
