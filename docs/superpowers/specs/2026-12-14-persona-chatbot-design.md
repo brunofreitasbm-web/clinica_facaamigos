@@ -94,4 +94,12 @@ Antes de qualquer merge, rodar as mesmas 20 perguntas reais (anonimizadas) com o
 
 ## Abordagens de implementação
 
-A definir na próxima etapa, depois da aprovação da persona.
+Status: persona aprovada pelo dono em 14/12/2026. Abordagem escolhida: **A**.
+
+- **A) Texto fixo no código (escolhida).** Bloco "Quem você é e como fala" no começo de `buildSystemInstruction` (`lib/twilio-faq-bot.ts`), no lugar da abertura "assistente virtual acolhedora" e das regras 2 a 4. O tratamento ("mãezinha", "paizinho" ou nome) é decidido em código a partir de `guardians.relationship` e entra no contexto do paciente. Sem migration e sem consulta nova; a persona fica versionada no PR.
+- **B) Persona editável pelo gestor** (coluna nova em `chatbot_settings`). Mais flexível, mas exige migration, tela e validação. Reavaliar depois de algumas semanas no ar.
+- **C) Persona como linha de `clinic_faq`.** Descartada: a FAQ também alimenta as regras sem IA e a lista de perguntas.
+
+Dados do vínculo hoje (`guardians.relationship`): mãe 63 (grafias "mae" e "mãe"), pai 7, outro 5, tutor 2, vazio 29. Vazio, "outro" e "tutor" caem no primeiro nome ou sem tratamento.
+
+Prova de qualidade antes do merge: 20 perguntas reais anonimizadas, prompt antigo e novo lado a lado, para o dono aprovar.
