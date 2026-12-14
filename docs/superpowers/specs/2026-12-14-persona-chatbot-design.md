@@ -1,6 +1,6 @@
 # Persona do chatbot: a voz da recepção do FaçaAmigos
 
-Status: rascunho para aprovação do dono do projeto. Nada foi mudado no código.
+Status: persona aprovada (14/12/2026) e implementada no PR #370 (abordagem A). O merge só sai com a aprovação do dono depois da comparação antes/depois.
 
 ## Intenção
 
@@ -88,6 +88,13 @@ Fica de fora, por ora: os textos fixos (menu, confirmação de agendamento, pedi
 - O bot não finge ser pessoa.
 - A mudança vale só para respostas de IA.
 
+## Ajustes depois da revisão final (14/12/2026)
+
+- "Ofereça horário concreto" saiu: o agente de FAQ não recebe vagas. Agora ele orienta a responder AGENDAR e só cita horário que esteja na seção da agenda ou no contexto do paciente. É um desvio do item 5 de "Como ela fala", decidido porque a recepção humana vê a agenda e o bot não.
+- "A recepção vai verificar" passou a escalar (`pediu_humano`), para a recepção ser avisada; antes a mãe lia a promessa e ninguém recebia o aviso.
+- Telefone compartilhado: se os responsáveis que usam o número não têm todos o mesmo vínculo, o bot chama pelo primeiro nome em vez de "mãezinha" ou "paizinho".
+- Grafia de "mãezinha": o modelo (Gemini) errou a palavra 1 vez em 36 respostas, mesmo com a grafia exata na instrução. O DeepSeek, que responde primeiro em produção, não foi testado (sem chave no ambiente de desenvolvimento).
+
 ## Como medir
 
 Antes de qualquer merge, rodar as mesmas 20 perguntas reais (anonimizadas) com o prompt antigo e o novo, lado a lado, para o dono aprovar. Acompanhar depois: taxa de escalada para humano e de resposta ao bot nas conversas de acolhimento.
@@ -96,7 +103,7 @@ Antes de qualquer merge, rodar as mesmas 20 perguntas reais (anonimizadas) com o
 
 Status: persona aprovada pelo dono em 14/12/2026. Abordagem escolhida: **A**.
 
-- **A) Texto fixo no código (escolhida).** Bloco "Quem você é e como fala" no começo de `buildSystemInstruction` (`lib/twilio-faq-bot.ts`), no lugar da abertura "assistente virtual acolhedora" e das regras 2 a 4. O tratamento ("mãezinha", "paizinho" ou nome) é decidido em código a partir de `guardians.relationship` e entra no contexto do paciente. Sem migration e sem consulta nova; a persona fica versionada no PR.
+- **A) Texto fixo no código (escolhida).** Bloco "Quem você é e como fala" no começo de `buildSystemInstruction` (`lib/twilio-faq-bot.ts`), no lugar da abertura "assistente virtual acolhedora" e das regras 2 a 4. O tratamento ("mãezinha", "paizinho" ou nome) é decidido em código a partir de `guardians.relationship` e entra no contexto do paciente. Sem migration; uma consulta nova ao cadastro do responsável (id, nome, vínculo e telefone dos que usam o mesmo número), em paralelo com o contexto do paciente e só para quem já tem cadastro. A persona fica versionada no PR.
 - **B) Persona editável pelo gestor** (coluna nova em `chatbot_settings`). Mais flexível, mas exige migration, tela e validação. Reavaliar depois de algumas semanas no ar.
 - **C) Persona como linha de `clinic_faq`.** Descartada: a FAQ também alimenta as regras sem IA e a lista de perguntas.
 

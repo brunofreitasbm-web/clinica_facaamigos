@@ -891,7 +891,7 @@ test("persona: a regra 4 limita a um 💙 por mensagem e a lista antiga de emoji
 });
 
 test("persona: responsável com vínculo mãe entra como mãezinha, só com o primeiro nome", async () => {
-  state.db.when("guardians", "select", { data: { full_name: "Maria Souza", relationship: "mae" } });
+  state.db.when("guardians", "select", { data: [{ id: "g1", full_name: "Maria Souza", relationship: "mae", phone: PHONE }] });
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY, { guardianId: "g1" });
   const sys = state.aiCalls[0].systemInstruction;

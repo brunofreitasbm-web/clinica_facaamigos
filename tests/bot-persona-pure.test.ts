@@ -63,7 +63,15 @@ test("PERSONA_BLOCK traz as regras de voz aprovadas", () => {
     "Nunca diga que já registrou, cancelou, remarcou ou agendou",
     'Sou a assistente virtual',
     'nunca comece por "Não"',
+    // Revisão final: o agente não recebe vagas, e "a recepção vai verificar" precisa acionar a fila.
+    "só cite horário que esteja na seção da agenda",
+    "responder AGENDAR",
+    'ESCALE (escalar=true, motivo="pediu_humano")',
   ]) {
     assert.ok(PERSONA_BLOCK.includes(trecho), `faltou: ${trecho}`);
   }
+});
+
+test("PERSONA_BLOCK não manda mais oferecer horário concreto (o agente não tem vagas)", () => {
+  assert.ok(!PERSONA_BLOCK.includes("Ofereça horário concreto"));
 });

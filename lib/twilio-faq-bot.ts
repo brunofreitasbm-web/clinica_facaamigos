@@ -758,7 +758,7 @@ export async function processFaqBotStep(params: {
   // Consultas independentes em paralelo (sem cascata): contexto do paciente e tratamento do responsável.
   const [patientContext, addressBlock] = await Promise.all([
     loadPatientContextBlock(patientId ?? null),
-    loadGuardianAddressBlock(guardianId ?? null),
+    loadGuardianAddressBlock(guardianId ?? null, phone),
   ]);
 
   const aiResponse = await generateChatResponse({
