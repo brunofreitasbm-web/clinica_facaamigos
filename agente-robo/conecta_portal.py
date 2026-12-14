@@ -1130,13 +1130,20 @@ def preparar_cobranca(portal, page, payload, passo):
         botao = page.locator("a:visible, button:visible").filter(has_text=re.compile(r"Cobran", re.I))
     botao.first.click()
     _esperar_etapa_cobranca(portal, page, 1, clicar_proximo=False)
-    guia_cobranca = None
+    guia_cobranca = beneficiario = None
     try:
         _label, grupo = portal._grupo(page, re.compile(r"N[ºo°]\s*Guia Prestador", re.I))
         guia_cobranca = _so_digitos(grupo.locator("input").first.input_value()) or None
     except Exception:
         pass
-    portal.log(f"   guia {numero} · guia de cobrança {guia_cobranca or '?'}")
+    try:
+        # "13559505 - DANIEL PINHEIRO DA SILVA" -> nome do beneficiário.
+        _label, grupo = portal._grupo(page, re.compile(r"^\s*Benefici[áa]rio", re.I))
+        texto = grupo.locator("input").first.input_value() or portal._texto_campo(grupo, _label)
+        beneficiario = re.sub(r"^\s*\d+\s*-\s*", "", " ".join(texto.split())) or None
+    except Exception:
+        pass
+    portal.log(f"   guia {numero} · {beneficiario or '?'} · guia de cobrança {guia_cobranca or '?'}")
     passo(2, "Dados do solicitante")
     _esperar_etapa_cobranca(portal, page, 2)
     passo(3, "Dados do atendimento")
@@ -1151,7 +1158,7 @@ def preparar_cobranca(portal, page, payload, passo):
         _incluir_executante(portal, page, profs[chave], set(lista), todas=len(seqs) == 1)
     _esperar_etapa_cobranca(portal, page, 6)
     _esperar_etapa_cobranca(portal, page, "Resumo")
-    return {"guia": numero, "guia_cobranca": guia_cobranca, "sessoes": total}
+    return {"guia": numero, "guia_cobranca": guia_cobranca, "sessoes": total, "beneficiario": beneficiario}
 
 
 def salvar_cobranca(portal, page):

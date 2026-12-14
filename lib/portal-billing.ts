@@ -233,15 +233,15 @@ async function loadRecentBillingJobs(clinicId: string): Promise<BillingRecentJob
     id: string;
     mode: "simular" | "autorizar";
     status: BillingJobRow["status"];
-    payload: { typed_number?: string; provider_guide?: string | null; operator_guide?: string | null; patient_name?: string; professionals?: { name?: string }[] } | null;
-    result: { message?: string | null; billing?: { guide_number?: string | null; portal_id?: string | null } | null } | null;
+    payload: { typed_number?: string; provider_guide?: string | null; operator_guide?: string | null; patient_name?: string | null; professionals?: { name?: string }[] } | null;
+    result: { message?: string | null; billing?: { guide_number?: string | null; portal_id?: string | null; patient_name?: string | null } | null } | null;
     error: string | null;
     requested_at: string;
   };
   return ((data ?? []) as Row[]).map((j) => ({
     id: j.id,
     number: j.payload?.typed_number ?? j.payload?.provider_guide ?? j.payload?.operator_guide ?? null,
-    patientName: j.payload?.patient_name ?? null,
+    patientName: j.payload?.patient_name ?? j.result?.billing?.patient_name ?? null,
     professionalName: (j.payload?.professionals ?? []).map((p) => (p.name ?? "").split(" ")[0]).filter(Boolean).join(", ") || null,
     mode: j.mode,
     status: j.status,

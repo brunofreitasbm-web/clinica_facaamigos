@@ -101,7 +101,25 @@ export async function requestManualBilling(
   const inserts: Record<string, unknown>[] = [];
   for (const g of guides) {
     if (!g.authorization) {
-      problems.push({ number: g.number, text: "não está no CRM: registre a guia na ficha do paciente" });
+      // Guia que ainda não está no CRM: o robô acha pelo número digitado; o profissional vem da escolha.
+      const prof = chosen ? billingProfessional(chosen, null) : null;
+      if (!prof) {
+        problems.push({ number: g.number, text: "não está no CRM: escolha o profissional para cobrar mesmo assim" });
+        continue;
+      }
+      if (!prof.ok) {
+        problems.push({ number: g.number, text: prof.error });
+        continue;
+      }
+      inserts.push({
+        clinic_id: me.clinicId,
+        authorization_id: null,
+        patient_id: null,
+        portal: BILLING_PORTAL,
+        mode,
+        payload: manualBillingPayload({ typedNumber: g.number, authorization: null, providerGuide: null, professional: prof.professional }),
+        requested_by: me.userId,
+      });
       continue;
     }
     if (g.openJob) {
@@ -124,10 +142,6 @@ export async function requestManualBilling(
       problems.push({ number: g.number, text: prof.error });
       continue;
     }
-    if (!g.authorization.cardNumber) {
-      problems.push({ number: g.number, text: "paciente sem carteirinha: cadastre a carteirinha na ficha" });
-      continue;
-    }
     inserts.push({
       clinic_id: me.clinicId,
       authorization_id: g.authorization.id,
@@ -146,8 +160,14 @@ export async function requestManualBilling(
     if (!r.error) queued++;
     else {
       const number = String((inserts[i].payload as { typed_number?: string }).typed_number ?? "");
-      problems.push({ number, text: r.error.code === "23505" ? "já está na fila do robô" : "não foi possível pôr na fila; tente de novo" });
-      if (r.error.code !== "23505") console.error("[portal-billing] manual insert", r.error);
+      const text =
+        r.error.code === "23505"
+          ? "já está na fila do robô"
+          : r.error.code === "23514"
+            ? "não está no CRM, e cobrar guia fora do CRM ainda não foi liberado no sistema: registre a guia na ficha do paciente"
+            : "não foi possível pôr na fila; tente de novo";
+      problems.push({ number, text });
+      if (r.error.code !== "23505" && r.error.code !== "23514") console.error("[portal-billing] manual insert", r.error);
     }
   });
   if (queued > 0) revalidatePath("/faturamento/portal");

@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta, preparar_cobranca, salvar_cobranca
 
-VERSAO = "1.6.1"
+VERSAO = "1.6.2"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -195,12 +195,13 @@ def andamento(job_id, step=None, label=None, status=None, resumo=None):
 
 
 def resultado(job_id, outcome, portal_status=None, guide_number=None, message=None, print_png=None,
-              billing_guide_number=None, billing_id=None):
+              billing_guide_number=None, billing_id=None, billing_patient=None):
     limite = uuid.uuid4().hex
     partes = []
     for nome, valor in (("job_id", job_id), ("outcome", outcome), ("portal_status", portal_status),
                         ("guide_number", guide_number), ("message", message),
-                        ("billing_guide_number", billing_guide_number), ("billing_id", billing_id)):
+                        ("billing_guide_number", billing_guide_number), ("billing_id", billing_id),
+                        ("billing_patient", billing_patient)):
         if valor:
             partes.append(f'--{limite}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n{valor}\r\n'.encode("utf-8"))
     if print_png:
@@ -399,7 +400,7 @@ PORTAL_COBRANCA = "conecta_iasep_cobranca"
 def processar_cobranca(page, portal, job):
     jid = job["id"]
     p = job["payload"]
-    nome = p.get("patient_name") or p.get("card_number") or ""
+    nome = p.get("patient_name") or p.get("card_number") or f"guia {p.get('typed_number') or '?'}"
     log(f"Cobrança {jid[:8]} · {nome} · {job['mode']} · {len(p.get('sessions') or [])} sessões")
 
     def passo(n, texto):
@@ -424,7 +425,7 @@ def processar_cobranca(page, portal, job):
     guia_cob = info.get("guia_cobranca")
     if job["mode"] == "simular":
         log("   simulação: parou no Resumo, nada salvo.")
-        resultado(jid, "simulado", print_png=print_png, billing_guide_number=guia_cob,
+        resultado(jid, "simulado", print_png=print_png, billing_guide_number=guia_cob, billing_patient=info.get("beneficiario"),
                   message=f"preencheu as {info['sessoes']} sessões e parou no Resumo, sem salvar.")
         return
 
@@ -444,12 +445,12 @@ def processar_cobranca(page, portal, job):
         portal_id, guia = salvar_cobranca(portal, page)
     except Exception as e:
         log(f"   ATENÇÃO: cliquei em Salvar mas não li o resultado: {e}", "erro")
-        resultado(jid, "verificar", billing_guide_number=guia_cob, print_png=_print(page),
+        resultado(jid, "verificar", billing_guide_number=guia_cob, billing_patient=info.get("beneficiario"), print_png=_print(page),
                   message="Cliquei em Salvar mas não consegui ler a resposta do portal. Confira a cobrança no portal.")
         return
     log(f"   OK: cobrança salva (guia {guia or guia_cob or '?'}, id {portal_id or '?'})")
     resultado(jid, "enviado", portal_status="Cobrança salva", print_png=_print(page),
-              billing_guide_number=guia or guia_cob, billing_id=portal_id,
+              billing_guide_number=guia or guia_cob, billing_id=portal_id, billing_patient=info.get("beneficiario"),
               message=f"Cobrança salva no portal com {info['sessoes']} sessões.")
 
 

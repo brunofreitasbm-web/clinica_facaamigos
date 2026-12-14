@@ -165,3 +165,15 @@ test("pedido manual leva o número digitado e um profissional", () => {
   assert.equal(p.operator_guide, "22483829");
   assert.deepEqual(p.sessions, []);
 });
+
+test("pedido manual de guia fora do CRM vai só com o número digitado", () => {
+  const p = manualBillingPayload({
+    typedNumber: "51684918",
+    authorization: null,
+    providerGuide: null,
+    professional: { key: "t1", name: "Isabela", cpf: "12345678901", council: "CRP", register: "12345", uf: "PA", cbo: "251510" },
+  });
+  assert.equal(p.patient_name, null);
+  assert.equal(p.operator_guide, null);
+  assert.equal(p.typed_number, "51684918");
+});
