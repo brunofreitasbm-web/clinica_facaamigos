@@ -51,7 +51,8 @@ export async function emitirBoleto(invoiceId: string): Promise<Resultado> {
       }),
     );
     const pix = await asaas.pixQrCode(cfg, cobranca.id).catch(() => null);
-    await db
+    // Só grava se ninguém emitiu antes (botão x cron ao mesmo tempo); quem perde cancela a cobrança extra.
+    const { data: gravada } = await db
       .from("contract_invoices")
       .update({
         asaas_payment_id: cobranca.id,
@@ -61,7 +62,13 @@ export async function emitirBoleto(invoiceId: string): Promise<Resultado> {
         pix_code: pix?.payload ?? null,
         asaas_error: null,
       })
-      .eq("id", invoiceId);
+      .eq("id", invoiceId)
+      .is("asaas_payment_id", null)
+      .select("id");
+    if (!gravada?.length) {
+      await asaas.cancelarCobranca(cfg, cobranca.id).catch(() => undefined);
+      return { ok: true, jaExistia: true };
+    }
     return { ok: true };
   } catch (e) {
     const erro = e instanceof AsaasError ? e.message : "Não foi possível gerar o boleto. Tente de novo.";
