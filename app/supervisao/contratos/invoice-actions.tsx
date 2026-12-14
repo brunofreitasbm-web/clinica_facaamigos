@@ -25,7 +25,7 @@ export function GenerateInvoiceButton({ contractId }: { contractId: string }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <button type="button" className="btn btn-ghost text-xs flex items-center gap-1" onClick={handleClick} disabled={isPending}>
-        <Send size={12} /> {isPending ? "Gerando…" : "Gerar Fatura do Mês"}
+        <Send size={12} /> {isPending ? "Gerando…" : "Gerar fatura e boleto"}
       </button>
       {error && <span className="text-[11px]" style={{ color: "var(--status-falta)" }}>{error}</span>}
     </div>
