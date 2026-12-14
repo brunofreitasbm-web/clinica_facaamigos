@@ -22,17 +22,9 @@ import { PatientPhotoUpload } from "./patient-photo-upload";
 import { LgpdConsentGate } from "./lgpd-consent-gate";
 import { WifiCouponCard } from "./wifi-coupon-card";
 import { WelcomeCouponCard } from "./welcome-coupon-card";
-import { MetodoCard } from "./metodo-card";
 import { PagamentosCard, type FaturaFamilia } from "./pagamentos-card";
 import { ChatComposer } from "./chat-composer";
-import {
-  buildTurnoWhatsappLink,
-  childFirstNameOrFallback,
-  isAnamneseRealizada,
-  pickNextVisit,
-  shouldShowMetodo,
-} from "@/lib/portal-metodo-pure";
-import { formatConfirmationWhen, placeDescription } from "@/lib/playground/visit-confirmation-pure";
+import { isAnamneseRealizada } from "@/lib/portal-metodo-pure";
 import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { ImageConsentToggle } from "./image-consent-toggle";
 import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
@@ -355,38 +347,6 @@ export default async function FamiliaPage({
     : (activeEspera ??
       (guardianRow?.lgpd_consent_at ? await fetchWifiCoupon(guardianRow, { issue: false }).catch(() => null) : null));
 
-  // Método FaçaAmigos (2ª etapa: Avaliação em Ambiente Naturalístico, no Playground). A família não lê as tabelas do
-  // Playground pela RLS; o patientId já passou pela RLS de patients acima, então a leitura é por service role.
-  let metodo: { visit: { dateLabel: string; time: string; place: string } | null } | null = null;
-  if (anamneseRealizada) {
-    try {
-      const admin = createAdminClient();
-      const { data: series } = await admin
-        .from("playground_series")
-        .select("status, playground_locations(name, place_hint), playground_visits(scheduled_start, cancelled_at)")
-        .eq("patient_id", patientId);
-      const rows = series ?? [];
-      if (shouldShowMetodo({ anamneseRealizada, seriesStatuses: rows.map((r) => r.status as string) })) {
-        const openRows = rows.filter((r) => r.status === "rascunho" || r.status === "liberada");
-        const withPlace = openRows.flatMap((r) => {
-          const loc = Array.isArray(r.playground_locations) ? r.playground_locations[0] : r.playground_locations;
-          return ((r.playground_visits ?? []) as { scheduled_start: string; cancelled_at: string | null }[]).map((v) => ({
-            ...v,
-            place: placeDescription(loc?.name ?? "FaçaAmigos", loc?.place_hint),
-          }));
-        });
-        const next = pickNextVisit(withPlace, Date.now());
-        metodo = {
-          visit: next
-            ? { ...formatConfirmationWhen(next.scheduled_start, CLINIC_TIMEZONE), place: next.place }
-            : null,
-        };
-      }
-    } catch {
-      metodo = shouldShowMetodo({ anamneseRealizada, seriesStatuses: [] }) ? { visit: null } : null;
-    }
-  }
-  const childFirstName = childFirstNameOrFallback(patient.full_name);
 
   // NPS Externo (evento/mensal) — disparado por /api/twilio/nps/trigger e
   // /api/twilio/nps-mensal/trigger, mas respondido só aqui no portal (nunca
@@ -633,14 +593,6 @@ export default async function FamiliaPage({
 
         {pendingNpsSurvey && (
           <NpsSurveyPrompt surveyId={pendingNpsSurvey.id} triggerType={pendingNpsSurvey.trigger_type ?? "evaluation"} />
-        )}
-
-        {metodo && (
-          <MetodoCard
-            childName={childFirstName}
-            visit={metodo.visit}
-            whatsappHref={buildTurnoWhatsappLink(childFirstName)}
-          />
         )}
 
         {welcomeActive && <WelcomeCouponCard patientId={patientId} state="issued" code={welcomeActive.code} expiresAt={welcomeActive.expiresAt} />}
