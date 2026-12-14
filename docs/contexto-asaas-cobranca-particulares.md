@@ -35,3 +35,15 @@ Responsável com `is_financial` e CPF em `guardians`; senão qualquer responsáv
 - NFS-e continua manual (fatura paga entra na lista "Notas fiscais").
 - Corrida botão x cron: a cobrança duplicada é cancelada logo depois; se o cancelamento falhar, fica uma cobrança extra aberta no Asaas.
 - Nada foi testado contra o Asaas real; latência não medida.
+
+## Régua de avisos (Fase 1 do plano de cobrança)
+- Migration `20261214170000_invoice_reminders.sql` (**ainda não aplicada**): `invoice_reminders` com único `(invoice_id, kind)`; nenhum aviso sai duas vezes.
+- `lib/asaas/regua-pure.ts` decide o aviso: `emitida` (boleto novo), `d-3`, `d+1` (atraso), `d+7_escalar` (só marca na fila da supervisão, não escreve à família). Um aviso por rodada, o mais grave devido.
+- `asaas_tick` envia até 15 avisos por rodada (`lib/asaas/avisar.ts`, WhatsApp via `sendWhatsApp`). Falha só tenta de novo depois de 6 h. Sem telefone: grava `sem_telefone` e a fila mostra "Falta o telefone".
+- Fila **Cobrar hoje** no topo da aba Pendências de `/supervisao` (vencidas e que vencem em até 3 dias): ação única "Reenviar link" (gera o boleto se faltar).
+- **Templates Twilio a criar e aprovar (UTILITY, pt_BR)**; sem o SID, o envio responde "Modelo ainda não aprovado" e nada é enviado:
+  - `fa_clinica_cobranca_emitida` → env `TWILIO_COBRANCA_EMITIDA_TEMPLATE_CONTENT_SID`
+  - `fa_clinica_cobranca_lembrete` → `TWILIO_COBRANCA_LEMBRETE_TEMPLATE_CONTENT_SID`
+  - `fa_clinica_cobranca_atraso` → `TWILIO_COBRANCA_ATRASO_TEMPLATE_CONTENT_SID`
+  - Variáveis: `1` responsável, `2` criança, `3` valor, `4` vencimento (dd/mm), `5` link. Corpo não começa nem termina com variável. Exemplo (emitida): "Olá, {{1}}! A cobrança de {{2}} no valor de {{3}} vence em {{4}}. Para pagar por PIX ou boleto, acesse: {{5}} Dúvidas? É só responder esta mensagem. FaçaAmigos".
+- Pendente: "Cobrar" avulso (consulta/avaliação sem contrato) a partir do atendimento.

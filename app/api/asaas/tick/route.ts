@@ -7,8 +7,40 @@ import { asaas, carregarConfig } from "@/lib/asaas/client";
 import { emitirBoleto } from "@/lib/asaas/cobrar";
 import { statusDaCobranca } from "@/lib/asaas/pure";
 import { aplicarStatus } from "@/lib/asaas/sync";
+import { avisoDevido } from "@/lib/asaas/regua-pure";
+import { enviarAviso } from "@/lib/asaas/avisar";
 
 export const maxDuration = 60;
+
+const MAX_AVISOS_POR_RODADA = 15;
+
+async function enviarAvisosDevidos(hoje: string): Promise<number> {
+  const db = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { data: abertas } = await db
+    .from("contract_invoices")
+    .select("id, due_date, status")
+    .not("asaas_payment_id", "is", null)
+    .in("status", ["pendente", "atrasado"])
+    .order("due_date")
+    .limit(60);
+  if (!abertas?.length) return 0;
+
+  const { data: previos } = await db
+    .from("invoice_reminders")
+    .select("invoice_id, kind")
+    .eq("status", "enviado")
+    .in("invoice_id", abertas.map((f: { id: string }) => f.id));
+  const porFatura = new Map<string, string[]>();
+  for (const p of previos ?? []) porFatura.set(p.invoice_id, [...(porFatura.get(p.invoice_id) ?? []), p.kind]);
+
+  let enviados = 0;
+  for (const f of abertas) {
+    if (enviados >= MAX_AVISOS_POR_RODADA) break;
+    const tipo = avisoDevido(f, hoje, porFatura.get(f.id) ?? []);
+    if (tipo && (await enviarAviso(f.id, tipo)).ok) enviados++;
+  }
+  return enviados;
+}
 
 /**
  * Chamado de 15 em 15 min pelo pg_cron (migration 20261214160000_asaas_cobranca.sql):
@@ -21,7 +53,8 @@ export const POST = cronRoute(async () => {
     if (!cfg) return NextResponse.json({ skipped: "asaas_nao_conectado" });
 
     const db = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    let limite = todayInTimeZone(CLINIC_TIMEZONE);
+    const hoje = todayInTimeZone(CLINIC_TIMEZONE);
+    let limite = hoje;
     for (let i = 0; i < 10; i++) limite = nextCalendarDay(limite);
 
     const [{ data: novas }, { data: abertas }] = await Promise.all([
@@ -54,7 +87,9 @@ export const POST = cronRoute(async () => {
       const novo = c && statusDaCobranca(c.status);
       if (c && novo && (await aplicarStatus(f.asaas_payment_id, novo, { billingType: c.billingType, asaasStatus: c.status })) === "mudou") conciliadas++;
     }
-    return NextResponse.json({ emitidas, conciliadas });
+    // Régua de avisos: faturas abertas com boleto emitido (a conciliação acima já atualizou os status).
+    const avisados = await enviarAvisosDevidos(hoje);
+    return NextResponse.json({ emitidas, conciliadas, avisados });
   } catch (error) {
     console.error("[Asaas Tick Error]:", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });

@@ -180,6 +180,13 @@ export function getTwilioContentSidForCategory(category: string): string | undef
     // Convite ao Portal da Família + cupom de boas-vindas (lib/portal-invite.ts). Template de marketing.
     case "convite_portal":
       return process.env.TWILIO_PORTAL_INVITE_TEMPLATE_CONTENT_SID;
+    // Régua de cobrança do Asaas (lib/asaas/avisar.ts). Templates UTILITY: emitida, lembrete (d-3) e atraso (d+1).
+    case "cobranca_emitida":
+      return process.env.TWILIO_COBRANCA_EMITIDA_TEMPLATE_CONTENT_SID;
+    case "cobranca_lembrete":
+      return process.env.TWILIO_COBRANCA_LEMBRETE_TEMPLATE_CONTENT_SID;
+    case "cobranca_atraso":
+      return process.env.TWILIO_COBRANCA_ATRASO_TEMPLATE_CONTENT_SID;
     default:
       return undefined;
   }
