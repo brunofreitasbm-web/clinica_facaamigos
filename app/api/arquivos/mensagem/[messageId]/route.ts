@@ -39,17 +39,37 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ messag
 
   // A RLS de `messages` (messages_read) já decide se esta conversa é desta
   // clínica e se o papel pode lê-la — vazio aqui significa 404 genérico.
-  const { data: message } = await session.supabase
+  const { data: message } = await (session.supabase as unknown as SupabaseClient)
     .from("messages")
-    .select("id, media_url, conversation_id, patient_id")
+    .select("id, media_url, attachment_storage_path, conversation_id, patient_id")
     .eq("id", messageId)
     .maybeSingle();
-  if (!message?.media_url) return notFoundPage();
+  const msgRow = message as {
+    id: string;
+    media_url: string | null;
+    attachment_storage_path: string | null;
+    conversation_id: string | null;
+    patient_id: string | null;
+  } | null;
+  if (!msgRow || (!msgRow.media_url && !msgRow.attachment_storage_path)) return notFoundPage();
 
   const admin = getAdmin();
   if (admin instanceof NextResponse) return admin;
 
-  const mediaUrl = message.media_url;
+  // Anexo enviado diretamente pelo chat interno do Portal da Família (bucket privado clinic-documents).
+  if (msgRow.attachment_storage_path) {
+    const redirect = await signedRedirect(admin, CLINIC_DOCUMENTS_BUCKET, msgRow.attachment_storage_path);
+    if (!redirect) return notFoundPage();
+    await logDownload(admin, {
+      tableName: "messages",
+      rowId: msgRow.id,
+      actorId: session.userId,
+      clinicId: null,
+    });
+    return redirect;
+  }
+
+  const mediaUrl = msgRow.media_url!;
 
   // As três cópias possíveis, na ordem em que o fluxo de ingestão as cria.
   // Tudo com o client admin: a autorização já aconteceu no SELECT acima.
@@ -123,7 +143,7 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ messag
 
   await logDownload(admin, {
     tableName: "messages",
-    rowId: message.id,
+    rowId: msgRow.id,
     actorId: session.userId,
     clinicId: null,
   });

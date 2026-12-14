@@ -3,24 +3,28 @@ import type { Database } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SIGNED_URL_TTL_SECONDS } from "@/lib/file-access";
 
+export type FeedReactionType = "heart" | "clap";
+
 export type FeedPostView = {
   id: string;
   body: string | null;
   createdAt: string;
   authorName: string;
   media: { id: string; url: string; mimeType: string }[];
+  reactionCounts: Record<FeedReactionType, number>;
+  myReaction: FeedReactionType | null;
+  readByMe: boolean;
+  readCount: number;
 };
 
 /**
- * Lê o mural (feed_posts + feed_media) de um paciente e já resolve signed
- * URLs de mídia — usado tanto pela ficha da recepção (staff, que também
- * posta) quanto pelo portal da família (só leitura). RLS de feed_posts/
- * feed_media (20260904000022_family_feed.sql) é o portão real de quem pode
- * ver o quê; aqui só formatamos o que a query já devolveu.
+ * Lê o mural (feed_posts + feed_media + reações/leituras) de um paciente e resolve signed URLs.
+ * RLS de feed_posts/feed_media/feed_post_reactions/feed_post_reads é o portão real de acesso.
  */
 export async function getFeedPosts(
   supabase: SupabaseClient<Database>,
   patientId: string,
+  currentUserId?: string | null,
 ): Promise<FeedPostView[]> {
   const { data: rows } = await supabase
     .from("feed_posts")
@@ -29,6 +33,39 @@ export async function getFeedPosts(
     .order("created_at", { ascending: false });
 
   if (!rows?.length) return [];
+
+  const postIds = rows.map((r) => r.id);
+  const db = supabase as unknown as SupabaseClient;
+
+  const [{ data: reactionsRaw }, { data: readsRaw }] = await Promise.all([
+    db
+      .from("feed_post_reactions")
+      .select("post_id, profile_id, reaction")
+      .in("post_id", postIds)
+      .then((r) => r, () => ({ data: null })),
+    db
+      .from("feed_post_reads")
+      .select("post_id, profile_id")
+      .in("post_id", postIds)
+      .then((r) => r, () => ({ data: null })),
+  ]);
+
+  const reactionsByPost = new Map<string, { counts: Record<FeedReactionType, number>; mine: FeedReactionType | null }>();
+  for (const r of (reactionsRaw as { post_id: string; profile_id: string; reaction: string }[] | null) ?? []) {
+    if (r.reaction !== "heart" && r.reaction !== "clap") continue;
+    const entry = reactionsByPost.get(r.post_id) ?? { counts: { heart: 0, clap: 0 }, mine: null };
+    entry.counts[r.reaction] += 1;
+    if (currentUserId && r.profile_id === currentUserId) entry.mine = r.reaction;
+    reactionsByPost.set(r.post_id, entry);
+  }
+
+  const readsByPost = new Map<string, { count: number; byMe: boolean }>();
+  for (const rd of (readsRaw as { post_id: string; profile_id: string }[] | null) ?? []) {
+    const entry = readsByPost.get(rd.post_id) ?? { count: 0, byMe: false };
+    entry.count += 1;
+    if (currentUserId && rd.profile_id === currentUserId) entry.byMe = true;
+    readsByPost.set(rd.post_id, entry);
+  }
 
   let admin: ReturnType<typeof createAdminClient> | null = null;
   try {
@@ -54,7 +91,21 @@ export async function getFeedPosts(
             )
           ).filter((m): m is { id: string; url: string; mimeType: string } => m !== null)
         : [];
-      return { id: row.id, body: row.body, createdAt: row.created_at, authorName, media };
+
+      const rx = reactionsByPost.get(row.id) ?? { counts: { heart: 0, clap: 0 }, mine: null };
+      const rd = readsByPost.get(row.id) ?? { count: 0, byMe: false };
+
+      return {
+        id: row.id,
+        body: row.body,
+        createdAt: row.created_at,
+        authorName,
+        media,
+        reactionCounts: rx.counts,
+        myReaction: rx.mine,
+        readByMe: rd.byMe,
+        readCount: rd.count,
+      };
     }),
   );
 }

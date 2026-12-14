@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { MessageSquareText, Star } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { MessageSquareText, Send, Star } from "lucide-react";
+import { replyToNpsDetractor } from "./actions";
 import {
   countNpsMessagesByStar,
   filterNpsMessagesByStar,
@@ -34,6 +35,12 @@ function starBadgeClasses(stars: NpsStarRating | null): string {
 export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
   const [starFilter, setStarFilter] = useState<NpsStarRating | "all">("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, string>>({});
+  const [replyOpenId, setReplyOpenId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [markResolved, setMarkResolved] = useState(true);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const counts = useMemo(() => countNpsMessagesByStar(items), [items]);
   const filtered = useMemo(() => filterNpsMessagesByStar(items, starFilter), [items, starFilter]);
@@ -116,10 +123,15 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
         <div className="flex flex-col gap-3">
           {visibleItems.map((item) => {
             const isLow = item.stars != null && item.stars <= 2;
+            const effectiveStatus = statusOverrides[item.id] ?? item.alertStatus;
             const statusLabel =
-              item.alertStatus && item.alertStatus !== "ok"
-                ? ALERT_STATUS_LABEL[item.alertStatus] ?? null
+              effectiveStatus && effectiveStatus !== "ok"
+                ? ALERT_STATUS_LABEL[effectiveStatus] ?? null
                 : null;
+            const canReply =
+              Boolean(item.surveyId) &&
+              (effectiveStatus === "pending_contact" || effectiveStatus === "em_atendimento");
+            const isReplying = replyOpenId === item.id;
 
             return (
               <article
@@ -165,15 +177,90 @@ export function NpsMessagesPanel({ items }: { items: NpsMessageItem[] }) {
                   &ldquo;{item.message}&rdquo;
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
-                  <span className="font-semibold text-ink">{item.patientName}</span>
-                  {item.guardianName && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Responsável: {item.guardianName}</span>
-                    </>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+                    <span className="font-semibold text-ink">{item.patientName}</span>
+                    {item.guardianName && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Responsável: {item.guardianName}</span>
+                      </>
+                    )}
+                  </div>
+
+                  {canReply && !isReplying && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+                      onClick={() => {
+                        setReplyOpenId(item.id);
+                        setReplyText("");
+                        setMarkResolved(true);
+                        setReplyError(null);
+                      }}
+                    >
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      Responder no Chat da Família
+                    </button>
                   )}
                 </div>
+
+                {isReplying && item.surveyId && (
+                  <div className="mt-1 flex flex-col gap-2 rounded-md border border-divider bg-paper p-3">
+                    <textarea
+                      className="input text-sm"
+                      rows={3}
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder="Escreva o retorno para a família (vai aparecer no Chat da Coordenação)…"
+                      disabled={isPending}
+                    />
+                    <label className="flex items-center gap-2 text-xs text-ink-soft">
+                      <input
+                        type="checkbox"
+                        checked={markResolved}
+                        onChange={(e) => setMarkResolved(e.target.checked)}
+                        disabled={isPending}
+                      />
+                      Marcar alerta como resolvido ao enviar
+                    </label>
+                    {replyError && (
+                      <p role="alert" className="m-0 text-xs text-status-negative-text">
+                        {replyError}
+                      </p>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={isPending}
+                        onClick={() => setReplyOpenId(null)}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={isPending || replyText.trim().length < 5}
+                        onClick={() => {
+                          setReplyError(null);
+                          startTransition(async () => {
+                            const res = await replyToNpsDetractor(item.surveyId!, replyText, markResolved);
+                            if (!res.ok) {
+                              setReplyError(res.error);
+                              return;
+                            }
+                            setStatusOverrides((prev) => ({ ...prev, [item.id]: res.nextStatus }));
+                            setReplyOpenId(null);
+                            setReplyText("");
+                          });
+                        }}
+                      >
+                        {isPending ? "Enviando…" : "Enviar retorno"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </article>
             );
           })}

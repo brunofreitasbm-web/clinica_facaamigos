@@ -129,9 +129,9 @@ export default async function AvaliePage({
         }}
       >
         <Link href={`/familia?patient=${patient.id}`} style={{ textAlign: "center", color: "var(--color-neutral-600)", textDecoration: "none" }}>Início</Link>
-        <span style={{ textAlign: "center", color: "var(--color-neutral-600)" }}>Agenda</span>
-        <span style={{ textAlign: "center", color: "var(--color-neutral-600)" }}>Progresso</span>
-        <span style={{ textAlign: "center", color: "var(--color-neutral-600)" }}>Documentos</span>
+        <Link href={`/familia?patient=${patient.id}#agenda`} style={{ textAlign: "center", color: "var(--color-neutral-600)", textDecoration: "none" }}>Agenda</Link>
+        <Link href={`/familia?patient=${patient.id}#progresso`} style={{ textAlign: "center", color: "var(--color-neutral-600)", textDecoration: "none" }}>Progresso</Link>
+        <Link href={`/familia?patient=${patient.id}#documentos`} style={{ textAlign: "center", color: "var(--color-neutral-600)", textDecoration: "none" }}>Documentos</Link>
         <span style={{ textAlign: "center", color: "var(--color-accent)", fontWeight: 600 }}>Avalie</span>
       </nav>
     </main>

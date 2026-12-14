@@ -11,6 +11,8 @@ import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, IMAGE_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import { currentSurveyPeriod, currentMonthlyNpsPeriod } from "@/lib/survey-period";
 import { FEEDBACK_CATEGORIES, FEEDBACK_RATING_VALUES, type FeedbackRatingValue } from "@/lib/family-feedback";
+import { MAX_CHAT_ATTACHMENT_BYTES, normalizePortalChatSubject } from "@/lib/portal-chat-subjects";
+import { isValidDocumentRequestType } from "@/lib/document-requests-pure";
 import type { ActionResult } from "@/lib/action-result";
 
 type UrlResult = { success: true; url: string } | { success: false; error: string };
@@ -33,32 +35,60 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
  * (ex.: 20260904000019_reassessment_alerts.sql); uma mensagem que a família
  * está mandando PRA clínica é o sentido contrário: 'inbound'.
  */
+async function resolvePatientSupervisorId(patientId: string): Promise<string | null> {
+  try {
+    const admin = createAdminClient();
+    const { data: plan } = await admin
+      .from("treatment_plans")
+      .select("approved_by")
+      .eq("patient_id", patientId)
+      .not("approved_by", "is", null)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!plan?.approved_by) return null;
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("id, role")
+      .eq("id", plan.approved_by)
+      .maybeSingle();
+    return prof?.role === "supervisor" ? prof.id : null;
+  } catch {
+    return null;
+  }
+}
+
+function validatePortalMessageText(trimmed: string, hasAttachment: boolean): string | null {
+  if (!trimmed) {
+    return hasAttachment ? null : "Escreva uma mensagem válida de pelo menos 3 caracteres.";
+  }
+  if (!hasAttachment && trimmed.length < 3) {
+    return "Escreva uma mensagem válida de pelo menos 3 caracteres.";
+  }
+  if (trimmed.length > 2000) {
+    return "Mensagem muito longa.";
+  }
+  const hasSingleCharFlood = /^(.)\1{4,}$/i.test(trimmed);
+  const hasPatternFlood = /^(.{1,4})\1{4,}$/i.test(trimmed);
+  const hasNoCoherentWords = !/[a-zA-Z0-9áàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/i.test(trimmed);
+  if (hasSingleCharFlood || hasPatternFlood || hasNoCoherentWords) {
+    return "A mensagem inserida parece inválida. Por favor, digite um texto legível.";
+  }
+  return null;
+}
+
 export async function sendCoordinationMessage(
   patientId: string,
   guardianId: string | null,
   body: string,
+  subjectRaw?: string | null,
 ): Promise<ActionResult> {
   const gate = await requireGuardian();
   if (!gate.ok) return { success: false, error: gate.error };
 
   const trimmed = body.trim();
-  if (!trimmed || trimmed.length < 3) {
-    return { success: false, error: "Escreva uma mensagem válida de pelo menos 3 caracteres." };
-  }
-  if (trimmed.length > 2000) {
-    return { success: false, error: "Mensagem muito longa." };
-  }
-
-  const hasSingleCharFlood = /^(.)\1{4,}$/i.test(trimmed);
-  const hasPatternFlood = /^(.{1,4})\1{4,}$/i.test(trimmed);
-  const hasNoCoherentWords = !/[a-zA-Z0-9áàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ]/i.test(trimmed);
-
-  if (hasSingleCharFlood || hasPatternFlood || hasNoCoherentWords) {
-    return {
-      success: false,
-      error: "A mensagem inserida parece inválida. Por favor, digite um texto legível.",
-    };
-  }
+  const validationError = validatePortalMessageText(trimmed, false);
+  if (validationError) return { success: false, error: validationError };
 
   const supabase = await createClient();
   const {
@@ -69,12 +99,17 @@ export async function sendCoordinationMessage(
     return { success: false, error: "Sessão expirada. Faça login de novo." };
   }
 
-  const { error } = await supabase.from("messages").insert({
+  const subject = normalizePortalChatSubject(subjectRaw);
+  const assignedSupervisorId = await resolvePatientSupervisorId(patientId);
+
+  const { error } = await (supabase as any).from("messages").insert({
     patient_id: patientId,
     guardian_id: guardianId,
     channel: "portal",
     direction: "inbound",
     body: trimmed,
+    subject,
+    assigned_supervisor_id: assignedSupervisorId,
     sent_at: new Date().toISOString(),
   });
 
@@ -85,6 +120,98 @@ export async function sendCoordinationMessage(
     };
   }
 
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/** Envia mensagem para a Coordenação/Supervisão com assunto e anexo opcional (imagem ou PDF até 10 MB). */
+export async function sendCoordinationMessageForm(
+  patientId: string,
+  guardianId: string | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const trimmed = String(formData.get("body") ?? "").trim();
+  const subject = normalizePortalChatSubject(String(formData.get("subject") ?? ""));
+  const file = formData.get("attachment");
+  const hasFile = file instanceof File && file.size > 0;
+
+  const validationError = validatePortalMessageText(trimmed, hasFile);
+  if (validationError) return { success: false, error: validationError };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+
+  let attachmentPath: string | null = null;
+  let attachmentMime: string | null = null;
+
+  if (hasFile) {
+    const { data: guardianLink } = await supabase
+      .from("guardians")
+      .select("id")
+      .eq("patient_id", patientId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (!guardianLink) {
+      return { success: false, error: "Sem permissão para enviar anexos para esta criança." };
+    }
+    if (file.size > MAX_CHAT_ATTACHMENT_BYTES) {
+      return { success: false, error: "O anexo deve ter no máximo 10 MB." };
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const allowed = sniffAllowed(bytes, new Set([...IMAGE_UPLOAD_MIMES, ...DOCUMENT_UPLOAD_MIMES]));
+    if (!allowed) {
+      return { success: false, error: "Formato não aceito. Envie foto (JPG, PNG, WebP) ou PDF." };
+    }
+    const safeName = sanitizeFileName(file.name || `anexo.${allowed.ext}`);
+    const storagePath = `portal-chat/${patientId}/${randomUUID()}-${safeName}`;
+    const admin = createAdminClient();
+    const { error: uploadError } = await admin.storage
+      .from(CLINIC_DOCUMENTS_BUCKET)
+      .upload(storagePath, bytes, { contentType: allowed.mime, upsert: false });
+    if (uploadError) {
+      return { success: false, error: "Não foi possível enviar o anexo. Tente novamente." };
+    }
+    attachmentPath = storagePath;
+    attachmentMime = allowed.mime;
+  }
+
+  const assignedSupervisorId = await resolvePatientSupervisorId(patientId);
+  const { error } = await (supabase as any).from("messages").insert({
+    patient_id: patientId,
+    guardian_id: guardianId,
+    channel: "portal",
+    direction: "inbound",
+    body: trimmed || null,
+    subject,
+    assigned_supervisor_id: assignedSupervisorId,
+    attachment_storage_path: attachmentPath,
+    attachment_mime_type: attachmentMime,
+    sent_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    return { success: false, error: "Não foi possível enviar a mensagem. Tente de novo." };
+  }
+
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/** Marca respostas da Supervisão como lidas pela família no canal portal. */
+export async function markPortalMessagesRead(patientId: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+  const supabase = await createClient();
+  const { error } = await (supabase as any).rpc("mark_family_portal_messages_read", {
+    p_patient_id: patientId,
+  });
+  if (error) return { success: false, error: "Não foi possível marcar como lido." };
   revalidatePath("/familia");
   return { success: true };
 }
@@ -811,4 +938,170 @@ export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResul
   });
 
   return { success: true, url: signed.signedUrl };
+}
+
+/** Alterna reação (heart/clap) em um post do Mural da Família e marca como visto. */
+export async function toggleFeedPostReaction(
+  postId: string,
+  reaction: "heart" | "clap",
+): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada. Faça login de novo." };
+
+  const db = supabase as any;
+  const { data: existing } = await db
+    .from("feed_post_reactions")
+    .select("id, reaction")
+    .eq("post_id", postId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  if (existing?.reaction === reaction) {
+    const { error } = await db.from("feed_post_reactions").delete().eq("id", existing.id);
+    if (error) return { success: false, error: "Não foi possível atualizar sua reação." };
+  } else if (existing) {
+    const { error } = await db.from("feed_post_reactions").update({ reaction }).eq("id", existing.id);
+    if (error) return { success: false, error: "Não foi possível atualizar sua reação." };
+  } else {
+    const { error } = await db
+      .from("feed_post_reactions")
+      .insert({ post_id: postId, profile_id: user.id, reaction });
+    if (error) return { success: false, error: "Não foi possível salvar sua reação." };
+  }
+
+  await db
+    .from("feed_post_reads")
+    .upsert({ post_id: postId, profile_id: user.id }, { onConflict: "post_id,profile_id", ignoreDuplicates: true });
+
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/** Registra confirmação de leitura de um post do Mural pela família. */
+export async function markFeedPostRead(postId: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada." };
+
+  const { error } = await (supabase as any)
+    .from("feed_post_reads")
+    .upsert({ post_id: postId, profile_id: user.id }, { onConflict: "post_id,profile_id", ignoreDuplicates: true });
+
+  if (error) return { success: false, error: "Não foi possível marcar como visto." };
+  return { success: true };
+}
+
+/** Confirma presença em reunião com a supervisão ou devolutiva via RPC existente `confirm_attendance`. */
+export async function confirmFamilyAppointment(appointmentId: string): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_attendance", { p_appointment_id: appointmentId });
+  if (error) {
+    return { success: false, error: error.message || "Não foi possível confirmar presença." };
+  }
+
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/** Marca ou desmarca uma orientação da equipe como realizada em casa (Home Program). */
+export async function toggleGuidanceCheckin(
+  patientId: string,
+  guardianId: string,
+  appointmentId: string,
+  guidanceKey: string,
+  checked: boolean,
+  note?: string,
+): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const supabase = await createClient();
+  const db = supabase as any;
+
+  if (!checked) {
+    const { error } = await db
+      .from("family_guidance_checkins")
+      .delete()
+      .eq("appointment_id", appointmentId)
+      .eq("guardian_id", guardianId)
+      .eq("guidance_key", guidanceKey);
+    if (error) return { success: false, error: "Não foi possível atualizar a atividade." };
+  } else {
+    const { error } = await db.from("family_guidance_checkins").upsert(
+      {
+        appointment_id: appointmentId,
+        patient_id: patientId,
+        guardian_id: guardianId,
+        guidance_key: guidanceKey,
+        note: note?.slice(0, 240) ?? null,
+        completed_at: new Date().toISOString(),
+      },
+      { onConflict: "appointment_id,guardian_id,guidance_key" },
+    );
+    if (error) return { success: false, error: "Não foi possível salvar a atividade." };
+  }
+
+  revalidatePath("/familia");
+  return { success: true };
+}
+
+/** Cria uma solicitação de declaração ou relatório pela família. */
+export async function createFamilyDocumentRequest(
+  patientId: string,
+  guardianId: string,
+  requestType: string,
+  note: string,
+): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  if (!isValidDocumentRequestType(requestType)) {
+    return { success: false, error: "Escolha um tipo de documento válido." };
+  }
+  const trimmedNote = note.trim();
+  if (trimmedNote.length > 500) {
+    return { success: false, error: "Observação muito longa (máximo 500 caracteres)." };
+  }
+
+  const supabase = await createClient();
+  const { data: patient } = await supabase
+    .from("patients")
+    .select("clinic_id")
+    .eq("id", patientId)
+    .maybeSingle();
+
+  if (!patient?.clinic_id) {
+    return { success: false, error: "Paciente não encontrado." };
+  }
+
+  const { error } = await (supabase as any).from("family_document_requests").insert({
+    clinic_id: patient.clinic_id,
+    patient_id: patientId,
+    guardian_id: guardianId,
+    request_type: requestType,
+    note: trimmedNote || null,
+    status: "solicitado",
+  });
+
+  if (error) {
+    return { success: false, error: "Não foi possível enviar sua solicitação. Tente de novo." };
+  }
+
+  revalidatePath("/familia");
+  revalidatePath("/supervisao");
+  return { success: true };
 }

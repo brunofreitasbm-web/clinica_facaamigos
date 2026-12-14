@@ -6,6 +6,9 @@ export type ThreadMessage = {
   read_at: string | null;
   sender_type?: string | null;
   template_key?: string | null;
+  subject?: string | null;
+  assigned_supervisor_id?: string | null;
+  attachment_storage_path?: string | null;
   patients: { full_name: string } | { full_name: string }[] | null;
 };
 
@@ -15,6 +18,9 @@ export type FamilyThread = {
   lastBody: string;
   lastAt: string | null;
   unread: number;
+  lastSubject: string | null;
+  assignedSupervisorId: string | null;
+  hasAttachment: boolean;
 };
 
 /**
@@ -45,11 +51,21 @@ export function groupFamilyThreads(rows: ThreadMessage[]): FamilyThread[] {
       lastBody: "",
       lastAt: null,
       unread: 0,
+      lastSubject: null,
+      assignedSupervisorId: null,
+      hasAttachment: false,
     };
     if (m.direction === "inbound" && !m.read_at) t.unread += 1;
+    if (m.assigned_supervisor_id && !t.assignedSupervisorId) {
+      t.assignedSupervisorId = m.assigned_supervisor_id;
+    }
     if (m.sent_at && (!t.lastAt || m.sent_at > t.lastAt)) {
       t.lastAt = m.sent_at;
-      t.lastBody = m.body ?? "";
+      t.lastBody = m.body ?? (m.attachment_storage_path ? "[Anexo]" : "");
+      if (m.subject) t.lastSubject = m.subject;
+      t.hasAttachment = Boolean(m.attachment_storage_path);
+    } else if (!t.lastSubject && m.subject) {
+      t.lastSubject = m.subject;
     }
     byPatient.set(m.patient_id, t);
   }

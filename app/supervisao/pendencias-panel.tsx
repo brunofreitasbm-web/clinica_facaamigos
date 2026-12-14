@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PENDING_STAGES, type PendingItem, type PendingOwner } from "@/lib/journey-pending-pure";
+import { DocumentRequestsSection } from "./document-requests-section";
 
 /** Avaliação sem data ou parada vai para a Agenda 1ª Avaliação; o resto abre o prontuário. */
 const hrefOf = (i: PendingItem) =>
@@ -20,11 +21,17 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
   const shown = owner ? items.filter((i) => i.owner === owner) : items;
 
   if (items.length === 0) {
-    return <p className="text-sm text-ink-faint">Nenhuma pendência — jornada dos pacientes em dia.</p>;
+    return (
+      <section className="flex flex-col gap-6">
+        <DocumentRequestsSection />
+        <p className="text-sm text-ink-faint">Nenhuma pendência — jornada dos pacientes em dia.</p>
+      </section>
+    );
   }
 
   return (
     <section className="flex flex-col gap-8">
+      <DocumentRequestsSection />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por responsável">
         {[null, ...OWNERS].map((o) => {
           const n = o ? items.filter((i) => i.owner === o).length : items.length;

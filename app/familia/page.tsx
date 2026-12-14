@@ -25,6 +25,14 @@ import { WelcomeCouponCard } from "./welcome-coupon-card";
 import { MetodoCard } from "./metodo-card";
 import { PagamentosCard, type FaturaFamilia } from "./pagamentos-card";
 import { ChatComposer } from "./chat-composer";
+import { MuralFeed } from "./mural-feed";
+import { GoogleReviewCard } from "./google-review-card";
+import { UpcomingMeetingsCard, type FamilyMeetingItem } from "./upcoming-meetings-card";
+import { HomeActivitiesCard, type GuidanceCheckinRow } from "./home-activities-card";
+import { DocumentRequestsCard, type FamilyDocumentRequestItem } from "./document-requests-card";
+import { pickVisibleSurveyPrompt } from "@/lib/nps-priority-pure";
+import { portalChatSubjectLabel } from "@/lib/portal-chat-subjects";
+import type { DocumentRequestStatus, DocumentRequestType } from "@/lib/document-requests-pure";
 import {
   buildTurnoWhatsappLink,
   childFirstNameOrFallback,
@@ -35,7 +43,6 @@ import {
 import { formatConfirmationWhen, placeDescription } from "@/lib/playground/visit-confirmation-pure";
 import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { ImageConsentToggle } from "./image-consent-toggle";
-import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { WEEKDAY_SHORT_MON_FRI as WEEKDAY_ABBR } from "@/lib/weekday-labels";
 
@@ -207,6 +214,9 @@ export default async function FamiliaPage({
     { data: familyUploads },
     { data: familyMessages },
     { data: upcomingAppts },
+    { data: upcomingMeetingsRaw },
+    { data: guidanceCheckinsRaw },
+    { data: documentRequestsRaw },
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -267,9 +277,9 @@ export default async function FamiliaPage({
     // Chat interno com a Coordenação: SÓ canal do portal. O histórico do robô/WhatsApp (Twilio) não aparece
     // aqui, nem a nota interna que o robô deixa para a supervisão (template relatorio_solicitado). A RLS
     // (20261118130000) aplica o mesmo filtro no banco; esta query só deixa a intenção explícita.
-    supabase
+    (supabase as any)
       .from("messages")
-      .select("id, channel, direction, sender_type, body, media_url, sent_at, read_at")
+      .select("id, channel, direction, sender_type, body, media_url, sent_at, read_at, subject, attachment_storage_path, attachment_mime_type, family_read_at")
       .eq("patient_id", patientId)
       .eq("channel", "portal")
       .neq("sender_type", "bot")
@@ -284,6 +294,30 @@ export default async function FamiliaPage({
       .not("status", "in", NON_OCCURRED_IN_FILTER)
       .order("starts_at", { ascending: true })
       .limit(6),
+    (supabase as any)
+      .from("appointments")
+      .select("id, starts_at, status, is_family_meeting, is_patient_feedback, therapist:profiles!therapist_id(full_name)")
+      .eq("patient_id", patientId)
+      .gte("starts_at", nowIso)
+      .or("is_family_meeting.eq.true,is_patient_feedback.eq.true")
+      .not("status", "in", `(${CANCELLED_APPOINTMENT_STATUSES.join(",")})`)
+      .order("starts_at", { ascending: true })
+      .limit(6)
+      .then((r: any) => r, () => ({ data: null })),
+    (supabase as any)
+      .from("family_guidance_checkins")
+      .select("appointment_id, guidance_key, note")
+      .eq("patient_id", patientId)
+      .order("completed_at", { ascending: false })
+      .limit(50)
+      .then((r: any) => r, () => ({ data: null })),
+    (supabase as any)
+      .from("family_document_requests")
+      .select("id, request_type, note, status, document_id, staff_note, created_at")
+      .eq("patient_id", patientId)
+      .order("created_at", { ascending: false })
+      .limit(10)
+      .then((r: any) => r, () => ({ data: null })),
   ]);
 
   const { data: goalsRaw } = treatmentPlan
@@ -297,9 +331,8 @@ export default async function FamiliaPage({
         .in("status", ["ativa", "atingida"])
     : { data: [] as { id: string; description: string; status: string }[] };
 
-  // Mural (PRD §4) — mural independente das evoluções clínicas, só leitura
-  // pro responsável (feed_posts_read/feed_media_read decidem o que aparece).
-  const feedPosts = await getFeedPosts(supabase, patientId);
+  // Mural (PRD §4) — mural independente das evoluções clínicas, com reações e leitura
+  const feedPosts = await getFeedPosts(supabase, patientId, user.id);
 
   // Pagamentos: faturas abertas com PIX/boleto, via função security definer (só colunas da tela, só do filho vinculado).
   // Falha aqui nunca derruba o portal.
@@ -419,6 +452,42 @@ export default async function FamiliaPage({
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  const visibleSurvey = pickVisibleSurveyPrompt({
+    hasPendingNps: Boolean(pendingNpsSurvey),
+    hasPendingQuarterly: showSurveyPrompt,
+  });
+
+  const upcomingMeetings: FamilyMeetingItem[] = ((upcomingMeetingsRaw as any[]) ?? []).map((m) => {
+    const prof = Array.isArray(m.therapist) ? m.therapist[0] : m.therapist;
+    return {
+      id: m.id,
+      startsAtLabel: fmtWhen(m.starts_at),
+      kindLabel: m.is_patient_feedback ? "Devolutiva da Equipe" : "Reunião com a Supervisão",
+      professionalName: prof?.full_name ?? null,
+      status: m.status,
+    };
+  });
+
+  const guidanceCheckins: GuidanceCheckinRow[] = ((guidanceCheckinsRaw as any[]) ?? []).map((c) => ({
+    appointmentId: c.appointment_id,
+    guidanceKey: c.guidance_key,
+    note: c.note ?? null,
+  }));
+
+  const documentRequests: FamilyDocumentRequestItem[] = ((documentRequestsRaw as any[]) ?? []).map((r) => ({
+    id: r.id,
+    requestType: r.request_type as DocumentRequestType,
+    note: r.note ?? null,
+    status: r.status as DocumentRequestStatus,
+    documentId: r.document_id ?? null,
+    staffNote: r.staff_note ?? null,
+    createdAt: r.created_at,
+  }));
+
+  const unreadPortalReplies = ((familyMessages as any[]) ?? []).filter(
+    (m) => m.direction === "outbound" && !m.family_read_at,
+  ).length;
 
   const therapistName =
     (nextAppt &&
@@ -631,7 +700,7 @@ export default async function FamiliaPage({
           </div>
         )}
 
-        {pendingNpsSurvey && (
+        {visibleSurvey === "nps" && pendingNpsSurvey && (
           <NpsSurveyPrompt surveyId={pendingNpsSurvey.id} triggerType={pendingNpsSurvey.trigger_type ?? "evaluation"} />
         )}
 
@@ -648,9 +717,11 @@ export default async function FamiliaPage({
 
         {wifiCoupon && <WifiCouponCard coupon={wifiCoupon} />}
 
-        {showSurveyPrompt && guardianRow && (
+        {visibleSurvey === "quarterly" && guardianRow && (
           <SurveyPrompt patientId={patientId} guardianId={guardianRow.id} />
         )}
+
+        <UpcomingMeetingsCard meetings={upcomingMeetings} />
 
         <section id="agenda">
           <div className="flex items-center justify-between mb-2">
@@ -832,27 +903,16 @@ export default async function FamiliaPage({
         </section>
 
         {(guidanceFeed ?? []).length > 0 && (
-          <section>
-            <h6>Orientações da equipe</h6>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
-              {(guidanceFeed ?? []).map((g) => (
-                <div key={g.appointment_id} className="card">
-                  <div style={{ fontSize: 11, color: "var(--color-neutral-600)", marginBottom: 4 }}>
-                    {new Date(g.starts_at).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE })}
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {(g.orientacoes ?? [])
-                      .filter((o: string) => o !== "nenhuma")
-                      .map((o: string) => (
-                        <span key={o} className="tag-status st-agendada text-xs">
-                          {FAMILY_GUIDANCE_LABEL[o] ?? o}
-                        </span>
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+          <HomeActivitiesCard
+            patientId={patientId}
+            guardianId={guardianRow?.id ?? null}
+            items={(guidanceFeed ?? []).map((g) => ({
+              appointmentId: g.appointment_id,
+              startsAt: g.starts_at,
+              orientacoes: g.orientacoes ?? [],
+            }))}
+            initialCheckins={guidanceCheckins}
+          />
         )}
 
         <section>
@@ -863,62 +923,29 @@ export default async function FamiliaPage({
 
         <section id="mural">
           <h6>📣 Mural</h6>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
-            {feedPosts.length > 0 ? (
-              feedPosts.map((post) => (
-                <div key={post.id} className="card">
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{post.authorName}</span>
-                    <span style={{ fontSize: 11, color: "var(--color-neutral-600)" }}>
-                      {new Date(post.createdAt).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE })}
-                    </span>
-                  </div>
-                  {post.body && <p style={{ fontSize: 13, margin: 0 }}>{post.body}</p>}
-                  {post.media.length > 0 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {post.media.map((m) =>
-                        m.mimeType.startsWith("image/") ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            key={m.id}
-                            src={m.url}
-                            alt=""
-                            style={{ width: 96, height: 96, borderRadius: "var(--radius-md)", objectFit: "cover" }}
-                          />
-                        ) : (
-                          <a key={m.id} href={m.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost text-xs">
-                            Abrir anexo
-                          </a>
-                        ),
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))
-            ) : (
-              <SectionEmptyState
-                icon="📸"
-                title="Nenhum recado no mural"
-                message={`As novidades e momentos de ${firstName} registrados pela equipe clínica aparecerão aqui.`}
-              />
-            )}
-          </div>
+          <MuralFeed posts={feedPosts} firstName={firstName} />
+          <GoogleReviewCard />
         </section>
 
         <section id="mensagens">
           <div className="flex items-center justify-between">
             <h6>💬 Mensagens com a Coordenação</h6>
-            {(familyMessages ?? []).some((m) => m.direction === "outbound") && (
+            {unreadPortalReplies > 0 ? (
+              <span className="tag-status st-agendada text-xs">
+                {unreadPortalReplies} nova{unreadPortalReplies === 1 ? "" : "s"} resposta{unreadPortalReplies === 1 ? "" : "s"}
+              </span>
+            ) : (familyMessages ?? []).some((m: any) => m.direction === "outbound") ? (
               <span className="text-xs font-semibold text-status-positive-text bg-status-positive-soft px-2 py-0.5 rounded-full">
                 ✓ Resposta Recebida
               </span>
-            )}
+            ) : null}
           </div>
           {/* Chat interno: só o canal do portal, do mais antigo para o mais novo. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
             {(familyMessages ?? []).length > 0 ? (
-              [...(familyMessages ?? [])].reverse().map((msg) => {
+              [...((familyMessages as any[]) ?? [])].reverse().map((msg) => {
                 const fromCoordination = msg.direction === "outbound";
+                const subjectLabel = portalChatSubjectLabel(msg.subject);
                 return (
                   <div
                     key={msg.id}
@@ -939,8 +966,24 @@ export default async function FamiliaPage({
                         {msg.sent_at ? fmtWhen(msg.sent_at) : "—"}
                       </span>
                     </div>
+                    {subjectLabel && (
+                      <div style={{ fontSize: 10, fontWeight: 600, color: "var(--color-neutral-600)", marginBottom: 2 }}>
+                        Assunto: {subjectLabel}
+                      </div>
+                    )}
                     {msg.body && <p style={{ fontSize: 13, margin: 0, whiteSpace: "pre-wrap" }}>{msg.body}</p>}
-                    {msg.media_url &&
+                    {msg.attachment_storage_path && (
+                      <a
+                        href={`/api/arquivos/mensagem/${msg.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm text-xs"
+                        style={{ marginTop: 6 }}
+                      >
+                        Abrir anexo
+                      </a>
+                    )}
+                    {!msg.attachment_storage_path && msg.media_url &&
                       (/\.(jpe?g|png|gif|webp)$/i.test(msg.media_url) ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={msg.media_url} alt="" style={{ marginTop: 6, maxWidth: 160, borderRadius: "var(--radius-md)" }} />
@@ -958,7 +1001,11 @@ export default async function FamiliaPage({
               </p>
             )}
           </div>
-          <ChatComposer patientId={patientId} guardianId={guardianRow?.id ?? null} />
+          <ChatComposer
+            patientId={patientId}
+            guardianId={guardianRow?.id ?? null}
+            unreadCount={unreadPortalReplies}
+          />
         </section>
 
         <section id="documentos">
@@ -998,6 +1045,11 @@ export default async function FamiliaPage({
               />
             )}
           </div>
+          <DocumentRequestsCard
+            patientId={patientId}
+            guardianId={guardianRow?.id ?? null}
+            initialRequests={documentRequests}
+          />
         </section>
 
         <section>

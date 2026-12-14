@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/require-staff";
 import { listNpsRetroEligible, sendNpsRetroativo, type NpsRetroPreview, type NpsRetroSendResult } from "@/lib/nps-retroativo";
 
@@ -32,4 +33,68 @@ export async function sendNpsRetroativoBatch(patientIds: string[]): Promise<({ o
     console.error("[NPS Retroativo Send Error]:", e);
     return { ok: false, error: "O envio foi interrompido. Abra a lista de novo para ver o que falta." };
   }
+}
+
+/**
+ * Fechamento de loop (close-the-loop) para alertas de detratores:
+ * envia mensagem direta para a família no canal do portal e atualiza o status do alerta.
+ */
+export async function replyToNpsDetractor(
+  surveyId: string,
+  body: string,
+  markResolved: boolean,
+): Promise<{ ok: true; nextStatus: "em_atendimento" | "resolvido" } | Fail> {
+  const gate = await requireStaff(["gestor", "supervisor"]);
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  const trimmed = body.trim();
+  if (trimmed.length < 5) {
+    return { ok: false, error: "Escreva uma mensagem de retorno (mínimo 5 caracteres)." };
+  }
+  if (trimmed.length > 2000) {
+    return { ok: false, error: "Mensagem muito longa (máximo 2000 caracteres)." };
+  }
+
+  const supabase = await createClient();
+  const { data: survey } = await (supabase as any)
+    .from("nps_surveys")
+    .select("id, patient_id, guardian_id")
+    .eq("id", surveyId)
+    .maybeSingle();
+
+  if (!survey?.patient_id) {
+    return { ok: false, error: "Pesquisa não encontrada ou sem acesso." };
+  }
+
+  const now = new Date().toISOString();
+  const { error: msgError } = await (supabase as any).from("messages").insert({
+    patient_id: survey.patient_id,
+    guardian_id: survey.guardian_id ?? null,
+    sender_type: "agent",
+    channel: "portal",
+    direction: "outbound",
+    body: trimmed,
+    sent_at: now,
+  });
+
+  if (msgError) {
+    return { ok: false, error: "Não foi possível enviar a mensagem ao portal da família." };
+  }
+
+  const nextStatus: "em_atendimento" | "resolvido" = markResolved ? "resolvido" : "em_atendimento";
+  const { error: updError } = await (supabase as any)
+    .from("nps_surveys")
+    .update({
+      alert_status: nextStatus,
+      ...(markResolved ? { resolved_at: now } : {}),
+    })
+    .eq("id", surveyId);
+
+  if (updError) {
+    return { ok: false, error: "Mensagem enviada, mas não foi possível atualizar o status do alerta." };
+  }
+
+  revalidatePath("/gestor/nps");
+  revalidatePath("/familia");
+  return { ok: true, nextStatus };
 }

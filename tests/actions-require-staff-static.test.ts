@@ -152,7 +152,7 @@ test("at: toda ação passa por requireAtAccess (terapeuta/supervisor + is_at_pr
 
 test("supervisao/familia-actions: toda ação exige requireStaff(['supervisor']) antes de ler dados", () => {
   const actions = exportedActions(readFileSync("app/supervisao/familia-actions.ts", "utf8"), 400);
-  assert.equal(actions.length, 6);
+  assert.equal(actions.length, 8);
   for (const a of actions) {
     assert.match(a.head, /await requireStaff\(\["supervisor"\]\)/, `${a.name} sem portão`);
     assert.ok(!a.head.split("requireStaff")[0].includes("createClient()"), `${a.name}: lê antes do portão`);
@@ -181,7 +181,7 @@ test("familia: toda ação exige requireGuardian (não requireStaff) e confere o
   const src = readFileSync("app/familia/actions.ts", "utf8");
   assert.doesNotMatch(src, /requireStaff/);
   const actions = exportedActions(src, 400);
-  assert.equal(actions.length, 12);
+  assert.equal(actions.length, 19);
   for (const a of actions) assert.match(a.head, /await requireGuardian\(\)/, `${a.name} sem requireGuardian`);
 
   const body = (name: string) => {
@@ -195,6 +195,9 @@ test("familia: toda ação exige requireGuardian (não requireStaff) e confere o
   // anexo da falta: a sessão precisa ser do responsável antes do upload
   const absence = body("reportAbsence");
   assert.ok(absence.indexOf('.from("appointments")') > 0 && absence.indexOf('.from("appointments")') < absence.indexOf("createAdminClient()"));
+  // anexo do chat do portal: confere o vínculo do responsável antes do upload no bucket
+  const chatForm = body("sendCoordinationMessageForm");
+  assert.ok(chatForm.indexOf('.from("guardians")') > 0 && chatForm.indexOf('.from("guardians")') < chatForm.indexOf("createAdminClient()"));
 });
 
 test("supervisao/1ª avaliação: fila e confirmações exigem requireStaff(['supervisor']) antes de ler dados", () => {

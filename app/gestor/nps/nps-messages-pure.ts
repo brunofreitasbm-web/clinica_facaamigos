@@ -7,6 +7,7 @@ export type NpsMessageSource = "evaluation" | "devolutiva" | "mensal" | "portal_
 
 export type NpsMessageItem = {
   id: string;
+  surveyId: string | null;
   source: NpsMessageSource;
   sourceLabel: string;
   patientName: string;
@@ -99,6 +100,7 @@ export function buildNpsMessages(
 
     items.push({
       id: `nps:${s.id}`,
+      surveyId: s.id,
       source,
       sourceLabel: SOURCE_LABELS[source],
       patientName: patient?.full_name?.trim() || "Paciente",
@@ -123,6 +125,7 @@ export function buildNpsMessages(
 
     items.push({
       id: `feedback:${f.id}`,
+      surveyId: null,
       source: "portal_avalie",
       sourceLabel: SOURCE_LABELS.portal_avalie,
       patientName: patient?.full_name?.trim() || "Paciente",
