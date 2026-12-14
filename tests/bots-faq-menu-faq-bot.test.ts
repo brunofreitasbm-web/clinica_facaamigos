@@ -857,3 +857,63 @@ test("fato fixo: só categorias local/horarios; sem conversa ou sem texto devolv
   assert.equal(await bot.answerFixedFactWhileHumanHandling({ body: "Qual o endereço?", conversationId: null }), null);
   assert.equal(await bot.answerFixedFactWhileHumanHandling({ body: "   ", conversationId: CONV }), null);
 });
+
+// ---------------------------------------------------------------------------
+// Persona da recepção no prompt (docs/superpowers/specs/2026-12-14-persona-chatbot-design.md)
+// ---------------------------------------------------------------------------
+test("persona: o prompt traz a voz da recepção e o bloco de tratamento no lugar da abertura antiga", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "outro" });
+  await run(AI_BODY);
+  const sys = state.aiCalls[0].systemInstruction;
+  assert.match(sys, /QUEM VOCÊ É E COMO FALA/);
+  assert.match(sys, /COMO TRATAR ESTA PESSOA E SAUDAR/);
+  assert.match(sys, /NUNCA nega ser a assistente virtual/);
+  assert.doesNotMatch(sys, /Você é a assistente virtual acolhedora/);
+});
+
+test("persona: as regras mantêm a numeração (outras regras e testes citam por número)", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "outro" });
+  await run(AI_BODY);
+  const sys = state.aiCalls[0].systemInstruction;
+  assert.match(sys, /\n5\. NUNCA INVENTE/);
+  assert.match(sys, /\n16\. PLANO QUE NÃO ATENDEMOS/);
+  assert.match(sys, /\n17\. LISTA DE ESPERA/);
+});
+
+test("persona: a regra 4 limita a um 💙 por mensagem e a lista antiga de emojis saiu", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "outro" });
+  await run(AI_BODY);
+  const sys = state.aiCalls[0].systemInstruction;
+  const rule4 = sys.slice(sys.indexOf("\n4. "), sys.indexOf("\n5. "));
+  assert.match(rule4, /um 💙/);
+  assert.match(rule4, /nenhum/i);
+  assert.doesNotMatch(sys, /🧩, 🎈, 🌱, 🤝, ✨/);
+});
+
+test("persona: responsável com vínculo mãe entra como mãezinha, só com o primeiro nome", async () => {
+  state.db.when("guardians", "select", { data: { full_name: "Maria Souza", relationship: "mae" } });
+  reply({ resposta: "ok", escalar: false, intent: "outro" });
+  await run(AI_BODY, { guardianId: "g1" });
+  const sys = state.aiCalls[0].systemInstruction;
+  assert.match(sys, /Trate esta pessoa por "mãezinha"/);
+  assert.match(sys, /Maria/);
+  assert.doesNotMatch(sys, /Souza/);
+});
+
+test("persona: lead sem guardianId não consulta responsáveis e fica sem tratamento", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "outro" });
+  await run(AI_BODY);
+  assert.equal(state.db.of("guardians", "select").length, 0);
+  assert.match(state.aiCalls[0].systemInstruction, /Não use tratamento/);
+});
+
+test("persona: falha ao ler o responsável não derruba a resposta do bot", async () => {
+  state.db.when("guardians", "select", { data: null, error: { message: "boom" } });
+  reply({ resposta: "Claro!", escalar: false, intent: "outro" });
+  const quiet = mock.method(console, "error", () => {});
+  const r = await run(AI_BODY, { guardianId: "g1" });
+  quiet.mock.restore();
+  assert.equal(r.handled, true);
+  assert.equal(r.replyMessage, "Claro!");
+  assert.match(state.aiCalls[0].systemInstruction, /Não use tratamento/);
+});
