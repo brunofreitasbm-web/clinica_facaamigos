@@ -402,6 +402,8 @@ export function typedBillingProfessional(t: TypedProfessional): ReturnType<typeo
 /** Terapia de um procedimento pelo nome que o portal mostra ("PSICOTERAPIA (SESSÃO) - CLÍNICO" → psicologia). */
 export function therapyOfProcedure(text: string | null | undefined): string {
   const t = (text ?? "").toUpperCase();
+  // Psicomotricidade é da fisioterapia (CBO 223605), não da psicologia.
+  if (/PSICOMOTRIC/.test(t)) return "fisioterapia";
   if (/PSICO|NEUROPSICO|ABA\b|COMPORTAMENT/.test(t)) return "psicologia";
   if (/FONO/.test(t)) return "fonoaudiologia";
   if (/OCUPACIONAL|\bT\.?O\.?\b/.test(t)) return "terapia_ocupacional";

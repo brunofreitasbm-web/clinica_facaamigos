@@ -211,3 +211,9 @@ test("só o robô marcado para a cobrança pega cobrança", () => {
   assert.equal(isBillingAgentVersion(null), false);
   assert.equal(versionAtLeast("1.6.5+cobranca", "1.6.5"), true);
 });
+
+test("psicomotricidade vai para quem assina fisioterapia", () => {
+  assert.equal(therapyOfProcedure("PSICOMOTRICIDADE - PACOTE - CLÍNICO"), "fisioterapia");
+  assert.equal(therapyOfProcedure("PSICOPEDAGOGIA - PACOTE - CLÍNICO"), "psicologia");
+  assert.equal(therapyOfProcedure("PSICOLOGIA COMPORTAMENTAL MÉTODO ABA I 08 HORAS - SESSÃO - CLÍNICO"), "psicologia");
+});
