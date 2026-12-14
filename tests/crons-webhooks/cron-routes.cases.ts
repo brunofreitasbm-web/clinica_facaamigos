@@ -365,9 +365,9 @@ test("nps: avaliacao elegivel cria a pesquisa pendente e envia o WhatsApp com li
   });
   const send = callsOf("sendWhatsApp")[0].args[0] as { to: string; message: string; contentSid: string; contentVariables: Record<string, string> };
   assert.equal(send.to, "+5511");
-  assert.equal(send.message, "Olá! Em uma escala de 0 a 10, como você avalia os serviços? Responda no portal.");
+  assert.equal(send.message, "Olá! Esta pesquisa vai direto para a direção do FaçaAmigos. Conte como foi a experiência com o espaço e a equipe no portal da família.");
   assert.equal(send.contentSid, "HX_NPS");
-  assert.deepEqual(send.contentVariables, { "1": "Maria", "2": "Joao", "3": "FaçaAmigos", "4": "https://app.test/familia/pesquisa" });
+  assert.deepEqual(send.contentVariables, { "1": "Maria", "2": "Joao", "3": "FaçaAmigos", "4": "https://app.test/familia" });
   assert.deepEqual(callsOf("getWhatsAppTemplateForCategory")[0].args, ["nps"]);
   // grava a pesquisa antes de enviar
   assert.ok(fake.calls.indexOf(fake.of("nps_surveys", "insert")[0]) < fake.calls.indexOf(fake.of("patients", "select")[0]));

@@ -135,13 +135,13 @@ export function AtendimentosManager({
               <td>{RECURRENCE_LABEL[t.recurrence] ?? t.recurrence}</td>
               <td>
                 {t.requiresInternRatio ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-status-positive-soft px-2.5 py-0.5 text-xs font-medium text-status-positive-text">
+                    <span className="h-1.5 w-1.5 rounded-full bg-status-positive" />
                     1 Estagiário / Criança
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-status-pending-soft px-2.5 py-0.5 text-xs font-medium text-status-pending-text">
+                    <span className="h-1.5 w-1.5 rounded-full bg-status-pending" />
                     Isento (1:1 Terapeuta)
                   </span>
                 )}

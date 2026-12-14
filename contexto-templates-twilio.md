@@ -136,7 +136,7 @@ Pegar o corpo aprovado no console Twilio. "Variáveis" é o que o código envia.
 | Categoria | Env `TWILIO_..._CONTENT_SID` | Variáveis enviadas |
 |---|---|---|
 | convite_portal (marketing) | PORTAL_INVITE_TEMPLATE | 1 responsável, 2 criança, 3 link |
-| nps | NPS_TEMPLATE | 1 responsável, 2 criança, 3 "FaçaAmigos", 4 link `/familia/pesquisa` |
+| nps | NPS_TEMPLATE | 1 responsável, 2 criança, 3 "FaçaAmigos", 4 link `/familia` |
 | falta | ABSENCE_TEMPLATE | 1 responsável, 2 criança, 3 dia, 4 hora, 5 "Recepção" |
 | triagem_convenio | INTAKE_TEMPLATE | 1 convênio, 2 criança |
 | reuniao_responsavel | MEETING_TEMPLATE | 1 "Responsável", 2 paciente, 3 data **ou** "FaçaAmigos" (ver alertas) |

@@ -19,7 +19,7 @@ export function PatientTags({ patientId, tags }: { patientId: string; tags: Pati
           className="tag-status st-em-atendimento inline-flex items-center gap-1.5"
         >
           {tag.label}
-          <button
+          <button /* ui-exempt: chip de etiqueta removível */
             type="button"
             aria-label={`Remover tag ${tag.label}`}
             className="opacity-60 hover:opacity-100"

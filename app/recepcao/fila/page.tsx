@@ -27,7 +27,7 @@ export default async function FilaPage({
     <main className="flex flex-1 flex-col">
       <PageHeader
         hideTitle
-        title="Fila de entrada"
+        title="Novos contatos"
         description="Famílias novas, do primeiro contato até a primeira sessão agendada."
         descriptionVisible
       />

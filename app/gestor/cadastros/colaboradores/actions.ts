@@ -27,7 +27,7 @@ async function requireCallerIsGestor() {
   return { ok: true as const, clinicId: callerProfile.clinic_id as string, actorId: user.id };
 }
 
-// Data vinda de <input type="date"> já chega em ISO (yyyy-mm-dd); campo vazio
+// Data vinda de campo do tipo date já chega em ISO (yyyy-mm-dd); campo vazio
 // vira null pra não gravar string vazia numa coluna `date`.
 function parseDateInput(value: FormDataEntryValue | null | undefined): string | null {
   const raw = String(value ?? "").trim();

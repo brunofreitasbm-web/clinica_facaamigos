@@ -22,6 +22,7 @@ Font.register({ family: "Fredoka", src: F.FREDOKA_600, fontWeight: 600 });
 const TITLE = { fontFamily: "Fredoka", fontWeight: 600 } as const;
 const BOLD = { fontFamily: "Nunito", fontWeight: 700 } as const;
 
+// ui-exempt-start: react-pdf não lê variável CSS (hex exigido); cores da marca (brand/cores.json)
 const PETROLEO = "#065264";
 const ROSA = "#FB3D6A";
 const TURQUESA = "#07C5C8";
@@ -56,6 +57,7 @@ const styles = StyleSheet.create({
   footerText: { fontSize: 7.5, color: "#444", textAlign: "center", marginBottom: 1 },
   pageInfo: { position: "absolute", left: 56, right: 56, bottom: 84, fontSize: 8, color: "#444", textAlign: "right" },
 });
+// ui-exempt-end
 
 export type PlaygroundReportProps = {
   clinic: ClinicIdentity;

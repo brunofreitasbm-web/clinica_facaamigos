@@ -55,9 +55,9 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="flex items-center gap-1.5 rounded-lg border border-divider px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-surface-subtle transition-colors"
+              className="btn btn-secondary btn-sm"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? <Check className="h-3.5 w-3.5 text-status-positive-text" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? "Link copiado!" : "Copiar link"}
             </button>
           </div>
@@ -65,14 +65,14 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
       </div>
 
       {feedbackMsg && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200">
+        <div className="rounded-lg bg-status-positive-soft border border-status-positive px-4 py-2 text-xs font-medium text-status-positive-text">
           {feedbackMsg}
         </div>
       )}
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-divider bg-surface-subtle/50 px-6 py-10 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-status-negative-soft text-status-negative-text">
             <MessageSquareHeart className="h-6 w-6" />
           </div>
           <h4 className="text-base font-bold text-ink mb-1">Nenhuma avaliação da família ainda</h4>
@@ -84,7 +84,7 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
               type="button"
               onClick={handleDispatchWhatsApp}
               disabled={dispatching}
-              className="flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+              className="btn btn-danger btn-sm"
             >
               {dispatching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               <span>Disparar pesquisa via WhatsApp</span>
@@ -93,9 +93,9 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="flex items-center gap-2 rounded-lg border border-divider bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-subtle shadow-2xs transition-all cursor-pointer"
+              className="btn btn-secondary btn-sm"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-ink-soft" />}
+              {copied ? <Check className="h-3.5 w-3.5 text-status-positive-text" /> : <Copy className="h-3.5 w-3.5 text-ink-soft" />}
               <span>{copied ? "Link copiado para a área de transferência!" : "Copiar link da pesquisa"}</span>
             </button>
           </div>
@@ -109,8 +109,8 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
                 key={item.id}
                 className="flex flex-col gap-2 rounded-md border px-4 py-3"
                 style={{
-                  borderColor: hasNegative ? "var(--status-falta, #d92d20)" : "var(--color-divider)",
-                  background: hasNegative ? "rgba(217,45,32,0.05)" : "transparent",
+                  borderColor: hasNegative ? "var(--color-status-negative)" : "var(--color-divider)",
+                  background: hasNegative ? "var(--color-status-negative-soft)" : "transparent",
                 }}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -130,8 +130,8 @@ export function FamilyFeedbackPanel({ items }: { items: FamilyFeedbackRow[] }) {
                         key={c.key}
                         className="rounded-full px-2.5 py-1 text-xs font-semibold"
                         style={{
-                          background: negative ? "var(--status-falta, #d92d20)" : "var(--color-accent-2-100)",
-                          color: negative ? "#fff" : "var(--color-accent-2-700, var(--color-accent-2))",
+                          background: negative ? "var(--color-status-negative)" : "var(--color-accent-2-100)",
+                          color: negative ? "var(--color-on-accent)" : "var(--color-accent-2-700)",
                         }}
                       >
                         {c.label}: {FEEDBACK_RATING_LABEL[value]}

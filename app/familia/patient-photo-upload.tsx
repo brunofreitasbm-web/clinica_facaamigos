@@ -105,9 +105,9 @@ export function PatientPhotoUpload({
 
             {sent ? (
               <>
-                <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 mb-4 text-emerald-900 text-sm">
+                <div className="p-4 rounded-md bg-status-positive-soft border border-status-positive mb-4 text-status-positive-text text-sm">
                   <p className="font-semibold mb-1">✓ Foto enviada!</p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-status-positive-text">
                     Obrigado por participar do mural — em breve ela estará por lá, e a equipe já poderá usá-la
                     para reconhecer {firstName} na clínica.
                   </p>
@@ -150,7 +150,7 @@ export function PatientPhotoUpload({
 
                 <div className="field">
                   <div
-                    className="relative border border-dashed border-gray-300 rounded-md p-3 text-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                    className="relative border border-dashed border-neutral-300 rounded-md p-3 text-center bg-neutral-100 hover:bg-neutral-100 transition-colors"
                     style={{ minHeight: preview ? 160 : undefined }}
                   >
                     <input
@@ -177,14 +177,14 @@ export function PatientPhotoUpload({
                         style={{ maxHeight: 140, borderRadius: "var(--radius-md)", margin: "0 auto" }}
                       />
                     ) : (
-                      <span className="text-xs text-gray-600 block">📷 Clique para escolher uma foto (JPG, PNG)</span>
+                      <span className="text-xs text-ink-soft block">📷 Clique para escolher uma foto (JPG, PNG)</span>
                     )}
                   </div>
                 </div>
 
                 {error && <p style={{ fontSize: 12, color: "var(--status-falta)" }}>{error}</p>}
 
-                <div className="dialog-actions pt-2 border-t border-gray-100">
+                <div className="dialog-actions pt-2 border-t border-neutral-100">
                   <button type="button" className="btn btn-secondary" onClick={close} disabled={isPending}>
                     Cancelar
                   </button>

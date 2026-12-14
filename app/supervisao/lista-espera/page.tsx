@@ -81,7 +81,7 @@ export default async function ListaEsperaPage() {
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Users size={18} className="text-blue-600" /> Aguardando Vaga
+              <Users size={18} className="text-teal-800" /> Aguardando Vaga
               <HelpHint label="Sobre Aguardando Vaga" text="Na fila ordenada por prioridade." />
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
@@ -91,7 +91,7 @@ export default async function ListaEsperaPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Clock size={18} className="text-amber-500" /> Tempo Médio de Espera
+              <Clock size={18} className="text-status-pending-text" /> Tempo Médio de Espera
               <HelpHint label="Sobre Tempo Médio de Espera" text="Entre a entrada na fila e hoje, para quem ainda aguarda." />
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
@@ -101,7 +101,7 @@ export default async function ListaEsperaPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Send size={18} className="text-emerald-500" /> Vagas Oferecidas
+              <Send size={18} className="text-status-positive-text" /> Vagas Oferecidas
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--color-accent-2-600)" }}>
               {offered.length}

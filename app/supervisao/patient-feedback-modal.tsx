@@ -95,7 +95,7 @@ export function PatientFeedbackButton() {
               <div>
                 <h3 className="text-base font-bold text-ink">Marcar devolutiva do paciente</h3>
               </div>
-              <button onClick={close} className="text-ink-soft hover:text-ink text-sm font-bold">
+              <button onClick={close} className="btn btn-link">
                 ✕
               </button>
             </div>
@@ -117,7 +117,7 @@ export function PatientFeedbackButton() {
                   <div className="mt-1 max-h-40 overflow-y-auto rounded-md border border-paper-line-strong">
                     {filteredPatients.length === 0 && <p className="p-2 text-[11px] text-ink-faint">Nenhum paciente encontrado.</p>}
                     {filteredPatients.map((p) => (
-                      <button
+                      <button /* ui-exempt: item de lista de opções */
                         key={p.id}
                         type="button"
                         className="block w-full px-2 py-1.5 text-left text-xs hover:bg-paper"

@@ -11,23 +11,20 @@ import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
  * a lista de itens e os badges que o layout busca no banco.
  */
 const NAV_ITEMS = [
-  { key: "agenda", label: "Agenda do dia", href: "/recepcao", match: ["/recepcao", "/recepcao/agenda"], icon: CalendarDays },
+  // Ordem por frequência de uso (Pareto); Documentos, o mais raro, fica no fim (posição serial).
+  { key: "agenda", label: "Hoje", href: "/recepcao", match: ["/recepcao", "/recepcao/agenda"], icon: CalendarDays },
   { key: "chegadas", label: "Chegadas", href: "/recepcao/chegadas", icon: DoorOpen },
+  { key: "atendimento", label: "Conversas", href: "/recepcao/atendimento", icon: MessageSquare },
+  // "Novos contatos" (antes "Fila de entrada"): famílias novas do WhatsApp, com um único próximo passo por vez.
+  // O selo de contagem e o pré-cadastro moram nela.
+  { key: "fila", label: "Novos contatos", href: "/recepcao/fila", match: ["/recepcao/fila", "/recepcao/pre-cadastros"], icon: ListChecks },
+  // "Guias" (antes "Autorizações"): guias dos pacientes do plano que o robô do portal atende — situação de cada
+  // terapia, renovação e envio pelo robô. Contato novo (1ª guia) continua em Novos contatos.
+  { key: "autorizacoes", label: "Guias", href: "/recepcao/autorizacoes", icon: ShieldCheck },
   { key: "pacientes", label: "Pacientes", href: "/recepcao/pacientes", icon: Users },
-  // Fila de entrada é a tela principal do lead do WhatsApp (11/2026): mesmas famílias e mesmas ações de
-  // Autorizações, com um único próximo passo por vez. O selo de contagem e o pré-cadastro moram nela.
-  { key: "fila", label: "Fila de entrada", href: "/recepcao/fila", match: ["/recepcao/fila", "/recepcao/pre-cadastros"], icon: ListChecks },
-  // Autorizações (12/2026): guias dos pacientes do plano que o robô do portal atende — situação de cada
-  // terapia, renovação e envio pelo robô. Contato novo (1ª guia) continua na Fila de entrada.
-  { key: "autorizacoes", label: "Autorizações", href: "/recepcao/autorizacoes", icon: ShieldCheck },
-  { key: "atendimento", label: "Chat", href: "/recepcao/atendimento", icon: MessageSquare },
   { key: "documentos", label: "Documentos", href: "/recepcao/documentos", icon: FileText },
-  // "Cadastro IA" (/recepcao/pre-cadastros) saiu da navegação em 20/09/2026:
-  // a fila mostrava "Aguardando IA" em quase todo pré-cadastro e a recepção
-  // ainda precisava abrir o chat pra entender o contato. Os mesmos rascunhos
-  // agora entram em Autorizações. A tela "Pendências" também saiu da navegação
-  // (04/11/2026): as pendências viraram pílulas na lista de Pacientes. A tela de
-  // validação individual continua em /recepcao/pre-cadastros/[draftId].
+  // "Cadastro IA" (/recepcao/pre-cadastros) saiu da navegação em 20/09/2026 e "Pendências" em 04/11/2026
+  // (viraram pílulas em Pacientes). A validação individual continua em /recepcao/pre-cadastros/[draftId].
 ] as const;
 
 export function RecepcaoNav({

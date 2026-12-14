@@ -23,7 +23,7 @@ export function SendSignatureRequestButton({ documentId }: { documentId: string 
             setFeedback({ type: "success", text: result.message });
           });
         }}
-        className="rounded-md border border-paper-line-strong px-3 py-1.5 text-xs text-ink hover:border-chart disabled:opacity-50"
+        className="btn btn-secondary btn-sm disabled:opacity-50"
       >
         {isPending ? "Enviando…" : "Enviar para assinatura"}
       </button>

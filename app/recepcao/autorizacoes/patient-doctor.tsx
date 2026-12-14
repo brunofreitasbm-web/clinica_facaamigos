@@ -81,7 +81,7 @@ export function PatientDoctor({ patientId }: { patientId: string }) {
             <span className="font-bold">Médico solicitante: </span>
             {current ? describe(current) : <span className="font-semibold text-status-negative-text">não definido</span>}
           </p>
-          <button type="button" onClick={startEdit} className="min-h-11 rounded-lg px-3 text-sm font-bold text-ink underline-offset-2 hover:underline">
+          <button type="button" onClick={startEdit} className="btn btn-link">
             {current ? "Trocar" : "Definir médico"}
           </button>
         </div>

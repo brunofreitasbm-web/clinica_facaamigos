@@ -85,7 +85,7 @@ function AppointmentChip({
       onClick={disabledInEditMode ? undefined : onClick}
       className={`relative mb-1.5 rounded-md p-2 text-xs leading-tight transition-all ${
         disabledInEditMode ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:scale-[1.02] hover:shadow-sm"
-      } ${hasConflict ? "border-2 border-red-500" : ""}`}
+      } ${hasConflict ? "border-2 border-status-negative" : ""}`}
       style={{
         background: style.bg,
         color: style.text,
@@ -93,7 +93,7 @@ function AppointmentChip({
         border: selectionOrder
           ? "2px solid var(--color-accent)"
           : hasConflict
-            ? "2px solid #ef4444"
+            ? "2px solid var(--color-status-negative)"
             : `1px solid ${style.border}`,
         boxShadow: selectionOrder ? "0 0 0 2px var(--color-accent)" : undefined,
       }}
@@ -118,12 +118,12 @@ function AppointmentChip({
               ⚠️
             </span>
           )}
-          <span className={isInvalid ? "italic text-amber-800 dark:text-amber-300 font-normal" : ""}>
+          <span className={isInvalid ? "italic text-status-pending-text font-normal" : ""}>
             {displayName}
           </span>
         </span>
         {appt.kind === "provisoria" && (
-          <span className="shrink-0 rounded bg-red-100 px-1 py-0.5 text-[9px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
+          <span className="shrink-0 rounded bg-status-negative-soft px-1 py-0.5 text-[9px] font-bold text-status-negative-text">
             Sem Guia
           </span>
         )}
@@ -133,7 +133,7 @@ function AppointmentChip({
         <span className="truncate opacity-80">{appt.discipline ?? appt.therapistName}</span>
       </div>
       {hasConflict && (
-        <div className="mt-1 font-bold text-red-600 text-[10px]">⚠️ Conflito de Horário</div>
+        <div className="mt-1 font-bold text-status-negative-text text-[10px]">⚠️ Conflito de Horário</div>
       )}
     </div>
   );
@@ -321,7 +321,7 @@ export function GradePanel({
           <p className="mt-1 text-[13px] text-ink-soft">
             {activePatientsCount} pacientes ativos · {dueReassessments} reavaliações a vencer
             {conflictIds.size > 0 && (
-              <span className="ml-2 font-bold text-red-600">
+              <span className="ml-2 font-bold text-status-negative-text">
                 · ⚠️ {conflictIds.size} alertas de conflito
               </span>
             )}
@@ -417,15 +417,15 @@ export function GradePanel({
       )}
 
       {notification && (
-        <div className="mb-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+        <div className="mb-4 rounded-md bg-status-positive-soft border border-status-positive/30 p-3 text-xs font-semibold text-status-positive-text">
           ✓ {notification}
         </div>
       )}
 
       {toastError && (
-        <div className="mb-4 flex items-center justify-between rounded-md bg-red-500/10 border border-red-500/30 p-3 text-xs font-semibold text-red-700 dark:text-red-300">
+        <div className="mb-4 flex items-center justify-between rounded-md bg-status-negative-soft border border-status-negative/30 p-3 text-xs font-semibold text-status-negative-text">
           <span>⚠️ {toastError}</span>
-          <button type="button" onClick={() => setToastError(null)} className="ml-2 font-bold hover:opacity-80">
+          <button type="button" onClick={() => setToastError(null)} className="btn btn-link ml-2">
             ✕
           </button>
         </div>
@@ -502,7 +502,7 @@ export function GradePanel({
               >
                 <span>{style.label}</span>
                 {style.badge && (
-                  <span className="rounded bg-red-100 px-1 py-0.5 text-[9px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
+                  <span className="rounded bg-status-negative-soft px-1 py-0.5 text-[9px] font-bold text-status-negative-text">
                     {style.badge}
                   </span>
                 )}
@@ -514,7 +514,7 @@ export function GradePanel({
 
       {selectedAppt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl border border-neutral-200">
             <div className="flex items-start justify-between border-b pb-3 mb-4">
               <div>
                 <span className="text-xs uppercase tracking-wide text-ink-soft font-semibold">
@@ -529,34 +529,34 @@ export function GradePanel({
               </div>
               <button
                 onClick={() => setSelectedAppt(null)}
-                className="text-gray-500 hover:text-gray-700 text-lg font-bold"
+                className="btn btn-ghost btn-icon"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-3 text-sm">
-              <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Terapeuta:</span>
                 <span className="font-medium text-ink">{selectedAppt.therapistName}</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Sala:</span>
                 <span className="font-medium text-ink">{selectedAppt.roomName}</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Tipo:</span>
                 <span className="font-medium text-ink">{KIND_STYLE[selectedAppt.kind].label}</span>
               </div>
               {selectedAppt.discipline && (
-                <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+                <div className="flex justify-between py-1 border-b border-neutral-100">
                   <span className="text-ink-soft">Disciplina:</span>
                   <span className="font-medium text-ink">{selectedAppt.discipline}</span>
                 </div>
               )}
-              <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex justify-between py-1 border-b border-neutral-100">
                 <span className="text-ink-soft">Status de Guia:</span>
-                <span className={`font-semibold ${selectedAppt.kind === "provisoria" ? "text-red-600" : "text-emerald-600"}`}>
+                <span className={`font-semibold ${selectedAppt.kind === "provisoria" ? "text-status-negative-text" : "text-status-positive-text"}`}>
                   {selectedAppt.kind === "provisoria" ? "⚠️ Provisória · Sem Guia Autorizada" : "✓ Guia Vigente OK"}
                 </span>
               </div>
@@ -637,10 +637,10 @@ export function GradePanel({
                     carteira.onTimePercent === null
                       ? "var(--color-ink-soft)"
                       : carteira.onTimePercent >= 90
-                      ? "#10b981" // Verde para excelente compliance (>= 90%)
+                      ? "var(--color-status-positive)" // Verde para excelente compliance (>= 90%)
                       : carteira.onTimePercent >= 75
-                      ? "#f59e0b" // Amarelo/Laranja para atenção (75-89%)
-                      : "#ef4444", // Vermelho para alerta (< 75%)
+                      ? "var(--color-status-pending)" // Amarelo/Laranja para atenção (75-89%)
+                      : "var(--color-status-negative)", // Vermelho para alerta (< 75%)
                 }}
               >
                 <span>{carteira.onTimePercent === null ? "—" : `${carteira.onTimePercent}%`}</span>

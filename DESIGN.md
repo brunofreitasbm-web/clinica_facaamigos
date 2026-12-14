@@ -5,9 +5,9 @@ colors:
   bg: "#f7f5f2"
   surface: "#ffffff"
   text: "#1a3f35"
-  pink: "#f0196b"
-  pink-hover: "#c8155a"
-  pink-active: "#a01248"
+  petroleo: "#065264"
+  petroleo-hover: "#054452"
+  petroleo-active: "#043540"
   teal: "#2ecfb5"
   amber: "#c99020"
   yellow: "#ffe234"
@@ -17,9 +17,9 @@ colors:
   status-pending: "#c99020"
   status-pending-soft: "#faf1de"
   status-pending-text: "#7c5a0b"
-  status-active: "#f0196b"
+  status-active: "#065264"
   status-active-soft: "#fde6ef"
-  status-active-text: "#a01248"
+  status-active-text: "#043540"
   status-negative: "#e83030"
   status-negative-soft: "#fce4e4"
   status-negative-text: "#8a1f1f"
@@ -73,8 +73,8 @@ antigo. -->
 
 **Creative North Star: "FaçaAmigos, a gestão de pessoas, por trás do balcão"**
 
-O sistema é a mesma marca que a família já reconhece no playground — rosa
-vibrante, cantos sempre arredondados, tipografia bem-humorada — só que
+O sistema é a mesma marca que a família já reconhece no playground — petróleo
+profundo, cantos sempre arredondados, tipografia bem-humorada — só que
 operando em modo denso: telas de recepção, faturamento e prontuário
 carregam muito texto e número o dia inteiro, então usam fundo claro e
 cartões brancos com sombra (não o app escuro do playground), exatamente
@@ -83,8 +83,8 @@ família (`app/familia`) é onde a marca aparece mais "solta": cabeçalho
 escuro, títulos grandes em Fredoka, tom de voz direto na segunda pessoa.
 
 **Key Characteristics:**
-- Rosa `#F0196B` como accent primário (ação, link, foco, chrome ativo) — o
-  único lugar que herdou o papel do antigo azul de caderneta.
+- Petróleo `#065264` como accent primário (ação, link, foco, chrome ativo).
+  O rosa foi retirado da interface em 12/12/2026, a pedido do dono.
 - Teal `#2ECFB5` como secundário (status "realizada"/concluído) e âmbar
   `#C99020` como accent raro (marco, destaque de card, kicker de seção) —
   o âmbar é o mesmo tom dourado da marca-mãe, então herdou literalmente o
@@ -97,16 +97,16 @@ escuro, títulos grandes em Fredoka, tom de voz direto na segunda pessoa.
 - Cantos sempre arredondados: botão/tag/badge são pílula (`--radius-full`),
   cartão/diálogo usam 24px (`--radius-lg`). Nenhum canto reto no sistema.
 - Cartão sempre tem sombra (`--shadow-sm` em repouso, `--shadow-md`/
-  `--shadow-pink`/`--shadow-teal` em hover) — nunca só um fio de 1px.
+  `--shadow-accent`/`--shadow-teal` em hover) — nunca só um fio de 1px.
 
 ## Colors
 
-Rosa como único accent saturado de interação; âmbar como accent raro de
+Petróleo como único accent saturado de interação; âmbar como accent raro de
 destaque; cinco cores de status com par claro (fundo) / escuro (texto, AA).
 
 ### Primary
-- **Rosa FaçaAmigos** (`#F0196B`): botão primário, link, foco, borda ativa
-  de navegação, status "em atendimento". Hover `#C8155A`, active `#A01248`.
+- **Petróleo FaçaAmigos** (`#065264`): botão primário, link, foco, borda ativa
+  de navegação, status "em atendimento". Hover `#054452`, active `#043540`.
 
 ### Secondary / rare accent
 - **Teal** (`#2ECFB5`): status "realizada" (sessão concluída), botão
@@ -123,7 +123,7 @@ destaque; cinco cores de status com par claro (fundo) / escuro (texto, AA).
 ### Status (sessão/faturamento — iguais em todas as telas)
 - **Confirmada** → verde de sucesso `#28C880`
 - **Agendada / a confirmar** → âmbar `#C99020`
-- **Em atendimento** → rosa `#F0196B`
+- **Em atendimento** → petróleo `#065264`
 - **Realizada** → teal `#2ECFB5`
 - **Falta** → vermelho `#E83030`
 - **Cancelada** → cinza neutro `#5A636E`
@@ -135,6 +135,36 @@ operador é claro de propósito** — porque é a tela mais densa de texto que
 a equipe lê o dia inteiro. Recepção, faturamento e prontuário são
 exatamente esse caso, então seguem claro; só o hero do portal da família
 usa o fundo escuro `--color-dark` como bloco decorativo pontual.
+
+## Equivalência de cor
+
+A cor segue o **significado**, não o tom. Nenhuma tela usa cor crua do Tailwind
+(`bg-slate-100`, `text-emerald-600`...): use o token da marca da coluna da direita.
+O CI barra desvio novo (`npm run ui:audit` mostra a contagem por módulo; a
+trava é `tests/ui-ratchet.test.ts`). A tradução mecânica é
+`npm run ui:migrate-colors -- <pasta>`; o que não tem tradução segura fica para
+decidir à mão. Fundo sólido de status (`bg-emerald-500`, `bg-red-500`...) nunca é
+traduzido sozinho: com texto branco reprova AA; use `tag-*` ou `-soft` + `-text`.
+
+| Hoje (cor crua) | Vira | Motivo |
+|---|---|---|
+| `slate` `gray` `zinc` `stone` (texto 800–950) | `text-ink` | tinta da marca |
+| `slate` `gray` `zinc` `stone` (texto 600–700 / 300–500) | `text-ink-soft` / `text-ink-faint` | secundário e apoio (AA) |
+| `slate` `gray` `zinc` `stone` (fundo, borda) | `neutral-*` (50→100, 950→900) | neutros quentes da marca |
+| `emerald` `green` `lime` | `status-positive` (`-soft` fundo, `-text` texto) | confirmado / ok |
+| `amber` `yellow` `orange` | `status-pending` | a confirmar / atenção |
+| `red` `rose` | `status-negative` | falta / erro / recusa |
+| `blue` `sky` `cyan` `indigo` `violet` `purple` `fuchsia` | `teal-100` (fundo claro), `teal-800` (texto), `teal-300` (borda); fundo sólido: decidir à mão | a marca não tem azul nem roxo; informativo vira teal |
+| `pink` | não existe mais | o rosa saiu da interface em 12/12/2026 |
+
+Classes prontas para o resto: `.btn` (`-primary`, `-secondary`, `-ghost`, `-gold`,
+`-danger`, `-sm` só em linha de tabela e barra de ferramentas), `.input` dentro
+de `.field` com `.field-hint` e `.field-error`, `.card`, `.tag` (`-positive`,
+`-pending`, `-negative`, `-info`, `-neutral`, `-accent`), `.tag-status`.
+
+Atenção: `bg-accent*`, `text-accent*` e `border-accent*` ainda **não geram CSS**
+(`--color-accent*` não está em `@theme inline`). Enquanto isso, para o petróleo
+use `chart`, `chart-soft` e `chart-strong`.
 
 ## Typography
 
@@ -169,7 +199,7 @@ de 24px entre cartões, padding de página 24px (mobile) / 40px (desktop).
 
 Ao contrário do sistema anterior ("Regra do Fio, Não Sombra"), a marca
 FaçaAmigos usa sombra de verdade: `.card` tem `--shadow-sm` em repouso e
-`--shadow-md` (ou `--shadow-pink`/`--shadow-teal` em botões/CTAs) em
+`--shadow-md` (ou `--shadow-accent`/`--shadow-teal` em botões/CTAs) em
 hover. A escala padrão do Tailwind (`shadow-sm`/`shadow-md`/`shadow-lg`/
 `shadow-xl`) foi reapontada no `@theme inline` de `app/globals.css` para
 esses mesmos tokens, então qualquer rota que já usava `shadow-md` cru
@@ -194,9 +224,9 @@ a marca nova; só telas que tinham cor crua hardcoded (hex direto em vez de
 token) precisaram de edição pontual — ver histórico de commit do rebrand.
 
 ### Botão (`.btn-primary`/`.btn-secondary`/`.btn-gold`/`.btn-ghost`)
-Pílula, sem borda (exceto `.btn-secondary`, que é contorno rosa 2px, igual
+Pílula, sem borda (exceto `.btn-secondary`, que é contorno petróleo 2px, igual
 ao componente `Button` oficial da marca), com leve `scale()` de
-press/hover (`--transition-bounce`) e brilho colorido (`--shadow-pink`) no
+press/hover (`--transition-bounce`) e brilho colorido (`--shadow-accent`) no
 hover do botão primário.
 
 ### Cartão / Diálogo
@@ -225,5 +255,9 @@ mapeamento de cor de status acima.
   não só de estilo.
 - **Don't** hardcodar hex novo em uma rota — se a cor que você precisa não
   existe como token, adicione o token em `app/globals.css` primeiro.
+- **Don't** usar cor crua do Tailwind (`slate`, `gray`, `emerald`, `rose`, `blue`...), hex fixo
+  nem `<button>`/`<input>` sem `.btn`/`.input`: o CI reprova (ver "Equivalência de cor").
+  Exceção rara, com motivo: comentário `ui-exempt: <motivo>` na linha ou na anterior (ou, para uma paleta de dados, `ui-exempt-start: <motivo>` até `ui-exempt-end`)
+  (ex.: o PDF do `react-pdf` não lê variável CSS).
 - **Don't** usar `rounded-none`/canto reto em componente novo — a marca é
   explícita: "no sharp corners anywhere".

@@ -44,7 +44,7 @@ export function PatientPanelShell({ children, hardNavigateTo }: { children?: Rea
           type="button"
           onClick={() => router.back()}
           aria-label="Fechar ficha"
-          className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-ink-soft hover:bg-paper-line-strong hover:text-ink"
+          className="btn btn-ghost btn-icon absolute right-3 top-3 z-10"
         >
           <X className="h-5 w-5" />
         </button>

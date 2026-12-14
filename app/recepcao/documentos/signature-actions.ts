@@ -35,6 +35,7 @@ async function toTransparentSignature(input: Uint8Array): Promise<Buffer | null>
   const { data, info } = await sharp(input, { failOn: "error" })
     .rotate()
     .resize(2400, 2400, { fit: "inside", withoutEnlargement: true })
+    // ui-exempt: fundo da imagem processada (sharp), não é interface
     .flatten({ background: "#ffffff" })
     .grayscale()
     .normalise()

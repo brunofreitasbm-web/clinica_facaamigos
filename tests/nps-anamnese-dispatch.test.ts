@@ -8,10 +8,10 @@ test("buildAnamneseNpsPayload: formata mensagem e variáveis de NPS com nomes do
 
   assert.equal(payload.guardianFirstName, "Maria");
   assert.equal(payload.patientFirstName, "Lucas");
-  assert.equal(payload.surveyUrl, "https://app.clinica.test/familia/pesquisa");
+  assert.equal(payload.surveyUrl, "https://app.clinica.test/familia");
   assert.equal(
     payload.messageText,
-    "Olá, Maria! Como foi a experiência na 1ª Avaliação/Anamnese de Lucas? Por favor, responda nossa pesquisa de satisfação: https://app.clinica.test/familia/pesquisa"
+    "Olá, Maria! Esta pesquisa vai direto para a direção do FaçaAmigos. Conte como tem sido a experiência de Lucas com o espaço e a equipe: https://app.clinica.test/familia"
   );
 });
 
@@ -22,6 +22,6 @@ test("buildAnamneseNpsPayload: tolera nomes nulos ou vazios com fallbacks amigá
   assert.equal(payload.patientFirstName, "Paciente");
   assert.equal(
     payload.messageText,
-    "Olá, Responsável! Como foi a experiência na 1ª Avaliação/Anamnese de Paciente? Por favor, responda nossa pesquisa de satisfação: https://app.clinica.test/familia/pesquisa"
+    "Olá, Responsável! Esta pesquisa vai direto para a direção do FaçaAmigos. Conte como tem sido a experiência de Paciente com o espaço e a equipe: https://app.clinica.test/familia"
   );
 });

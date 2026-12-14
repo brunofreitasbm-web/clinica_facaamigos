@@ -120,7 +120,7 @@ export default async function SupervisaoContratosPage() {
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <FileText size={18} className="text-blue-600" /> Contratos Particulares Ativos
+              <FileText size={18} className="text-teal-800" /> Contratos Particulares Ativos
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
               {activeContracts.length} contrato{activeContracts.length === 1 ? "" : "s"}
@@ -130,7 +130,7 @@ export default async function SupervisaoContratosPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <CreditCard size={18} className="text-emerald-500" /> Receita Mensal Recorrente (MRR)
+              <CreditCard size={18} className="text-status-positive-text" /> Receita Mensal Recorrente (MRR)
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--status-realizada)" }}>
               {formatCurrency(totalMonthlyFee)}
@@ -140,7 +140,7 @@ export default async function SupervisaoContratosPage() {
 
           <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Clock size={18} className="text-amber-500" /> Cobranças Pendentes no Mês
+              <Clock size={18} className="text-status-pending-text" /> Cobranças Pendentes no Mês
             </div>
             <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--color-accent-2-600)" }}>
               {pendingInvoicesThisMonth.length} fatura{pendingInvoicesThisMonth.length === 1 ? "" : "s"} ({formatCurrency(pendingTotal)})

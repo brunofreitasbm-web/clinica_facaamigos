@@ -7,7 +7,7 @@ export type StaffRow = {
   cpf: string | null;
   role: Role;
   councilType: string | null;
-  /** ISO `yyyy-mm-dd`, como vem do Postgres e como o <input type="date"> espera. */
+  /** ISO `yyyy-mm-dd`, como vem do Postgres e como o campo de data espera. */
   birthDate: string | null;
   active: boolean;
   isEvaluator: boolean;

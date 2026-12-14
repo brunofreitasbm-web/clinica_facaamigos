@@ -145,7 +145,7 @@ export function MobileQueue({
               {waitingCount} aguardando
             </span>
           )}
-          <button
+          <button /* ui-exempt: ícone no cabeçalho petróleo (busca) */
             type="button"
             aria-label={searchOpen ? "Fechar busca" : "Buscar conversa"}
             onClick={() => onSearchOpenChange(!searchOpen)}
@@ -169,7 +169,7 @@ export function MobileQueue({
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
                 style={{ color: "var(--color-neutral-400)" }}
               />
-              <input
+              <input /* ui-exempt: campo de busca branco arredondado sobre o cabeçalho petróleo */
                 autoFocus
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
@@ -182,7 +182,7 @@ export function MobileQueue({
                 style={{ height: 44, padding: "10px 40px", background: "#fff", color: "var(--color-text)" }}
               />
               {search && (
-                <button
+                <button /* ui-exempt: ícone de limpar busca */
                   type="button"
                   aria-label="Limpar busca"
                   onClick={() => onSearchChange("")}
@@ -193,7 +193,7 @@ export function MobileQueue({
                 </button>
               )}
             </label>
-            <button
+            <button /* ui-exempt: texto branco sobre o cabeçalho petróleo */
               type="button"
               onClick={() => onSearchOpenChange(false)}
               className="shrink-0 text-[15px] font-bold"
@@ -208,7 +208,7 @@ export function MobileQueue({
               const active = t.key === tab;
               const count = tabCounts[t.key];
               return (
-                <button
+                <button /* ui-exempt: aba do cabeçalho petróleo (seg-btn), não é botão de ação */
                   key={t.key}
                   type="button"
                   role="tab"
@@ -260,7 +260,7 @@ export function MobileQueue({
             const count = chipCounts[c.key];
             const isWaitAlert = c.key === "aguardando" && count > 0;
             return (
-              <button
+              <button /* ui-exempt: chip de filtro (segmento), não é botão de ação */
                 key={c.key}
                 type="button"
                 onClick={() => onChipChange(c.key)}
@@ -333,7 +333,7 @@ export function MobileQueue({
                 const isUnread = c.unreadCount > 0;
 
                 return (
-                  <button
+                  <button /* ui-exempt: item de lista (conversa) */
                     key={c.id}
                     type="button"
                     onClick={() => onSelect(c.id)}
@@ -355,7 +355,7 @@ export function MobileQueue({
                       style={{
                         background: "var(--color-accent-2-100)",
                         color: "var(--color-accent-2-700)",
-                        boxShadow: c.kind === "lead" ? "0 0 0 2px #fff, 0 0 0 4px #0ea5e9" : undefined,
+                        boxShadow: c.kind === "lead" ? "0 0 0 2px #fff, 0 0 0 4px var(--color-accent)" : undefined,
                       }}
                     >
                       {initialsOf(c.displayName)}

@@ -8,6 +8,7 @@ import React from "react";
  * - Amazônia: vermelho
  * - IASEP: roxo
  */
+// ui-exempt-start: paleta categórica de identificação de convênios (cada convênio tem cor própria, dado de domínio)
 const PRESET_HEALTH_PLAN_COLORS: Record<string, string> = {
   unimed: "#16a34a", // Verde
   amazonia: "#dc2626", // Vermelho
@@ -34,6 +35,7 @@ const VIBRANT_FALLBACK_PALETTE = [
   "#c026d3", // Fuchsia
   "#ea580c", // Orange
 ];
+// ui-exempt-end
 
 /**
  * Retorna a cor em Hex para o convênio informado.
@@ -44,7 +46,7 @@ export function getHealthPlanColor(name?: string | null, customColor?: string | 
     return customColor.trim();
   }
 
-  if (!name) return "#64748b";
+  if (!name) return "#64748b"; // ui-exempt: cinza neutro do convênio sem nome
 
   const normalized = name.toLowerCase().trim();
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, CheckCircle2, ListOrdered, RotateCcw, User, UserCheck, UserMinus } from "lucide-react";
 import type { ConversationRow } from "@/lib/atendimento/types";
+import { nextMenuIndex } from "@/lib/menu-keyboard";
 import { isWindowClosed } from "@/lib/whatsapp-window-pure";
 
 export function MobileChatMenu({
@@ -33,6 +34,23 @@ export function MobileChatMenu({
   // O menu só monta ao abrir, então basta calcular uma vez.
   const [windowClosed] = useState(() => isWindowClosed(conversation.lastInboundAt, Date.now()));
 
+  // Teclado: foco entra no primeiro item, setas navegam, Esc fecha (mesmo padrão de components/ui/menu.tsx).
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
+  }, []);
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      return onClose();
+    }
+    const list = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []);
+    const next = nextMenuIndex(e.key, list.indexOf(document.activeElement as HTMLElement), list.length);
+    if (next === null) return;
+    e.preventDefault();
+    list[next]?.focus();
+  }
+
   const assignLabel = isMine ? "Liberar conversa" : assigneeName ? `Assumir (hoje com ${assigneeName})` : "Assumir conversa";
 
   return (
@@ -42,7 +60,10 @@ export function MobileChatMenu({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         role="menu"
+        aria-label="Ações da conversa"
+        onKeyDown={onKeyDown}
         onClick={(e) => e.stopPropagation()}
         className="absolute flex flex-col gap-0.5 rounded-[18px] bg-white p-1.5"
         style={{
@@ -56,8 +77,9 @@ export function MobileChatMenu({
           <button
             type="button"
             role="menuitem"
-            className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
-            style={{ minHeight: 48, color: "var(--color-text)" }}
+            tabIndex={-1}
+            className="btn menu-item"
+            style={{ minHeight: 48 }}
             onClick={() => {
               onAssignToggle(!isMine);
               onClose();
@@ -71,8 +93,9 @@ export function MobileChatMenu({
         <button
           type="button"
           role="menuitem"
-          className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
-          style={{ minHeight: 48, color: "var(--color-text)" }}
+          tabIndex={-1}
+          className="btn menu-item"
+          style={{ minHeight: 48 }}
           onClick={() => onBotToggle(!conversation.isBotActive)}
         >
           {conversation.isBotActive ? <Bot size={18} color="var(--color-accent)" /> : <User size={18} color="var(--color-accent)" />}
@@ -92,8 +115,9 @@ export function MobileChatMenu({
           <button
             type="button"
             role="menuitem"
-            className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
-            style={{ minHeight: 48, color: "var(--color-text)", opacity: windowClosed ? 0.5 : 1 }}
+            tabIndex={-1}
+            className="btn menu-item"
+            style={{ minHeight: 48, opacity: windowClosed ? 0.5 : 1 }}
             disabled={windowClosed}
             onClick={() => {
               // O menu chega à família como se fosse o bot e devolve a conversa ao bot:
@@ -118,8 +142,9 @@ export function MobileChatMenu({
         <button
           type="button"
           role="menuitem"
-          className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
-          style={{ minHeight: 48, color: "var(--color-text)" }}
+          tabIndex={-1}
+          className="btn menu-item"
+          style={{ minHeight: 48 }}
           onClick={onViewContact}
         >
           <User size={18} color="var(--color-accent)" />
@@ -132,7 +157,8 @@ export function MobileChatMenu({
           <button
             type="button"
             role="menuitem"
-            className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
+            tabIndex={-1}
+            className="btn menu-item"
             style={{ minHeight: 48, color: "var(--color-accent)" }}
             onClick={onReopenConversation}
           >
@@ -143,8 +169,9 @@ export function MobileChatMenu({
           <button
             type="button"
             role="menuitem"
-            className="flex items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-bold"
-            style={{ minHeight: 48, color: "var(--color-error)" }}
+            tabIndex={-1}
+            className="btn menu-item menu-item--danger"
+            style={{ minHeight: 48 }}
             onClick={onCloseConversation}
           >
             <CheckCircle2 size={18} color="var(--color-error)" />

@@ -32,7 +32,7 @@ export function WifiCouponCard({ coupon }: { coupon: WifiCoupon }) {
           >
             {pending ? "Gerando…" : "Pegar meu cupom"}
           </button>
-          {error && <p role="alert" className="text-sm mt-2" style={{ color: "#b91c1c" }}>{error}</p>}
+          {error && <p role="alert" className="text-sm mt-2" style={{ color: "var(--color-status-negative-text)" }}>{error}</p>}
         </>
       )}
       {coupon.state === "issued" && (

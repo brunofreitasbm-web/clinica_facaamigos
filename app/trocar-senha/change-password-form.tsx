@@ -40,7 +40,7 @@ export function ChangePasswordForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input mt-1"
         />
         <PasswordStrengthChecklist password={password} />
       </div>
@@ -57,22 +57,22 @@ export function ChangePasswordForm() {
           required
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-chart"
+          className="input mt-1"
         />
         {confirmPassword.length > 0 && !passwordsMatch && (
-          <span className="mt-1 block text-[11px] text-red-600">As senhas não conferem.</span>
+          <span className="mt-1 block text-[11px] text-status-negative-text">As senhas não conferem.</span>
         )}
       </div>
       <button
         type="submit"
         disabled={isPending || !canSubmit}
-        className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 transition-opacity"
+        className="btn btn-primary w-full"
       >
         {isPending ? "Salvando…" : "Salvar nova senha"}
       </button>
 
       {error && (
-        <div className="rounded bg-red-50 p-2.5 text-xs text-red-700 border border-red-200">
+        <div className="rounded bg-status-negative-soft p-2.5 text-xs text-status-negative-text border border-status-negative">
           {error}
         </div>
       )}

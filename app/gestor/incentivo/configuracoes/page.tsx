@@ -152,7 +152,7 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
                   <form action={alternarFuncao} className="mt-2">
                     <input type="hidden" name="id" value={f.id} />
                     <input type="hidden" name="active" value={String(!f.active)} />
-                    <button type="submit" className="min-h-[44px] rounded-lg px-4 text-sm font-semibold text-ink-faint">{f.active ? "Desativar função" : "Reativar função"}</button>
+                    <button type="submit" className="btn btn-link">{f.active ? "Desativar função" : "Reativar função"}</button>
                   </form>
                 </details>
               </li>
@@ -194,7 +194,7 @@ export default async function ConfiguracoesIncentivoPage({ searchParams }: { sea
                   <option value="fora">Fora do programa ({pacientes.filter((p) => !abertas.has(p.id)).length})</option>
                 </select>
               </label>
-              <button type="submit" className="min-h-[44px] rounded-lg border px-5 text-sm font-semibold" style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>Filtrar</button>
+              <button type="submit" className="btn btn-secondary btn-sm" style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>Filtrar</button>
             </form>
             {lista.length === 0 ? (
               <p className="m-0 rounded-lg border p-4 text-sm text-ink-faint" style={{ borderColor: "var(--color-neutral-200)" }}>Nenhum paciente particular encontrado.</p>

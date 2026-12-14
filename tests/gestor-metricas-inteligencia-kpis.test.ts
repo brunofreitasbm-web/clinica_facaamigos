@@ -192,12 +192,12 @@ describe("rosca de status", () => {
     });
     const colors = Object.fromEntries(m.statusDonut.map((d) => [d.status, d.color]));
     assert.deepEqual(colors, {
-      agendada: "#38bdf8",
-      confirmada: "#10b981",
-      realizada: "#84cc16",
-      falta_familia: "#64748b",
-      cancelada_familia: "#64748b",
-      outros: "#64748b",
+      agendada: "var(--status-agendada)",
+      confirmada: "var(--status-confirmada)",
+      realizada: "var(--status-realizada)",
+      falta_familia: "var(--color-neutral-600)",
+      cancelada_familia: "var(--color-neutral-600)",
+      outros: "var(--color-neutral-600)",
     });
   });
 

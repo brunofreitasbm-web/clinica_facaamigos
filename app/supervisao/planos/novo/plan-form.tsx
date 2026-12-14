@@ -866,7 +866,7 @@ export function PlanForm({
                         type="button"
                         disabled={added}
                         onClick={() => addSuggestedGoal(s)}
-                        className="shrink-0 rounded-md border border-paper-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-chart hover:border-chart hover:bg-chart-soft/30 disabled:opacity-40 transition-all shadow-sm"
+                        className="btn btn-secondary btn-sm shrink-0"
                       >
                         {added ? "✓ Adicionada" : "+ Adicionar"}
                       </button>
@@ -890,23 +890,23 @@ export function PlanForm({
           <button
             type="button"
             onClick={addGridRow}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-chart bg-chart-soft hover:bg-chart-soft/80 rounded-md border border-chart/30 transition-all"
+            className="btn btn-secondary btn-sm self-start"
           >
             <span>+</span> Adicionar Mais uma Sessão
           </button>
         </div>
 
         {lockedAvailability && (
-          <div className="rounded-md border border-emerald-300 bg-emerald-50 p-4 space-y-3" role="status">
-            <p className="m-0 text-sm font-semibold text-emerald-900">
+          <div className="rounded-md border border-status-positive bg-status-positive-soft p-4 space-y-3" role="status">
+            <p className="m-0 text-sm font-semibold text-status-positive-text">
               🔒 Disponibilidade da família, colhida na devolutiva em{" "}
               {new Date(lockedAvailability.collectedAt).toLocaleDateString("pt-BR")} por {lockedAvailability.collectedByName}
             </p>
-            <p className="m-0 text-sm text-emerald-900">{describeAvailability(lockedAvailability)}</p>
+            <p className="m-0 text-sm text-status-positive-text">{describeAvailability(lockedAvailability)}</p>
             <AvailabilityPicker days={lockedAvailability.days} shifts={lockedAvailability.shifts} disabled />
             {canGenerateCalendar && (
               <details>
-                <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold text-emerald-900">
+                <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold text-status-positive-text">
                   A família mudou de rotina? Destravar
                 </summary>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -920,7 +920,7 @@ export function PlanForm({
                     {unlocking ? "Destravando…" : "Destravar"}
                   </button>
                 </div>
-                {unlockError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-red-700">{unlockError}</p>}
+                {unlockError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-status-negative-text">{unlockError}</p>}
               </details>
             )}
           </div>
@@ -940,7 +940,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => removeGridRow(row.id)}
-                    className="text-xs text-status-negative-text hover:underline font-medium"
+                    className="btn btn-link text-status-negative-text"
                   >
                     Remover Linha
                   </button>
@@ -955,7 +955,7 @@ export function PlanForm({
                   <select
                     value={row.discipline}
                     onChange={(e) => updateGridRow(row.id, "discipline", e.target.value)}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     {DISCIPLINES.map((d) => (
                       <option key={d.value} value={d.value}>
@@ -975,7 +975,7 @@ export function PlanForm({
                     max={6}
                     value={row.sessionsPerWeek}
                     onChange={(e) => updateGridRow(row.id, "sessionsPerWeek", Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -986,7 +986,7 @@ export function PlanForm({
                   <select
                     value={row.shift}
                     onChange={(e) => updateGridRow(row.id, "shift", e.target.value as "MANHA" | "TARDE" | "NOITE")}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     {(!lockedAvailability || lockedAvailability.shifts.includes("MANHA")) && <option value="MANHA">Manhã (08:00 - 12:00 • 40min)</option>}
                     {(!lockedAvailability || lockedAvailability.shifts.includes("TARDE")) && <option value="TARDE">Tarde (13:00 - 17:00 • 40min)</option>}
@@ -1001,7 +1001,7 @@ export function PlanForm({
                   <select
                     value={row.therapistId}
                     onChange={(e) => updateGridRow(row.id, "therapistId", e.target.value)}
-                    className="w-full rounded-md border border-paper-line-strong bg-white px-2.5 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+                    className="input"
                   >
                     <option value="">Sem direcionamento (requer ajuste manual depois)</option>
                     {therapists.map((t) => (
@@ -1029,8 +1029,8 @@ export function PlanForm({
                         onClick={() => toggleDayOfWeek(row.id, day)}
                         className={`inline-flex items-center justify-center gap-1 min-w-[54px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all border disabled:opacity-40 disabled:cursor-not-allowed ${
                           selected
-                            ? "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-600/30"
-                            : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 hover:border-slate-400 hover:text-slate-900"
+                            ? "bg-chart text-white border-chart shadow-md ring-2 ring-chart/30"
+                            : "bg-neutral-100 text-ink-soft border-neutral-300 hover:bg-neutral-200 hover:border-neutral-400 hover:text-ink"
                         }`}
                       >
                         {selected && <span className="text-[10px] font-black leading-none">✓</span>}
@@ -1046,7 +1046,7 @@ export function PlanForm({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft flex items-center gap-1">
                     <span>⏱️</span> Horários Fatiados em Sessões de 40 Minutos ({row.shift === "MANHA" ? "Manhã" : row.shift === "TARDE" ? "Tarde" : "Noite"})
                   </span>
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                  <span className="text-[10px] text-status-positive-text bg-status-positive-soft border border-status-positive px-2 py-0.5 rounded font-bold">
                     Duração da Sessão: 40 minutos
                   </span>
                 </div>
@@ -1060,7 +1060,7 @@ export function PlanForm({
                         onClick={() => updateGridRow(row.id, "preferredSlot", isSelected ? undefined : slotStr)}
                         className={`text-[11px] px-2.5 py-1 rounded-md font-medium border transition-all ${
                           isSelected
-                            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm font-bold ring-2 ring-indigo-600/30"
+                            ? "bg-chart text-white border-chart shadow-sm font-bold ring-2 ring-chart/30"
                             : "bg-white text-ink-soft border-paper-line-strong hover:bg-paper hover:text-ink"
                         }`}
                         title={isSelected ? "Slot de 40min preferencial selecionado" : "Clique para fixar este slot de 40min como preferencial"}
@@ -1085,14 +1085,14 @@ export function PlanForm({
               type="date"
               value={startDateStr}
               onChange={(e) => setStartDateStr(e.target.value)}
-              className="rounded-md border border-paper-line-strong bg-white px-3 py-1.5 text-xs text-ink focus:border-chart focus:outline-none"
+              className="input"
             />
           </div>
 
           <button
             type="button"
             onClick={handleGenerateCalendar}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-status-positive hover:opacity-90 rounded-md shadow-sm transition-all"
+            className="btn btn-primary btn-sm w-full sm:w-auto"
           >
             <span className="text-sm">🗓️</span> Criar Calendário de Sessões (Mensal - 6 Meses)
           </button>
@@ -1158,7 +1158,7 @@ export function PlanForm({
           <button
             type="button"
             onClick={() => setGoals((prev) => [...prev, emptyGoal()])}
-            className="rounded-md border border-paper-line-strong bg-white px-3.5 py-1.5 text-xs font-bold text-chart hover:border-chart hover:bg-chart-soft/30 transition-all shadow-sm"
+            className="btn btn-secondary btn-sm"
           >
             + Adicionar meta
           </button>
@@ -1176,7 +1176,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => setActiveModalGoalKey(goal.key)}
-                    className="inline-flex items-center gap-1 rounded-md border border-chart/30 bg-chart-soft/40 px-2.5 py-1 text-[11px] font-bold text-chart hover:bg-chart-soft transition-all"
+                    className="btn btn-secondary btn-sm"
                   >
                     <span>💡</span> Usar Template
                   </button>
@@ -1184,7 +1184,7 @@ export function PlanForm({
                   <button
                     type="button"
                     onClick={() => handleSaveGoalAsTemplate(goal)}
-                    className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-all"
+                    className="btn btn-secondary btn-sm text-status-pending-text"
                     title="Salvar esta meta no banco de templates da clínica"
                   >
                     <span>⭐</span> Salvar no Banco
@@ -1194,7 +1194,7 @@ export function PlanForm({
                     type="button"
                     onClick={() => removeGoal(goal.key)}
                     disabled={goals.length === 1}
-                    className="text-xs text-status-negative-text hover:underline font-semibold disabled:opacity-40 ml-1"
+                    className="btn btn-link text-status-negative-text ml-1"
                   >
                     Remover
                   </button>
@@ -1310,7 +1310,7 @@ export function PlanForm({
                     <button
                       type="button"
                       onClick={() => addProgram(goal.key)}
-                      className="shrink-0 rounded-md border border-paper-line-strong bg-white px-2.5 py-1 text-xs font-semibold text-chart hover:border-chart transition-all"
+                      className="btn btn-secondary btn-sm shrink-0"
                     >
                       + Programa
                     </button>
@@ -1366,7 +1366,7 @@ export function PlanForm({
                         <button
                           type="button"
                           onClick={() => removeProgram(goal.key, program.key)}
-                          className="self-end text-xs text-status-negative-text font-semibold hover:underline sm:mb-2"
+                          className="btn btn-link self-end text-status-negative-text"
                         >
                           ✕
                         </button>
@@ -1416,7 +1416,7 @@ export function PlanForm({
           <button
             type="button"
             onClick={() => router.push(redirectTo)}
-            className="px-4 py-2 text-xs font-semibold text-ink-soft bg-paper hover:bg-paper-line-strong rounded-md border border-paper-line transition-all"
+            className="btn btn-secondary btn-sm"
           >
             Cancelar
           </button>
@@ -1424,7 +1424,7 @@ export function PlanForm({
             type="button"
             disabled={isPending}
             onClick={handleSubmit}
-            className="inline-flex items-center justify-center gap-2 px-6 py-2 text-xs font-bold text-white bg-chart hover:opacity-90 rounded-md shadow-md transition-all disabled:opacity-50"
+            className="btn btn-primary btn-sm disabled:opacity-50"
           >
             {isPending ? "Salvando PTS…" : "💾 Salvar Plano em Rascunho"}
           </button>

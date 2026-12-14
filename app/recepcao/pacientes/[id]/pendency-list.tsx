@@ -8,7 +8,7 @@ import { DocumentUploadForm } from "@/components/prontuario/document-upload-form
 const TONE_STYLE: Record<PillTone, { pill: string; dot: string }> = {
   urgent: { pill: "bg-status-negative-soft text-status-negative-text", dot: "bg-status-negative-text" },
   missing: { pill: "bg-status-pending-soft text-status-pending-text", dot: "bg-status-pending-text" },
-  progress: { pill: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300", dot: "bg-sky-600 dark:bg-sky-400" },
+  progress: { pill: "bg-teal-100 text-teal-800", dot: "bg-teal-700" },
 };
 
 /** Avisa a seção de cadastro (irmã na ficha) para abrir a edição já no campo que falta. */

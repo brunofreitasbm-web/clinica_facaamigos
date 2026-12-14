@@ -25,7 +25,7 @@ export function RegisterContactButton({ patientId }: { patientId: string }) {
             else setError(result.error ?? "Erro ao registrar.");
           });
         }}
-        className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+        className="btn btn-secondary btn-sm disabled:opacity-50"
       >
         {isPending ? "Registrando…" : "Marcar retorno feito"}
       </button>

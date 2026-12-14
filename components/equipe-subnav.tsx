@@ -1,16 +1,17 @@
 import { SubNav } from "@/components/sub-nav";
 
 interface EquipeSubnavProps {
-  activeTab: "bonificacao" | "bonificacao-config" | "metas" | "faixas";
+  activeTab: "bonificacao" | "bonificacao-config" | "metas" | "incentivo" | "faixas";
 }
 
 const ITEMS = [
-  { key: "bonificacao", label: "PLR & Desempenho", href: "/gestor/bonificacao" },
-  { key: "bonificacao-config", label: "Configurar & Simular", href: "/gestor/bonificacao/config" },
+  { key: "bonificacao", label: "PLR e desempenho", href: "/gestor/bonificacao" },
+  { key: "bonificacao-config", label: "Configurar e simular", href: "/gestor/bonificacao/config" },
   { key: "metas", label: "Metas por Cargo", href: "/gestor/metas" },
-  { key: "faixas", label: "Contratos & Valor por módulo", href: "/gestor/configuracoes/profissionais" },
+  { key: "incentivo", label: "Incentivo", href: "/gestor/incentivo" },
+  { key: "faixas", label: "Contratos e valores", href: "/gestor/configuracoes/profissionais" },
 ] as const;
 
 export function EquipeSubnav({ activeTab }: EquipeSubnavProps) {
-  return <SubNav label="Subseções de Equipe & Desempenho" items={ITEMS} activeTab={activeTab} />;
+  return <SubNav label="Subseções de Equipe" items={ITEMS} activeTab={activeTab} />;
 }

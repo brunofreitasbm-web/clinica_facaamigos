@@ -152,6 +152,9 @@ export function getTwilioContentSidForCategory(category: string): string | undef
       return process.env.TWILIO_INTAKE_TEMPLATE_CONTENT_SID;
     case "nps":
       return process.env.TWILIO_NPS_TEMPLATE_CONTENT_SID;
+    // Pesquisa de espaço e equipe do disparo retroativo (template com 3 botões de resposta).
+    case "nps_retroativo":
+      return process.env.TWILIO_NPS_RETRO_TEMPLATE_CONTENT_SID;
     case "renovacao_guia":
       return process.env.TWILIO_RENEWAL_TEMPLATE_CONTENT_SID;
     // Abertura de contato genérica (janela de 24h fechada, assunto livre).

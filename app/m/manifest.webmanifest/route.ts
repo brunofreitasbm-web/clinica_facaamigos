@@ -22,8 +22,8 @@ function manifest(): MetadataRoute.Manifest {
     start_url: "/m/atendimento",
     scope: "/m/",
     display: "standalone",
-    background_color: "#f7f5f2",
-    theme_color: "#065264",
+    background_color: "#f7f5f2", // ui-exempt: manifest PWA não lê var CSS (fundo do app)
+    theme_color: "#065264", // ui-exempt: manifest PWA não lê var CSS; petróleo da marca
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

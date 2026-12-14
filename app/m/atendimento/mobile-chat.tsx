@@ -122,7 +122,7 @@ function ChatBubble({
                 type="button"
                 disabled={isPending}
                 onClick={() => message.body && onRetry(message.body)}
-                className="flex items-center gap-1 font-bold underline"
+                className="btn btn-link"
                 style={{ color: "#fff" }}
               >
                 <RefreshCw size={11} className={isPending ? "animate-spin" : ""} />
@@ -440,7 +440,7 @@ export function MobileChat({
         }}
       >
         <div className="flex items-center gap-1">
-          <button
+          <button /* ui-exempt: ícone no cabeçalho petróleo (voltar) */
             type="button"
             aria-label="Voltar"
             onClick={onBack}
@@ -448,7 +448,7 @@ export function MobileChat({
           >
             <ArrowLeft size={24} />
           </button>
-          <button
+          <button /* ui-exempt: cabeçalho da conversa: linha clicável com avatar e nome */
             type="button"
             onClick={() => setSheetOpen(true)}
             className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
@@ -471,7 +471,7 @@ export function MobileChat({
               </span>
             </span>
           </button>
-          <button
+          <button /* ui-exempt: ícone no cabeçalho petróleo (mais opções) */
             type="button"
             aria-label="Mais opções"
             onClick={() => setMenuOpen(true)}
@@ -491,8 +491,7 @@ export function MobileChat({
           <button
             type="button"
             onClick={() => handleAssignToggle(true)}
-            className="rounded-full px-3 text-[12px] font-extrabold text-white"
-            style={{ background: "var(--color-accent)", minHeight: 32 }}
+            className="btn btn-primary btn-sm"
           >
             Assumir
           </button>
@@ -504,7 +503,7 @@ export function MobileChat({
           style={{ background: "var(--color-neutral-200)", color: "var(--color-neutral-800)", padding: "8px 16px" }}
         >
           Conversa encerrada
-          <button type="button" onClick={() => handleClose(false)} className="font-extrabold underline">
+          <button type="button" onClick={() => handleClose(false)} className="btn btn-link">
             Reabrir
           </button>
         </div>
@@ -529,7 +528,7 @@ export function MobileChat({
             {loadError}{" "}
             <button
               type="button"
-              className="underline"
+              className="btn btn-link"
               onClick={() => {
                 setLoaded(false);
                 setLoadError(null);
@@ -574,7 +573,7 @@ export function MobileChat({
         {sendError && (
           <p className="mb-1.5 text-[12px] font-semibold" style={{ color: "var(--color-error)" }}>
             {sendError}{" "}
-            <button type="button" className="underline" onClick={() => handleSend(undefined, true)}>
+            <button type="button" className="btn btn-link" onClick={() => handleSend(undefined, true)}>
               Tentar novamente
             </button>
           </p>
@@ -611,7 +610,7 @@ export function MobileChat({
               </p>
             ) : (
               filteredQuickResponses.map((r) => (
-                <button
+                <button /* ui-exempt: item de lista (resposta rápida) */
                   key={r.id}
                   type="button"
                   className="flex w-full flex-col items-start gap-0.5 border-b px-3 text-left"

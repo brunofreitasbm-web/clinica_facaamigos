@@ -442,6 +442,8 @@ export async function getRobotHealth(): Promise<{ success: true; lastSeenAt: str
       .select("status, error")
       .in("status", ["enviado", "simulado", "erro", "verificar", "cancelado"])
       .is("payload->lookup_only", null)
+      // Cobrança tem a tela própria no faturamento (e "falta executar" não é defeito do robô).
+      .neq("portal", "conecta_iasep_cobranca")
       .not("finished_at", "is", null)
       .order("finished_at", { ascending: false })
       .limit(5),

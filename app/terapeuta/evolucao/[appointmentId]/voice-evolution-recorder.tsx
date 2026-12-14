@@ -190,52 +190,52 @@ export function VoiceEvolutionRecorder({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-purple-200/80 bg-gradient-to-br from-purple-50/60 via-rose-50/30 to-indigo-50/50 p-4 shadow-sm dark:border-purple-800/40 dark:from-purple-950/30 dark:via-slate-900/40 dark:to-indigo-950/30">
-      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-purple-400/10 blur-2xl dark:bg-purple-600/10" />
+    <div className="relative overflow-hidden rounded-2xl border border-teal-300/80 bg-gradient-to-br from-chart-soft to-teal-100 p-4 shadow-sm">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-chart/10 blur-2xl" />
 
       <div className="relative z-10 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:bg-purple-900/60 dark:text-purple-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-teal-800">
               <Sparkles className="h-3 w-3" /> Ditado Inteligente IA
             </span>
           </div>
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-medium text-ink-faint">
             Evolução em 2 minutos
           </span>
         </div>
 
         {status === "idle" && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-purple-300/80 bg-white/70 p-4 text-center dark:border-purple-700/50 dark:bg-slate-900/60">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-teal-300/80 bg-white/70 p-4 text-center">
             <div className="group relative mb-2 flex items-center justify-center">
-              <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-purple-600 to-rose-600 opacity-30 blur transition duration-300 group-hover:opacity-60" />
-              <button
+              <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-chart to-chart-strong opacity-30 blur transition duration-300 group-hover:opacity-60" />
+              <button /* ui-exempt: botão redondo de gravar (56px) */
                 type="button"
                 onClick={startRecording}
-                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-purple-300 dark:focus:ring-purple-800"
+                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-chart to-chart-strong text-white shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-chart/40"
                 title="Clique para iniciar o ditado da evolução"
               >
                 <Mic className="h-7 w-7" />
               </button>
             </div>
 
-            <h4 className="text-base font-bold text-slate-900 dark:text-white">
+            <h4 className="text-base font-bold text-ink">
               Toque para ditar o relato da sessão
             </h4>
-            <p className="mt-1 max-w-md text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 max-w-md text-sm text-ink-soft">
               Fale livremente como foi o atendimento. A inteligência artificial identificará o engajamento, comportamentos observados e organizará a narrativa automaticamente.
             </p>
           </div>
         )}
 
         {status === "recording" && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-rose-300 bg-rose-50/80 p-4 text-center shadow-inner dark:border-rose-800/60 dark:bg-rose-950/40">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-status-negative bg-status-negative-soft/80 p-4 text-center shadow-inner">
             <div className="relative mb-3 flex items-center justify-center">
-              <span className="absolute h-16 w-16 animate-ping rounded-full bg-rose-400/40 dark:bg-rose-500/30" />
-              <button
+              <span className="absolute h-16 w-16 animate-ping rounded-full bg-status-negative/40" />
+              <button /* ui-exempt: botão redondo de gravar (56px) */
                 type="button"
                 onClick={stopRecording}
-                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg transition hover:bg-rose-700 active:scale-95 focus:outline-none"
+                className="relative flex h-14 w-14 items-center justify-center rounded-full bg-status-negative-text text-white shadow-lg transition hover:opacity-90 active:scale-95 focus:outline-none"
                 title="Clique para concluir a gravação"
               >
                 <Square className="h-6 w-6 fill-current" />
@@ -243,11 +243,11 @@ export function VoiceEvolutionRecorder({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
-              <span className="text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-status-negative" />
+              <span className="text-sm font-bold uppercase tracking-wider text-status-negative-text">
                 Gravando áudio
               </span>
-              <span className="font-mono text-lg font-extrabold text-slate-900 dark:text-white">
+              <span className="font-mono text-lg font-extrabold text-ink">
                 {formatDuration(recordingSeconds)}
               </span>
             </div>
@@ -256,7 +256,7 @@ export function VoiceEvolutionRecorder({
               {audioLevels.map((lvl, idx) => (
                 <div
                   key={idx}
-                  className="w-1.5 rounded-full bg-rose-500 transition-all duration-75 dark:bg-rose-400"
+                  className="w-1.5 rounded-full bg-status-negative transition-all duration-75"
                   style={{ height: `${Math.max(15, lvl)}%` }}
                 />
               ))}
@@ -265,7 +265,7 @@ export function VoiceEvolutionRecorder({
             <button
               type="button"
               onClick={stopRecording}
-              className="mt-3 rounded-lg bg-rose-700 px-4 py-1.5 text-sm font-bold text-white shadow hover:bg-rose-800 transition"
+              className="btn btn-danger btn-sm mt-3"
             >
               ⏹ Concluir e Analisar com IA
             </button>
@@ -273,24 +273,24 @@ export function VoiceEvolutionRecorder({
         )}
 
         {status === "processing" && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-purple-200 bg-white/80 p-5 text-center dark:border-purple-800 dark:bg-slate-900/80">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-teal-300 bg-white/80 p-5 text-center">
             <div className="relative mb-2 flex items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-purple-600 dark:text-purple-400" />
-              <Sparkles className="absolute h-4 w-4 text-rose-500" />
+              <Loader2 className="h-8 w-8 animate-spin text-teal-800" />
+              <Sparkles className="absolute h-4 w-4 text-status-negative-text" />
             </div>
-            <h4 className="text-base font-bold text-purple-900 dark:text-purple-300">
+            <h4 className="text-base font-bold text-teal-800">
               O Gemini está estruturando sua evolução...
             </h4>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-ink-faint">
               Extraindo engajamento, comportamentos e gerando o relato textual.
             </p>
           </div>
         )}
 
         {applied && !error && status === "idle" && (
-          <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <div className="flex items-center justify-between rounded-lg border border-status-positive bg-status-positive-soft p-2.5 text-sm font-medium text-status-positive-text">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-status-positive-text shrink-0" />
               <span>
                 <strong>Sugestão da IA aplicada!</strong> Revise a presença, comportamentos e o texto abaixo antes de continuar.
               </span>
@@ -298,7 +298,7 @@ export function VoiceEvolutionRecorder({
             <button
               type="button"
               onClick={() => setApplied(false)}
-              className="text-[11px] font-bold underline hover:opacity-80 ml-2 shrink-0"
+              className="btn btn-link ml-2 shrink-0"
             >
               OK
             </button>
@@ -306,15 +306,15 @@ export function VoiceEvolutionRecorder({
         )}
 
         {error && (
-          <div className="flex items-center justify-between rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-sm font-medium text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
+          <div className="flex items-center justify-between rounded-lg border border-status-negative bg-status-negative-soft p-2.5 text-sm font-medium text-status-negative-text">
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
+              <AlertCircle className="h-4 w-4 text-status-negative-text shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={startRecording}
-              className="inline-flex items-center gap-1 rounded bg-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-900 hover:bg-rose-300 dark:bg-rose-900 dark:text-rose-100"
+              className="btn btn-secondary btn-sm"
             >
               <RefreshCw className="h-3 w-3" /> Tentar novamente
             </button>

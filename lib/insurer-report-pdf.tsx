@@ -16,6 +16,7 @@ import type { ClinicIdentity } from "@/lib/clinic-identity";
  * os campos já resolvidos pela action chamadora).
  */
 
+// ui-exempt-start: react-pdf não lê variável CSS, o hex é exigido
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1a1a1a" },
   title: { fontSize: 12, fontWeight: 700, marginTop: 8, marginBottom: 12 },
@@ -28,6 +29,7 @@ const styles = StyleSheet.create({
   goalTitle: { fontWeight: 700 },
   goalMeta: { color: "#555", marginTop: 2 },
 });
+// ui-exempt-end
 
 const STATUS_LABEL: Record<string, string> = {
   ativa: "Em andamento",

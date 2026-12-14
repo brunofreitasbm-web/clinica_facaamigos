@@ -47,7 +47,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
           <select
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-[13px]"
+            className="input w-auto"
           >
             {CANCEL_REASONS.map((r) => (
               <option key={r.value} value={r.value}>
@@ -58,7 +58,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+            className="btn btn-secondary btn-sm disabled:opacity-50"
           >
             {isPending ? "Salvando…" : "Salvar"}
           </button>
@@ -68,7 +68,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
             value={reasonOther}
             onChange={(e) => setReasonOther(e.target.value)}
             placeholder="Descreva o motivo"
-            className="w-full rounded-md border border-paper-line-strong bg-paper px-2 py-1 text-[13px]"
+            className="input w-auto"
           />
         )}
         {error && <p className="text-[13px] text-status-negative-text">{error}</p>}
@@ -82,7 +82,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
         <button
           type="button"
           onClick={() => setMode("reason")}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle"
+          className="btn btn-secondary btn-sm"
         >
           Definir motivo
         </button>
@@ -97,7 +97,7 @@ export function ResolveAutoFaltaButton({ appointmentId }: { appointmentId: strin
               else setError(result.error ?? "Erro ao desfazer.");
             });
           }}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-paper-subtle disabled:opacity-50"
+          className="btn btn-secondary btn-sm disabled:opacity-50"
         >
           {isPending ? "Desfazendo…" : "Desfazer falta"}
         </button>
