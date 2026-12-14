@@ -153,12 +153,12 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
       </td>
       <td className="text-right">
         <div className="flex justify-end">
-          <button type="button" className="text-xs text-chart" onClick={() => setEditing(true)}>
+          <button type="button" className="btn btn-link" onClick={() => setEditing(true)}>
             Editar
           </button>
           <button
             type="button"
-            className="ml-3 text-xs text-chart"
+            className="btn btn-link ml-3"
             disabled={isPending}
             onClick={() =>
               startTransition(async () => {
@@ -170,7 +170,7 @@ function FaqRowView({ faq }: { faq: FaqRow }) {
           </button>
           <button
             type="button"
-            className="ml-3 text-xs text-status-negative-text"
+            className="btn btn-link ml-3 text-status-negative-text"
             disabled={isPending}
             onClick={() => {
               if (confirm(`Excluir a pergunta "${faq.question}"?`)) {
@@ -243,7 +243,7 @@ export function FaqManager({ faqs, unanswered }: { faqs: FaqRow[]; unanswered: U
                   <td className="tabular-figure">{q.count}</td>
                   <td className="text-xs text-ink-faint">{UNANSWERED_REASON[q.intent ?? ""] ?? q.intent ?? "—"}</td>
                   <td className="text-right">
-                    <button type="button" className="text-xs text-chart" onClick={() => draftFromQuestion(q.text)}>
+                    <button type="button" className="btn btn-link" onClick={() => draftFromQuestion(q.text)}>
                       Criar resposta
                     </button>
                   </td>

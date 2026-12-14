@@ -15,35 +15,33 @@ const MODULE_LINKS = [
 ] as const;
 
 export async function AuthStatus() {
+  let userDisplayName: string;
   try {
     const { user, profile } = await getSessionProfile();
     if (!user) return null;
-
-    const currentRole = profile?.role as Role | undefined;
-    const userDisplayName = profile?.full_name ?? user.email ?? "Usuário";
-
-    if (currentRole !== "gestor") return null;
-
-    return (
-      <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-slate-900 px-6 py-1 text-xs text-slate-200 sm:px-10">
-        <RoleSwitcherMenu links={MODULE_LINKS} />
-
-        <span className="flex items-center gap-1.5">
-          <strong className="text-white">{userDisplayName}</strong>
-          <span className="inline-flex items-center rounded border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-200">
-            Gestor
-          </span>
-        </span>
-        <form action={signOut}>
-          <button type="submit" className="rounded bg-rose-900/60 px-2 py-1 text-rose-200 hover:bg-rose-800 hover:text-white">
-            Sair
-          </button>
-        </form>
-      </div>
-    );
+    if ((profile?.role as Role | undefined) !== "gestor") return null;
+    userDisplayName = profile?.full_name ?? user.email ?? "Usuário";
   } catch (error) {
     if (isNextError(error)) throw error;
     console.error("Erro ao carregar AuthStatus no servidor:", error);
     return null;
   }
+
+  return (
+    <div className="flex items-center justify-end gap-4 border-b border-paper-line-strong bg-neutral-900 px-6 py-1 text-xs text-neutral-200 sm:px-10">
+      <RoleSwitcherMenu links={MODULE_LINKS} />
+
+      <span className="flex items-center gap-1.5">
+        <strong className="text-white">{userDisplayName}</strong>
+        <span className="inline-flex items-center rounded border border-status-pending/40 bg-status-pending/20 px-2 py-0.5 text-xs font-semibold text-status-pending-soft">
+          Gestor
+        </span>
+      </span>
+      <form action={signOut}>
+        <button type="submit" className="btn btn-danger btn-sm">
+          Sair
+        </button>
+      </form>
+    </div>
+  );
 }

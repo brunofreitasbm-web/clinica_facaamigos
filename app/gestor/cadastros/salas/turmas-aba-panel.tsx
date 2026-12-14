@@ -118,7 +118,7 @@ export function TurmasAbaPanel({ classes, rooms }: { classes: AbaClassRow[]; roo
                   type="button"
                   disabled={isPending}
                   onClick={() => run(() => setAbaClassActive(c.id, !c.active))}
-                  className="text-xs text-chart"
+                  className="btn btn-link"
                 >
                   {c.active ? "Desativar" : "Reativar"}
                 </button>
@@ -129,7 +129,7 @@ export function TurmasAbaPanel({ classes, rooms }: { classes: AbaClassRow[]; roo
                     if (!confirm(`Excluir a turma de ${WEEKDAY_LABELS[c.dayOfWeek]} ${toHourMinute(c.startTime)} em ${c.roomName}?`)) return;
                     run(() => deleteAbaClass(c.id));
                   }}
-                  className="ml-3 text-xs text-status-negative-text"
+                  className="btn btn-link ml-3 text-status-negative-text"
                 >
                   Excluir
                 </button>

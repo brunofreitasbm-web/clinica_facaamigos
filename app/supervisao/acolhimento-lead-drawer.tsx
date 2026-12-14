@@ -89,7 +89,7 @@ function LaudoSummaryCard({ file, onReprocess, isPending }: { file: LeadFileRow;
     return (
       <div className="flex items-center gap-2 pl-1">
         <p className="text-[11px] text-status-negative-text">Não foi possível ler este documento com IA.</p>
-        <button type="button" disabled={isPending} onClick={onReprocess} className="text-[11px] font-semibold text-chart hover:underline disabled:opacity-50">
+        <button type="button" disabled={isPending} onClick={onReprocess} className="btn btn-link disabled:opacity-50">
           Tentar de novo
         </button>
       </div>
@@ -153,7 +153,7 @@ function LaudoSummaryCard({ file, onReprocess, isPending }: { file: LeadFileRow;
         </ul>
       )}
 
-      <button type="button" disabled={isPending} onClick={onReprocess} className="self-start text-[10px] font-semibold text-chart hover:underline disabled:opacity-50">
+      <button type="button" disabled={isPending} onClick={onReprocess} className="btn btn-link self-start disabled:opacity-50">
         Reprocessar com IA
       </button>
     </div>
@@ -282,12 +282,12 @@ export function AcolhimentoLeadDrawer({
           <div>
             <h3 className="text-sm font-bold text-ink">{lead.patient_full_name || "Acolhimento"}</h3>
             {lead.extra?.is_presencial && (
-              <span className="inline-block mt-1 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+              <span className="inline-block mt-1 rounded bg-status-pending-text px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
                 📍 Paciente na Clínica (Prioridade Alta)
               </span>
             )}
           </div>
-          <button type="button" onClick={onClose} className="text-xs text-ink-faint hover:text-ink">
+          <button type="button" onClick={onClose} className="btn btn-link">
             Fechar ✕
           </button>
         </div>
@@ -344,14 +344,14 @@ export function AcolhimentoLeadDrawer({
               <Field label="Vigência fim" name="valid_to" defaultValue={lead.valid_to ?? ""} confidence={lead.confidence} />
             </fieldset>
             <div className="flex gap-2">
-              <button type="submit" disabled={isPending} className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs font-semibold text-ink hover:bg-paper/60 disabled:opacity-50">
+              <button type="submit" disabled={isPending} className="btn btn-secondary btn-sm disabled:opacity-50">
                 Salvar alterações
               </button>
               <button
                 type="button"
                 disabled={isPending}
                 onClick={handleStartContact}
-                className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50"
+                className="btn btn-primary btn-sm disabled:opacity-50"
               >
                 Iniciar contato por WhatsApp
               </button>
@@ -386,7 +386,7 @@ export function AcolhimentoLeadDrawer({
                       <select
                         defaultValue={file.kind ?? ""}
                         onChange={(e) => handleFileAction(file.id, { kind: e.target.value as "laudo" | "guia" | "carteirinha" | "outro" })}
-                        className="rounded border border-paper-line-strong bg-white px-1.5 py-1 text-[11px]"
+                        className="input"
                       >
                         <option value="">Tipo…</option>
                         <option value="laudo">Laudo</option>
@@ -396,10 +396,10 @@ export function AcolhimentoLeadDrawer({
                       </select>
                       {file.review_status === "pending" ? (
                         <>
-                          <button type="button" onClick={() => handleFileAction(file.id, { decision: "approved" })} className="rounded bg-status-positive-soft px-2 py-1 font-semibold text-status-positive-text">
+                          <button /* ui-exempt: opção de resposta selecionável (sim/não) */ type="button" onClick={() => handleFileAction(file.id, { decision: "approved" })} className="rounded bg-status-positive-soft px-2 py-1 font-semibold text-status-positive-text">
                             ✓
                           </button>
-                          <button type="button" onClick={() => handleFileAction(file.id, { decision: "rejected" })} className="rounded bg-status-negative-soft px-2 py-1 font-semibold text-status-negative-text">
+                          <button /* ui-exempt: opção de resposta selecionável (sim/não) */ type="button" onClick={() => handleFileAction(file.id, { decision: "rejected" })} className="rounded bg-status-negative-soft px-2 py-1 font-semibold text-status-negative-text">
                             ✕
                           </button>
                         </>
@@ -450,7 +450,7 @@ export function AcolhimentoLeadDrawer({
               type="button"
               disabled={isPending || missingDocument}
               onClick={handleApproveDocs}
-              className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50"
+              className="btn btn-primary btn-sm disabled:opacity-50"
               title={missingDocument ? "Aprove ao menos um arquivo antes" : undefined}
             >
               Aprovar documentos e enviar horários
@@ -468,7 +468,7 @@ export function AcolhimentoLeadDrawer({
                   {r.label}
                 </button>
               ))}
-              <button type="button" disabled={!rejectReason || isPending} onClick={handleRejectDocs} className="rounded-md bg-status-negative-soft px-3 py-1.5 text-xs font-semibold text-status-negative-text disabled:opacity-50">
+              <button type="button" disabled={!rejectReason || isPending} onClick={handleRejectDocs} className="btn btn-secondary btn-sm disabled:opacity-50">
                 Confirmar rejeição
               </button>
             </div>
@@ -485,7 +485,7 @@ export function AcolhimentoLeadDrawer({
                 </li>
               ))}
             </ul>
-            <button type="button" disabled={isPending} onClick={handleResendSlots} className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper/60 disabled:opacity-50">
+            <button type="button" disabled={isPending} onClick={handleResendSlots} className="btn btn-secondary btn-sm disabled:opacity-50">
               Reenviar horários
             </button>
           </div>
@@ -498,10 +498,10 @@ export function AcolhimentoLeadDrawer({
               A família já escolheu o horário e o agendamento foi reservado na agenda. Confirme para avisar a família por WhatsApp, ou recuse para liberar o horário e oferecer novas opções.
             </p>
             <div className="flex gap-2">
-              <button type="button" disabled={isPending} onClick={handleConfirmAppointment} className="rounded-md bg-chart px-3 py-2 text-xs font-semibold text-white hover:bg-chart-strong disabled:opacity-50">
+              <button type="button" disabled={isPending} onClick={handleConfirmAppointment} className="btn btn-primary btn-sm disabled:opacity-50">
                 Confirmar agendamento
               </button>
-              <button type="button" disabled={isPending} onClick={handleRejectAppointment} className="rounded-md bg-status-negative-soft px-3 py-2 text-xs font-semibold text-status-negative-text disabled:opacity-50">
+              <button type="button" disabled={isPending} onClick={handleRejectAppointment} className="btn btn-secondary btn-sm disabled:opacity-50">
                 Recusar e reabrir horários
               </button>
             </div>
@@ -510,12 +510,12 @@ export function AcolhimentoLeadDrawer({
 
         <div className="mt-6 flex gap-2 border-t border-paper-line pt-4">
           {lead.status === "failed" && (
-            <button type="button" disabled={isPending} onClick={handleRetry} className="rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs font-semibold text-ink hover:bg-paper/60 disabled:opacity-50">
+            <button type="button" disabled={isPending} onClick={handleRetry} className="btn btn-secondary btn-sm disabled:opacity-50">
               Tentar novamente
             </button>
           )}
           {!["scheduled", "cancelled"].includes(lead.status) && (
-            <button type="button" disabled={isPending} onClick={handleCancel} className="rounded-md border border-status-negative-text/40 px-3 py-2 text-xs font-semibold text-status-negative-text hover:bg-status-negative-soft/30 disabled:opacity-50">
+            <button type="button" disabled={isPending} onClick={handleCancel} className="btn btn-secondary btn-sm text-status-negative-text disabled:opacity-50">
               Cancelar acolhimento
             </button>
           )}

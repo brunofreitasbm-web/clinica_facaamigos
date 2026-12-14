@@ -159,7 +159,7 @@ export default async function TerapeutaProntuarioPage({
                             <span className="text-base font-bold">{item.type}</span>
                             <span className="tabular-figure text-sm text-ink-faint">{fmt(item.date)}</span>
                           </div>
-                          <div className="mb-2 text-sm font-medium text-amber-800">{item.author}</div>
+                          <div className="mb-2 text-sm font-medium text-status-pending-text">{item.author}</div>
                           <p className="mb-2 text-sm text-ink-soft">{item.summary}</p>
                           <div className="flex items-center justify-between border-t pt-2 text-[11px] text-ink-faint" style={{ borderColor: "var(--color-neutral-200)" }}>
                             <span>{item.detail}</span>

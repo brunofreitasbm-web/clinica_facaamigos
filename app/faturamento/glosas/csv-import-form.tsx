@@ -22,7 +22,7 @@ export function CsvImportForm() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start rounded-md border border-paper-line-strong px-4 py-2 text-sm text-chart hover:border-chart"
+        className="btn btn-secondary self-start"
       >
         Importar CSV de retorno do plano de saúde
       </button>
@@ -75,7 +75,7 @@ export function CsvImportForm() {
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50"
+          className="btn btn-primary"
         >
           {isPending ? "Importando…" : "Importar"}
         </button>
@@ -86,7 +86,7 @@ export function CsvImportForm() {
             setResult(null);
             setError(null);
           }}
-          className="rounded-md border border-paper-line-strong px-4 py-2 text-sm text-ink"
+          className="btn btn-secondary"
         >
           Fechar
         </button>

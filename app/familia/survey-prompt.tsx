@@ -38,7 +38,7 @@ export function SurveyPrompt({ patientId, guardianId }: { patientId: string; gua
 
       <div className="flex flex-wrap gap-1.5">
         {NPS_SCALE.map((n) => (
-          <button
+          <button /* ui-exempt: nota da escala NPS 0-10 (segmento de 32px), não é botão de ação */
             key={n}
             type="button"
             onClick={() => setNps(n)}

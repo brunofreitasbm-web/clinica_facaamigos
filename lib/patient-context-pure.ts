@@ -14,6 +14,8 @@ export type PatientContext = {
   /** Texto pronto ("seg., 10/11 às 14:00"). */
   nextSessionLabel: string | null;
   nextSessionIsEvaluation: boolean;
+  /** Pesquisa de satisfação (NPS) em andamento: o bot não puxa assunto de guia nem de renovação. */
+  npsSurveyOpen?: boolean;
 };
 
 /** Antecedência (dias) e saldo (sessões) a partir dos quais o bot avisa da guia sem ser perguntado. */
@@ -53,8 +55,11 @@ export function buildPatientContextBlock(ctx: PatientContext | null | undefined,
     const left = ctx.guideSessionsLeft !== null ? `; sessões restantes: ${ctx.guideSessionsLeft}` : "";
     lines.push(`- Guia vigente: válida até ${ctx.guideValidTo.split("-").reverse().join("/")}${left}.`);
   }
-  const warning = guideWarning(ctx, todayIso);
+  const warning = ctx.npsSurveyOpen ? null : guideWarning(ctx, todayIso);
   if (warning) lines.push(`- AVISO DE GUIA: ${warning}.`);
+  if (ctx.npsSurveyOpen) {
+    lines.push("- PESQUISA DE SATISFAÇÃO EM ANDAMENTO: NÃO avise nem comente sobre guia, vencimento ou renovação, e NÃO ofereça chamar a recepção para isso, a menos que a pessoa pergunte. Agradeça e acolha; se a mensagem for só uma nota ou elogio, apenas agradeça.");
+  }
   if (lines.length === 0) return "";
 
   return [

@@ -3,7 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { civilDateInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { computeCompetenceEligibility, pendingNoteIds } from "@/lib/billing-eligibility";
-import { nextMonthStartOf } from "@/lib/period";
+import { nextMonthStartOf, previousMonthStartOf } from "@/lib/period";
 
 export type BlockedSession = {
   appointmentId: string;
@@ -50,6 +50,66 @@ function monthLabelPtBr(monthStr: string): string {
   const date = new Date(Date.UTC(year, month - 1, 1));
   const label = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(date);
   return `${label} de ${year}`;
+}
+
+/** Base do comparativo (regra 1) dos 4 indicadores do topo: o mês civil anterior, completo. */
+export type PreviousMonthKpis = {
+  sessionsRealized: number;
+  billableCount: number;
+  billableAmount: number;
+  blockedCount: number;
+};
+
+/**
+ * Mesmos números do topo de `getCurrentCompetenceOverview`, para o mês anterior,
+ * usando as mesmas regras (lib/billing-eligibility). Roda em paralelo com a visão
+ * corrente na página; "bloqueadas" é o que ainda está sem evolução hoje nas sessões
+ * daquele mês. Só colunas necessárias, sem N+1 (uma elegibilidade por convênio).
+ */
+export async function getPreviousMonthKpis(
+  supabase: SupabaseClient<Database>,
+  clinicId: string,
+): Promise<PreviousMonthKpis> {
+  const currentMonthStr = civilDateInTimeZone(new Date(), CLINIC_TIMEZONE).slice(0, 7);
+  const monthStr = previousMonthStartOf(currentMonthStr).slice(0, 7);
+  const monthStartUtc = zonedDateTimeToUtc(`${monthStr}-01`, "00:00", CLINIC_TIMEZONE).toISOString();
+  const monthEndUtc = zonedDateTimeToUtc(nextMonthStartOf(monthStr), "00:00", CLINIC_TIMEZONE).toISOString();
+
+  const [{ data: insurers }, { data: insuredPatients }, { data: appointments }] = await Promise.all([
+    supabase.from("insurers").select("id").eq("clinic_id", clinicId),
+    supabase.from("patient_insurance").select("patient_id").eq("is_private", false).not("insurer_id", "is", null),
+    supabase
+      .from("appointments")
+      .select("id, patient_id")
+      .eq("status", "realizada")
+      .gte("starts_at", monthStartUtc)
+      .lt("starts_at", monthEndUtc),
+  ]);
+
+  const insuredIds = new Set((insuredPatients ?? []).map((r) => r.patient_id));
+  const candidates = (appointments ?? []).filter((a) => insuredIds.has(a.patient_id));
+
+  const [pending, eligibilities] = await Promise.all([
+    pendingNoteIds(
+      supabase,
+      candidates.map((a) => a.id),
+    ),
+    Promise.all((insurers ?? []).map((i) => computeCompetenceEligibility(supabase, i.id, monthStr))),
+  ]);
+
+  let billableCount = 0;
+  let billableAmount = 0;
+  for (const { eligible } of eligibilities) {
+    billableCount += eligible.reduce((sum, e) => sum + e.quantity, 0);
+    billableAmount += eligible.reduce((sum, e) => sum + e.amount, 0);
+  }
+
+  return {
+    sessionsRealized: (appointments ?? []).length,
+    billableCount,
+    billableAmount,
+    blockedCount: candidates.filter((a) => pending.has(a.id)).length,
+  };
 }
 
 /**

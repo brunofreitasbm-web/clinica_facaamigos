@@ -1,6 +1,10 @@
 import { ModuleHeader } from "@/components/module-header";
 
-const NAV_ITEMS = [{ key: "repasses", label: "Repasses & Glosas", href: "/financeiro" }] as const;
+const NAV_ITEMS = [
+  { key: "repasses", label: "Repasses e glosas", href: "/financeiro" },
+  { key: "contas-a-pagar", label: "Contas a pagar", href: "/financeiro/contas-a-pagar" },
+  { key: "dre", label: "DRE", href: "/financeiro/dre" },
+] as const;
 
 /** Módulo próprio, só do gestor: nenhum outro papel tem "/financeiro" em lib/roles.ts. */
 export default function FinanceiroLayout({ children }: { children: React.ReactNode }) {

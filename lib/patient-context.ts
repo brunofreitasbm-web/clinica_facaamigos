@@ -22,7 +22,8 @@ async function loadPatientContext(patientId: string): Promise<PatientContext | n
     const admin = createAdminClient() as Loose;
     const nowIso = new Date().toISOString();
 
-    const [patientRes, insuranceRes, nextRes] = await Promise.all([
+    const npsSince = new Date(Date.now() - 14 * 86_400_000).toISOString();
+    const [patientRes, insuranceRes, nextRes, npsRes] = await Promise.all([
       admin.from("patients").select("full_name").eq("id", patientId).maybeSingle(),
       admin.from("patient_insurance").select("id").eq("patient_id", patientId),
       admin
@@ -32,6 +33,15 @@ async function loadPatientContext(patientId: string): Promise<PatientContext | n
         .in("status", BOOKED_APPOINTMENT_STATUSES)
         .gte("starts_at", nowIso)
         .order("starts_at", { ascending: true })
+        .limit(1),
+      // Pesquisa de satisfação aberta (sem resposta ou esperando o comentário), como em nps-whatsapp-reply.
+      admin
+        .from("nps_surveys")
+        .select("id")
+        .eq("patient_id", patientId)
+        .eq("trigger_type", "evaluation")
+        .gte("dispatched_at", npsSince)
+        .or("responded_at.is.null,and(comment_requested_at.not.is.null,feedback_text.is.null)")
         .limit(1),
     ]);
 
@@ -56,6 +66,7 @@ async function loadPatientContext(patientId: string): Promise<PatientContext | n
       guideSessionsLeft: guide ? guide.sessions_authorized - guide.sessions_used : null,
       nextSessionLabel: next ? formatSessionLabel(next.starts_at) : null,
       nextSessionIsEvaluation: Boolean(next?.is_evaluation),
+      npsSurveyOpen: (npsRes.data?.length ?? 0) > 0,
     };
   } catch (err) {
     console.error("[Patient Context] falha ao carregar:", err);

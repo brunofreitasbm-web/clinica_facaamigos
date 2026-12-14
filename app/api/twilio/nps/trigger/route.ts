@@ -92,14 +92,14 @@ export const POST = cronRoute(async () => {
         
         await sendWhatsApp({
           to: guardian.phone,
-          message: `Olá! Em uma escala de 0 a 10, como você avalia os serviços? Responda no portal.`,
+          message: `Olá! Esta pesquisa vai direto para a direção do FaçaAmigos. Conte como foi a experiência com o espaço e a equipe no portal da família.`,
           ...(contentSid ? {
             contentSid,
             contentVariables: {
               "1": firstName(guardian.full_name, "responsável"),
               "2": firstName(patient?.full_name, "seu(sua) filho(a)"),
               "3": "FaçaAmigos",
-              "4": `${clinicUrl}/familia/pesquisa`
+              "4": `${clinicUrl}/familia`
             }
           } : {})
         });

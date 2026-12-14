@@ -112,7 +112,7 @@ export function TodaySessionsList({
                 <div className="flex items-center gap-2">
                   <SessionKindTag isEvaluation={current.isEvaluation} isProvisional={current.isProvisional} discipline={current.discipline} />
                   {current.modality === "grupo" && (
-                    <span className="rounded bg-purple-100 px-2 py-0.5 text-sm font-semibold text-purple-700">
+                    <span className="rounded bg-teal-100 px-2 py-0.5 text-sm font-semibold text-teal-800">
                       Co-atendimento / Grupo
                     </span>
                   )}

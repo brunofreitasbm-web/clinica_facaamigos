@@ -97,7 +97,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
             <select
               value={role}
               onChange={(e) => switchContext(e.target.value as Role, bonusModule)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             >
               {roles.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -111,7 +111,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
             <select
               value={bonusModule}
               onChange={(e) => switchContext(role, e.target.value as BonusModule)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             >
               {modules.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -135,7 +135,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
       <section className="rounded-xl border border-paper-line bg-paper p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-paper-line pb-3">
           <h2 className="text-lg font-bold text-ink">Métricas, pesos e metas</h2>
-          <span className={`text-sm font-semibold ${totalWeight > 100 ? "text-red-600" : "text-ink-soft"}`}>
+          <span className={`text-sm font-semibold ${totalWeight > 100 ? "text-status-negative-text" : "text-ink-soft"}`}>
             Soma dos pesos: {totalWeight.toFixed(1)}% {totalWeight > 100 && "(acima de 100%)"}
           </span>
         </div>
@@ -174,7 +174,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                         value={item.weightPct}
                         disabled={!item.selected}
                         onChange={(e) => updateItem(def.key, { weightPct: Number(e.target.value) })}
-                        className="w-16 rounded border border-paper-line-strong bg-paper px-1.5 py-1 text-ink disabled:opacity-40"
+                        className="input w-16"
                       />
                     </td>
                     <td className="p-2">
@@ -184,7 +184,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                         value={item.targetValue}
                         disabled={!item.selected}
                         onChange={(e) => updateItem(def.key, { targetValue: Number(e.target.value) })}
-                        className="w-20 rounded border border-paper-line-strong bg-paper px-1.5 py-1 text-ink disabled:opacity-40"
+                        className="input w-20"
                       />
                     </td>
                     <td className="p-2">
@@ -197,9 +197,9 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
                     </td>
                     <td className="p-2">
                       {def.computed ? (
-                        <span className="text-emerald-700 dark:text-emerald-400">✓ tem cálculo</span>
+                        <span className="text-status-positive-text">✓ tem cálculo</span>
                       ) : (
-                        <span className="text-amber-700 dark:text-amber-400">⚠ sem pipeline</span>
+                        <span className="text-status-pending-text">⚠ sem pipeline</span>
                       )}
                     </td>
                   </tr>
@@ -216,7 +216,7 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
               type="date"
               value={validFrom}
               onChange={(e) => setValidFrom(e.target.value)}
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             />
           </label>
           <label className="flex flex-1 min-w-[220px] flex-col gap-1 text-xs font-semibold text-ink-soft">
@@ -226,20 +226,20 @@ export function BonusConfigClient({ roles, modules, catalog, active, history }: 
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="ex.: recalibrado após 90 dias de dados reais"
-              className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+              className="input w-auto"
             />
           </label>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving || selectedItems.length === 0 || totalWeight > 100}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity disabled:opacity-40"
+            className="btn btn-primary btn-sm"
           >
             {isSaving ? "Publicando…" : "Publicar nova vigência"}
           </button>
         </div>
         {saveMsg && (
-          <p className={`text-xs font-medium ${saveMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{saveMsg.text}</p>
+          <p className={`text-xs font-medium ${saveMsg.ok ? "text-status-positive-text" : "text-status-negative-text"}`}>{saveMsg.text}</p>
         )}
       </section>
 
@@ -344,7 +344,7 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
             type="date"
             value={periodStart}
             onChange={(e) => setPeriodStart(e.target.value)}
-            className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+            className="input w-auto"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink-soft">
@@ -353,14 +353,14 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
             type="date"
             value={periodEnd}
             onChange={(e) => setPeriodEnd(e.target.value)}
-            className="rounded border border-paper-line-strong bg-paper px-2 py-1.5 text-sm text-ink"
+            className="input w-auto"
           />
         </label>
         <button
           type="button"
           onClick={runSim}
           disabled={isPending || draft.length === 0}
-          className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity disabled:opacity-40"
+          className="btn btn-primary btn-sm"
         >
           {isPending ? "Simulando…" : "▶ Simular"}
         </button>
@@ -378,22 +378,22 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
                 placeholder="opcional"
                 value={overrides[d.metricKey] ?? ""}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, [d.metricKey]: e.target.value }))}
-                className="w-28 rounded border border-paper-line-strong bg-paper px-2 py-1 text-ink"
+                className="input w-28"
               />
             </label>
           ))}
         </div>
       )}
 
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="text-xs font-medium text-status-negative-text">{error}</p>}
 
       {result && (
         <div className="space-y-3 pt-2">
           <div
             className={`rounded-lg p-4 text-sm font-semibold ${
               result.eliminated
-                ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                ? "bg-status-negative-soft text-status-negative-text"
+                : "bg-status-positive-soft text-status-positive-text"
             }`}
           >
             {result.eliminated
@@ -417,7 +417,7 @@ function SimulationPanel({ role, draft }: { role: Role; draft: DraftItem[] }) {
                   <tr key={it.metricKey}>
                     <td className="p-2 font-medium text-ink">
                       {it.label}
-                      {it.eliminatory && <span className="ml-1 text-red-600">⚑</span>}
+                      {it.eliminatory && <span className="ml-1 text-status-negative-text">⚑</span>}
                     </td>
                     <td className="p-2 text-ink-soft">{it.weightPct}%</td>
                     <td className="p-2 text-ink-soft">{it.targetLabel}</td>

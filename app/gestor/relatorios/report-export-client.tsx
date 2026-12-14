@@ -369,7 +369,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
               id={`${filterId}-period`}
               value={periodPreset}
               onChange={(e) => setPeriodPreset(e.target.value as typeof periodPreset)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+              className="input"
             >
               <option value="current_month">Mês Atual</option>
               <option value="previous_month">Mês Anterior</option>
@@ -397,7 +397,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                   setDateStart(e.target.value);
                   setPeriodPreset("custom");
                 }}
-                className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               />
             </div>
             <div className="flex-1">
@@ -415,7 +415,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                   setDateEnd(e.target.value);
                   setPeriodPreset("custom");
                 }}
-                className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               />
             </div>
           </div>
@@ -431,7 +431,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
               id={`${filterId}-status`}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+              className="input"
             >
               <option value="todos">Todos os status</option>
               {activeReport === "clientes" &&
@@ -481,7 +481,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 id={`${filterId}-insurer`}
                 value={insurerId}
                 onChange={(e) => setInsurerId(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               >
                 <option value="todos">Todos os convênios</option>
                 <option value="particular">Apenas Particular</option>
@@ -506,7 +506,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 id={`${filterId}-therapist`}
                 value={therapistId}
                 onChange={(e) => setTherapistId(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               >
                 <option value="todos">Todos os profissionais</option>
                 {metadata.therapists.map((t) => (
@@ -530,7 +530,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 id={`${filterId}-discipline`}
                 value={discipline}
                 onChange={(e) => setDiscipline(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               >
                 <option value="todas">Todas as disciplinas</option>
                 {metadata.disciplines.map((d) => (
@@ -554,7 +554,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 id={`${filterId}-modality`}
                 value={modality}
                 onChange={(e) => setModality(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:border-[var(--color-accent)] focus:outline-none"
+                className="input"
               >
                 <option value="todas">Todas as modalidades</option>
                 <option value="individual">Individual</option>
@@ -578,7 +578,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 placeholder="Filtrar por nome de paciente, terapeuta, CPF, carteirinha..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface pl-9 pr-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-[var(--color-accent)] focus:outline-none"
+                className="input pl-9 pr-3"
               />
             </div>
           </div>
@@ -603,14 +603,14 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
             <button
               type="button"
               onClick={handleSelectAllColumns}
-              className="rounded px-2.5 py-1 text-xs font-medium border border-border hover:bg-surface-elevated text-ink"
+              className="btn btn-secondary btn-sm"
             >
               Marcar Todas
             </button>
             <button
               type="button"
               onClick={handleClearAllColumns}
-              className="rounded px-2.5 py-1 text-xs font-medium border border-border hover:bg-surface-elevated text-ink-soft"
+              className="btn btn-secondary btn-sm"
             >
               Limpar Seleção
             </button>
@@ -655,7 +655,7 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
                 <h3 className="text-base font-semibold text-ink">
                   4. Pré-visualização dos Dados Filtrados
                 </h3>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
+                <span className="rounded-full bg-status-positive-soft px-2.5 py-0.5 text-xs font-medium text-status-positive-text border border-status-positive">
                   {totalCount} {totalCount === 1 ? "registro encontrado" : "registros encontrados"}
                 </span>
                 {previewLoading && (
@@ -684,8 +684,8 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         </div>
 
         {lastExportCount != null && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 border border-emerald-200">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-status-positive-soft p-3 text-xs text-status-positive-text border border-status-positive">
+            <CheckCircle2 className="h-4 w-4 text-status-positive-text flex-shrink-0" />
             <span>
               Arquivo CSV com <strong>{lastExportCount} registros</strong> gerado e baixado com sucesso!
               Codificação UTF-8 com BOM (compatível nativamente com Microsoft Excel PT-BR).
@@ -694,8 +694,8 @@ export function ReportExportClient({ metadata }: ReportExportClientProps) {
         )}
 
         {exportError && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-800 border border-red-200">
-            <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-status-negative-soft p-3 text-xs text-status-negative-text border border-status-negative">
+            <AlertCircle className="h-4 w-4 text-status-negative-text flex-shrink-0" />
             <span>{exportError}</span>
           </div>
         )}

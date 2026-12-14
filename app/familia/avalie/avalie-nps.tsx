@@ -43,7 +43,7 @@ export function AvalieNps({ patientId, alreadyAnswered }: { patientId: string; a
           </div>
           <div className="flex flex-wrap gap-1.5">
             {Array.from({ length: 11 }, (_, n) => (
-              <button
+              <button /* ui-exempt: nota da escala NPS 0-10 (segmento de 32px), não é botão de ação */
                 key={n}
                 type="button"
                 onClick={() => setScore(n)}
@@ -68,7 +68,7 @@ export function AvalieNps({ patientId, alreadyAnswered }: { patientId: string; a
             rows={2}
             placeholder="Quer contar mais alguma coisa? (opcional)"
             aria-label="Comentário opcional"
-            className="w-full rounded border px-3 py-2 text-sm"
+            className="input"
           />
           {error && <p role="alert" className="text-sm m-0" style={{ color: "var(--status-falta)" }}>{error}</p>}
           <button

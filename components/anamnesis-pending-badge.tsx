@@ -38,18 +38,18 @@ async function PendingBadge() {
   if (count === null || count === 0) return null;
 
   return (
-    <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50/90 p-3.5 shadow-2xs transition-all" role="alert" aria-live="polite">
+    <div className="mb-6 rounded-lg border border-status-pending bg-status-pending-soft/90 p-3.5 shadow-2xs transition-all" role="alert" aria-live="polite">
       <Link
         href="/supervisao"
-        className="flex items-center justify-between gap-3 text-sm no-underline text-amber-900 hover:text-amber-950"
+        className="flex items-center justify-between gap-3 text-sm no-underline text-status-pending-text hover:text-status-pending-text"
       >
         <div className="flex items-center gap-2.5">
-          <ShieldCheck size={18} className="text-amber-600 shrink-0" />
+          <ShieldCheck size={18} className="text-status-pending-text shrink-0" />
           <span className="font-medium">
             <strong>{count}</strong> {count === 1 ? "solicitação de anamnese aguardando" : "solicitações de anamnese aguardando"} validação clínica na Supervisão
           </span>
         </div>
-        <span className="text-xs font-semibold text-amber-700 underline shrink-0 hover:text-amber-900">
+        <span className="text-xs font-semibold text-status-pending-text underline shrink-0 hover:text-status-pending-text">
           Ver na Supervisão →
         </span>
       </Link>

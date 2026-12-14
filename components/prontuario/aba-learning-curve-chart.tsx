@@ -79,7 +79,7 @@ export function AbaLearningCurveChart({
         <select
           value={selectedProgramId}
           onChange={(e) => setSelectedProgramId(e.target.value)}
-          className="rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink shadow-sm focus:outline-none"
+          className="input"
         >
           {programsData.map((p) => (
             <option key={p.id} value={p.id}>
@@ -96,7 +96,7 @@ export function AbaLearningCurveChart({
           </span>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-2xl font-bold text-ink">{lastPct}%</span>
-            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="text-xs font-medium text-status-positive-text">
               Independente
             </span>
           </div>
@@ -115,8 +115,8 @@ export function AbaLearningCurveChart({
           <span
             className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
               selectedProgram.status === "dominado"
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                ? "bg-status-positive-soft text-status-positive-text"
+                : "bg-status-pending-soft text-status-pending-text"
             }`}
           >
             {selectedProgram.status === "dominado"
@@ -143,11 +143,11 @@ export function AbaLearningCurveChart({
           </span>
           <div className="flex items-center gap-4 text-xs">
             <span className="flex items-center gap-1.5 text-ink-soft">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              <span className="h-2.5 w-2.5 rounded-full bg-status-positive"></span>
               Acertos Independentes (%)
             </span>
             <span className="flex items-center gap-1.5 text-ink-soft">
-              <span className="h-0.5 w-4 bg-amber-500 border-t border-dashed"></span>
+              <span className="h-0.5 w-4 bg-status-pending border-t border-dashed"></span>
               Meta de Domínio (80%)
             </span>
           </div>
@@ -212,7 +212,7 @@ export function AbaLearningCurveChart({
                   cx={pt.x}
                   cy={pt.y}
                   r="5"
-                  className="fill-emerald-500 stroke-paper stroke-2 group-hover:r-7 transition-all"
+                  className="fill-status-positive stroke-paper stroke-2 group-hover:r-7 transition-all"
                 />
                 <text
                   x={pt.x}
@@ -247,7 +247,7 @@ export function AbaLearningCurveChart({
               >
                 <div className="flex justify-between font-medium text-ink">
                   <span>Data: {s.date}</span>
-                  <span className="text-emerald-600 dark:text-emerald-400">
+                  <span className="text-status-positive-text">
                     {Math.round((s.correctIndependent / s.totalTrials) * 100)}%
                   </span>
                 </div>

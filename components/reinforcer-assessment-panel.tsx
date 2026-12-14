@@ -34,7 +34,7 @@ function formatDate(iso: string): string {
 function magnitudeBadgeClass(total: number): string {
   if (total < 0) return "border-status-negative-border bg-status-negative-bg text-status-negative-text";
   if (total === 0) return "border-paper-line-strong bg-paper-subtle text-ink-faint";
-  if (total <= 2) return "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200";
+  if (total <= 2) return "border-status-pending bg-status-pending-soft text-status-pending-text";
   if (total <= 4) return "border-accent-2-300 bg-accent-2-100 text-accent-2-700";
   return "border-status-positive-border bg-status-positive-bg text-status-positive-text";
 }
@@ -178,7 +178,7 @@ export function ReinforcerAssessmentPanel({
                       onChange={(e) => updateName(item.id, e.target.value)}
                       placeholder={`Ex.: Item ${index + 1}`}
                       aria-label={`Nome do item ${index + 1}`}
-                      className="w-full rounded-md border border-paper-line-strong bg-paper px-2.5 py-2 text-xs text-ink"
+                      className="input"
                     />
                   </td>
                   {REINFORCER_REACTIONS.map((r) => {
@@ -214,7 +214,7 @@ export function ReinforcerAssessmentPanel({
                     )}
                   </td>
                   <td className="p-1.5 text-center">
-                    <button
+                    <button /* ui-exempt: ícone de remover linha */
                       type="button"
                       onClick={() => removeRow(item.id)}
                       disabled={rows.length <= 1}
@@ -287,7 +287,7 @@ export function ReinforcerAssessmentPanel({
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Ex.: Saciedade rápida com massinha; preferência por cores vibrantes e sons musicais..."
-            className="mt-1.5 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-xs text-ink"
+            className="input mt-1.5"
           />
         </label>
       </div>

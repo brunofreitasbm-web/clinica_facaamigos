@@ -76,7 +76,7 @@ function InactivateConfirmModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-rose-100 dark:bg-rose-950/80 p-3 text-rose-600 dark:text-rose-400">
+          <div className="rounded-full bg-status-negative-soft p-3 text-status-negative-text">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div>
@@ -95,7 +95,7 @@ function InactivateConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-lg border border-paper-line-strong bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-line transition-colors disabled:opacity-50 cursor-pointer"
+            className="btn btn-secondary btn-sm disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -103,7 +103,7 @@ function InactivateConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isPending}
-            className="inline-flex items-center justify-center rounded-lg bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white px-4 py-2 text-sm font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="btn btn-danger"
           >
             {isPending ? "Inativando..." : "Confirmar Inativação"}
           </button>
@@ -114,9 +114,9 @@ function InactivateConfirmModal({
 }
 
 const PILL_TONE_CLASS: Record<PillTone, string> = {
-  urgent: "border-rose-200 bg-rose-50 text-rose-800",
-  missing: "border-amber-200 bg-amber-50 text-amber-800",
-  progress: "border-sky-200 bg-sky-50 text-sky-800",
+  urgent: "border-status-negative bg-status-negative-soft text-status-negative-text",
+  missing: "border-status-pending bg-status-pending-soft text-status-pending-text",
+  progress: "border-teal-300 bg-teal-100 text-teal-800",
 };
 
 /**
@@ -127,7 +127,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
   if (pills.length === 0) return null;
   const { shown, extra } = visiblePills(pills, 2);
   return (
-    <button
+    <button /* ui-exempt: avatar clicável, botão redondo sem rótulo */
       type="button"
       onClick={(e) => {
         e.stopPropagation();
@@ -136,7 +136,7 @@ function PillsButton({ pills, onOpen }: { pills: PatientPill[]; onOpen: () => vo
       onKeyDown={(e) => e.stopPropagation()}
       title={pills.map((p) => p.detail).join("\n")}
       aria-label={`Resolver ${pills.length} ${pills.length === 1 ? "pendência" : "pendências"}`}
-      className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] cursor-pointer"
+      className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-chart cursor-pointer"
     >
       {shown.map((pill) => (
         <span key={pill.key} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PILL_TONE_CLASS[pill.tone]}`}>
@@ -186,7 +186,7 @@ const PatientListItem = React.memo(function PatientListItem({
       }}
       role="button"
       tabIndex={0}
-      className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-[#841B4D]/5 hover:border-[#841B4D]/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
+      className="group flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-paper-line-strong bg-paper/70 px-4 py-3 text-sm transition-all duration-150 hover:bg-chart/5 hover:border-chart/40 hover:shadow-xs cursor-pointer gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 flex-1 group/link">
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -198,7 +198,7 @@ const PatientListItem = React.memo(function PatientListItem({
             size="md"
             subtitle={
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
-                <span className="group-hover/link:text-[#841B4D] transition-colors font-medium">
+                <span className="group-hover/link:text-chart transition-colors font-medium">
                   {patient.journey_label}
                 </span>
                 {patient.guardian_name && (
@@ -226,7 +226,7 @@ const PatientListItem = React.memo(function PatientListItem({
         {/* Coluna 3: pendências (clicar abre o diálogo para resolver) e status */}
         <div className="shrink-0 flex items-center gap-2">
           <PillsButton pills={patient.pills} onOpen={() => openSheet("pendencias")} />
-          <button
+          <button /* ui-exempt: avatar clicável, botão redondo sem rótulo */
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -234,7 +234,7 @@ const PatientListItem = React.memo(function PatientListItem({
             }}
             onKeyDown={(e) => e.stopPropagation()}
             title="Ver situação do paciente"
-            className="cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D]"
+            className="cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-chart"
           >
             <PatientStatusBadge status={patient.status || "ativo"} size="md" />
           </button>
@@ -267,7 +267,7 @@ const PatientListItem = React.memo(function PatientListItem({
                 setMoreOpen(false);
                 onInactivate(patient);
               }}
-              className="ml-3 text-xs text-status-negative-text"
+              className="btn btn-link ml-3 text-status-negative-text"
               aria-label="Inativar Paciente"
             >
               Inativar
@@ -279,7 +279,7 @@ const PatientListItem = React.memo(function PatientListItem({
                 setMoreOpen(false);
                 onDelete(patient);
               }}
-              className="ml-3 text-xs text-status-negative-text"
+              className="btn btn-link ml-3 text-status-negative-text"
               aria-label="Excluir Paciente"
             >
               Excluir
@@ -295,7 +295,7 @@ const PatientListItem = React.memo(function PatientListItem({
           aria-label="Mais ações"
           aria-expanded={moreOpen}
           title="Mais ações"
-          className="ml-2 rounded p-1.5 text-ink-faint hover:bg-paper-line hover:text-ink cursor-pointer"
+          className="btn btn-ghost btn-icon ml-2"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
@@ -467,7 +467,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-xl border border-paper-line-strong bg-paper p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-full bg-rose-100 dark:bg-rose-950/80 p-3 text-rose-600 dark:text-rose-400">
+              <div className="rounded-full bg-status-negative-soft p-3 text-status-negative-text">
                 <AlertTriangle className="h-6 w-6" />
               </div>
               <div>
@@ -493,7 +493,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isPending}
-                className="btn bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                className="btn btn-danger btn-sm"
               >
                 {isPending ? "Excluindo…" : "Excluir Paciente"}
               </button>
@@ -504,7 +504,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
 
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         <InteressadoRapidoDialog
-          triggerClassName="inline-flex items-center justify-center gap-2 rounded-lg bg-[#841B4D] hover:bg-[#6c163f] active:bg-[#541131] text-white px-5 py-2.5 text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#841B4D] focus-visible:ring-offset-2 shrink-0 cursor-pointer"
+          triggerClassName="btn btn-primary shrink-0"
           triggerContent={
             <>
               <UserPlus className="h-4 w-4 shrink-0" />
@@ -522,14 +522,14 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Buscar por nome, responsável, plano ou CPF... (Ctrl + K)"
-              className="w-full rounded-lg border border-paper-line-strong bg-paper/80 pl-10 pr-20 py-2.5 text-sm text-ink placeholder:text-ink-faint transition-all focus:border-[#841B4D] focus:bg-paper focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20"
+              className="input pl-10 pr-20"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
-                  className="p-1 rounded-md text-ink-faint hover:text-ink hover:bg-paper-line transition-colors cursor-pointer"
+                  className="btn btn-ghost btn-icon"
                   title="Limpar busca"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -551,7 +551,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-paper-line-strong bg-paper/80 pl-9 pr-8 py-2.5 text-sm text-ink font-medium transition-all focus:border-[#841B4D] focus:outline-none focus:ring-2 focus:ring-[#841B4D]/20 cursor-pointer appearance-none"
+              className="input pl-9 pr-8 cursor-pointer appearance-none"
             >
               <option value="todos">Todos os Status</option>
               <option value="pendencias">Com pendência</option>
@@ -605,7 +605,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                 setAgeFilter("");
                 setGenderFilter("");
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-paper-line-strong bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:border-[#841B4D] transition-all cursor-pointer"
+              className="btn btn-secondary btn-sm"
             >
               <X className="h-3.5 w-3.5" />
               Limpar filtros
@@ -642,7 +642,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="rounded border border-paper-line-strong bg-paper px-2 py-1 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-[#841B4D] cursor-pointer"
+                  className="input cursor-pointer w-auto"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -656,7 +656,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                     disabled={currentPage === 1}
-                    className="p-1.5 rounded border border-paper-line-strong bg-paper text-ink hover:bg-paper-line transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="btn btn-secondary btn-sm"
                     title="Página Anterior"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -668,7 +668,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                     disabled={currentPage === totalPages}
-                    className="p-1.5 rounded border border-paper-line-strong bg-paper text-ink hover:bg-paper-line transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="btn btn-secondary btn-sm"
                     title="Próxima Página"
                   >
                     <ChevronRight className="h-4 w-4" />

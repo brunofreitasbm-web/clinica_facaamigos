@@ -39,12 +39,14 @@ const VARIANTS: Record<LogoVariant, { file: string; ratio: number; label: string
   wordmark: { file: "facaamigos-wordmark", ratio: 4388 / 773, label: "FaçaAmigos" },
 };
 
+// ui-exempt-start: cores oficiais de cada sub-marca (identidade visual fixa, vale também em PNG/impressão)
 const SUB_BRANDS: Record<LogoSubBrand, { text: string; color: string; letterSpacing: string; isTitleCase?: boolean; fontSizeRatio: number }> = {
   "playground-parque": { text: "PLAYGROUND · PARQUE SHOPPING", color: "#ED2162", letterSpacing: "0.18em", fontSizeRatio: 0.20 },
   "playground-bosque": { text: "PLAYGROUND · BOSQUE GRÃO-PARÁ", color: "#C58B24", letterSpacing: "0.12em", fontSizeRatio: 0.18 },
   "circuito-parque": { text: "CIRCUITO · PARQUE SHOPPING", color: "#23B5A6", letterSpacing: "0.22em", fontSizeRatio: 0.20 },
   "selecao-modulo": { text: "Sistema Operacional — Seleção de Módulo", color: "#065264", letterSpacing: "normal", isTitleCase: true, fontSizeRatio: 0.25 },
 };
+// ui-exempt-end
 
 const MIN_HEIGHT: Partial<Record<LogoVariant, number>> = {
   horizontal: 28,
@@ -118,6 +120,7 @@ export function Logo({
       {img}
       <span
         style={{
+          // ui-exempt: branco puro da versão monocromática do logo
           color: tone === "branco" ? "#FFFFFF" : sub.color,
           fontSize: `${fontSize}px`,
           letterSpacing: sub.letterSpacing,

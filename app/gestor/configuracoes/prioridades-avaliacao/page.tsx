@@ -25,7 +25,7 @@ export default async function PrioridadesAvaliacaoPage() {
     priority_level: r.priority_level,
     label: r.label,
     description: r.description || "",
-    color: r.color || "#6366f1",
+    color: r.color || "#6366f1", // ui-exempt: cor padrão gravada na prioridade
     active: r.active,
   }));
 

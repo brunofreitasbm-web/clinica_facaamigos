@@ -102,17 +102,16 @@ function resolveActive(pathname: string | null, items: readonly ModuleNavItem[],
 const MODULE_COLORS: Record<string, string> = {
   "Recepção": "var(--color-petroleo)",
   "Gestão": "var(--color-dark)",
-  "Faturamento": "var(--color-pink-hover)",
+  "Faturamento": "var(--color-status-positive-text)",
   "Coordenação": "var(--color-accent-2-700)",
   "Financeiro": "var(--color-neutral-800)",
-  "Acompanhamento Terapêutico": "color-mix(in srgb, var(--color-teal) 60%, #0b2a24)",
+  "Acompanhamento Terapêutico": "var(--color-teal-800)",
 };
 
 function Badge({ value, urgent }: { value: number; urgent?: boolean }) {
   return (
     <span
-      className={`ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums shadow-xs ${urgent ? "animate-pulse bg-status-negative text-white" : ""}`}
-      style={urgent ? undefined : { background: "#FFFFFF", color: "#0F172A" }}
+      className={`ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-nav-badge shadow-xs ${urgent ? "animate-pulse bg-status-negative text-white" : "bg-white text-ink"}`}
     >
       {value}
     </span>
@@ -153,11 +152,10 @@ export function ModuleHeader({
     color: isCurrent ? "var(--color-on-accent)" : "var(--color-on-accent-soft)",
     background: isCurrent ? "color-mix(in srgb, var(--color-on-accent) 14%, transparent)" : "transparent",
     borderBottom: isCurrent ? "3px solid var(--color-on-accent)" : "3px solid transparent",
-    opacity: isCurrent ? 1 : 0.85,
-  });
+    });
 
   const itemClass =
-    "flex min-h-[40px] items-center gap-1.5 rounded-t-md px-3 py-1.5 text-[13px] font-semibold no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "flex min-h-[44px] items-center gap-1.5 rounded-t-md px-3 py-1.5 text-nav-item no-underline transition-all duration-150 active:scale-95 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
     <div className="sticky top-0 z-20 shrink-0 print:hidden">
@@ -223,7 +221,7 @@ export function ModuleHeader({
             background: isCurrent ? moduleColor : "var(--color-neutral-100)",
             color: isCurrent ? "#fff" : "var(--color-ink)",
           };
-          const cls = "inline-flex items-center justify-center min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-all duration-150 active:scale-95 shadow-2xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+          const cls = "inline-flex items-center justify-center min-h-[44px] rounded-full px-3.5 py-1.5 text-nav-compact no-underline transition-all duration-150 active:scale-95 shadow-2xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
           return isTab(item) ? (
             <button key={item.key} type="button" onClick={item.onSelect} aria-pressed={isCurrent} className={cls} style={style}>

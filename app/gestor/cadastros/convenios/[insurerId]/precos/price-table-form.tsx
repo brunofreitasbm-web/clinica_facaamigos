@@ -34,7 +34,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           id="procedure_code"
           name="procedure_code"
           required
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="flex-1">
@@ -48,7 +48,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           id="procedure_name"
           name="procedure_name"
           required
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-32">
@@ -62,7 +62,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           step="0.01"
           inputMode="decimal"
           required
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-40">
@@ -77,7 +77,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           name="valid_from"
           type="date"
           required
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-40">
@@ -91,7 +91,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           id="valid_to"
           name="valid_to"
           type="date"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-28">
@@ -108,7 +108,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           type="number"
           min="1"
           title="Duração prevista no contrato do convênio, só para referência de faturamento — não é a duração real da sessão executada na clínica."
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-36">
@@ -123,7 +123,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           name="max_sessions_per_guide"
           type="number"
           min="1"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-36">
@@ -138,7 +138,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           name="medical_order_validity_months"
           type="number"
           min="1"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="sm:w-36">
@@ -153,7 +153,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           name="guide_validity_days"
           type="number"
           min="1"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="flex items-center gap-2 sm:w-48">
@@ -179,7 +179,7 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           id="session_frequency_note"
           name="session_frequency_note"
           placeholder="Ex.: limitado a 1 sessão/semana"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <div className="flex-1 sm:min-w-64">
@@ -193,13 +193,13 @@ export function PriceTableForm({ insurerId }: { insurerId: string }) {
           id="escalation_rule"
           name="escalation_rule"
           placeholder="Ex.: acima de 20 sessões exige reavaliação médica"
-          className="mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink"
+          className="input mt-1"
         />
       </div>
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-md bg-chart px-4 py-2 text-sm font-medium text-paper disabled:opacity-50"
+        className="btn btn-primary btn-sm disabled:opacity-50"
       >
         {isPending ? "Salvando…" : "Adicionar"}
       </button>

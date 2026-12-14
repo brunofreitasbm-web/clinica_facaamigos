@@ -21,6 +21,7 @@ type PlanPill =
   | { kind: "particular"; name: "Particular"; color: string }
   | { kind: "unknown"; name: null; color: null };
 
+// ui-exempt: cor de identificação do convênio (dado de domínio; o badge usa hex para compor transparência)
 const PARTICULAR_COLOR = "#64748b";
 
 function insurerOf(row: InsuranceRowForPlan) {

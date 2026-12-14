@@ -27,7 +27,7 @@ export function AppointmentTypeDialog({
   return (
     <>
       {isEdit ? (
-        <button type="button" className="text-xs text-chart" onClick={() => setOpen(true)}>
+        <button type="button" className="btn btn-link" onClick={() => setOpen(true)}>
           Editar
         </button>
       ) : (

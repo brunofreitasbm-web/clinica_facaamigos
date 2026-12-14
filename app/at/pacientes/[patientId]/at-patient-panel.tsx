@@ -98,7 +98,7 @@ export function AtPatientPanel({ data }: { data: AtPatientData }) {
           description="Acompanhamento Terapêutico (AT) em campo — escola, domicílio ou comunidade."
         />
 
-        {error && <p className="rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+        {error && <p className="rounded-md border border-status-negative bg-status-negative-soft p-3 text-xs text-status-negative-text">{error}</p>}
 
         <Section title="Escola">
           {data.school && (

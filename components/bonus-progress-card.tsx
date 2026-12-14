@@ -8,21 +8,21 @@ import {
 } from "@/lib/bonus-progress";
 
 const BAR_COLOR: Record<BonusProgressLevel, string> = {
-  eliminado: "#ef4444",
-  abaixo_esperado: "#ef4444",
-  em_desenvolvimento: "#dcae4e",
-  no_caminho_certo: "#dcae4e",
-  quase_la: "#dcae4e",
-  bonificado: "#28c880",
+  eliminado: "var(--color-status-negative)",
+  abaixo_esperado: "var(--color-status-negative)",
+  em_desenvolvimento: "var(--color-status-pending)",
+  no_caminho_certo: "var(--color-status-pending)",
+  quase_la: "var(--color-status-pending)",
+  bonificado: "var(--color-status-positive)",
 };
 
 const CHIP_STYLE: Record<BonusProgressLevel, { bg: string; text: string }> = {
-  eliminado: { bg: "rgba(239, 68, 68, 0.1)", text: "#b91c1c" },
-  abaixo_esperado: { bg: "rgba(239, 68, 68, 0.1)", text: "#b91c1c" },
-  em_desenvolvimento: { bg: "rgba(220, 174, 78, 0.15)", text: "#7c5a0b" },
-  no_caminho_certo: { bg: "rgba(220, 174, 78, 0.15)", text: "#7c5a0b" },
-  quase_la: { bg: "rgba(220, 174, 78, 0.15)", text: "#7c5a0b" },
-  bonificado: { bg: "rgba(40, 200, 128, 0.12)", text: "#0f7a4a" },
+  eliminado: { bg: "var(--color-status-negative-soft)", text: "var(--color-status-negative-text)" },
+  abaixo_esperado: { bg: "var(--color-status-negative-soft)", text: "var(--color-status-negative-text)" },
+  em_desenvolvimento: { bg: "var(--color-status-pending-soft)", text: "var(--color-status-pending-text)" },
+  no_caminho_certo: { bg: "var(--color-status-pending-soft)", text: "var(--color-status-pending-text)" },
+  quase_la: { bg: "var(--color-status-pending-soft)", text: "var(--color-status-pending-text)" },
+  bonificado: { bg: "var(--color-status-positive-soft)", text: "var(--color-status-positive-text)" },
 };
 
 /** Mesmo vocabulário do placar geral, com "sem_dado" a mais — só existe no nível de métrica individual. */
@@ -33,7 +33,7 @@ const ITEM_CHIP_STYLE: Record<ItemQualitativeLevel, { bg: string; text: string }
 
 const ITEM_BAR_COLOR: Record<ItemQualitativeLevel, string> = {
   ...BAR_COLOR,
-  sem_dado: "#c9c2b3",
+  sem_dado: "var(--color-neutral-400)",
 };
 
 /** Largura em degraus (não o contributionPct exato) — a barrinha de cada métrica também vira qualitativa, não um número. */
@@ -144,7 +144,7 @@ export function BonusProgressCard({ progress }: { progress: BonusProgress }) {
       <PercentileLadder level={progress.level} />
 
       {progress.eliminated && (
-        <p className="m-0 text-sm font-medium" style={{ color: "#b91c1c" }}>
+        <p className="m-0 text-sm font-medium" style={{ color: "var(--color-status-negative-text)" }}>
           Meta eliminatória não cumprida: {progress.eliminatedBy.join(", ")}. Isso zera a bonificação do mês
           mesmo com as outras métricas em dia.
         </p>

@@ -37,7 +37,7 @@ export function MarkPaidButton({ payoutId }: { payoutId: string }) {
         type="button"
         onClick={handleMarkPaid}
         disabled={isPending}
-        className="rounded-full border border-paper-line-strong px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink hover:bg-paper-subtle disabled:opacity-50"
+        className="btn btn-secondary btn-sm disabled:opacity-50"
       >
         {isPending ? "Marcando…" : "Marcar pago"}
       </button>

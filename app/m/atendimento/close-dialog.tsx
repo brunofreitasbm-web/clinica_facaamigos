@@ -59,7 +59,7 @@ export function CloseDialog({
             {OUTCOME_OPTIONS.map((option) => {
               const active = outcome === option.value;
               return (
-                <button
+                <button /* ui-exempt: opção de escolha única (segmento), não é botão de ação */
                   key={option.value}
                   type="button"
                   onClick={() => setOutcome(option.value)}
@@ -100,8 +100,7 @@ export function CloseDialog({
           </button>
           <button
             type="button"
-            className="rounded-full px-5 font-bold text-white"
-            style={{ minHeight: 48, background: "var(--color-error)", opacity: outcome ? 1 : 0.55 }}
+            className="btn btn-danger"
             disabled={!outcome || isPending}
             onClick={handleConfirm}
           >

@@ -25,7 +25,7 @@ export async function NpsAlertsBadge() {
   return (
     <span
       className="flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
-      style={{ background: "var(--color-status-negative, #d92d20)", color: "#fff" }}
+      style={{ background: "var(--color-status-negative)", color: "#fff" }}
     >
       {count}
     </span>

@@ -55,7 +55,7 @@ export function MonthlyTabs({
                     ? "bg-status-negative text-white animate-pulse"
                     : isActive
                     ? "bg-white/25 text-white"
-                    : "bg-[#D4D4D4] text-[#1F1F1F]"
+                    : "bg-neutral-300 text-neutral-900"
                 }`}
               >
                 {tab.count}

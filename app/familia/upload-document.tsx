@@ -51,9 +51,9 @@ export function UploadDocument({ patientId }: { patientId: string }) {
 
             {sent ? (
               <>
-                <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 mb-4 text-emerald-900 text-sm">
+                <div className="p-4 rounded-md bg-status-positive-soft border border-status-positive mb-4 text-status-positive-text text-sm">
                   <p className="font-semibold mb-1">✓ Documento enviado!</p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-status-positive-text">
                     A recepção vai conferir e liberar quando processar seu envio.
                   </p>
                 </div>
@@ -108,7 +108,7 @@ export function UploadDocument({ patientId }: { patientId: string }) {
 
                 <div className="field">
                   <label className="font-semibold text-xs text-ink-soft mb-1 block">Arquivo *</label>
-                  <div className="relative border border-dashed border-gray-300 rounded-md p-3 text-center bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <div className="relative border border-dashed border-neutral-300 rounded-md p-3 text-center bg-neutral-100 hover:bg-neutral-100 transition-colors">
                     <input
                       type="file"
                       name="file"
@@ -121,9 +121,9 @@ export function UploadDocument({ patientId }: { patientId: string }) {
                         setSelectedFileName(file ? file.name : null);
                       }}
                     />
-                    <span className="text-xs text-gray-600 block">
+                    <span className="text-xs text-ink-soft block">
                       {selectedFileName ? (
-                        <span className="font-semibold text-amber-800">📄 {selectedFileName}</span>
+                        <span className="font-semibold text-status-pending-text">📄 {selectedFileName}</span>
                       ) : (
                         "📎 Clique para escolher um arquivo (PDF, JPG, PNG)"
                       )}
@@ -133,7 +133,7 @@ export function UploadDocument({ patientId }: { patientId: string }) {
 
                 {error && <p style={{ fontSize: 12, color: "var(--status-falta)" }}>{error}</p>}
 
-                <div className="dialog-actions pt-2 border-t border-gray-100">
+                <div className="dialog-actions pt-2 border-t border-neutral-100">
                   <button type="button" className="btn btn-secondary" onClick={close} disabled={isPending}>
                     Cancelar
                   </button>

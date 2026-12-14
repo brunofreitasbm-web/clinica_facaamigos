@@ -10,6 +10,7 @@ import type { ClinicIdentity } from "@/lib/clinic-identity";
  * (app/at/pacientes/[patientId]/at-actions.ts:generateSchoolReport).
  */
 
+// ui-exempt-start: react-pdf não lê variável CSS, o hex é exigido
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#1a1a1a" },
   title: { fontSize: 12, fontWeight: 700, marginTop: 8, marginBottom: 12 },
@@ -23,6 +24,7 @@ const styles = StyleSheet.create({
   entryMeta: { color: "#555", marginTop: 2 },
   signature: { marginTop: 32, borderTop: "1 solid #999", paddingTop: 6, width: 260 },
 });
+// ui-exempt-end
 
 const LOCATION_LABEL: Record<string, string> = {
   escola: "Escola",

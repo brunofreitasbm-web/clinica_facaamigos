@@ -1,0 +1,146 @@
+{
+  "actions": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "api": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "app-raiz": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "assinar": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "at": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "auth": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "checkin": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "components": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "conta": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "esqueci-senha": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "familia": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "faturamento": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "ficha": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "financeiro": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "gestor": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "lib": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "login": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "m": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "primeiro-acesso": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "recadastro": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "recepcao": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "supervisao": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "terapeuta": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  },
+  "trocar-senha": {
+    "raw-color": 0,
+    "hex-color": 0,
+    "bare-button": 0,
+    "bare-field": 0
+  }
+}
