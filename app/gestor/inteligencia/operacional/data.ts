@@ -1,4 +1,4 @@
-import { ACTIVE_PATIENT_STATUSES } from "@/lib/patient-status";
+import { countPatientStages, type PatientStage } from "@/lib/patient-status";
 import { APPOINTMENT_STATUS_STYLE } from "@/lib/appointment-status-style";
 import { WEEKDAY_SHORT_SUN_FIRST as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { currentMonthRange } from "@/app/gestor/data";
@@ -12,7 +12,7 @@ export type RoomBar = { label: string; hours: number };
 export type TherapistSlaBar = { label: string; ratePct: number | null; realized: number };
 
 export type DashboardMetrics = {
-  activePatients: number;
+  patientStages: Record<PatientStage, number>;
   therapistsUnderContract: number;
   sessionsThisMonth: number;
   roomOccupancyPct: number | null;
@@ -27,9 +27,10 @@ export type DashboardMetrics = {
 export async function getDashboardMetrics(supabase: Supa, clinicId: string): Promise<DashboardMetrics> {
   const { startISO, endISO } = currentMonthRange();
 
-  const [{ count: activePatients }, { data: contracts }, { data: monthAppointments }, { data: rooms }] =
+  const [{ data: patients }, { data: devolutivas }, { data: contracts }, { data: monthAppointments }, { data: rooms }] =
     await Promise.all([
-      supabase.from("patients").select("id", { count: "exact", head: true }).eq("clinic_id", clinicId).in("status", [...ACTIVE_PATIENT_STATUSES]),
+      supabase.from("patients").select("id, status, evaluated_at").eq("clinic_id", clinicId),
+      supabase.from("meetings").select("patient_id, patients!inner(clinic_id)").eq("kind", "devolutiva").eq("patients.clinic_id", clinicId),
       supabase
         .from("therapist_contracts")
         .select("profile_id, valid_from, valid_to, profiles!inner(clinic_id)")
@@ -145,7 +146,7 @@ export async function getDashboardMetrics(supabase: Supa, clinicId: string): Pro
   const nps = scores.length > 0 ? Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length) : null;
 
   return {
-    activePatients: activePatients ?? 0,
+    patientStages: countPatientStages(patients ?? [], new Set((devolutivas ?? []).map((m) => m.patient_id))),
     therapistsUnderContract: new Set((contracts ?? []).map((c) => c.profile_id)).size,
     sessionsThisMonth: monthList.filter((a) => a.status === "realizada").length,
     roomOccupancyPct,
