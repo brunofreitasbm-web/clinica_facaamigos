@@ -38,3 +38,21 @@ test("token certo lista só tools somente-leitura da clínica", async () => {
     assert.equal(t.annotations.readOnlyHint, true);
   }
 });
+
+test("token de escrita expõe as tools de edição (com confirmação); token de leitura não", async () => {
+  process.env.MCP_WRITE_TOKEN = "w".repeat(40);
+  const names = async (token: string) => {
+    const r = await POST(rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }), ctx(token));
+    assert.equal(r.status, 200);
+    const text = await r.text();
+    const json = JSON.parse(text.includes("\ndata:") || text.startsWith("event:") ? text.split("data:").pop()!.trim() : text);
+    return json.result.tools as { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties: Record<string, unknown> } }[];
+  };
+  const read = await names(process.env.MCP_ACCESS_TOKEN!);
+  assert.ok(read.every((t) => t.annotations.readOnlyHint), "token de leitura só pode ter tools somente-leitura");
+  const write = await names(process.env.MCP_WRITE_TOKEN!);
+  const edits = write.filter((t) => !t.annotations.readOnlyHint);
+  assert.deepEqual(edits.map((t) => t.name).sort(), ["clinica_atualizar_interessado", "clinica_confirmar_presenca", "clinica_registrar_interessado"]);
+  for (const t of edits) assert.ok("confirmar" in t.inputSchema.properties, `${t.name} deve exigir confirmar`);
+  assert.equal((await POST(rpc({ jsonrpc: "2.0", id: 4, method: "tools/list" }), ctx("errado"))).status, 404);
+});
