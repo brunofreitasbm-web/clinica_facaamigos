@@ -1,5 +1,5 @@
 // Tools de ESCRITA do MCP (fase 2): só existem no servidor do token de escrita (MCP_WRITE_TOKEN).
-// Cada uma pede confirmação (prévia → confirmar=true) e grava em audit_log.
+// Cada uma pede confirmação (prévia → confirmar=true) e grava em audit_log ANTES de alterar (falha fechada). Confirmar presença só vale para sessão comum (não avaliação/provisória/com check-in).
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,7 +16,7 @@ export function registerWriteTools(server: McpServer): void {
 
   async function audit(action: string, table: string, rowId: string, before: unknown, after: unknown) {
     const { error } = await db.from("audit_log").insert({ action, table_name: table, row_id: rowId, clinic_id: DEV_CLINIC_ID, actor_id: null, before: (before ?? null) as never, after: { via: "mcp", ...(after as object) } as never });
-    if (error) console.error("[mcp] audit_log falhou:", error.message);
+    if (error) throw new Error(`audit_log falhou: ${error.message}`); // falha fechada: sem registro, não grava
   }
 
   // Leitura de apoio: o assistente precisa achar o interessado para atualizar (sem telefone na resposta).
@@ -50,13 +50,12 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
       return { preview: `Novo interessado: ${a.nome_responsavel} (tel. ${a.telefone})${a.idade_crianca ? `, criança ${a.idade_crianca}` : ""}${a.mensagem ? `. Mensagem: "${a.mensagem}"` : ""}. Entra na fila da recepção como 'novo'.` };
     },
     async (a) => {
-      const { data, error } = await db
+      const id = crypto.randomUUID();
+      await audit("mcp_registrar_interessado", "site_leads", id, null, { nome: a.nome_responsavel });
+      const { error } = await db
         .from("site_leads")
-        .insert({ clinic_id: DEV_CLINIC_ID, responsavel_nome: a.nome_responsavel, telefone: a.telefone, crianca_idade: a.idade_crianca ?? null, mensagem: a.mensagem ?? null, origem: "assistente_ia", status: "novo" })
-        .select("id")
-        .single();
-      if (error || !data) throw new Error(error?.message ?? "insert falhou");
-      await audit("mcp_registrar_interessado", "site_leads", data.id, null, { nome: a.nome_responsavel });
+        .insert({ id, clinic_id: DEV_CLINIC_ID, responsavel_nome: a.nome_responsavel, telefone: a.telefone, crianca_idade: a.idade_crianca ?? null, mensagem: a.mensagem ?? null, origem: "assistente_ia", status: "novo" })
+      if (error) throw new Error(error.message);
       return `Interessado "${a.nome_responsavel}" registrado na fila da recepção.`;
     },
   );
@@ -92,9 +91,9 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
         patch.status = a.novo_status;
         if (a.novo_status !== "em_contato") patch.atendido_em = new Date().toISOString();
       }
+      await audit("mcp_atualizar_interessado", "site_leads", l.id, { status: l.status }, { status: a.novo_status ?? l.status, observacao: Boolean(a.observacao) });
       const { error } = await db.from("site_leads").update(patch).eq("id", l.id);
       if (error) throw new Error(error.message);
-      await audit("mcp_atualizar_interessado", "site_leads", l.id, { status: l.status }, { status: a.novo_status ?? l.status, observacao: Boolean(a.observacao) });
       return `Interessado ${l.responsavel_nome} atualizado${a.novo_status ? ` (${a.novo_status.replace("_", " ")})` : ""}.`;
     },
   );
@@ -113,6 +112,9 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
       .select("id, starts_at, discipline, status")
       .eq("patient_id", r.patient.id)
       .eq("status", "agendada")
+      .eq("is_evaluation", false)
+      .eq("is_provisional", false)
+      .is("checkin_at", null)
       .gte("starts_at", dayStartIso(dia))
       .lt("starts_at", dayStartIso(addDaysYmd(dia, 1)))
       .order("starts_at");
@@ -136,9 +138,16 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
     async (a) => {
       const f = await findSession(a);
       if ("error" in f) throw new Error(f.error as string);
-      const { error } = await db.from("appointments").update({ status: "confirmada", confirmed_at: new Date().toISOString(), confirmed_via: "assistente_ia" }).eq("id", f.session.id).eq("status", "agendada");
-      if (error) throw new Error(error.message);
       await audit("mcp_confirmar_presenca", "appointments", f.session.id, { status: "agendada" }, { status: "confirmada" });
+      const { error } = await db
+        .from("appointments")
+        .update({ status: "confirmada", confirmed_at: new Date().toISOString(), confirmed_via: "assistente_ia" })
+        .eq("id", f.session.id)
+        .eq("status", "agendada")
+        .eq("is_evaluation", false)
+        .eq("is_provisional", false)
+        .is("checkin_at", null);
+      if (error) throw new Error(error.message);
       return `Sessão de ${f.patient.full_name} (${f.session.discipline}, ${fmtDT(f.session.starts_at)}) confirmada.`;
     },
   );
