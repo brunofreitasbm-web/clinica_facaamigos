@@ -92,8 +92,9 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
         if (a.novo_status !== "em_contato") patch.atendido_em = new Date().toISOString();
       }
       await audit("mcp_atualizar_interessado", "site_leads", l.id, { status: l.status }, { status: a.novo_status ?? l.status, observacao: Boolean(a.observacao) });
-      const { error } = await db.from("site_leads").update(patch).eq("id", l.id);
+      const { data: done, error } = await db.from("site_leads").update(patch).eq("id", l.id).select("id");
       if (error) throw new Error(error.message);
+      if (!done?.length) throw new Error("interessado não encontrado; nada foi alterado");
       return `Interessado ${l.responsavel_nome} atualizado${a.novo_status ? ` (${a.novo_status.replace("_", " ")})` : ""}.`;
     },
   );
@@ -139,15 +140,17 @@ Use antes de atualizar um interessado ou para "Quem está esperando retorno?".`,
       const f = await findSession(a);
       if ("error" in f) throw new Error(f.error as string);
       await audit("mcp_confirmar_presenca", "appointments", f.session.id, { status: "agendada" }, { status: "confirmada" });
-      const { error } = await db
+      const { data: updated, error } = await db
         .from("appointments")
         .update({ status: "confirmada", confirmed_at: new Date().toISOString(), confirmed_via: "assistente_ia" })
         .eq("id", f.session.id)
         .eq("status", "agendada")
         .eq("is_evaluation", false)
         .eq("is_provisional", false)
-        .is("checkin_at", null);
+        .is("checkin_at", null)
+        .select("id");
       if (error) throw new Error(error.message);
+      if (!updated?.length) throw new Error("a sessão mudou de situação antes da confirmação; nada foi alterado");
       return `Sessão de ${f.patient.full_name} (${f.session.discipline}, ${fmtDT(f.session.starts_at)}) confirmada.`;
     },
   );
