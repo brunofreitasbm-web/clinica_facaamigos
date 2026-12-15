@@ -31,7 +31,7 @@ export function AuthSessionManager() {
 
         // Logout diário das 19h (Brasília): derruba também a aba aberta. O signOut dispara SIGNED_OUT acima.
         if (sessaoVencidaPeloCorte(session.user?.last_sign_in_at)) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: "local" });
           return;
         }
 
