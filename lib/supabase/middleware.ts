@@ -53,7 +53,7 @@ export async function updateSession(request: NextRequest) {
 
     // Logout automático diário às 19h (Brasília): sessão iniciada antes do último corte cai, em todas as contas.
     if (user && sessaoVencidaPeloCorte(user.last_sign_in_at)) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       if (pathname !== LOGIN_PATH) {
         const expirada = NextResponse.redirect(new URL("/login?expired=true", request.url));
         response.cookies.getAll().forEach((cookie) => expirada.cookies.set(cookie));
@@ -88,7 +88,7 @@ export async function updateSession(request: NextRequest) {
       // Colaborador desativado (pelo gestor ou pelo Hub de Gestão) não entra nem com sessão aberta:
       // encerra a sessão e volta ao login com o aviso. O /login é público, então não há laço.
       if (isProfileBlocked(profile)) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         const blocked = NextResponse.redirect(new URL("/login?blocked=true", request.url));
         response.cookies.getAll().forEach((cookie) => blocked.cookies.set(cookie));
         return blocked;

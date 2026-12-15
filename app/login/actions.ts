@@ -112,7 +112,7 @@ export async function signIn(
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   try {
     (await cookies()).delete(COOKIE_RECADASTRO);
   } catch {
