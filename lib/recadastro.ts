@@ -17,8 +17,11 @@ const HUB_GESTAO_HOST = "gestao.institutofacaamigos.com.br";
 const TIMEOUT_MS = 3000;
 
 // Lida a cada chamada (não em tempo de build): ligar e desligar só exige mudar a configuração.
+// Além da chave, exige GESTAO_RECADASTRO_TELA=1: a tela gestao.html#recadastro ainda não existe no Hub,
+// e mandar a pessoa para lá a deixa presa na tela "Entrar" do Hub (e, depois de 7 dias, sem acesso ao
+// CRM). Quando o Hub publicar a tela, basta ligar GESTAO_RECADASTRO_TELA=1 na Vercel.
 function recadastroLigado(): boolean {
-  return process.env.GESTAO_RECADASTRO === "1";
+  return process.env.GESTAO_RECADASTRO === "1" && process.env.GESTAO_RECADASTRO_TELA === "1";
 }
 
 async function chamarHub(

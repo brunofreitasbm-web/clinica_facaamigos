@@ -16,8 +16,28 @@ import {
 const resposta = (corpo: unknown, status = 200) =>
   (async () => new Response(typeof corpo === "string" ? corpo : JSON.stringify(corpo), { status })) as typeof fetch;
 
+// O recadastro só fala com o Hub com a chave e a tela do Hub ligadas.
+const ligar = () => {
+  process.env.GESTAO_RECADASTRO = "1";
+  process.env.GESTAO_RECADASTRO_TELA = "1";
+};
+
 afterEach(() => {
   delete process.env.GESTAO_RECADASTRO;
+  delete process.env.GESTAO_RECADASTRO_TELA;
+});
+
+test("chave_ligada_sem_a_tela_do_hub_nao_manda_ninguem_para_la", async () => {
+  let chamadas = 0;
+  const f = (async () => {
+    chamadas++;
+    return new Response(JSON.stringify({ pendente: true, bloquear: true, dias_restantes: 0 }));
+  }) as typeof fetch;
+  process.env.GESTAO_RECADASTRO = "1";
+  assert.equal(await consultarStatusRecadastro("tok", f), null);
+  assert.equal(await pedirTicketRecadastro("tok", f), null);
+  assert.equal(chamadas, 0);
+  assert.equal(cookieDoStatus(null), "ok");
 });
 
 test("chave_desligada_devolve_null", async () => {
@@ -36,14 +56,14 @@ test("chave_desligada_devolve_null", async () => {
 test("chave_ligada_e_lida_a_cada_chamada", async () => {
   const f = resposta({ pendente: true, bloquear: false, dias_restantes: 3 });
   assert.equal(await consultarStatusRecadastro("tok", f), null);
-  process.env.GESTAO_RECADASTRO = "1";
+  ligar();
   assert.deepEqual(await consultarStatusRecadastro("tok", f), { pendente: true, bloquear: false, dias_restantes: 3 });
   delete process.env.GESTAO_RECADASTRO;
   assert.equal(await consultarStatusRecadastro("tok", f), null);
 });
 
 test("consulta envia action, sistema e Bearer", async () => {
-  process.env.GESTAO_RECADASTRO = "1";
+  ligar();
   let visto: { url: string; init: RequestInit } | null = null;
   const f = (async (url: string, init: RequestInit) => {
     visto = { url, init };
@@ -57,7 +77,7 @@ test("consulta envia action, sistema e Bearer", async () => {
 });
 
 test("timeout_ou_erro_devolve_null", async () => {
-  process.env.GESTAO_RECADASTRO = "1";
+  ligar();
   assert.equal(await consultarStatusRecadastro("tok", resposta({ error: "x" }, 401)), null);
   assert.equal(await consultarStatusRecadastro("tok", resposta({ error: "x" }, 500)), null);
   assert.equal(await consultarStatusRecadastro("tok", resposta("<html>nao e json")), null);
@@ -118,7 +138,7 @@ test("rotas_isentas_nunca_redirecionam", () => {
 });
 
 test("ticket_devolve_url_ou_null", async () => {
-  process.env.GESTAO_RECADASTRO = "1";
+  ligar();
   const url = "https://gestao.institutofacaamigos.com.br/#recadastro&c=abc";
   assert.equal(await pedirTicketRecadastro("tok", resposta({ url })), url);
   assert.equal(await pedirTicketRecadastro("tok", resposta({ pendente: false })), null);
@@ -132,7 +152,7 @@ test("ticket_devolve_url_ou_null", async () => {
 });
 
 test("ticket com host fora da lista vira null (sem open redirect)", async () => {
-  process.env.GESTAO_RECADASTRO = "1";
+  ligar();
   for (const url of [
     "https://evil.example.com/#recadastro&c=abc",
     "https://gestao.institutofacaamigos.com.br.evil.com/x",
