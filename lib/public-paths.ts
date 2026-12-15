@@ -27,6 +27,9 @@ export const PUBLIC_PREFIXES = [
   "/ficha",
   "/robots.txt",
   "/api/webhooks",
+  // MCP da clínica (consulta pelo Gemini): sem cookie de sessão; autentica por segredo no link
+  // (/api/mcp/<token>, env MCP_ACCESS_TOKEN) e devolve 404 sem o token certo.
+  "/api/mcp",
   "/api/twilio",
   // Cron do Asaas (x-cron-secret): emite boletos e concilia pagamentos.
   "/api/asaas",
