@@ -28,9 +28,11 @@ export function MetricasOperacionaisTab({ metrics, baseline }: { metrics: Dashbo
 
   return (
     <div className="space-y-8">
-      <section className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+      <section className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
         {/* Pacientes ativos e terapeutas em contrato são saldo de hoje: o banco não guarda o histórico. */}
-        <KpiCard label="Pacientes" value={metrics.activePatients} caption="ativos" comparison={computeVariation(null, null)} />
+        <KpiCard label="Autorização" value={metrics.patientStages.autorizacao} caption="aguardando autorização" comparison={computeVariation(null, null)} />
+        <KpiCard label="Anamnese" value={metrics.patientStages.anamnese} caption="anamnese feita, em avaliação" comparison={computeVariation(null, null)} />
+        <KpiCard label="Avaliação" value={metrics.patientStages.concluida} caption="concluída (devolutiva finalizada)" comparison={computeVariation(null, null)} />
         <KpiCard
           label="Equipe"
           value={metrics.therapistsUnderContract}

@@ -21,7 +21,8 @@ afterEach(() => {
 
 type MonthAppt = { id: string; status: string; room_id: string; therapist_id: string; starts_at: string; ends_at: string };
 type Scenario = {
-  activeCount?: number | null;
+  patientRows?: { id: string; status: string; evaluated_at: string | null }[];
+  devolutivas?: { patient_id: string }[];
   contracts?: { profile_id: string }[];
   month?: MonthAppt[];
   rooms?: { id: string; name: string }[];
@@ -40,7 +41,8 @@ async function run(s: Scenario, now = NOW) {
   freeze(now);
   const { getDashboardMetrics } = await import("@/app/gestor/inteligencia/operacional/data");
   const rules: Rule[] = [
-    { table: "patients", result: { count: s.activeCount === undefined ? 0 : s.activeCount } },
+    { table: "patients", result: { data: s.patientRows ?? [] } },
+    { table: "meetings", result: { data: s.devolutivas ?? [] } },
     { table: "therapist_contracts", result: { data: s.contracts ?? [] } },
     { table: "appointments", when: (c) => isMonth(c.select), result: { data: s.month ?? [] } },
     { table: "appointments", when: (c) => isWeek(c.select), result: { data: s.week ?? [] } },
@@ -61,18 +63,26 @@ const appt = (id: string, status: string, room: string, startsAt: string, hours 
 };
 
 describe("getDashboardMetrics: consultas e cards do topo", () => {
-  it("pacientes ativos = status ativo ou avaliação, da clínica, via count exato sem trazer linhas", async () => {
-    const { metrics, calls } = await run({ activeCount: 42 });
-    assert.equal(metrics.activePatients, 42);
+  it("etapas dos pacientes: devolutiva > anamnese > aguardando autorização; inativos e autorizados sem anamnese ficam fora", async () => {
+    const { metrics, calls } = await run({
+      patientRows: [
+        { id: "p1", status: "ativo", evaluated_at: "2026-11-01" }, // devolutiva
+        { id: "p2", status: "avaliacao", evaluated_at: "2026-11-02" }, // anamnese
+        { id: "p3", status: "interessado", evaluated_at: null }, // autorização
+        { id: "p4", status: "aguardando", evaluated_at: null }, // autorização
+        { id: "p5", status: "avaliacao", evaluated_at: null }, // fora
+        { id: "p6", status: "alta", evaluated_at: "2026-10-01" }, // fora
+      ],
+      devolutivas: [{ patient_id: "p1" }, { patient_id: "p6" }],
+    });
+    assert.deepEqual(metrics.patientStages, { autorizacao: 2, anamnese: 1, concluida: 1 });
     const c = calls.find((x) => x.table === "patients")!;
-    assert.equal(c.head, true);
     assert.equal(filterVal(c, "eq", "clinic_id"), "clinic-1");
-    assert.deepEqual(filterVal(c, "in", "status"), ["ativo", "avaliacao"]);
   });
 
-  it("count nulo vira 0", async () => {
-    const { metrics } = await run({ activeCount: null });
-    assert.equal(metrics.activePatients, 0);
+  it("sem pacientes tudo zera", async () => {
+    const { metrics } = await run({});
+    assert.deepEqual(metrics.patientStages, { autorizacao: 0, anamnese: 0, concluida: 0 });
   });
 
   it("terapeutas sob contrato = perfis distintos com contrato aberto (valid_to nulo) na clínica", async () => {
