@@ -149,6 +149,16 @@ export async function sendEvaluationOfferFromChat(
     .maybeSingle();
   if (!conversation?.patient_id) return { success: false, error: "Conversa sem paciente vinculado." };
 
+  // Mesma pré-condição do botão (guia ativa e vigente); oferta aberta e 1ª avaliação já feita o próprio disparo recusa.
+  const { data: guide } = await supabase
+    .from("authorizations")
+    .select("id, patient_insurance!inner(patient_id)")
+    .eq("patient_insurance.patient_id", conversation.patient_id)
+    .eq("status", "ativa")
+    .gte("valid_to", new Date().toISOString().slice(0, 10))
+    .limit(1);
+  if (!guide?.length) return { success: false, error: "Este paciente não tem guia ativa. Cadastre a guia antes de enviar os horários." };
+
   const { data: draft } = await supabase
     .from("registration_drafts")
     .select("id")
