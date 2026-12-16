@@ -6,6 +6,7 @@ import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { civilDateInTimeZone, minuteOfDayInTimeZone, nextCalendarDay, previousCalendarDay, zonedDateTimeToUtc } from "@/lib/timezone";
 import { timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
+import { loadTimeOffBusy } from "@/lib/professional-time-off";
 import { pickEvaluatorForSlot, type BusyRange, type OfferTherapist } from "@/lib/evaluation-offer-slots-pure";
 
 /**
@@ -38,7 +39,8 @@ export async function allocateEvaluator(
   const weekStartIso = zonedDateTimeToUtc(weekStart, "00:00", CLINIC_TIMEZONE).toISOString();
   const weekEndIso = zonedDateTimeToUtc(weekEnd, "00:00", CLINIC_TIMEZONE).toISOString();
 
-  const [availabilityRes, weekRes] = await Promise.all([
+  const toMsAt = (d: string, min: number) => zonedDateTimeToUtc(d, `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`, CLINIC_TIMEZONE).getTime();
+  const [availabilityRes, weekRes, timeOffBusy] = await Promise.all([
     admin
       .from("professional_availability")
       .select("profile_id, day_of_week, start_time, end_time")
@@ -52,6 +54,7 @@ export async function allocateEvaluator(
       .lt("starts_at", weekEndIso)
       .in("therapist_id", therapistIds)
       .not("status", "in", NON_OCCURRED_IN_FILTER),
+    loadTimeOffBusy(admin, clinicId, therapistIds, [date], toMsAt),
   ]);
   if (availabilityRes.error) throw new Error(`Falha ao ler a disponibilidade: ${availabilityRes.error.message}`);
   if (weekRes.error) throw new Error(`Falha ao ler a agenda: ${weekRes.error.message}`);
@@ -79,10 +82,10 @@ export async function allocateEvaluator(
     if (a.is_evaluation) weekLoad.set(a.therapist_id, (weekLoad.get(a.therapist_id) ?? 0) + 1);
   }
 
-  const toMs = (min: number) => zonedDateTimeToUtc(date, `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`, CLINIC_TIMEZONE).getTime();
+  const toMs = (min: number) => toMsAt(date, min);
   return pickEvaluatorForSlot({
     therapists,
-    busy,
+    busy: [...busy, ...timeOffBusy],
     weekLoad,
     dayOfWeek: weekdayOf(date),
     startMin,

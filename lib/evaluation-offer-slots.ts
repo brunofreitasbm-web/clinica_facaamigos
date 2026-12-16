@@ -8,6 +8,7 @@ import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { civilDateInTimeZone, minuteOfDayInTimeZone, nextCalendarDay, todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { WEEKDAY_SHORT_SUN_FIRST } from "@/lib/weekday-labels";
 import { loadClinicCalendar } from "@/lib/clinic-calendar";
+import { loadTimeOffBusy } from "@/lib/professional-time-off";
 import { minutesToHHMM, timeToMinutes, weekdayOf } from "@/lib/clinic-calendar-pure";
 import {
   buildOccupancy,
@@ -85,7 +86,8 @@ export async function computeEvaluationOfferSlots(
   const rangeStart = zonedDateTimeToUtc(days[0], "00:00", CLINIC_TIMEZONE).toISOString();
   const rangeEnd = zonedDateTimeToUtc(nextCalendarDay(days[days.length - 1]), "00:00", CLINIC_TIMEZONE).toISOString();
 
-  const [availabilityRes, busyRes, calendar] = await Promise.all([
+  const toUtcMs = (date: string, minutes: number) => zonedDateTimeToUtc(date, minutesToHHMM(minutes), CLINIC_TIMEZONE).getTime();
+  const [availabilityRes, busyRes, calendar, timeOffBusy] = await Promise.all([
     admin
       .from("professional_availability")
       .select("profile_id, day_of_week, start_time, end_time")
@@ -100,6 +102,7 @@ export async function computeEvaluationOfferSlots(
       .not("status", "in", NON_OCCURRED_IN_FILTER)
       .or(`therapist_id.in.(${therapistIds.join(",")}),room_id.in.(${roomIds.join(",")})`),
     loadClinicCalendar(admin, days[0], days[days.length - 1], clinicId),
+    loadTimeOffBusy(admin, clinicId, therapistIds, days, toUtcMs),
   ]);
 
   // Sem leitura da agenda não dá pra garantir que o horário está livre: erro
@@ -132,11 +135,12 @@ export async function computeEvaluationOfferSlots(
     days,
     therapists,
     roomIds,
-    busy,
+    // Bloqueios só entram aqui; a ocupação por turno (buildOccupancy) segue só com atendimentos.
+    busy: [...busy, ...timeOffBusy],
     businessHours: calendar.businessHours,
     closures: calendar.closures,
     nowMs,
-    toUtcMs: (date, minutes) => zonedDateTimeToUtc(date, minutesToHHMM(minutes), CLINIC_TIMEZONE).getTime(),
+    toUtcMs,
   });
 
   const windowed = filterByWindow(candidates, opts.anchorDate);
