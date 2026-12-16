@@ -226,3 +226,10 @@ test("paciente com guia ativa e sem oferta: próximo passo é enviar os horário
   assert.equal(buildCaseSummary({ ...leadBase, conversation: patient, offerPending: true }).next.kind, "send_offer");
   assert.equal(buildCaseSummary({ ...leadBase, conversation: patient, offerPending: false }).next.kind, "open_patient");
 });
+
+test("oferta parada vira 'Reenviar horários' e tem prioridade sobre as demais ações", () => {
+  const patient = { ...leadBase.conversation, kind: "patient" as const, patientId: "p1", patientStatus: "avaliacao" };
+  const next = buildCaseSummary({ ...leadBase, conversation: patient, offerStalled: true, offerPending: false }).next;
+  assert.equal(next.kind, "resend_offer");
+  assert.equal(next.label, "Reenviar horários");
+});

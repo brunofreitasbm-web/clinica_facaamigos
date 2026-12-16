@@ -60,3 +60,14 @@ test("sem avaliação feita ou marcada (cancelada, falta, remarcada ou nada): of
   assert.equal(isEvaluationAlreadyDone({ evaluated_at: null }, []), false);
   assert.equal(isEvaluationAlreadyDone(null, ["cancelada_familia", "cancelada_clinica", "cancelada_terapeuta", "remarcada", "falta_familia"]), false);
 });
+
+test("isOfferStalled: oferta aguardando a família com sessão ociosa ou de outro fluxo está parada", async () => {
+  const { isOfferStalled } = await import("../lib/evaluation-offer-session-pure.ts");
+  assert.equal(isOfferStalled("aguardando_escolha", "idle"), true);
+  assert.equal(isOfferStalled("aguardando_escolha", null), true);
+  assert.equal(isOfferStalled("aguardando_interesse", "faq"), true);
+  assert.equal(isOfferStalled("aguardando_escolha", "eval_offer"), false);
+  assert.equal(isOfferStalled("aguardando_supervisor", "idle"), false);
+  assert.equal(isOfferStalled("expirado", "idle"), false);
+  assert.equal(isOfferStalled(undefined, null), false);
+});
