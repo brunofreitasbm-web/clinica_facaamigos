@@ -192,3 +192,58 @@ export async function clearTherapistAvailability(profileId: string): Promise<Act
   revalidatePath("/supervisao/disponibilidade");
   return { success: true };
 }
+
+// `professional_time_off` (20261216120000) ainda não está em lib/database.types.ts.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LooseClient = import("@supabase/supabase-js").SupabaseClient<any>;
+
+/**
+ * Bloqueia a agenda de um terapeuta (ou de todos) em uma data/período, o dia
+ * inteiro ou numa janela de horário. O bot não oferece nem aloca nesse período.
+ * Não cancela atendimentos já marcados.
+ */
+export async function addTimeOff(formData: FormData): Promise<ActionResult> {
+  const profileId = String(formData.get("profile_id") ?? "") || null; // vazio = todos
+  const startDate = String(formData.get("start_date") ?? "");
+  const endDate = String(formData.get("end_date") ?? "") || startDate;
+  const reason = String(formData.get("reason") ?? "").trim();
+  const start = String(formData.get("start_time") ?? "") || null;
+  const end = String(formData.get("end_time") ?? "") || null;
+
+  const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  if (!isDate(startDate) || !isDate(endDate)) return { success: false, error: "Informe a data." };
+  if (endDate < startDate) return { success: false, error: "A data final precisa ser igual ou depois da inicial." };
+  if (!reason) return { success: false, error: "Informe o motivo (ex.: Férias, Congresso)." };
+  if ((start === null) !== (end === null)) return { success: false, error: "Informe início e fim, ou deixe os dois vazios para o dia inteiro." };
+  if (start && end && start >= end) return { success: false, error: "O horário de término precisa ser depois do início." };
+
+  const supabase = await createClient();
+  const denied = await assertManager(supabase);
+  if (denied) return { success: false, error: denied };
+
+  const { error } = await (supabase as unknown as LooseClient).from("professional_time_off").insert({
+    clinic_id: DEV_CLINIC_ID,
+    profile_id: profileId,
+    start_date: startDate,
+    end_date: endDate,
+    start_time: start,
+    end_time: end,
+    reason,
+  });
+  if (error) return { success: false, error: "Não foi possível salvar este bloqueio." };
+
+  revalidatePath("/supervisao/disponibilidade");
+  return { success: true };
+}
+
+export async function removeTimeOff(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const denied = await assertManager(supabase);
+  if (denied) return { success: false, error: denied };
+
+  const { error } = await (supabase as unknown as LooseClient).from("professional_time_off").delete().eq("id", id);
+  if (error) return { success: false, error: "Não foi possível remover este bloqueio." };
+
+  revalidatePath("/supervisao/disponibilidade");
+  return { success: true };
+}
