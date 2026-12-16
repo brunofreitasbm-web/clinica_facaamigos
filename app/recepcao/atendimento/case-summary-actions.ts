@@ -6,8 +6,13 @@ import { getSingleRegistrationDraft } from "@/lib/reception-queue";
 import { buildFilaItem, filaStageSummary } from "@/lib/fila/fila-model-pure";
 import { draftToFilaSource } from "@/lib/fila/fila-source";
 import type { CaseDraftInput } from "@/lib/atendimento/case-summary-pure";
+import { startEvaluationOffer } from "@/lib/evaluation-offer";
+import { isEvaluationAlreadyDone } from "@/lib/evaluation-offer-session-pure";
+import { OPEN_OFFER_STATUSES } from "@/lib/status-sets";
 
 export type CaseSummaryData = {
+  /** Guia ativa, sem oferta de horários aberta e sem 1ª avaliação marcada/feita. */
+  offerPending: boolean;
   draft: CaseDraftInput | null;
   patient: { fullName: string; birthDate: string | null } | null;
   insurance: { insurerName: string; planName: string | null }[];
@@ -50,15 +55,35 @@ export async function getCaseSummaryData(
         .maybeSingle()
     : { data: null };
 
-  const [draftFull, patientRes, insuranceRes] = await Promise.all([
+  // Guia ativa + nenhuma oferta aberta + nenhuma 1ª avaliação marcada/feita = a oferta de horários nunca saiu
+  // (ex.: guia entrou por fora do "Plano autorizou"). Sem isso o paciente some de todas as telas.
+  const pid = conversation.patient_id;
+  const today = new Date().toISOString().slice(0, 10);
+  const [draftFull, patientRes, insuranceRes, guideRes, openOfferRes, evalApptRes] = await Promise.all([
     latest ? getSingleRegistrationDraft(supabase, latest.id, DEV_CLINIC_ID) : Promise.resolve(null),
     conversation.patient_id
-      ? supabase.from("patients").select("full_name, birth_date").eq("id", conversation.patient_id).maybeSingle()
+      ? supabase.from("patients").select("full_name, birth_date, evaluated_at").eq("id", conversation.patient_id).maybeSingle()
       : Promise.resolve({ data: null }),
     conversation.patient_id
       ? supabase.from("patient_insurance").select("plan_name, insurers(name)").eq("patient_id", conversation.patient_id)
       : Promise.resolve({ data: [] }),
+    pid
+      ? supabase.from("authorizations").select("id, patient_insurance!inner(patient_id)").eq("patient_insurance.patient_id", pid).eq("status", "ativa").gte("valid_to", today).limit(1)
+      : Promise.resolve({ data: [] }),
+    pid
+      ? // evaluation_offers não está nos tipos gerados (mesmo cast de lib/evaluation-offer.ts).
+        (supabase as unknown as { from: (t: string) => any }) // eslint-disable-line @typescript-eslint/no-explicit-any
+          .from("evaluation_offers").select("id").eq("patient_id", pid).eq("offer_kind", "avaliacao").in("status", [...OPEN_OFFER_STATUSES]).limit(1)
+      : Promise.resolve({ data: [] }),
+    pid
+      ? supabase.from("appointments").select("status").eq("patient_id", pid).eq("is_evaluation", true)
+      : Promise.resolve({ data: [] }),
   ]);
+
+  const offerPending =
+    (guideRes.data ?? []).length > 0 &&
+    (openOfferRes.data ?? []).length === 0 &&
+    !isEvaluationAlreadyDone(patientRes.data, (evalApptRes.data ?? []).map((a) => a.status));
 
   const draft: CaseDraftInput | null = draftFull
     ? {
@@ -103,5 +128,36 @@ export async function getCaseSummaryData(
     draft,
     patient: patientRow ? { fullName: patientRow.full_name, birthDate: patientRow.birth_date } : null,
     insurance,
+    offerPending,
   };
+}
+
+/** Envia ao responsável a oferta de horários da 1ª avaliação (mesmo disparo do "Plano autorizou"). Idempotente. */
+export async function sendEvaluationOfferFromChat(
+  conversationId: string,
+): Promise<{ success: true } | { success: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada." };
+
+  const { data: conversation } = await supabase
+    .from("twilio_conversations")
+    .select("patient_id, phone_number")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (!conversation?.patient_id) return { success: false, error: "Conversa sem paciente vinculado." };
+
+  const { data: draft } = await supabase
+    .from("registration_drafts")
+    .select("id")
+    .eq("patient_id", conversation.patient_id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const res = await startEvaluationOffer({ patientId: conversation.patient_id, draftId: draft?.id ?? null });
+  if (res.status === "sent" || res.status === "duplicate") return { success: true };
+  return { success: false, error: res.error };
 }
