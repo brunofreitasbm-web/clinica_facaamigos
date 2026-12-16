@@ -100,11 +100,13 @@ export type CaseSummaryInput = {
   insurance: { insurerName: string; planName: string | null }[];
   /** Guia ativa e a oferta de horários da 1ª avaliação nunca saiu. */
   offerPending?: boolean;
+  /** Oferta de horários aberta, mas o bot parou de escutar o responsável (ver isOfferStalled). */
+  offerStalled?: boolean;
   nowMs: number;
 };
 
 type NextStep = {
-  kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "send_offer" | "none";
+  kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "send_offer" | "resend_offer" | "none";
   label: string;
   href?: string;
   note?: string;
@@ -169,7 +171,9 @@ export function buildCaseSummary(input: CaseSummaryInput): CaseSummaryView {
     : null;
 
   let next: NextStep = { kind: "none", label: "" };
-  if (record && c.patientId && input.offerPending) {
+  if (record && c.patientId && input.offerStalled) {
+    next = { kind: "resend_offer", label: "Reenviar horários", note: "O bot parou de entender as respostas da família. Reenvie os horários para ela escolher." };
+  } else if (record && c.patientId && input.offerPending) {
     next = { kind: "send_offer", label: "Enviar horários da 1ª avaliação", note: "Guia ativa, mas a família ainda não recebeu os horários." };
   } else if (record && c.patientId) {
     next = { kind: "open_patient", label: "Abrir ficha do paciente", href: `/recepcao/pacientes/${c.patientId}` };

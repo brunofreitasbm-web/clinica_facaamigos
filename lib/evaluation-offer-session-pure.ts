@@ -47,3 +47,12 @@ export function isEvaluationAlreadyDone(
   if (patient?.evaluated_at) return true;
   return evaluationAppointmentStatuses.some((s) => LIVE_EVALUATION_STATUSES.has(s));
 }
+
+/**
+ * Oferta de horários aberta cujo bot parou de escutar: respostas inválidas, pedido de atendente ou
+ * sessão do telefone trocada por outro fluxo. A oferta segue `aguardando_*`, mas a sessão não é mais
+ * `eval_offer`, então a resposta da família cai no "não entendi" do bot genérico.
+ */
+export function isOfferStalled(offerStatus: string | null | undefined, sessionFlow: string | null | undefined): boolean {
+  return (offerStatus === "aguardando_interesse" || offerStatus === "aguardando_escolha") && sessionFlow !== "eval_offer";
+}

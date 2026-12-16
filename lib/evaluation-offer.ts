@@ -26,7 +26,7 @@ import { recordBotMessage } from "@/lib/bot-outbound-log";
 import { captureResumeSnapshot } from "@/lib/handoff-resume-capture";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { computeEvaluationOfferSlots, type EvaluationOfferSlot } from "@/lib/evaluation-offer-slots";
-import { isEvaluationAlreadyDone, isPhoneFreeForOffer } from "@/lib/evaluation-offer-session-pure";
+import { isEvaluationAlreadyDone, isPhoneFreeForOffer, isOfferStalled } from "@/lib/evaluation-offer-session-pure";
 import { parseInterestReply, parseSlotReply } from "@/lib/evaluation-offer-reply-pure";
 import { OPEN_OFFER_STATUSES, OFFER_AWAITING_FAMILY_STATUSES } from "@/lib/status-sets";
 
@@ -857,6 +857,73 @@ export async function reofferAfterRejection(offerId: string): Promise<{ success:
     : "Precisamos reagendar a 1ª avaliação. 💙 Estas são as novas opções:";
   const send = await sendSlotList(row, slots, intro);
   return send.success ? { success: true } : { success: false, error: send.error };
+}
+
+/**
+ * Botão "Reenviar horários" do operador: devolve ao fluxo automático o responsável cuja oferta ficou parada.
+ * - aguardando_escolha: recalcula os horários livres, zera as respostas inválidas, renova o prazo de 48h,
+ *   recria a sessão e reenvia a lista.
+ * - aguardando_interesse: cancela a oferta parada e dispara um convite novo (template, vale fora das 24h).
+ * - aguardando_supervisor: recusa, já existe horário reservado esperando confirmação.
+ */
+export async function resumeStalledEvaluationOffer(patientId: string): Promise<{ success: true } | { success: false; error: string }> {
+  const admin = loose();
+  const { data } = await admin
+    .from("evaluation_offers")
+    .select("*")
+    .eq("patient_id", patientId)
+    .eq("offer_kind", "avaliacao")
+    .in("status", [...OPEN_OFFER_STATUSES])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = data as (OfferRow & { draft_id?: string | null }) | null;
+  if (!row) return { success: false, error: "Não há oferta de horários aberta para este paciente. Use Enviar horários da 1ª avaliação." };
+  if (row.status === "aguardando_supervisor") {
+    return { success: false, error: "O responsável já escolheu um horário. Confirme ou recuse o card provisório na Agenda 1ª Avaliação." };
+  }
+
+  // Tira a conversa da fila de "precisa de atendente": o responsável volta a ser atendido pelo fluxo.
+  await admin
+    .from("twilio_conversations")
+    .update({ is_bot_active: true, status: "open", escalation_reason: null, handoff_resume: null })
+    .eq("phone_number", row.phone_e164);
+
+  if (row.status === "aguardando_interesse") {
+    const cancelled = await cancelEvaluationOffer(row.id);
+    if (!cancelled.success) return { success: false, error: cancelled.error ?? "Não foi possível reiniciar a oferta." };
+    const res = await startEvaluationOffer({ patientId, draftId: row.draft_id ?? null });
+    return res.status === "sent" ? { success: true } : { success: false, error: res.status === "failed" ? res.error : "Não foi possível reenviar o convite." };
+  }
+
+  // Irmãos entram na oferta de quem recebeu a mensagem (sent_at preenchido); a deles não é reenviada sozinha.
+  if (!row.sent_at) {
+    return { success: false, error: "Este paciente está na oferta do irmão. Reenvie os horários pela conversa do primeiro irmão." };
+  }
+
+  const members = await findGroupMembers(admin, row.phone_e164, row.id);
+  const groupIds = [row.id, ...members.map((m) => m.id)];
+  const slots = await computeEvaluationOfferSlots(admin, row.clinic_id, { page: 0, groupSize: groupIds.length, ...slotOptionsForRow(row) });
+  if (slots.length === 0) return { success: false, error: "Nenhum horário livre agora. Agende manualmente ou tente de novo quando abrir vaga." };
+
+  const now = new Date().toISOString();
+  await admin
+    .from("evaluation_offers")
+    .update({ offered_slots: slots, page: 0, invalid_attempts: 0, offer_anchor_date: anchorOf(slots), sent_at: now, reminder_sent_at: null, last_error: null, updated_at: now })
+    .eq("id", row.id);
+  await admin.from("chatbot_sessions").upsert(
+    {
+      phone_number: row.phone_e164,
+      flow: EVAL_OFFER_FLOW,
+      lead_id: null,
+      current_step: STEP_CHOICE,
+      collected_data: { offer_id: row.id, offer_kind: "avaliacao", group_offer_ids: groupIds },
+      updated_at: now,
+    },
+    { onConflict: "phone_number" },
+  );
+  const send = await sendSlotList(row, slots, await groupIntro(admin, groupIds, "Vamos retomar o agendamento da 1ª avaliação. 💙 Escolha o melhor horário:"));
+  return send.success ? { success: true } : { success: false, error: send.error ?? "Não foi possível enviar a lista de horários." };
 }
 
 // ---------------------------------------------------------------------------
