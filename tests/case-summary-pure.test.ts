@@ -220,3 +220,9 @@ test("sem nome de criança nem contato, a manchete é o telefone formatado", () 
   });
   assert.equal(s.headline, "+55 91 98847-0999");
 });
+
+test("paciente com guia ativa e sem oferta: próximo passo é enviar os horários", () => {
+  const patient = { ...leadBase.conversation, kind: "patient" as const, patientId: "p1", patientStatus: "avaliacao" };
+  assert.equal(buildCaseSummary({ ...leadBase, conversation: patient, offerPending: true }).next.kind, "send_offer");
+  assert.equal(buildCaseSummary({ ...leadBase, conversation: patient, offerPending: false }).next.kind, "open_patient");
+});

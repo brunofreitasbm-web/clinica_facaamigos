@@ -98,11 +98,13 @@ export type CaseSummaryInput = {
   draft: CaseDraftInput | null;
   patient: { fullName: string; birthDate: string | null } | null;
   insurance: { insurerName: string; planName: string | null }[];
+  /** Guia ativa e a oferta de horários da 1ª avaliação nunca saiu. */
+  offerPending?: boolean;
   nowMs: number;
 };
 
 type NextStep = {
-  kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "none";
+  kind: "resolve_pendencies" | "open_authorization" | "open_patient" | "send_offer" | "none";
   label: string;
   href?: string;
   note?: string;
@@ -167,7 +169,9 @@ export function buildCaseSummary(input: CaseSummaryInput): CaseSummaryView {
     : null;
 
   let next: NextStep = { kind: "none", label: "" };
-  if (record && c.patientId) {
+  if (record && c.patientId && input.offerPending) {
+    next = { kind: "send_offer", label: "Enviar horários da 1ª avaliação", note: "Guia ativa, mas a família ainda não recebeu os horários." };
+  } else if (record && c.patientId) {
     next = { kind: "open_patient", label: "Abrir ficha do paciente", href: `/recepcao/pacientes/${c.patientId}` };
   } else if (draft) {
     if (draft.missingCount > 0) {

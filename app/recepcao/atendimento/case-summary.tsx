@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, ClipboardList, Copy, ExternalLink } from "lucide-react";
-import { getCaseSummaryData, type CaseSummaryData } from "./case-summary-actions";
+import { CalendarCheck, Check, ClipboardList, Copy, ExternalLink } from "lucide-react";
+import { getCaseSummaryData, sendEvaluationOfferFromChat, type CaseSummaryData } from "./case-summary-actions";
 import { formatConversationPhone } from "./format-phone";
 import { buildCaseSummary } from "@/lib/atendimento/case-summary-pure";
 import type { ConversationRow } from "@/lib/atendimento/types";
@@ -34,6 +34,8 @@ export function CaseSummary({
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [sending, startSending] = useTransition();
+  const [sendError, setSendError] = useState<string | null>(null);
   // Idade calculada contra um instante fixo por montagem: render puro, sem Date.now() solto.
   const [nowMs] = useState(() => Date.now());
 
@@ -71,6 +73,7 @@ export function CaseSummary({
         draft: data?.draft ?? null,
         patient: data?.patient ?? null,
         insurance: data?.insurance ?? [],
+        offerPending: data?.offerPending ?? false,
         nowMs,
       }),
     [conversation, data, nowMs],
@@ -172,6 +175,31 @@ export function CaseSummary({
               <ClipboardList size={14} aria-hidden />
               {resolving ? "Abrindo…" : next.label}
             </button>
+          )}
+          {next.kind === "send_offer" && (
+            <>
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => {
+                  setSendError(null);
+                  startSending(async () => {
+                    const res = await sendEvaluationOfferFromChat(conversation.id);
+                    if (res.success) setReloadKey((k) => k + 1);
+                    else setSendError(res.error);
+                  });
+                }}
+                className="btn btn-primary w-full justify-center gap-1.5 text-sm"
+              >
+                <CalendarCheck size={14} aria-hidden />
+                {sending ? "Enviando…" : next.label}
+              </button>
+              {sendError && (
+                <p role="alert" className="m-0 text-xs text-status-negative-text">
+                  {sendError}
+                </p>
+              )}
+            </>
           )}
           {(next.kind === "open_authorization" || next.kind === "open_patient") && next.href && (
             <Link href={next.href} className="btn btn-primary w-full justify-center gap-1.5 text-sm">
