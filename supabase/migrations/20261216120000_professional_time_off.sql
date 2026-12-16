@@ -26,8 +26,11 @@ create index idx_professional_time_off_clinic_dates
 
 alter table professional_time_off enable row level security;
 
+-- Motivo pode ser sensível (ex.: licença): só supervisão/gestão e o próprio terapeuta leem.
 create policy professional_time_off_read on professional_time_off for select
-  using (clinic_id = (select current_clinic_id()));
+  using (clinic_id = (select current_clinic_id())
+         and ((select app_current_role()) = any (array['supervisor','gestor'])
+              or profile_id = (select auth.uid())));
 create policy professional_time_off_manage_ins on professional_time_off for insert
   with check (clinic_id = (select current_clinic_id())
               and (select app_current_role()) = any (array['supervisor','gestor']));
