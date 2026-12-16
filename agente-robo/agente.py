@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 from conecta_portal import ConectaPortal, consultar_guia, msg_curta, preparar_cobranca, salvar_cobranca
 
-VERSAO = "1.7.3"
+VERSAO = "1.7.4"
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
 
@@ -59,7 +59,6 @@ CFG = {
     "CONDICAO_ATENDIMENTO": env("CONDICAO_ATENDIMENTO", "Paciente no local"),
     # Cobrança, passo 3: usados só quando o portal deixa o campo em branco.
     "TIPO_ATENDIMENTO_COBRANCA": env("TIPO_ATENDIMENTO_COBRANCA", "Terapias"),
-    "INDICACAO_ACIDENTE_COBRANCA": env("INDICACAO_ACIDENTE_COBRANCA", "Outros Acidentes"),
     "REGIME_ATENDIMENTO_COBRANCA": env("REGIME_ATENDIMENTO_COBRANCA", "Ambulatorial"),
 }
 

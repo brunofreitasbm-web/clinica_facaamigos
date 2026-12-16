@@ -1320,21 +1320,23 @@ def _escolher_na_lista(portal, page, rotulo, valor):
 def _passo3_cobranca(portal, page):
     """
     Passo 3 (Dados do Atendimento): em algumas guias o portal deixa em branco os campos
-    obrigatórios. O robô preenche só o que estiver vazio, com os valores da clínica (.env).
+    obrigatórios. Tipo e Regime: o robô preenche só o que estiver vazio (valores do .env).
+    Indicação Acidente é sempre "Não acidente" (regra da clínica), mesmo se o portal trouxer outra.
     """
     campos = (
-        ("Tipo de Atendimento", portal.cfg.get("TIPO_ATENDIMENTO_COBRANCA") or "Terapias"),
-        ("Indicação Acidente", portal.cfg.get("INDICACAO_ACIDENTE_COBRANCA") or "Outros Acidentes"),
-        ("Regime de Atendimento", portal.cfg.get("REGIME_ATENDIMENTO_COBRANCA") or "Ambulatorial"),
+        ("Tipo de Atendimento", portal.cfg.get("TIPO_ATENDIMENTO_COBRANCA") or "Terapias", False),
+        ("Indicação Acidente", "Não acidente", True),
+        ("Regime de Atendimento", portal.cfg.get("REGIME_ATENDIMENTO_COBRANCA") or "Ambulatorial", False),
     )
-    for rotulo, valor in campos:
+    for rotulo, valor, sempre in campos:
         try:
             label, grupo = portal._grupo(page, rotulo)
         except RuntimeError:
             continue
-        if _valor_lista(portal, grupo, label):
+        atual = _valor_lista(portal, grupo, label)
+        if atual and (not sempre or _sem_acento(atual).lower() == _sem_acento(valor).lower()):
             continue
-        portal.log(f"   passo 3: '{rotulo}' estava em branco; escolhendo '{valor}'.")
+        portal.log(f"   passo 3: '{rotulo}' {'estava em branco' if not atual else f'estava {atual}'}; escolhendo '{valor}'.")
         _escolher_na_lista(portal, page, rotulo, valor)
 
 
