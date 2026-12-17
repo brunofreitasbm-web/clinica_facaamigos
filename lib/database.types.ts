@@ -7521,6 +7521,8 @@ export type Database = {
           issued_by_role: string
           kind: string
           patient_id: string
+          playground_series_id: string | null
+          version: number | null
         }
         Insert: {
           clinic_id?: string
@@ -7532,6 +7534,8 @@ export type Database = {
           issued_by_role: string
           kind?: string
           patient_id: string
+          playground_series_id?: string | null
+          version?: number | null
         }
         Update: never
         Relationships: []

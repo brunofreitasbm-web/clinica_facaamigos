@@ -15,7 +15,8 @@ import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessme
 import { HelpHint } from "@/components/ui/help-hint";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
-import { PatientTabs, type EmittedReportRow } from "@/components/prontuario/patient-tabs";
+import { PatientTabs, type EmittedReportRow, type ReportVersionRow } from "@/components/prontuario/patient-tabs";
+import { sortReportJourney } from "@/lib/playground/report-version-pure";
 import { DocumentsTable } from "@/components/prontuario/documents-table";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
 import { checkHasPendingPtsNotice } from "@/components/prontuario/notify-pts-actions";
@@ -113,6 +114,7 @@ export async function ProntuarioUnificadoView({
   let signedNotesCount = 0;
   let totalNotesCount = 0;
   let emittedReports: EmittedReportRow[] = [];
+  let reportVersions: ReportVersionRow[] = [];
 
   // Ficha completa embutida no quadro principal (mesmo conteúdo de
   // /terapeuta/paciente/[patientId], mas com financeiro incluído — a
@@ -149,7 +151,7 @@ export async function ProntuarioUnificadoView({
         .limit(10),
       supabase
         .from("report_emissions")
-        .select("id, issued_at, issued_by_name, issued_by_role, document_id")
+        .select("id, issued_at, issued_by_name, issued_by_role, document_id, version")
         .eq("patient_id", selectedPatient.id)
         .order("issued_at", { ascending: false })
         .limit(50),
@@ -248,6 +250,14 @@ export async function ProntuarioUnificadoView({
       issuedByRole: r.issued_by_role,
       documentId: r.document_id,
     }));
+
+    reportVersions = sortReportJourney(
+      (reportsRes.data ?? []).flatMap((r) =>
+        r.version == null
+          ? []
+          : [{ id: r.id, version: r.version, issuedAt: fmt(r.issued_at), issuedByName: r.issued_by_name, issuedByRole: r.issued_by_role, documentId: r.document_id }],
+      ),
+    );
 
     const allMetaGoalIds = Array.from(
       new Set(dossier.notes.flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id))),
@@ -399,6 +409,7 @@ export async function ProntuarioUnificadoView({
                       }
                       billing={dossier.billing ?? undefined}
                       emittedReports={emittedReports}
+                      reportVersions={reportVersions}
                       abaPrograms={dossier.abaPrograms}
                       agendaContent={
                         <ul className="flex flex-col gap-2">

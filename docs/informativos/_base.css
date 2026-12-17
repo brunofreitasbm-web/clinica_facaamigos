@@ -1,0 +1,25 @@
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,"Segoe UI",Arial,sans-serif;color:#1a3f35;font-size:12.5pt;line-height:1.5;background:#fff}
+.pag{width:210mm;min-height:297mm;padding:16mm 18mm;position:relative}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #065264;padding-bottom:8mm;margin-bottom:8mm}
+header img{height:16mm}
+header .tipo{font-size:10pt;font-weight:800;letter-spacing:.08em;color:#065264;text-transform:uppercase;text-align:right}
+h1{font-family:Fredoka,Nunito,Arial,sans-serif;font-size:21pt;line-height:1.2;margin:0 0 6mm;color:#065264}
+h2{font-size:13pt;margin:7mm 0 3mm;color:#065264;border-left:5px solid #2ecfb5;padding-left:3mm}
+p{margin:0 0 4mm}
+.linha{display:inline-block;border-bottom:1.2px solid #1a3f35;min-width:55mm;height:1em;vertical-align:baseline}
+.linha.g{min-width:100%;display:block;height:8mm;margin-bottom:1mm}
+ul.c{list-style:none;margin:0;padding:0}
+ul.c li{display:flex;gap:3mm;align-items:flex-start;margin-bottom:3mm}
+ul.c li:before{content:"";flex:0 0 5mm;height:5mm;margin-top:1.2mm;border:1.5px solid #1a3f35;border-radius:1mm}
+.sug{font-size:9.5pt;font-style:italic;color:#444}
+.caixa{border:2px solid #065264;border-radius:4mm;padding:5mm;margin:5mm 0}
+.camp{display:flex;gap:6mm;margin-bottom:5mm;font-size:11pt}
+.camp div{flex:1}
+.rod{position:absolute;left:18mm;right:18mm;bottom:12mm;font-size:9.5pt;color:#555;border-top:1px solid #ccc;padding-top:3mm}
+.ass{display:flex;gap:10mm;margin-top:14mm}
+.ass div{flex:1;border-top:1.2px solid #1a3f35;padding-top:2mm;font-size:10.5pt;text-align:center}
+ul.c li>span{flex:1;min-width:0}
+ul.c li.sug{align-items:center}
+ul.c li.sug:before{margin-top:0}

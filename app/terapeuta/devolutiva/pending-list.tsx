@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { AvailabilityPicker } from "@/components/availability-picker";
 import type { FamilyDay, FamilyShift } from "@/lib/devolutiva-availability-pure";
+import { DEVOLUTIVA_CHECKLIST } from "@/lib/devolutiva-checklist-pure";
 import { saveDevolutiva } from "./actions";
 import type { PendingDevolutiva } from "./pending";
 
@@ -17,7 +18,7 @@ export function PendingList({ rows }: { rows: PendingDevolutiva[] }) {
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [days, setDays] = useState<FamilyDay[]>([]);
   const [shifts, setShifts] = useState<FamilyShift[]>([]);
-  const [delivered, setDelivered] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -25,20 +26,21 @@ export function PendingList({ rows }: { rows: PendingDevolutiva[] }) {
     setSelected(r);
     setDays([]);
     setShifts([]);
-    setDelivered(false);
+    setChecked(new Set());
     setError(null);
     dialog.current?.showModal();
   };
 
   const save = () => {
     if (!selected || pending) return;
-    if (!delivered) return setError("Confirme que o relatório foi entregue à família.");
+    const missing = DEVOLUTIVA_CHECKLIST.find((i) => !checked.has(i.key));
+    if (missing) return setError(`Falta marcar: ${missing.label}.`);
     if (days.length === 0) return setError("Marque ao menos um dia da semana.");
     if (shifts.length === 0) return setError("Marque ao menos um turno.");
     setError(null);
     const target = selected;
     startTransition(async () => {
-      const res = await saveDevolutiva(target.patientId, days, shifts).catch(() => ({ success: false as const, error: CONNECTION_ERROR }));
+      const res = await saveDevolutiva(target.patientId, days, shifts, [...checked]).catch(() => ({ success: false as const, error: CONNECTION_ERROR }));
       if (!res.success) return setError(res.error);
       setSaved((s) => new Set(s).add(target.patientId));
       dialog.current?.close();
@@ -81,10 +83,29 @@ export function PendingList({ rows }: { rows: PendingDevolutiva[] }) {
             </button>
           </header>
 
-          <label className="flex min-h-[44px] items-center gap-2 text-sm text-ink">
-            <input type="checkbox" className="h-5 w-5 shrink-0" checked={delivered} onChange={(e) => setDelivered(e.target.checked)} />
-            Entreguei o relatório impresso à família
-          </label>
+          {["Informar aos pais", "Coletar dos pais"].map((group) => (
+            <fieldset key={group} className="m-0 flex flex-col gap-1 border-0 p-0">
+              <legend className="mb-1 p-0 text-base font-semibold text-ink">{group}</legend>
+              {DEVOLUTIVA_CHECKLIST.filter((i) => i.group === group).map((i) => (
+                <label key={i.key} className="flex min-h-[44px] items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 shrink-0"
+                    checked={checked.has(i.key)}
+                    onChange={(e) =>
+                      setChecked((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.add(i.key);
+                        else next.delete(i.key);
+                        return next;
+                      })
+                    }
+                  />
+                  {i.label}
+                </label>
+              ))}
+            </fieldset>
+          ))}
 
           <section aria-labelledby="disp-titulo" className="flex flex-col gap-3">
             <h3 id="disp-titulo" className="m-0 text-base font-semibold text-ink">Quando a família pode trazer a criança?</h3>

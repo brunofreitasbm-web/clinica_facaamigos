@@ -1,5 +1,6 @@
 "use server";
 
+import { semesterEnd } from "@/lib/contract-semester-pure";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
@@ -88,6 +89,8 @@ export async function createContract(formData: FormData): Promise<ActionResult> 
     invoice_day: paymentDay, // a mensalidade automática vence no dia combinado
     payment_method: formaTexto,
     start_date: startDate || undefined,
+    // Particular é semestral, qualquer que seja a forma de cobrança.
+    ...(planType === "particular" ? { end_date: semesterEnd(startDate || new Date().toISOString().slice(0, 10)) } : {}),
     notes: notes || null,
     ...(packageFields ?? {}),
   });
