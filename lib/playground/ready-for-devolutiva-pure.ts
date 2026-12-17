@@ -29,3 +29,8 @@ export function readyBannerTitle(count: number): string {
     ? "1 criança completou 5 avaliações no Playground"
     : `${count} crianças completaram 5 avaliações no Playground`;
 }
+
+/** Quem vê o balão: terapeuta avaliador, supervisão e gestor. */
+export function canSeeReadyDevolutivaBalloon(role: string | null | undefined, isEvaluator: boolean): boolean {
+  return role === "gestor" || role === "supervisor" || (role === "terapeuta" && isEvaluator);
+}
