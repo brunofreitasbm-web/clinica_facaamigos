@@ -45,7 +45,7 @@ export function ReadyDevolutivaBalloon({ items }: { items: Child[] }) {
         toast(`OK dado para ${res.sent} ${res.sent === 1 ? "criança" : "crianças"}. A família recebe o WhatsApp para escolher a devolutiva.`, "success");
       } else {
         const names = res.failed.map((f) => f.name).join(", ");
-        toast(`${res.sent} de ${res.total} enviadas. Falta resolver: ${names}. Agende pela Agenda de Anamnese e Devolutiva.`, "info", undefined, 9000);
+        toast(`${res.sent} de ${res.total} enviadas. Falta resolver: ${names}. Agende pela Agenda.`, "info", undefined, 9000);
       }
       router.refresh();
     });

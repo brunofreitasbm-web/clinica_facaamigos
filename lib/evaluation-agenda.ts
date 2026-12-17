@@ -11,7 +11,7 @@ import { lockOn } from "@/lib/locks-server";
 import { computeDraftGate } from "@/lib/scheduling-promotion-pure";
 import type { Supa } from "@/lib/supa";
 
-export type EvaluationAgendaOrigin = "whatsapp_anamnese" | "convenio_pdf" | "presencial" | "family_meeting" | "patient_feedback";
+export type EvaluationAgendaOrigin = "whatsapp_anamnese" | "convenio_pdf" | "presencial" | "family_meeting" | "patient_feedback" | "sessao";
 
 export type EvaluationBookInput =
   | { origin: "whatsapp_anamnese"; requestId: string }
@@ -549,6 +549,8 @@ export async function getEvaluationPool(supabase: Supa, clinicId: string = DEV_C
  * is_patient_feedback, depois is_family_meeting e, senão, se seu id aparece
  * em anamnesis_scheduling_requests/insurance_intake_leads — o que sobrar é
  * presencial (agendado direto pela Recepção, sem passar por WhatsApp/PDF).
+ * Tudo que não é avaliação/reunião/devolutiva (sessão comum de terapia) vem
+ * como origin "sessao": a Agenda mostra todas as salas e o filtro é no cliente.
  */
 export async function getEvaluationCalendarAppointments(
   supabase: Supa,
@@ -558,16 +560,16 @@ export async function getEvaluationCalendarAppointments(
   const { data } = await supabase
     .from("appointments")
     .select(
-      "id, starts_at, ends_at, patient_id, therapist_id, room_id, is_provisional, status, confirmed_at, checkin_at, is_family_meeting, is_patient_feedback, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)",
+      "id, starts_at, ends_at, patient_id, therapist_id, room_id, is_provisional, status, confirmed_at, checkin_at, is_evaluation, is_family_meeting, is_patient_feedback, patients(full_name), therapist:profiles!therapist_id(full_name), rooms(name)",
     )
-    .or("is_evaluation.eq.true,is_family_meeting.eq.true,is_patient_feedback.eq.true")
     .gte("starts_at", weekStartIso)
     .lt("starts_at", weekEndIso)
     .not("status", "in", `(${GRID_EXCLUDED_STATUSES.join(",")})`)
     .order("starts_at", { ascending: true });
 
   const appointments = data ?? [];
-  const ids = appointments.map((a) => a.id);
+  // Origem (WhatsApp/PDF/oferta) só existe para 1ª avaliação: sessões comuns não consultam essas tabelas.
+  const ids = appointments.filter((a) => a.is_evaluation).map((a) => a.id);
 
   const [{ data: anamnesisRows }, { data: intakeRows }, offerRes] = await Promise.all([
     ids.length
@@ -596,11 +598,13 @@ export async function getEvaluationCalendarAppointments(
       ? "patient_feedback"
       : a.is_family_meeting
       ? "family_meeting"
-      : anamnesisAppointmentIds.has(a.id)
-        ? "whatsapp_anamnese"
-        : intakeAppointmentIds.has(a.id)
-          ? "convenio_pdf"
-          : "presencial";
+      : !a.is_evaluation
+        ? "sessao"
+        : anamnesisAppointmentIds.has(a.id)
+          ? "whatsapp_anamnese"
+          : intakeAppointmentIds.has(a.id)
+            ? "convenio_pdf"
+            : "presencial";
 
     return {
       id: a.id,

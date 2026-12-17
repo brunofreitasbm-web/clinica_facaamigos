@@ -436,12 +436,15 @@ export async function updateEvaluationAppointmentAction({
   time,
   roomId,
   durationMinutes = EVALUATION_DURATION_MINUTES,
+  keepStatus = false,
 }: {
   appointmentId: string;
   date: string;
   time: string;
   roomId: string;
   durationMinutes?: number;
+  /** Sessão comum: mantém status e cancelamento como estão (só avaliação volta para "agendada"). */
+  keepStatus?: boolean;
 }): Promise<ActionResult> {
   const supabase = await createClient();
 
@@ -458,9 +461,7 @@ export async function updateEvaluationAppointmentAction({
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       room_id: roomId,
-      status: "agendada",
-      cancelled_at: null,
-      cancel_reason: null,
+      ...(keepStatus ? {} : { status: "agendada", cancelled_at: null, cancel_reason: null }),
     })
     .eq("id", appointmentId);
 
@@ -490,7 +491,7 @@ export async function cancelEvaluationAppointmentAction(
     .eq("id", appointmentId);
 
   if (error) {
-    return { success: false, error: "Não foi possível desmarcar a avaliação." };
+    return { success: false, error: "Não foi possível desmarcar o agendamento." };
   }
 
   return { success: true };

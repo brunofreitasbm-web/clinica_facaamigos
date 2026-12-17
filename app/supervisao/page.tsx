@@ -388,7 +388,7 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
           pool={evaluationPool}
           pendingConfirmations={pendingConfirmationsRes.success ? pendingConfirmationsRes.pending : []}
           therapists={(therapists ?? []).filter((t) => t.is_evaluator).map((t) => ({ id: t.id, name: t.full_name }))}
-          rooms={(rooms ?? []).filter((r) => r.is_evaluation_room).map((r) => ({ id: r.id, name: r.name }))}
+          rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name, isEvaluationRoom: r.is_evaluation_room }))}
           acolhimentosPanel={
             <AcolhimentosPanel
               batches={intakeBatches}

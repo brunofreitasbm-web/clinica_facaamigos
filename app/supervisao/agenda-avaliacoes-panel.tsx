@@ -55,7 +55,7 @@ function AnamneseSearch({ onPick }: { onPick: (date: string) => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Buscar criança, responsável, telefone ou CPF"
-        aria-label="Buscar agendamento de anamnese ou devolutiva"
+        aria-label="Buscar agendamento de anamnese ou devolutiva na agenda"
         className="input w-full text-sm"
       />
       {q.trim().length >= 2 ? (
@@ -98,7 +98,7 @@ function SubTabBadge({ value, urgent }: { value: number; urgent?: boolean }) {
 }
 
 /**
- * Aba "Agenda de Anamnese" do painel de coordenação — calendário semanal
+ * Aba "Agenda" do painel de coordenação — calendário semanal
  * único de 1ª avaliação/anamnese/acolhimento, independente de onde o
  * paciente veio (WhatsApp/anamnese, PDF de convênio, presencial pela
  * Recepção). A aprovação de documentos continua em telas próprias — esta
@@ -116,7 +116,7 @@ export function AgendaAvaliacoesPanel({
   pool: EvaluationPoolItem[];
   pendingConfirmations: PendingConfirmationItem[];
   therapists: { id: string; name: string }[];
-  rooms: { id: string; name: string }[];
+  rooms: { id: string; name: string; isEvaluationRoom?: boolean }[];
   acolhimentosPanel: ReactNode;
   acolhimentosCount?: number;
   acolhimentosUrgent?: boolean;
@@ -128,7 +128,7 @@ export function AgendaAvaliacoesPanel({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-ink">Agenda de Anamnese e Devolutiva</h2>
+        <h2 className="text-sm font-bold text-ink">Agenda</h2>
         <AnamneseSearch
           onPick={(date) => {
             setSubTab("calendario");
