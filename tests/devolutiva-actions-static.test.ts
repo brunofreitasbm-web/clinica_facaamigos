@@ -38,3 +38,12 @@ test("devolutiva marcada pela Supervisão grava o terapeuta escolhido, não quem
   const modal = readFileSync("app/supervisao/patient-feedback-modal.tsx", "utf8");
   assert.match(modal, /!therapistId/);
 });
+
+test("1ª avaliação: terapeuta escolhido na tela é validado como avaliador ativo; vazio cai no automático", () => {
+  const actions = readFileSync("app/supervisao/evaluation-calendar-actions.ts", "utf8");
+  assert.match(actions, /chosenTherapistId/);
+  assert.match(actions, /\.eq\("is_evaluator", true\)\s*\.eq\("active", true\)\s*\.maybeSingle\(\)/);
+  assert.match(actions, /allocateEvaluator\(createAdminClient\(\)/);
+  const ui = readFileSync("app/supervisao/evaluation-calendar.tsx", "utf8");
+  assert.match(ui, /scheduleFromPoolAction\([^)]*therapistId\)/);
+});

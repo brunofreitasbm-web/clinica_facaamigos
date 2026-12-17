@@ -279,6 +279,8 @@ export async function scheduleFromPoolAction(
   roomId: string,
   date: string,
   time: string,
+  /** Avaliador escolhido na tela; vazio = o sistema escolhe (livre e com menos avaliações na semana). */
+  chosenTherapistId = "",
 ): Promise<ActionResult> {
   if (!roomId || !date || !time) {
     return { success: false, error: "Selecione a sala antes de agendar." };
@@ -290,7 +292,21 @@ export async function scheduleFromPoolAction(
   const startMin = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
   let therapistId: string | null;
   try {
-    therapistId = await allocateEvaluator(createAdminClient(), DEV_CLINIC_ID, date, startMin, startMin + EVALUATION_DURATION_MINUTES);
+    if (chosenTherapistId) {
+      // Escolha manual da supervisora: só vale para avaliador ativo da clínica.
+      const { data: chosen } = await createAdminClient()
+        .from("profiles")
+        .select("id")
+        .eq("id", chosenTherapistId)
+        .eq("clinic_id", DEV_CLINIC_ID)
+        .eq("is_evaluator", true)
+        .eq("active", true)
+        .maybeSingle();
+      therapistId = chosen?.id ?? null;
+      if (!therapistId) return { success: false, error: "Terapeuta não encontrado. Escolha outro na lista." };
+    } else {
+      therapistId = await allocateEvaluator(createAdminClient(), DEV_CLINIC_ID, date, startMin, startMin + EVALUATION_DURATION_MINUTES);
+    }
   } catch {
     return { success: false, error: "Não foi possível verificar a agenda dos avaliadores. Tente de novo." };
   }
