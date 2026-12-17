@@ -4,7 +4,7 @@ import { pickReadyForDevolutiva, type ReadyChild } from "./ready-for-devolutiva-
 
 /**
  * Crianças prontas para o OK da devolutiva. Só olha séries de pacientes sem OK
- * e só lê `visit_id` das entradas dessas séries (consulta leve, sem N+1).
+ * e conta as entradas no banco (2 consultas, sem N+1).
  * Chamar com o cliente admin, depois de checar o papel.
  */
 export async function getReadyForDevolutiva(admin: Supa): Promise<ReadyChild[]> {
@@ -14,23 +14,24 @@ export async function getReadyForDevolutiva(admin: Supa): Promise<ReadyChild[]> 
     .eq("clinic_id", DEV_CLINIC_ID)
     .in("status", ["liberada", "concluida"])
     .is("patients.evaluations_completed_at", null)
-    .limit(500);
+    .limit(200);
   const series = seriesRows ?? [];
   if (series.length === 0) return [];
   const seriesIds = series.map((s) => s.id);
 
-  const [{ data: visitRows }, { data: entryRows }] = await Promise.all([
-    admin.from("playground_visits").select("id, series_id").in("series_id", seriesIds).is("cancelled_at", null),
-    admin.from("playground_entries").select("series_id, visit_id").in("series_id", seriesIds).limit(20000),
-  ]);
+  // Uma linha por visita, com a contagem de entradas calculada no banco. Ler as
+  // entradas uma a uma não serve: passam de 1000 e a API corta em 1000 linhas.
+  const { data: visitRows } = await admin
+    .from("playground_visits")
+    .select("id, series_id, playground_entries(count)")
+    .in("series_id", seriesIds)
+    .is("cancelled_at", null)
+    .limit(1000);
 
-  const activeVisits = new Set((visitRows ?? []).map((v) => v.id));
-  const filled = new Map<string, Set<string>>();
-  for (const e of entryRows ?? []) {
-    if (!activeVisits.has(e.visit_id)) continue;
-    const set = filled.get(e.series_id) ?? new Set<string>();
-    set.add(e.visit_id);
-    filled.set(e.series_id, set);
+  const filled = new Map<string, number>();
+  for (const v of visitRows ?? []) {
+    const entries = Array.isArray(v.playground_entries) ? v.playground_entries[0]?.count ?? 0 : 0;
+    if (entries > 0) filled.set(v.series_id, (filled.get(v.series_id) ?? 0) + 1);
   }
 
   return pickReadyForDevolutiva(
@@ -39,7 +40,7 @@ export async function getReadyForDevolutiva(admin: Supa): Promise<ReadyChild[]> 
       return {
         patientId: s.patient_id,
         patientName: p?.full_name ?? "Criança",
-        visitsDone: filled.get(s.id)?.size ?? 0,
+        visitsDone: filled.get(s.id) ?? 0,
         okGiven: false,
       };
     }),

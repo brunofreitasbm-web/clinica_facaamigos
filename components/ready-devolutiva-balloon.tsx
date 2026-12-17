@@ -39,7 +39,9 @@ export function ReadyDevolutivaBalloon({ items }: { items: Child[] }) {
         toast(res.error, "error");
         return;
       }
-      if (res.failed.length === 0) {
+      if (res.total === 0) {
+        toast("Nenhuma criança estava pendente de OK. Recarregue a página para atualizar a lista.", "info", undefined, 9000);
+      } else if (res.failed.length === 0) {
         toast(`OK dado para ${res.sent} ${res.sent === 1 ? "criança" : "crianças"}. A família recebe o WhatsApp para escolher a devolutiva.`, "success");
       } else {
         const names = res.failed.map((f) => f.name).join(", ");
