@@ -5967,11 +5967,15 @@ export type Database = {
           created_by: string | null
           entry_source: string | null
           evaluated_at: string | null
+          evaluations_completed_at: string | null
+          evaluations_completed_by: string | null
           first_contact_at: string | null
           first_session_at: string | null
           full_name: string
           id: string
           medication: string | null
+          naturalistic_eligible_at: string | null
+          naturalistic_eligible_by: string | null
           naturalidade: string | null
           payment_confirmed_at: string | null
           photo_storage_path: string | null
@@ -6003,11 +6007,15 @@ export type Database = {
           created_by?: string | null
           entry_source?: string | null
           evaluated_at?: string | null
+          evaluations_completed_at?: string | null
+          evaluations_completed_by?: string | null
           first_contact_at?: string | null
           first_session_at?: string | null
           full_name: string
           id?: string
           medication?: string | null
+          naturalistic_eligible_at?: string | null
+          naturalistic_eligible_by?: string | null
           naturalidade?: string | null
           payment_confirmed_at?: string | null
           photo_storage_path?: string | null
@@ -6039,11 +6047,15 @@ export type Database = {
           created_by?: string | null
           entry_source?: string | null
           evaluated_at?: string | null
+          evaluations_completed_at?: string | null
+          evaluations_completed_by?: string | null
           first_contact_at?: string | null
           first_session_at?: string | null
           full_name?: string
           id?: string
           medication?: string | null
+          naturalistic_eligible_at?: string | null
+          naturalistic_eligible_by?: string | null
           naturalidade?: string | null
           payment_confirmed_at?: string | null
           photo_storage_path?: string | null

@@ -86,11 +86,13 @@ export default async function PlaygroundPage({
         .in("status", ["rascunho", "liberada", "concluida"])
         .order("created_at", { ascending: false })
         .limit(100),
+      // Só crianças que o avaliador marcou como cabíveis na anamnese (deliberação de 17/12/2026).
       supabase
         .from("patients")
         .select("id, full_name")
         .eq("clinic_id", DEV_CLINIC_ID)
         .neq("status", "arquivado")
+        .not("naturalistic_eligible_at", "is", null)
         .order("full_name", { ascending: true })
         .limit(1000),
       supabase.from("playground_sla_v").select("month, on_time").eq("clinic_id", DEV_CLINIC_ID),
