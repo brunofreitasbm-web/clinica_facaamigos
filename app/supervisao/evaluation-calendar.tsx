@@ -30,6 +30,7 @@ import { getEvaluationCalendarCardStyle } from "@/lib/evaluation-calendar-card-p
 import { WEEKDAY_SHORT_MON_SAT as WEEKDAY_LABEL } from "@/lib/weekday-labels";
 import { isLiveOffer } from "@/lib/evaluation-offer-badge-pure";
 import { addCalendarDays, mondayOf } from "@/lib/period";
+import { layoutOverlaps } from "@/lib/calendar-overlap-pure";
 
 /**
  * Calendário semanal de 1ª avaliação — visão única, independente de onde o
@@ -56,6 +57,10 @@ const ROW_HEIGHT_PX = 34;
 const COLUMN_HEIGHT_PX = (TOTAL_MINUTES / ROW_MINUTES) * ROW_HEIGHT_PX;
 const HOUR_MARKS = Array.from({ length: GRID_END_HOUR - DAY_START_HOUR + 1 }, (_, i) => DAY_START_HOUR + i);
 const EVALUATION_DURATION_MINUTES = 50;
+
+/** Avaliação/devolutiva/reunião sempre; sessão comum só enquanto agendada (reagendar volta o status para "agendada"). */
+const isEditableAppointment = (a: { origin: string; status?: string }) => a.origin !== "sessao" || a.status === "agendada";
+const kindNoun = (a: { origin: string }) => (a.origin === "sessao" ? "sessão" : "avaliação");
 
 /** Cores da legenda de avaliadores — distintas entre si e fora do verde/vermelho/âmbar usados pelo status da grade. */
 // ui-exempt: paleta categórica, cada terapeuta precisa de uma matiz distinta (não cabe em token de status)
@@ -288,6 +293,12 @@ function ScheduleDialog({
   );
 }
 
+/** Duração do card em minutos: sessão comum mantém a própria; avaliação usa o padrão. */
+function appointmentDuration(a: { origin: string; startsAt: string; endsAt: string }): number {
+  if (a.origin !== "sessao") return EVALUATION_DURATION_MINUTES;
+  return Math.max(30, Math.round((new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000));
+}
+
 function EditAppointmentDialog({
   appointment,
   rooms,
@@ -357,7 +368,7 @@ function EditAppointmentDialog({
         <div className="flex items-center justify-between border-b border-paper-line pb-3">
           <div>
             <h3 id="edit-dialog-title" className="text-sm font-bold text-ink">
-              Editar 1ª Avaliação
+              {appointment.origin === "sessao" ? "Editar sessão" : "Editar 1ª Avaliação"}
             </h3>
             <p className="text-xs font-semibold text-chart">{appointment.patientName}</p>
           </div>
@@ -396,7 +407,7 @@ function EditAppointmentDialog({
           </div>
 
           <p className="text-xs text-ink-soft">
-            <span className={fieldLabel}>Avaliador</span> {appointment.therapistName}
+            <span className={fieldLabel}>{appointment.origin === "sessao" ? "Terapeuta" : "Avaliador"}</span> {appointment.therapistName}
           </p>
 
           <label className="flex flex-col gap-1">
@@ -411,7 +422,7 @@ function EditAppointmentDialog({
           </label>
 
           <p className="text-[11px] text-ink-faint">
-            Término previsto {minutesToTime(parseTimeToMinutes(time) + EVALUATION_DURATION_MINUTES)}
+            Término previsto {minutesToTime(parseTimeToMinutes(time) + appointmentDuration(appointment))}
           </p>
         </div>
 
@@ -457,7 +468,9 @@ function EditAppointmentDialog({
         {confirmCancel ? (
           <div className="mt-4 rounded-md border border-status-negative-text/30 bg-status-negative-soft/40 p-3">
             <p className="text-xs font-semibold text-status-negative-text">
-              Deseja desmarcar esta avaliação e retornar {appointment.patientName} para a lista de pacientes aguardando agendamento?
+              {appointment.origin === "sessao"
+                ? `Deseja desmarcar esta sessão de ${appointment.patientName}?`
+                : `Deseja desmarcar esta avaliação e retornar ${appointment.patientName} para a lista de pacientes aguardando agendamento?`}
             </p>
             <div className="mt-3 flex justify-end gap-2">
               <button
@@ -474,7 +487,7 @@ function EditAppointmentDialog({
                 disabled={pending}
                 className="btn text-xs font-semibold text-white bg-status-negative-text hover:opacity-90 disabled:opacity-50"
               >
-                {pending ? "Desmarcando…" : "Sim, desmarcar avaliação"}
+                {pending ? "Desmarcando…" : `Sim, desmarcar ${kindNoun(appointment)}`}
               </button>
             </div>
           </div>
@@ -486,7 +499,7 @@ function EditAppointmentDialog({
               disabled={pending}
               className="btn btn-link text-status-negative-text disabled:opacity-50"
             >
-              Desmarcar / Voltar para fila
+              {appointment.origin === "sessao" ? "Desmarcar sessão" : "Desmarcar / Voltar para fila"}
             </button>
             <div className="flex gap-2">
               <button type="button" onClick={onClose} disabled={pending} className="btn text-xs">
@@ -522,7 +535,7 @@ export function EvaluationCalendar({
   pool: EvaluationPoolItem[];
   pendingConfirmations: PendingConfirmationItem[];
   therapists: { id: string; name: string }[];
-  rooms: { id: string; name: string }[];
+  rooms: { id: string; name: string; isEvaluationRoom?: boolean }[];
   /** Vindo da busca: leva o calendário para a semana dessa data (AAAA-MM-DD). */
   focusDate?: string | null;
 }) {
@@ -542,7 +555,17 @@ export function EvaluationCalendar({
   );
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+  // Sala do NOVO agendamento: escolhida no diálogo de confirmação, já na sala de avaliação.
+  const [roomId, setRoomId] = useState(() => (rooms.find((r) => r.isEvaluationRoom) ?? rooms[0])?.id ?? "");
+  // Filtro da agenda: salas marcadas aparecem de forma acumulada (todas ao abrir).
+  const [visibleRoomIds, setVisibleRoomIds] = useState<Set<string>>(() => new Set(rooms.map((r) => r.id)));
+  const toggleRoom = (id: string) =>
+    setVisibleRoomIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   // União das janelas de todos os avaliadores.
   const [availabilityBlocks, setAvailabilityBlocks] = useState<TherapistAvailabilityBlock[]>([]);
   // dataTransfer.getData() não é legível no dragover (só no drop) — o
@@ -627,7 +650,7 @@ export function EvaluationCalendar({
         }
         scheduleRefresh();
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "appointments", filter: "is_evaluation=eq.true" }, () => scheduleRefresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, () => scheduleRefresh())
       .subscribe();
 
     const interval = setInterval(() => {
@@ -680,6 +703,12 @@ export function EvaluationCalendar({
   }, [therapists, appointments]);
   const therapistColor = (id: string) => legendTherapists.find((t) => t.id === id)?.color ?? "var(--color-neutral-600)";
 
+  // Sem sala (roomId vazio) nunca some: não há checkbox para ela.
+  const shownAppointments = useMemo(
+    () => appointments.filter((a) => !a.roomId || visibleRoomIds.has(a.roomId)),
+    [appointments, visibleRoomIds],
+  );
+  const showRoomName = visibleRoomIds.size > 1;
   const readyPool = pool.filter((p) => p.ready);
   // Com oferta viva o responsável é quem agenda (WhatsApp): o card vira só acompanhamento
   // e sai do agendamento manual (botão, arrastar, clique na grade) até a oferta ser assumida.
@@ -777,7 +806,7 @@ export function EvaluationCalendar({
     if (res.requiresFamilyNotice) {
       toast("Reagendamento feito — avise o responsável pelo WhatsApp, isso não é enviado automaticamente.", "info", undo, 10000);
     } else {
-      toast(previous ? "Avaliação reagendada." : "Reagendamento desfeito.", "success", undo, 8000);
+      toast(previous ? "Agendamento reagendado." : "Reagendamento desfeito.", "success", undo, 8000);
     }
   }
 
@@ -902,23 +931,30 @@ export function EvaluationCalendar({
           <span className="ml-1 text-sm font-bold text-ink">{week.rangeLabel}</span>
         </div>
 
-        {hasEvaluators ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="eval-room" className="text-xs font-medium uppercase tracking-wide text-ink-soft">
-              Sala
-            </label>
-            <select id="eval-room" value={roomId} onChange={(e) => setRoomId(e.target.value)} className="input text-xs">
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <legend className="sr-only">Salas exibidas na agenda</legend>
+            <span aria-hidden className="text-xs font-medium uppercase tracking-wide text-ink-soft">
+              Salas
+            </span>
+            {rooms.map((r) => (
+              <label key={r.id} className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={visibleRoomIds.has(r.id)}
+                  onChange={() => toggleRoom(r.id)}
+                  className="h-4 w-4 accent-[var(--color-accent)]"
+                />
+                {r.name}
+              </label>
+            ))}
+          </fieldset>
+          {hasEvaluators ? (
             <Link href="/supervisao/disponibilidade" className="text-xs font-semibold text-accent underline underline-offset-2 hover:no-underline">
               Disponibilidade do avaliador
             </Link>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       {!hasEvaluators && (
@@ -965,6 +1001,10 @@ export function EvaluationCalendar({
         <li className="flex items-center gap-1.5 font-medium text-ink">
           <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-accent-2-100)", borderColor: "var(--color-accent-2-700)" }} />
           Devolutiva
+        </li>
+        <li className="flex items-center gap-1.5 font-medium text-ink">
+          <span aria-hidden className="h-3 w-3 rounded-sm border" style={{ background: "var(--color-bg)", borderColor: "var(--color-paper-line-strong)" }} />
+          Sessão
         </li>
         {legendTherapists.length > 0 && <li aria-hidden className="text-ink-faint">·</li>}
         {legendTherapists.map((t) => (
@@ -1081,7 +1121,14 @@ export function EvaluationCalendar({
               ))}
             </div>
             {week.days.map((day, dayIndex) => {
-              const dayAppointments = appointments.filter((a) => dayIndexInWeek(a.startsAt, week, CLINIC_TIMEZONE) === dayIndex);
+              const dayAppointments = shownAppointments.filter((a) => dayIndexInWeek(a.startsAt, week, CLINIC_TIMEZONE) === dayIndex);
+              const dayLayout = layoutOverlaps(
+                dayAppointments.map((a) => {
+                  const start = parseTimeToMinutes(timeLabel(a.startsAt, CLINIC_TIMEZONE));
+                  const dur = Math.max(30, (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000);
+                  return { id: a.id, start, end: start + dur };
+                }),
+              );
               const closingHour = CLOSING_HOUR_BY_DAY[dayIndex];
               const closedFromMinutes = (closingHour - DAY_START_HOUR) * 60;
               const closedTop = (closedFromMinutes / ROW_MINUTES) * ROW_HEIGHT_PX;
@@ -1190,22 +1237,24 @@ export function EvaluationCalendar({
                       const top = (startMinutes / ROW_MINUTES) * ROW_HEIGHT_PX;
                       const height = (durationMinutes / ROW_MINUTES) * ROW_HEIGHT_PX;
                       const cardStyle = getEvaluationCalendarCardStyle(a);
+                      const editable = isEditableAppointment(a);
+                      const { lane, lanes } = dayLayout.get(a.id) ?? { lane: 0, lanes: 1 };
                       return (
                         <div
                           key={a.id}
                           data-appointment
-                          draggable
+                          draggable={editable}
                           tabIndex={0}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setEditingAppointment(a);
+                            if (editable) setEditingAppointment(a);
                           }}
                           onDragStart={(e) => {
                             const payload: DragPayload = { kind: "reschedule", appointmentId: a.id, durationMinutes };
                             dragPayloadRef.current = payload;
                             e.dataTransfer.setData("application/json", JSON.stringify(payload));
                           }}
-                          className={`grid-cell-focusable absolute left-1 right-1 cursor-pointer overflow-hidden rounded-[14px] p-2 text-xs shadow-xs hover:ring-2 active:cursor-grabbing transition-all hover:scale-[1.01] ${
+                          className={`grid-cell-focusable absolute ${editable ? "cursor-pointer" : "cursor-default"} overflow-hidden rounded-[14px] p-2 text-xs shadow-xs hover:ring-2 active:cursor-grabbing transition-all hover:scale-[1.01] ${
                             cardStyle.isPending
                               ? "border-2 border-status-pending bg-status-pending-soft ring-2 ring-status-pending/50 hover:ring-status-pending shadow-md"
                               : "border hover:ring-chart/50"
@@ -1213,12 +1262,14 @@ export function EvaluationCalendar({
                           style={{
                             top,
                             height,
+                            left: `calc(${(lane / lanes) * 100}% + 4px)`,
+                            width: `calc(${100 / lanes}% - 8px)`,
                             background: cardStyle.background,
                             borderColor: cardStyle.borderColor,
                           }}
                           title={`${cardStyle.kindLabel} · ${a.patientName} · ${timeLabel(a.startsAt, CLINIC_TIMEZONE)} · ${a.therapistName} · ${a.roomName}${
                             cardStyle.isPending ? " (⏳ Aguardando aprovação do supervisor — clique para confirmar e enviar WhatsApp)" : ""
-                          } — clique para editar/confirmar/desmarcar`}
+                          }${editable ? " — clique para editar/confirmar/desmarcar" : ""}`}
                         >
                           <div className="flex items-center justify-between gap-1 leading-snug">
                             <p className="flex min-w-0 items-center gap-1.5 font-bold text-ink text-[12px]">
@@ -1244,6 +1295,7 @@ export function EvaluationCalendar({
                           </div>
                           <p className="truncate text-ink-soft text-[11px] mt-0.5 font-medium">
                             {timeLabel(a.startsAt, CLINIC_TIMEZONE)}
+                            {showRoomName ? ` · ${a.roomName}` : ""}
                           </p>
                           {cardStyle.isPending && (
                             <div className="mt-1 flex items-center justify-between gap-1 rounded bg-status-pending-soft/90 px-1.5 py-0.5 text-[10px] font-bold text-status-pending-text border border-status-pending">
@@ -1313,6 +1365,8 @@ export function EvaluationCalendar({
               date,
               time,
               roomId: editRoomId,
+              durationMinutes: appointmentDuration(editingAppointment),
+              keepStatus: editingAppointment.origin === "sessao",
             });
             setPendingEdit(false);
             if (!res.success) {

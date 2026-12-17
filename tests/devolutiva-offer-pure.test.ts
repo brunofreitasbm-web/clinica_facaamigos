@@ -84,7 +84,7 @@ describe("parseSlotReply com 2 opções de devolutiva", () => {
   });
 });
 
-describe("diferenciação visual na Agenda de Anamnese e Devolutiva", () => {
+describe("diferenciação visual na Agenda", () => {
   it("pinta Anamnese e Devolutiva com cores distintas", () => {
     const anamnese = getEvaluationCalendarCardStyle({ origin: "whatsapp_anamnese", status: "confirmada", isProvisional: false });
     const devolutiva = getEvaluationCalendarCardStyle({ origin: "patient_feedback", status: "confirmada", isProvisional: true });
@@ -107,5 +107,12 @@ describe("diferenciação visual na Agenda de Anamnese e Devolutiva", () => {
     assert.equal(pendingDev.isPending, true);
     assert.equal(pendingDev.isDevolutiva, true);
     assert.equal(pendingDev.badgeText, "⚡ DEVOLUTIVA");
+  });
+
+  it("sessão comum tem estilo próprio e nunca aparece como pendente de confirmação", () => {
+    const sessao = getEvaluationCalendarCardStyle({ origin: "sessao", status: "agendada", isProvisional: true });
+    assert.equal(sessao.isPending, false);
+    assert.equal(sessao.kindLabel, "Sessão");
+    assert.equal(sessao.badgeText, null);
   });
 });

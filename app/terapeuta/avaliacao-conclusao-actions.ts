@@ -104,6 +104,6 @@ export async function completePatientEvaluationsAction(patientId: string): Promi
   return {
     success: true,
     offerStatus: offer.status,
-    message: `OK salvo, mas o WhatsApp não foi enviado (${offer.error}) Agende pela Agenda de Anamnese e Devolutiva.`,
+    message: `OK salvo, mas o WhatsApp não foi enviado (${offer.error}) Agende pela Agenda.`,
   };
 }

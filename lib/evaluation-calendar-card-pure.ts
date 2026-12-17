@@ -23,7 +23,18 @@ export function getEvaluationCalendarCardStyle(a: {
   checkinAt?: string | null;
 }): CalendarCardStyle {
   const isDevolutiva = a.origin === "patient_feedback";
-  const isPending = aguardaConfirmacao(a);
+  const isPending = a.origin !== "sessao" && aguardaConfirmacao(a);
+
+  if (a.origin === "sessao") {
+    return {
+      isDevolutiva: false,
+      isPending: false,
+      background: "var(--color-bg)",
+      borderColor: "var(--color-paper-line-strong)",
+      badgeText: null,
+      kindLabel: "Sessão",
+    };
+  }
 
   if (isPending) {
     return {
