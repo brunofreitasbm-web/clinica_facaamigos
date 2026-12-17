@@ -7,8 +7,9 @@ import { buildDoorListRows, type DoorListRow } from "@/lib/evaluation-door-list-
 export type EvaluationDoorList = { date: string; rows: DoorListRow[] };
 
 /**
- * Primeiras avaliações do dia (fuso da clínica) para a lista da porta.
- * Fica de fora: devolutiva/reunião de família (não são "primeira avaliação"),
+ * Primeiras avaliações e sessões de devolutiva do dia (fuso da clínica) para a
+ * lista da porta; a devolutiva sai sinalizada.
+ * Fica de fora: reunião de família,
  * horários provisórios (ainda aguardam o OK da Supervisão) e os status que a
  * agenda já esconde (cancelado, faltou...).
  */
@@ -19,10 +20,9 @@ export async function getEvaluationDoorList(date = todayInTimeZone(CLINIC_TIMEZO
 
   const { data } = await supabase
     .from("appointments")
-    .select("starts_at, patient_id, patients(full_name), therapist:profiles!therapist_id(full_name)")
-    .eq("is_evaluation", true)
+    .select("starts_at, patient_id, is_patient_feedback, patients(full_name), therapist:profiles!therapist_id(full_name)")
+    .or("is_evaluation.eq.true,is_patient_feedback.eq.true")
     .eq("is_family_meeting", false)
-    .eq("is_patient_feedback", false)
     .eq("is_provisional", false)
     .gte("starts_at", startIso)
     .lt("starts_at", endIso)
@@ -52,6 +52,7 @@ export async function getEvaluationDoorList(date = todayInTimeZone(CLINIC_TIMEZO
       patient: one(a.patients)?.full_name ?? "Paciente",
       guardian: guardianByPatient.get(a.patient_id) ?? null,
       therapist: one(a.therapist)?.full_name ?? "A definir",
+      isDevolutiva: a.is_patient_feedback === true,
     })),
   );
   return { date, rows };
