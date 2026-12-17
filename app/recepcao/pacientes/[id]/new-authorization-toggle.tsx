@@ -3,9 +3,10 @@
 // Botão "+ Nova guia" da seção fixa "Guias" (ficha do paciente) — abre o
 // mesmo formulário/Server Action do passo 3 do onboarding, mas disponível em
 // qualquer estágio do paciente, inclusive já ativo (renovação de guia).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StageActionForm } from "./stage-action-form";
-import { AuthorizationFormFields } from "./authorization-form-fields";
+import { AuthorizationFormFields, type AuthorizationInitial } from "./authorization-form-fields";
+import { applyParsedGuide, EMPTY_AUTHORIZATION, GuidePdfPicker, readTypedValues } from "./guide-pdf-picker";
 import { registerAuthorization } from "./stage-actions";
 
 export function NewAuthorizationToggle({
@@ -16,6 +17,16 @@ export function NewAuthorizationToggle({
   insurers: { id: string; name: string; procedures: { code: string; name: string }[] }[] | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [values, setValues] = useState<AuthorizationInitial>(EMPTY_AUTHORIZATION);
+  const [version, setVersion] = useState(0);
+  const [file, setFile] = useState<File | null>(null);
+  const formArea = useRef<HTMLDivElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    setValues(EMPTY_AUTHORIZATION);
+    setFile(null);
+  };
 
   if (!open) {
     return (
@@ -29,15 +40,26 @@ export function NewAuthorizationToggle({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={formArea} className="flex flex-col gap-3">
+      <GuidePdfPicker
+        onRead={(picked, guide) => {
+          setFile(picked);
+          setValues(applyParsedGuide({ ...values, ...readTypedValues(formArea.current) }, guide));
+          setVersion((v) => v + 1);
+        }}
+      />
       <StageActionForm
-        action={registerAuthorization.bind(null, patientId)}
+        key={version}
+        action={(formData) => {
+          if (file) formData.set("guide_pdf", file);
+          return registerAuthorization(patientId, formData);
+        }}
         submitLabel="Registrar guia"
-        onSuccess={() => setOpen(false)}
+        onSuccess={close}
       >
-        <AuthorizationFormFields insurers={insurers} />
+        <AuthorizationFormFields insurers={insurers} initial={values} />
       </StageActionForm>
-      <button type="button" className="btn btn-link self-start" onClick={() => setOpen(false)}>
+      <button type="button" className="btn btn-link self-start" onClick={close}>
         Cancelar
       </button>
     </div>
