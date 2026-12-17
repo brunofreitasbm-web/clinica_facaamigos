@@ -4,7 +4,7 @@ import { ROLE_HOME, isPathAllowedForRole, type Role } from "./roles.ts";
  * Troca rápida entre módulos (botão ao lado da logo do cabeçalho).
  *
  * Só existe para quem tem acesso a mais de um módulo de trabalho: o supervisor
- * (Coordenação e Recepção) e o gestor (todos). A regra de acesso é a mesma do
+ * (Coordenação e Recepção) e o gestor (todos, no lugar da antiga faixa escura global). A regra de acesso é a mesma do
  * guard (isPathAllowedForRole) — se a rota deixar de ser liberada para o
  * papel, a opção some sozinha.
  */
@@ -13,6 +13,8 @@ const MODULES = [
   { label: "Coordenação", href: ROLE_HOME.supervisor, base: "/supervisao" },
   { label: "Recepção", href: ROLE_HOME.recepcao, base: "/recepcao" },
   { label: "Faturamento", href: ROLE_HOME.faturamento, base: "/faturamento" },
+  { label: "Financeiro", href: "/financeiro", base: "/financeiro" },
+  { label: "Terapeuta", href: ROLE_HOME.terapeuta, base: "/terapeuta" },
 ] as const;
 
 export type ModuleSwitchTarget = { label: string; href: string };

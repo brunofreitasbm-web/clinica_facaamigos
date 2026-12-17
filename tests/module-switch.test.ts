@@ -13,8 +13,8 @@ test("supervisor na Coordenação vai para a Recepção", () => {
 
 test("gestor vê todos os outros módulos", () => {
   const labels = moduleSwitchTargets("gestor", "/gestor/inteligencia").map((t) => t.label);
-  assert.deepEqual(labels, ["Coordenação", "Recepção", "Faturamento"]);
-  assert.deepEqual(moduleSwitchTargets("gestor", "/recepcao").map((t) => t.label), ["Gestão", "Coordenação", "Faturamento"]);
+  assert.deepEqual(labels, ["Coordenação", "Recepção", "Faturamento", "Financeiro", "Terapeuta"]);
+  assert.deepEqual(moduleSwitchTargets("gestor", "/recepcao").map((t) => t.label), ["Gestão", "Coordenação", "Faturamento", "Financeiro", "Terapeuta"]);
 });
 
 test("recepção, terapeuta e sem papel não veem o botão", () => {

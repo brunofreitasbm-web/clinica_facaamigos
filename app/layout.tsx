@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { APP_ORIGIN, CLINIC_BRAND, CLINIC_NAME } from "@/lib/clinic-identity";
 import { Nunito, Fredoka } from "next/font/google";
-import { AuthStatus } from "@/components/auth-status";
 import { CurrentUserProvider } from "@/components/current-user-context";
 import { loadCurrentUserMenu } from "@/lib/current-user-menu";
-import { HideOnRoutes } from "@/components/hide-on-routes";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ChatFab } from "@/components/chat-fab";
 import "./globals.css";
@@ -74,12 +72,6 @@ export default async function RootLayout({
             <RouteProgressBar />
           </Suspense>
           <OfflineBanner />
-          <Suspense fallback={null}>
-            {/* Sem a barra global: chat mobile (altura toda) */}
-            <HideOnRoutes prefixes={["/recepcao/atendimento"]}>
-              <AuthStatus />
-            </HideOnRoutes>
-          </Suspense>
           {children}
           <ChatFab />
         </ToastProvider>
