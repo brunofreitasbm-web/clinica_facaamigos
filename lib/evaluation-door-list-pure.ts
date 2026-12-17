@@ -6,6 +6,8 @@ export type DoorListRow = {
   patient: string;
   guardian: string;
   therapist: string;
+  /** Devolutiva (sessão de entrega do relatório) sai sinalizada na lista. */
+  isDevolutiva: boolean;
 };
 
 /**
@@ -27,7 +29,7 @@ export function abbreviateName(fullName: string): string {
 
 /** Ordena por horário e aplica a abreviação de nomes. */
 export function buildDoorListRows(
-  items: { time: string; patient: string; guardian: string | null; therapist: string }[],
+  items: { time: string; patient: string; guardian: string | null; therapist: string; isDevolutiva?: boolean }[],
 ): DoorListRow[] {
   return [...items]
     .sort((a, b) => a.time.localeCompare(b.time))
@@ -36,5 +38,6 @@ export function buildDoorListRows(
       patient: abbreviateName(i.patient),
       guardian: i.guardian ? abbreviateName(i.guardian) : "—",
       therapist: i.therapist,
+      isDevolutiva: i.isDevolutiva === true,
     }));
 }
