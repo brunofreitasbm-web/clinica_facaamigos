@@ -5,6 +5,7 @@ import { BonusFloatingWidget } from "@/components/bonus-floating-widget";
 import { ParticularSaleAlert } from "@/components/particular-sale-alert";
 import { FamiliaFab } from "@/components/familia-fab";
 import { ReadyDevolutivaGate } from "@/components/ready-devolutiva-gate";
+import { ReportDueGate } from "@/components/report-due-gate";
 import { getSessionProfile } from "@/lib/session-profile";
 import { participaDoIncentivo } from "@/lib/incentivo/acesso";
 
@@ -29,6 +30,9 @@ export default async function SupervisaoLayout({ children }: { children: React.R
         <SupervisaoHeader userName={userName} temIncentivo={temIncentivo} />
         <Suspense fallback={null}>
           <ReadyDevolutivaGate />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ReportDueGate />
         </Suspense>
         {children}
         <BonusFloatingWidget />
