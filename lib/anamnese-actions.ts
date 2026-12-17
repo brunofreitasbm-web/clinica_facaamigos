@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { canConductFirstAssessment } from "@/lib/anamnese-access";
 import type { Database } from "@/lib/database.types";
 import type { ActionResult } from "@/lib/action-result";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { canEditAnamnese, findAnamneseSection, normalizeCid } from "@/lib/anamnese-fields";
 
 type PatientUpdate = Database["public"]["Tables"]["patients"]["Update"];
 
@@ -128,8 +130,16 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
   if (medications) patientClinicalUpdate.medication = medications;
   if (comorbidities) patientClinicalUpdate.comorbidities = comorbidities;
 
+  // A RLS de `patients` não libera 'terapeuta' para UPDATE: o avaliador que é
+  // terapeuta perdia estes dados em silêncio. A permissão já foi conferida
+  // acima (canConductFirstAssessment), então a escrita vai pelo client admin.
+  let clinicalSyncFailed = false;
   if (Object.keys(patientClinicalUpdate).length > 0) {
-    await supabase.from("patients").update(patientClinicalUpdate).eq("id", patientId);
+    const { error: clinicalError } = await createAdminClient().from("patients").update(patientClinicalUpdate).eq("id", patientId);
+    if (clinicalError) {
+      clinicalSyncFailed = true;
+      console.error("[Anamnese] Falha ao sincronizar dados clínicos na ficha:", clinicalError.message);
+    }
   }
 
   // Envia a NPS via WhatsApp (Twilio) para o responsável após a conclusão da Anamnese/1ª avaliação
@@ -140,6 +150,17 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
     console.error("[Anamnese NPS Dispatch Warning]:", npsErr);
   }
 
+  revalidateAnamnesePaths(patientId);
+  if (clinicalSyncFailed) {
+    return {
+      success: false,
+      error: "A anamnese foi salva, mas CID e dados clínicos não chegaram à ficha. Abra a anamnese e use o lápis em Diagnóstico para salvar de novo.",
+    };
+  }
+  return { success: true };
+}
+
+function revalidateAnamnesePaths(patientId: string) {
   revalidatePath(`/recepcao/pacientes/${patientId}`);
   revalidatePath(`/recepcao/pacientes/${patientId}/gestao`);
   revalidatePath(`/supervisao/pacientes/${patientId}/anamnese`);
@@ -147,6 +168,84 @@ export async function saveAnamnese(patientId: string, formData: FormData): Promi
   revalidatePath(`/terapeuta/paciente/${patientId}`);
   revalidatePath("/supervisao/prontuario-unificado");
   revalidatePath("/supervisao");
+}
+
+/**
+ * Retifica UMA seção da anamnese já registrada. Só quem conduziu a anamnese
+ * (`conducted_by`) pode. Não há política de UPDATE em `anamneses` e terapeuta
+ * não atualiza `patients`, então a escrita vai pelo client admin, depois da
+ * checagem de autoria e de a RLS ter deixado o usuário ler esta anamnese
+ * (o que também garante a mesma clínica).
+ */
+export async function updateAnamneseSection(patientId: string, sectionId: string, formData: FormData): Promise<ActionResult> {
+  const section = findAnamneseSection(sectionId);
+  if (!section) return { success: false, error: "Seção desconhecida. Recarregue a página e tente de novo." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Sessão expirada — faça login de novo." };
+
+  const { data: existing } = await supabase
+    .from("anamneses")
+    .select("id, conducted_by, structured")
+    .eq("patient_id", patientId)
+    .order("conducted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!existing) return { success: false, error: "Anamnese não encontrada para este paciente." };
+  if (!canEditAnamnese(user.id, existing.conducted_by)) {
+    return { success: false, error: "Só quem conduziu a avaliação pode editar esta anamnese." };
+  }
+
+  const patientPatch: PatientUpdate = {};
+  const structuredPatch: Record<string, string | null> = {};
+  for (const field of section.fields) {
+    const raw = String(formData.get(field.key) ?? "").trim();
+    if (field.target === "structured") {
+      structuredPatch[field.key] = raw || null;
+      continue;
+    }
+    if (field.column === "cid") {
+      const cid = normalizeCid(raw);
+      if (cid.ok) {
+        patientPatch.cid = cid.value;
+      } else {
+        // Dado legado fora do padrão (ex.: texto livre da recepção): se o avaliador
+        // não mexeu no CID, não trava o salvamento dos outros campos da seção.
+        const { data: current } = await createAdminClient().from("patients").select("cid").eq("id", patientId).maybeSingle();
+        if ((current?.cid ?? "").trim() !== raw) return { success: false, error: cid.error };
+      }
+    } else if (field.column) {
+      patientPatch[field.column] = raw || null;
+    }
+  }
+
+  const admin = createAdminClient();
+
+  if (Object.keys(patientPatch).length > 0) {
+    const { error } = await admin.from("patients").update(patientPatch).eq("id", patientId);
+    if (error) return { success: false, error: "Não foi possível salvar. Tente de novo." };
+  }
+
+  if (Object.keys(structuredPatch).length > 0) {
+    const current = (existing.structured as Record<string, unknown> | null) ?? {};
+    const { error } = await admin
+      .from("anamneses")
+      .update({
+        structured: {
+          ...current,
+          ...structuredPatch,
+          edited_at: new Date().toISOString(),
+          edited_by: user.id,
+        },
+      })
+      .eq("id", existing.id);
+    if (error) return { success: false, error: "Não foi possível salvar. Tente de novo." };
+  }
+
+  revalidateAnamnesePaths(patientId);
   return { success: true };
 }
 
