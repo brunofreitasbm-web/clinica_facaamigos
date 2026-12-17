@@ -53,12 +53,12 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
   if (!(await canConductFirstAssessment(supabase, user.id, patientId))) notFound();
 
   const admin = createAdminClient();
-  const { data: completionRow } = await admin
-    .from("patients")
-    .select("evaluations_completed_at, naturalistic_eligible_at, naturalistic_eligible_by")
-    .eq("id", patientId)
-    .maybeSingle();
-  const naturalisticLabel = await naturalisticMarkedLabel(admin, completionRow);
+  // Consultas separadas: se a coluna nova ainda não existir, o "Dar OK" segue certo.
+  const [{ data: completionRow }, { data: naturalisticRow }] = await Promise.all([
+    admin.from("patients").select("evaluations_completed_at").eq("id", patientId).maybeSingle(),
+    admin.from("patients").select("naturalistic_eligible_at, naturalistic_eligible_by").eq("id", patientId).maybeSingle(),
+  ]);
+  const naturalisticLabel = await naturalisticMarkedLabel(admin, naturalisticRow);
 
   await logRecordAccess(supabase, patientId, "anamnese");
 
