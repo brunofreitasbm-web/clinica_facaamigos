@@ -225,6 +225,31 @@ test("anamnese: handled=false ou falha seguem para o pedido de humano e o FAQ", 
 
 // ---------------------------------------------------------------- 1.4 pedido de humano
 
+test("1.45: cita IASEP: aviso de agenda lotada na hora, antes do menu e da IA", async () => {
+  arrange({ conversation: { id: "c1" } });
+  const res = await route({ from: FROM, body: "Olá, vocês atendem IASEP?" });
+  assert.equal(res.intent, "aviso_agenda_iasep");
+  assert.match(res.replyMessage, /4 de janeiro de 2027/);
+  assert.equal(invokedNames().includes("processFaqBotStep"), false);
+  assert.equal(invokedNames().includes("sendMainMenu"), false);
+});
+
+test("1.45: aviso sai uma vez por conversa; na segunda menção segue o fluxo normal", async () => {
+  arrange({ conversation: { id: "c1" }, recentOutbound: true });
+  harness.db.on("messages", "select", (call) =>
+    call.filters.some((f) => f[0] === "eq" && f[2] === "aviso_agenda_iasep") ? { data: [{ id: "m9" }] } : { data: [{ id: "m1" }] },
+  );
+  const res = await route({ from: FROM, body: "e o plano IASEP?" });
+  assert.notEqual(res.intent, "aviso_agenda_iasep");
+});
+
+test("1.45: conversa já ligada ao IASEP (plano detectado) também recebe o aviso", async () => {
+  arrange({ conversation: { id: "c1", insurer_id: "ins-1" } as never });
+  harness.db.on("insurers", "select", { data: { name: "IASEP" } });
+  const res = await route({ from: FROM, body: "quero marcar" });
+  assert.equal(res.intent, "aviso_agenda_iasep");
+});
+
 test("1.4: frase pedindo atendente escala e responde fixo (em horário comercial sem sufixo)", async () => {
   arrange({ conversation: { id: "c1" } });
   const res = await route({ from: FROM, body: "queria falar com alguém sobre a guia" });

@@ -420,6 +420,37 @@ const humanRequestStage: Stage = {
   },
 };
 
+// Plano IASEP: a agenda do convênio está lotada, então quem cita o plano (ou já tem
+// a conversa ligada a ele) recebe o aviso na hora, uma vez por conversa. Vem antes
+// da saudação e do FAQ, que responderiam "atendemos, responda AGENDAR".
+const iasepNoticeStage: Stage = {
+  guard: "[Twilio IASEP Notice Error]:",
+  async run(ctx) {
+    const { IASEP_NOTICE_INTENT, IASEP_NOTICE_REPLY, isIasepInsurerName, isIasepNoticeActive, mentionsIasep } =
+      await import("./iasep-agenda-notice-pure");
+    if (ctx.hasMedia || !isIasepNoticeActive(new Date())) return;
+
+    let isIasep = mentionsIasep(ctx.input.body);
+    const insurerId = (ctx.conversation as { insurer_id?: string | null }).insurer_id ?? null;
+    if (!isIasep && insurerId) {
+      const { data } = await ctx.supabase.from("insurers").select("name").eq("id", insurerId).maybeSingle();
+      isIasep = isIasepInsurerName(data?.name);
+    }
+    if (!isIasep) return;
+
+    const { data: alreadySent } = await ctx.supabase
+      .from("messages")
+      .select("id")
+      .eq("conversation_id", ctx.conversationId)
+      .eq("direction", "outbound")
+      .eq("intent", IASEP_NOTICE_INTENT)
+      .limit(1);
+    if ((alreadySent?.length ?? 0) > 0) return;
+
+    return { intent: IASEP_NOTICE_INTENT, replyMessage: IASEP_NOTICE_REPLY };
+  },
+};
+
 // Saudação inicial SEM IA: roda depois das máquinas de estado, então quem está no
 // meio de um fluxo nunca é interceptado. Contato novo (nenhuma resposta da clínica
 // nas últimas 6 h) recebe o menu; paciente só numa saudação pura.
@@ -497,6 +528,7 @@ const BOT_STAGES: Stage[] = [
   preAnamnesisStage,
   anamnesisStage,
   humanRequestStage,
+  iasepNoticeStage,
   greetingStage,
   faqStage,
   greetingFallbackStage,
