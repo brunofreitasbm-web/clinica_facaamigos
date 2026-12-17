@@ -85,6 +85,11 @@ export function NewSeriesDialog({
               <p className="text-sm text-ink-faint">
                 Cadastre ao menos um local em &ldquo;Locais de avaliação&rdquo;, nesta página, antes de agendar.
               </p>
+            ) : patients.length === 0 ? (
+              <p className="text-sm text-ink-faint">
+                Nenhuma criança liberada ainda. Peça ao terapeuta avaliador para marcar, na anamnese, que o ambiente
+                naturalístico é cabível.
+              </p>
             ) : (
               <div className="flex flex-col gap-4">
                 <label className="flex flex-col gap-1 text-xs font-semibold text-ink-faint">

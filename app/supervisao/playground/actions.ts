@@ -108,6 +108,20 @@ export async function createSeries(input: {
     if (problem) return { success: false, error: problem };
   }
 
+  // Só agenda quem o avaliador marcou como cabível na anamnese.
+  const { data: eligible } = await supabase
+    .from("patients")
+    .select("id")
+    .eq("id", input.patientId)
+    .not("naturalistic_eligible_at", "is", null)
+    .maybeSingle();
+  if (!eligible) {
+    return {
+      success: false,
+      error: "Esta criança ainda não foi liberada. Peça ao terapeuta avaliador para marcar como cabível na anamnese.",
+    };
+  }
+
   // Uma série em andamento por criança.
   const { data: open } = await supabase
     .from("playground_series")
