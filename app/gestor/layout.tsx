@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { GestorNav } from "@/components/gestor-nav";
 import { NpsAlertsBadge } from "@/components/nps-alerts-badge";
 import { GestorSectionTabs } from "@/components/gestor-section-tabs";
+import { ReadyDevolutivaGate } from "@/components/ready-devolutiva-gate";
 
 /**
  * Layout do módulo Gestão — monta o cabeçalho (GestorNav) uma vez só pra
@@ -25,6 +26,9 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
         }
       />
       <GestorSectionTabs />
+      <Suspense fallback={null}>
+        <ReadyDevolutivaGate />
+      </Suspense>
       {children}
     </div>
   );
