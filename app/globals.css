@@ -858,19 +858,25 @@ label:has(> input.sr-only:focus-visible) { outline: 2px solid var(--color-accent
   border-radius: var(--radius-md); color: var(--color-ink);
 }
 .btn.menu-trigger:hover, .btn.menu-trigger:active { transform: none; }
-.menu-trigger--on-accent { color: var(--color-on-accent-soft); }
-.menu-trigger--on-accent:hover,
-.menu-trigger--on-accent[aria-expanded="true"],
-.menu-trigger--on-accent[aria-current="page"],
-.menu-trigger--on-accent.is-active { color: var(--color-on-accent); background: color-mix(in srgb, var(--color-on-accent) 14%, transparent); }
-.menu-trigger--on-dark { color: var(--color-neutral-200); }
-.menu-trigger--on-dark:hover,
-.menu-trigger--on-dark[aria-expanded="true"] { color: var(--color-on-accent); background: color-mix(in srgb, var(--color-on-accent) 14%, transparent); }
-.menu-trigger--on-accent:focus-visible,
-.menu-trigger--on-dark:focus-visible { outline: 2px solid var(--color-on-accent); outline-offset: 2px; }
-.menu-trigger--solid { background: var(--color-on-accent); color: var(--color-accent); box-shadow: var(--shadow-xs, none); }
-.menu-trigger--solid:hover { background: color-mix(in srgb, var(--color-on-accent) 90%, var(--color-accent)); }
-.menu-trigger--solid:focus-visible { outline: 2px solid var(--color-on-accent); outline-offset: 2px; }
+/* `.btn.menu-trigger` (0,2,0) define a cor padrão; os tons precisam de especificidade igual ou maior,
+   senão o texto fica escuro (ink) sobre a barra escura e o gatilho some. */
+.btn.menu-trigger--on-accent { color: var(--color-on-accent-soft); }
+.btn.menu-trigger--on-accent:hover,
+.btn.menu-trigger--on-accent[aria-expanded="true"],
+.btn.menu-trigger--on-accent[aria-current="page"],
+.btn.menu-trigger--on-accent.is-active { color: var(--color-on-accent); background: color-mix(in srgb, var(--color-on-accent) 14%, transparent); }
+.btn.menu-trigger--on-dark { color: var(--color-neutral-200); }
+.btn.menu-trigger--on-dark:hover,
+.btn.menu-trigger--on-dark[aria-expanded="true"] { color: var(--color-on-accent); background: color-mix(in srgb, var(--color-on-accent) 14%, transparent); }
+.btn.menu-trigger--on-accent:focus-visible,
+.btn.menu-trigger--on-dark:focus-visible { outline: 2px solid var(--color-on-accent); outline-offset: 2px; }
+.btn.menu-trigger--solid { background: var(--color-on-accent); color: var(--color-accent); box-shadow: var(--shadow-xs, none); }
+.btn.menu-trigger--solid:hover { background: color-mix(in srgb, var(--color-on-accent) 90%, var(--color-accent)); }
+.btn.menu-trigger--solid:focus-visible { outline: 2px solid var(--color-on-accent); outline-offset: 2px; }
+/* Troca de módulo ao lado da logo: pílula com fundo claro translúcido e texto branco pleno. */
+.module-switch .btn.menu-trigger--on-accent { color: var(--color-on-accent); background: color-mix(in srgb, var(--color-on-accent) 16%, transparent); border-radius: var(--radius-full); }
+.module-switch .btn.menu-trigger--on-accent:hover,
+.module-switch .btn.menu-trigger--on-accent[aria-expanded="true"] { background: color-mix(in srgb, var(--color-on-accent) 26%, transparent); }
 .menu-trigger:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .menu-chevron { transition: transform 0.15s ease; }
 [aria-expanded="true"] > .menu-chevron { transform: rotate(180deg); }
