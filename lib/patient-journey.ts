@@ -13,6 +13,8 @@ export type PatientJourneyDetail = {
   particular: boolean;
   evaluationAt: string | null;
   planApprovedAt: string | null;
+  /** Nome do convênio identificado (null se particular ou desconhecido). */
+  insurerName: string | null;
 };
 
 /**
@@ -66,7 +68,8 @@ export async function getPatientJourneys(
       const myDrafts = own(drafts);
       const myPlans = own(plans);
       const myEvaluations = own(evaluations);
-      const particular = resolvePlanPill(own(insurances)).kind === "particular";
+      const pill = resolvePlanPill(own(insurances));
+      const particular = pill.kind === "particular";
       const approved = myPlans.find((t) => t.status === "aprovado");
       const journey = computeJourney({
         patient,
@@ -86,7 +89,7 @@ export async function getPatientJourneys(
           .map((e) => e.starts_at)
           .sort()[0] ??
         null;
-      return [patient.id, { journey, particular, evaluationAt, planApprovedAt: approved?.approved_at ?? null }];
+      return [patient.id, { journey, particular, evaluationAt, planApprovedAt: approved?.approved_at ?? null, insurerName: pill.kind === "plan" ? pill.name : null }];
     }),
   );
 }

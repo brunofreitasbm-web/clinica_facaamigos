@@ -22,7 +22,6 @@ export function SupervisaoShell({
   nAcolhimentos = 0,
   nAcolhimentosUrgent = false,
   nAgenda1a = 0,
-  nPendencias = 0,
   gradeTab,
   agenda1aTab,
   planosTab,
@@ -36,7 +35,6 @@ export function SupervisaoShell({
   /** Piscar o badge da aba (laudo/guia aguardando validação do supervisor agora). */
   nAcolhimentosUrgent?: boolean;
   nAgenda1a?: number;
-  nPendencias?: number;
   pendenciasTab?: ReactNode;
   gradeTab: ReactNode;
   agenda1aTab?: ReactNode;
@@ -49,8 +47,8 @@ export function SupervisaoShell({
   }, [initialTab, setTab]);
 
   useEffect(() => {
-    setCounts({ agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos, pendencias: nPendencias });
-  }, [nAgenda1a, nAcolhimentos, nPlanos, nPendencias, setCounts]);
+    setCounts((prev) => ({ ...prev, agenda1a: nAgenda1a + nAcolhimentos, planos: nPlanos }));
+  }, [nAgenda1a, nAcolhimentos, nPlanos, setCounts]);
 
   useEffect(() => {
     setUrgent({ agenda1a: nAcolhimentosUrgent });
