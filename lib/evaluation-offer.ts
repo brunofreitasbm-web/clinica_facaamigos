@@ -394,7 +394,7 @@ export async function startEvaluationOffer(params: {
 /**
  * Dispara a oferta automática de agendamento da sessão de devolutiva via
  * WhatsApp assim que o avaliador confirma o término das avaliações do paciente.
- * Regras: 2 opções de data/horário a partir de D+6, com qualquer avaliador livre.
+ * Regras: 2 opções de data/horário a partir de D+3, com qualquer avaliador livre.
  */
 export async function startDevolutivaOffer(params: {
   patientId: string;
@@ -474,7 +474,7 @@ export async function startDevolutivaOffer(params: {
     preferDistinctDays: true,
   });
   if (probe.length === 0) {
-    const error = "Nenhum horário livre de devolutiva a partir de 6 dias nos próximos 21 dias.";
+    const error = "Nenhum horário livre de devolutiva a partir de 3 dias nos próximos 21 dias.";
     const offerId = await recordFailure("sem_horario", error);
     return { status: "no_slots", offerId, error };
   }

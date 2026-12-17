@@ -31,7 +31,7 @@ export type ShiftOccupancy = Map<string, number>;
 export const SHIFT_SPLIT_MIN = 12 * 60;
 export const OFFER_PAGE_SIZE = 3;
 export const DEVOLUTIVA_OFFER_PAGE_SIZE = 2;
-export const DEVOLUTIVA_MIN_LEAD_DAYS = 6;
+export const DEVOLUTIVA_MIN_LEAD_DAYS = 3;
 
 export function shiftOf(startMin: number): Shift {
   return startMin < SHIFT_SPLIT_MIN ? "manha" : "tarde";
@@ -176,7 +176,7 @@ export function firstOfferDay(today: string, floor: string = FIRST_EVALUATION_EA
   return floor > today ? floor : today;
 }
 
-/** Data mínima (civil, "YYYY-MM-DD") para oferta de devolutiva: D+6 após o OK do avaliador. */
+/** Data mínima (civil, "YYYY-MM-DD") para oferta de devolutiva: D+3 após o OK (hoje + 3 dias). */
 export function devolutivaMinOfferDate(today: string, leadDays: number = DEVOLUTIVA_MIN_LEAD_DAYS): string {
   const [y, m, d] = today.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + leadDays)).toISOString().slice(0, 10);

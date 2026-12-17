@@ -64,7 +64,7 @@ export function CompleteEvaluationsButton({
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">Término das avaliações</p>
           <p className="text-xs text-ink-faint">
-            Ao dar OK, a família recebe automaticamente o WhatsApp com 2 opções de data (a partir de 6 dias) para a devolutiva.
+            Ao dar OK, a família recebe automaticamente o WhatsApp com 2 opções de data (a partir de 3 dias) para a devolutiva.
           </p>
         </div>
         <button
