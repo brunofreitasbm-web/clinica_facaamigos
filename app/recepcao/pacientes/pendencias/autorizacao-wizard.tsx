@@ -9,6 +9,7 @@ import { registerAuthorizationRenewalResponse, requestAuthorizationRenewal } fro
 import { finishWhatsappWindow, preOpenWhatsappWindow } from "./open-whatsapp";
 import { suggestedRenewalPeriod, validateRenewalPeriod } from "./authorization-renewal-pure";
 import { PortalRobotPanel } from "./portal-robot-panel";
+import { GuidePdfPicker } from "../[id]/guide-pdf-picker";
 
 type AuthorizationItem = AuthorizationWizardItem;
 
@@ -472,6 +473,18 @@ export function RenewalResponseDialog({
 
         {outcome === "autorizada" ? (
           <>
+            <GuidePdfPicker
+              onRead={(_file, guide) => {
+                if (guide.guideNumber) setGuideNumber(guide.guideNumber);
+                const total = guide.procedures.reduce((sum, p) => sum + p.quantity, 0);
+                setForm((f) => ({
+                  ...f,
+                  sessions: total > 0 ? String(total) : f.sessions,
+                  validFrom: guide.authorizedOn ?? f.validFrom,
+                  validTo: guide.validUntil ?? f.validTo,
+                }));
+              }}
+            />
             <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
               Número da guia autorizada
               <input value={guideNumber} onChange={(e) => setGuideNumber(e.target.value)} className={inputClass} autoComplete="off" />

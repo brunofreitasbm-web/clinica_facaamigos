@@ -8,6 +8,8 @@ import {
   updateAuthorizationChecklist,
   type PatientAuthorizationOption,
 } from "./agenda/session-actions";
+import { AuthorizationFormFields, type AuthorizationInitial } from "@/app/recepcao/pacientes/[id]/authorization-form-fields";
+import { applyParsedGuide, EMPTY_AUTHORIZATION, GuidePdfPicker, readTypedValues } from "@/app/recepcao/pacientes/[id]/guide-pdf-picker";
 import { FileText, Plus, Check, X, AlertCircle, Calendar, Hash, ShieldCheck } from "lucide-react";
 
 /**
@@ -38,6 +40,13 @@ export function GuiaSection({
   const [activeGuides, setActiveGuides] = useState<PatientAuthorizationOption[] | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [insurers, setInsurers] = useState<{ id: string; name: string }[]>([]);
+  const [formValues, setFormValues] = useState<AuthorizationInitial>(() => ({
+    ...EMPTY_AUTHORIZATION,
+    validFrom: new Date().toISOString().split("T")[0],
+  }));
+  const [formVersion, setFormVersion] = useState(0);
+  const [guideFile, setGuideFile] = useState<File | null>(null);
+  const insurerOptions = insurers.map((i) => ({ ...i, procedures: [] }));
 
   useEffect(() => {
     if (!patientId) return;
@@ -65,6 +74,7 @@ export function GuiaSection({
 
   function handleCreateNew(formData: FormData) {
     setError(null);
+    if (guideFile) formData.set("guide_pdf", guideFile);
     startTransition(async () => {
       const res = await registerAuthorization(patientId, formData);
       if (res.success) {
@@ -80,6 +90,9 @@ export function GuiaSection({
         }
 
         formRef.current?.reset();
+        setGuideFile(null);
+        setFormValues({ ...EMPTY_AUTHORIZATION, validFrom: new Date().toISOString().split("T")[0] });
+        setFormVersion((v) => v + 1);
         setShowAddForm(false);
         if (!appointmentId) onCreated?.();
 
@@ -193,84 +206,18 @@ export function GuiaSection({
             )}
           </div>
 
-          <form ref={formRef} action={handleCreateNew} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Plano de Saúde *</label>
-                <select name="insurer_id" required className="input text-xs w-full">
-                  <option value="">Selecione o Plano de Saúde</option>
-                  {insurers.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <div className="mb-3">
+            <GuidePdfPicker
+              onRead={(picked, guide) => {
+                setGuideFile(picked);
+                setFormValues(applyParsedGuide({ ...formValues, ...readTypedValues(formRef.current) }, guide));
+                setFormVersion((v) => v + 1);
+              }}
+            />
+          </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Nº da Guia</label>
-                <input
-                  type="text"
-                  name="guide_number"
-                  placeholder="Ex: 987654321"
-                  className="input text-xs w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Código Procedimento *</label>
-                <input
-                  type="text"
-                  name="procedure_code"
-                  required
-                  placeholder="Ex: 50000012"
-                  className="input text-xs w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Sessões Autorizadas *</label>
-                <input
-                  type="number"
-                  name="sessions_authorized"
-                  required
-                  min="1"
-                  defaultValue="10"
-                  className="input text-xs w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Senha Autorização (Opcional)</label>
-                <input
-                  type="text"
-                  name="authorization_password"
-                  placeholder="Senha do plano de saúde"
-                  className="input text-xs w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Vigência De *</label>
-                <input
-                  type="date"
-                  name="valid_from"
-                  required
-                  defaultValue={new Date().toISOString().split("T")[0]}
-                  className="input text-xs w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-ink-soft mb-1">Vigência Até *</label>
-                <input
-                  type="date"
-                  name="valid_to"
-                  required
-                  className="input text-xs w-full"
-                />
-              </div>
-            </div>
+          <form key={formVersion} ref={formRef} action={handleCreateNew} className="space-y-3">
+            <AuthorizationFormFields insurers={insurerOptions} initial={formValues} />
 
             <div className="flex justify-end gap-2 border-t border-paper-line pt-3 mt-3">
               {activeGuides && activeGuides.length > 0 && (
