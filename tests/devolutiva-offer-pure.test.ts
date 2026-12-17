@@ -25,12 +25,12 @@ function cand(date: string, startMin: number, therapistId = "t1", roomId = "r1")
   };
 }
 
-describe("devolutiva offer slots (D+6, 2 opções)", () => {
-  it("calcula data mínima D+6 a partir do OK do avaliador", () => {
-    assert.equal(DEVOLUTIVA_MIN_LEAD_DAYS, 6);
+describe("devolutiva offer slots (D+3, 2 opções)", () => {
+  it("calcula data mínima D+3 a partir do OK (hoje + 3 dias)", () => {
+    assert.equal(DEVOLUTIVA_MIN_LEAD_DAYS, 3);
     assert.equal(DEVOLUTIVA_OFFER_PAGE_SIZE, 2);
-    assert.equal(devolutivaMinOfferDate("2026-12-14"), "2026-12-20");
-    assert.equal(devolutivaMinOfferDate("2026-12-28"), "2027-01-03");
+    assert.equal(devolutivaMinOfferDate("2026-12-14"), "2026-12-17");
+    assert.equal(devolutivaMinOfferDate("2026-12-28"), "2026-12-31");
   });
 
   it("prioriza 2 datas distintas na página 0 e avança para os dias seguintes na página 1", () => {
