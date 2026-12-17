@@ -1,24 +1,30 @@
-// Troca rápida de módulo (botão ao lado da logo): só aparece para quem tem dois módulos.
+// Troca rápida de módulo (botão ao lado da logo): só aparece para quem tem mais de um módulo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moduleSwitchTarget } from "../lib/module-switch-pure.ts";
+import { moduleSwitchTargets } from "../lib/module-switch-pure.ts";
 
 test("supervisor na Recepção vai para a Coordenação", () => {
-  assert.deepEqual(moduleSwitchTarget("supervisor", "/recepcao/fila"), { label: "Coordenação", href: "/supervisao" });
+  assert.deepEqual(moduleSwitchTargets("supervisor", "/recepcao/fila"), [{ label: "Coordenação", href: "/supervisao" }]);
 });
 
 test("supervisor na Coordenação vai para a Recepção", () => {
-  assert.deepEqual(moduleSwitchTarget("supervisor", "/supervisao"), { label: "Recepção", href: "/recepcao" });
+  assert.deepEqual(moduleSwitchTargets("supervisor", "/supervisao"), [{ label: "Recepção", href: "/recepcao" }]);
+});
+
+test("gestor vê todos os outros módulos", () => {
+  const labels = moduleSwitchTargets("gestor", "/gestor/inteligencia").map((t) => t.label);
+  assert.deepEqual(labels, ["Coordenação", "Recepção", "Faturamento"]);
+  assert.deepEqual(moduleSwitchTargets("gestor", "/recepcao").map((t) => t.label), ["Gestão", "Coordenação", "Faturamento"]);
 });
 
 test("recepção, terapeuta e sem papel não veem o botão", () => {
-  assert.equal(moduleSwitchTarget("recepcao", "/recepcao"), null);
-  assert.equal(moduleSwitchTarget("terapeuta", "/terapeuta"), null);
-  assert.equal(moduleSwitchTarget(null, "/recepcao"), null);
+  assert.deepEqual(moduleSwitchTargets("recepcao", "/recepcao"), []);
+  assert.deepEqual(moduleSwitchTargets("terapeuta", "/terapeuta"), []);
+  assert.deepEqual(moduleSwitchTargets(null, "/recepcao"), []);
 });
 
-test("fora dos dois módulos o botão não aparece", () => {
-  assert.equal(moduleSwitchTarget("supervisor", "/at"), null);
-  assert.equal(moduleSwitchTarget("supervisor", "/recepcaoX"), null);
-  assert.equal(moduleSwitchTarget("supervisor", null), null);
+test("fora dos módulos o botão não aparece", () => {
+  assert.deepEqual(moduleSwitchTargets("supervisor", "/at"), []);
+  assert.deepEqual(moduleSwitchTargets("supervisor", "/recepcaoX"), []);
+  assert.deepEqual(moduleSwitchTargets("gestor", null), []);
 });

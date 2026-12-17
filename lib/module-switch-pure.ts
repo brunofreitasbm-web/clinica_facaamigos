@@ -3,14 +3,16 @@ import { ROLE_HOME, isPathAllowedForRole, type Role } from "./roles.ts";
 /**
  * Troca rápida entre módulos (botão ao lado da logo do cabeçalho).
  *
- * Só existe para quem tem acesso a mais de um módulo de trabalho: hoje, o
- * supervisor, que abre a Coordenação (/supervisao) e a Recepção (/recepcao).
- * A regra de acesso é a mesma do guard (isPathAllowedForRole) — se a rota
- * deixar de ser liberada para o papel, o botão some sozinho.
+ * Só existe para quem tem acesso a mais de um módulo de trabalho: o supervisor
+ * (Coordenação e Recepção) e o gestor (todos). A regra de acesso é a mesma do
+ * guard (isPathAllowedForRole) — se a rota deixar de ser liberada para o
+ * papel, a opção some sozinha.
  */
-const SWITCHABLE = [
-  { label: "Coordenação", href: ROLE_HOME.supervisor },
-  { label: "Recepção", href: ROLE_HOME.recepcao },
+const MODULES = [
+  { label: "Gestão", href: ROLE_HOME.gestor, base: "/gestor" },
+  { label: "Coordenação", href: ROLE_HOME.supervisor, base: "/supervisao" },
+  { label: "Recepção", href: ROLE_HOME.recepcao, base: "/recepcao" },
+  { label: "Faturamento", href: ROLE_HOME.faturamento, base: "/faturamento" },
 ] as const;
 
 export type ModuleSwitchTarget = { label: string; href: string };
@@ -20,14 +22,16 @@ function isUnder(pathname: string, base: string) {
 }
 
 /**
- * Para onde o botão leva: o outro módulo do par, ou null quando não deve
- * aparecer (sem papel, papel com um módulo só, ou fora de um dos dois módulos).
+ * Para onde dá para ir a partir daqui: os outros módulos que o papel acessa.
+ * Lista vazia = não mostrar o botão (papel com um módulo só, ou rota fora dos módulos).
+ * Supervisor só alterna Coordenação ↔ Recepção; gestor vê todos.
  */
-export function moduleSwitchTarget(role: string | null | undefined, pathname: string | null): ModuleSwitchTarget | null {
-  if (role !== "supervisor" || !pathname) return null;
-  const current = SWITCHABLE.find((m) => isUnder(pathname, m.href));
-  if (!current) return null;
-  const other = SWITCHABLE.find((m) => m !== current)!;
-  if (!isPathAllowedForRole(role as Role, other.href)) return null;
-  return other;
+export function moduleSwitchTargets(role: string | null | undefined, pathname: string | null): ModuleSwitchTarget[] {
+  if ((role !== "supervisor" && role !== "gestor") || !pathname) return [];
+  const current = MODULES.find((m) => isUnder(pathname, m.base));
+  if (!current) return [];
+  return MODULES.filter((m) => m !== current)
+    .filter((m) => role === "gestor" || m.base === "/supervisao" || m.base === "/recepcao")
+    .filter((m) => isPathAllowedForRole(role as Role, m.href))
+    .map(({ label, href }) => ({ label, href }));
 }

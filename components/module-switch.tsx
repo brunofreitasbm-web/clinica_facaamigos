@@ -2,18 +2,40 @@
 
 import Link from "next/link";
 import { ArrowLeftRight } from "lucide-react";
-import { moduleSwitchTarget } from "@/lib/module-switch-pure";
+import { Menu, MenuLink } from "@/components/ui/menu";
+import { moduleSwitchTargets } from "@/lib/module-switch-pure";
 
 /**
- * Botão de troca rápida de módulo, ao lado da logo. Uma ação só: ir para o
- * outro módulo que o operador também usa. Não renderiza nada para quem tem
- * um módulo só. É um link (navegação normal), então não há duplo clique nem
- * estado de envio a tratar.
+ * Troca rápida de módulo, ao lado da logo. Com um destino só (supervisor) é
+ * um botão de 1 clique; com vários (gestor) abre a lista de módulos. Não
+ * renderiza nada para quem tem um módulo só.
  */
 export function ModuleSwitch({ role, pathname }: { role: string | null | undefined; pathname: string | null }) {
-  const target = moduleSwitchTarget(role, pathname);
-  if (!target) return null;
+  const targets = moduleSwitchTargets(role, pathname);
+  if (targets.length === 0) return null;
 
+  if (targets.length > 1) {
+    return (
+      <Menu
+        label="Trocar de módulo"
+        tone="on-accent"
+        trigger={
+          <>
+            <ArrowLeftRight size={15} aria-hidden />
+            Trocar módulo
+          </>
+        }
+      >
+        {targets.map((t) => (
+          <MenuLink key={t.href} href={t.href}>
+            {t.label}
+          </MenuLink>
+        ))}
+      </Menu>
+    );
+  }
+
+  const target = targets[0];
   return (
     <Link
       href={target.href}
