@@ -70,22 +70,45 @@ export async function getEvaluationRoomsForFeedbackAction(): Promise<
   return { success: true, rooms: (data ?? []).map((r) => ({ id: r.id, name: r.name })) };
 }
 
+/** Papéis que podem ser escolhidos como terapeuta da devolutiva (profissionais ativos da clínica). */
+const FEEDBACK_THERAPIST_ROLES = ["terapeuta", "supervisor"];
+
+/** Profissionais ativos para o campo "Terapeuta": a Supervisão escolhe quem de fato conduz a devolutiva. */
+export async function getTherapistsForFeedbackAction(): Promise<
+  { success: true; therapists: { id: string; name: string }[] } | { success: false; error: string }
+> {
+  const supabase = await createClient();
+  const gate = await requireSupervisor(supabase);
+  if (!gate.success) return gate;
+
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("id, full_name")
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .eq("active", true)
+    .in("role", FEEDBACK_THERAPIST_ROLES)
+    .order("full_name");
+
+  return { success: true, therapists: (data ?? []).map((t) => ({ id: t.id, name: t.full_name })) };
+}
+
 /** Cadastra a devolutiva na agenda de 1ª avaliação e avisa a família na hora, com data/horário já definidos. */
 export async function bookPatientFeedbackAction(params: {
   patientId: string;
   roomId: string;
+  /** Terapeuta escolhido na tela: nunca é inferido de quem está logado (a supervisora só agenda). */
+  therapistId: string;
   date: string;
   time: string;
   durationMinutes?: number;
 }): Promise<ActionResult> {
-  if (!params.patientId || !params.roomId || !params.date || !params.time) {
-    return { success: false, error: "Selecione paciente, sala, data e hora antes de confirmar." };
+  if (!params.patientId || !params.roomId || !params.therapistId || !params.date || !params.time) {
+    return { success: false, error: "Selecione paciente, sala, terapeuta, data e hora antes de confirmar." };
   }
 
   const supabase = await createClient();
   const gate = await requireSupervisor(supabase);
   if (!gate.success) return gate;
-  const supervisorId = gate.userId!;
 
   const admin = createAdminClient(); // RLS de appointments só deixa recepção/supervisor/gestor inserir; o gate acima é a trava.
   const { data: room } = await admin
@@ -98,6 +121,16 @@ export async function bookPatientFeedbackAction(params: {
   if (!room) {
     return { success: false, error: "Devolutiva só pode ser marcada na sala de avaliação." };
   }
+
+  const { data: therapist } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", params.therapistId)
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .eq("active", true)
+    .in("role", FEEDBACK_THERAPIST_ROLES)
+    .maybeSingle();
+  if (!therapist) return { success: false, error: "Terapeuta não encontrado. Escolha outro na lista." };
 
   // Admin ignora a RLS: confirma aqui que o paciente é da clínica e está ativo.
   const { data: patient } = await admin
@@ -121,7 +154,7 @@ export async function bookPatientFeedbackAction(params: {
 
   const { error } = await admin.from("appointments").insert({
     patient_id: params.patientId,
-    therapist_id: supervisorId,
+    therapist_id: params.therapistId,
     room_id: params.roomId,
     discipline: "devolutiva_paciente",
     starts_at: startsAt.toISOString(),
@@ -137,14 +170,14 @@ export async function bookPatientFeedbackAction(params: {
 
   if (error) {
     if (error.code === "23P01") {
-      return { success: false, error: "Sala ou supervisor já tem outro compromisso nesse horário." };
+      return { success: false, error: "Sala ou terapeuta já tem outro compromisso nesse horário. Escolha outro horário." };
     }
     return { success: false, error: "Não foi possível marcar a devolutiva." };
   }
 
   await sendPatientFeedbackConfirmationNotification({
     patientId: params.patientId,
-    supervisorId,
+    supervisorId: params.therapistId,
     roomId: params.roomId,
     date: params.date,
     time: params.time,
