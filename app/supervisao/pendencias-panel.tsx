@@ -65,9 +65,11 @@ export function PendenciasPanel({ items }: { items: PendingItem[] }) {
                   <div className="min-w-0">
                     <div className="font-medium">{i.patientName}</div>
                     {i.detail ? <div className="text-ink-soft">{i.detail}</div> : null}
+                    <div className="text-xs text-ink-faint">
+                      Parado há {i.daysStuck} {i.daysStuck === 1 ? "dia" : "dias"} · {i.ownerName ? `${i.owner}: ${i.ownerName}` : i.owner}
+                    </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-ink-soft">{i.ownerName ? `${i.owner}: ${i.ownerName}` : i.owner}</span>
                     {hrefOf(i) ? (
                       <Link href={hrefOf(i)!} className="btn btn-ghost no-underline">
                         {i.action}

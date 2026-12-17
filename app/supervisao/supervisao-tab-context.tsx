@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import type { PendenciasData } from "./pendencias-actions";
 
 /**
  * As abas de dados de /supervisao (Agenda de Anamnese, PTS,
@@ -28,7 +29,7 @@ type Ctx = {
   tab: SupervisaoTabKey;
   setTab: (t: SupervisaoTabKey) => void;
   counts: Counts;
-  setCounts: (c: Counts) => void;
+  setCounts: (c: Counts | ((prev: Counts) => Counts)) => void;
   urgent: UrgentFlags;
   setUrgent: (u: UrgentFlags) => void;
   /** Botão "Agenda Manual" do cabeçalho — abre a grade semanal completa em
@@ -38,6 +39,9 @@ type Ctx = {
    * ligado quando a shell montar. */
   manualScheduleOpen: boolean;
   setManualScheduleOpen: (v: boolean) => void;
+  /** Pendências já carregadas (a aba busca só ao abrir; null = ainda não abriu). */
+  pendencias: PendenciasData | null;
+  setPendencias: (p: PendenciasData | null) => void;
 };
 
 const SupervisaoTabContext = createContext<Ctx>({
@@ -49,6 +53,8 @@ const SupervisaoTabContext = createContext<Ctx>({
   setUrgent: () => {},
   manualScheduleOpen: false,
   setManualScheduleOpen: () => {},
+  pendencias: null,
+  setPendencias: () => {},
 });
 
 /** Permite que um painel filho troque a aba ativa sem navegar. */
@@ -61,10 +67,11 @@ export function SupervisaoTabProvider({ children }: { children: ReactNode }) {
   const [counts, setCounts] = useState<Counts>({});
   const [urgent, setUrgent] = useState<UrgentFlags>({});
   const [manualScheduleOpen, setManualScheduleOpen] = useState(false);
+  const [pendencias, setPendencias] = useState<PendenciasData | null>(null);
 
   return (
     <SupervisaoTabContext.Provider
-      value={{ tab, setTab, counts, setCounts, urgent, setUrgent, manualScheduleOpen, setManualScheduleOpen }}
+      value={{ tab, setTab, counts, setCounts, urgent, setUrgent, manualScheduleOpen, setManualScheduleOpen, pendencias, setPendencias }}
     >
       {children}
     </SupervisaoTabContext.Provider>

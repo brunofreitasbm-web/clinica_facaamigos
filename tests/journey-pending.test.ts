@@ -35,3 +35,17 @@ test("etapas sem cobrança ficam fora", () => {
   assert.equal(stageOfJourney("aguardando_sessao"), null);
   assert.equal(stageOfJourney("aguardando_envio_guia"), "autorizacao");
 });
+
+test("describePending: frase concreta por etapa", async () => {
+  const { describePending } = await import("../lib/journey-pending-pure.ts");
+  const base = { since: "2026-12-05T12:00:00Z", now: NOW };
+  assert.equal(describePending("autorizacao", { ...base, insurer: "Unimed" }), "Guia ainda não enviada ao plano Unimed");
+  assert.equal(
+    describePending("autorizacao", { ...base, guideSentAt: "2026-12-03T10:00:00Z" }),
+    "Guia enviada ao plano em 03/12, sem resposta",
+  );
+  assert.equal(describePending("avaliacao_pendente", { ...base, person: "Ana" }), "Avaliação de 05/12 com Ana não foi concluída");
+  assert.equal(describePending("evolucao", { ...base, person: "Bia" }), "Sessão de 05/12 com Bia sem evolução");
+  assert.match(describePending("reuniao_devolutiva", { since: ago(50), now: NOW }), /faltam 10 dias do prazo/);
+  assert.match(describePending("reuniao_devolutiva", { since: ago(70), now: NOW }), /atrasada há 10 dias/);
+});
