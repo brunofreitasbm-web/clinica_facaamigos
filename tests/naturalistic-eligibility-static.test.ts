@@ -27,13 +27,27 @@ test("a tela da anamnese do avaliador mostra a opção de cabimento", () => {
   assert.match(anamnese, /<NaturalisticEligibilityButton /);
 });
 
-test("a lista da Supervisão só traz crianças marcadas como cabíveis", () => {
-  const patientsQuery = page.slice(page.indexOf('.from("patients")'), page.indexOf(".limit(1000)"));
-  assert.match(patientsQuery, /\.not\("naturalistic_eligible_at", "is", null\)/);
+const rule = readFileSync("lib/playground/naturalistic-eligibility.ts", "utf8");
+
+test("a lista da Supervisão só traz crianças liberadas (marcadas ou de antes da regra)", () => {
+  assert.match(page, /loadSchedulablePatientIds\(supabase\)/);
+  assert.match(page, /\.filter\(\(p\) => schedulable\.has\(p\.id\)\)/);
 });
 
-test("o servidor recusa agendar criança não marcada", () => {
+test("quem já tinha passado pela avaliação antes da regra continua agendável", () => {
+  assert.match(rule, /NATURALISTIC_RULE_CUTOFF = "2026-12-18T03:00:00.000Z"/);
+  assert.match(rule, /\.not\("naturalistic_eligible_at", "is", null\)/);
+  assert.match(rule, /from\("anamneses"\)[\s\S]*lt\("conducted_at", NATURALISTIC_RULE_CUTOFF\)/);
+  assert.match(rule, /from\("appointments"\)[\s\S]*eq\("is_evaluation", true\)[\s\S]*lt\("starts_at", NATURALISTIC_RULE_CUTOFF\)/);
+  assert.match(rule, /from\("playground_series"\)[\s\S]*lt\("created_at", NATURALISTIC_RULE_CUTOFF\)/);
+});
+
+test("o servidor recusa agendar criança não liberada", () => {
   const create = actions.slice(actions.indexOf("export async function createSeries"));
-  const guard = create.indexOf('.not("naturalistic_eligible_at", "is", null)');
+  const guard = create.indexOf("loadSchedulablePatientIds(supabase, input.patientId)");
   assert.ok(guard > 0 && guard < create.indexOf('.from("playground_series")'));
+});
+
+test("na anamnese, a coluna nova não derruba o OK das avaliações", () => {
+  assert.match(anamnese, /select\("evaluations_completed_at"\)/);
 });

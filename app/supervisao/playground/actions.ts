@@ -6,6 +6,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION } from "@/lib/playground/constants";
 import type { ActionResult } from "@/lib/action-result";
+import { loadSchedulablePatientIds } from "@/lib/playground/naturalistic-eligibility";
 
 const PATH = "/supervisao/playground";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -108,14 +109,8 @@ export async function createSeries(input: {
     if (problem) return { success: false, error: problem };
   }
 
-  // Só agenda quem o avaliador marcou como cabível na anamnese.
-  const { data: eligible } = await supabase
-    .from("patients")
-    .select("id")
-    .eq("id", input.patientId)
-    .not("naturalistic_eligible_at", "is", null)
-    .maybeSingle();
-  if (!eligible) {
+  // Só agenda quem o avaliador liberou na anamnese, ou quem já tinha passado antes da regra.
+  if (!(await loadSchedulablePatientIds(supabase, input.patientId)).has(input.patientId)) {
     return {
       success: false,
       error: "Esta criança ainda não foi liberada. Peça ao terapeuta avaliador para marcar como cabível na anamnese.",
