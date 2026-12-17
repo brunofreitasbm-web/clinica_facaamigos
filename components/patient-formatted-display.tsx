@@ -63,6 +63,7 @@ export function formatStatus(status: string): string {
     cancelado: "Cancelado",
     ativo: "Ativo",
     inativo: "Inativo",
+    arquivado: "Inativo",
     pendente: "Pendente",
     interessado: "Interessado",
   };
@@ -195,6 +196,11 @@ const STATUS_CONFIG_MAP: Record<string, StatusConfig> = {
     label: "Inativo",
     badgeClass:
       "bg-neutral-100 text-ink-soft border-neutral-300",
+    icon: User,
+  },
+  arquivado: {
+    label: "Inativo",
+    badgeClass: "bg-neutral-100 text-ink-soft border-neutral-300",
     icon: User,
   },
   novo: {

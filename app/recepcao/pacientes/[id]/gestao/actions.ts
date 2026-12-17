@@ -360,6 +360,7 @@ export async function setPatientArchived(patientId: string, archived: boolean): 
 
   revalidatePatient(patientId);
   revalidatePath("/gestor/cadastros/pacientes");
+  revalidatePath("/supervisao/prontuario-unificado");
   return { success: true };
 }
 
