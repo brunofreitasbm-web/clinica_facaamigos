@@ -6,6 +6,7 @@ import { ExternalLink, type LucideIcon } from "lucide-react";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { useCurrentUser } from "@/components/current-user-context";
 import { UserMenu, type PersonalLink } from "@/components/user-menu";
+import { ModuleSwitch } from "@/components/module-switch";
 
 /**
  * Cabeçalho ÚNICO dos módulos (Recepção, Gestão, Faturamento, Coordenação).
@@ -163,7 +164,10 @@ export function ModuleHeader({
         style={{ background: moduleColor, color: "var(--color-bg)" }}
         className="flex h-14 items-center gap-6 px-6 shadow-sm sm:px-10"
       >
-        <BrandLockup module={module} href={homeHref} className="mr-auto" />
+        <div className="mr-auto flex items-center gap-3">
+          <BrandLockup module={module} href={homeHref} />
+          <ModuleSwitch role={currentUser?.role} pathname={pathname} />
+        </div>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={navLabel}>
           {items.map((item) => {

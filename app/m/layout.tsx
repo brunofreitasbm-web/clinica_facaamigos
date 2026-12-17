@@ -5,7 +5,7 @@ import { ParticularSaleAlert } from "@/components/particular-sale-alert";
  * Layout do PWA "Atendimento" (mobile). Diferente de app/recepcao/layout.tsx,
  * aqui NÃO entra o RecepcaoNav (barra de navegação de desktop) — a tela é
  * pensada pra caber inteira num celular, com sua própria fila/chat em tela
- * cheia. ToastProvider/OfflineBanner/AuthStatus já vêm do RootLayout
+ * cheia. ToastProvider/OfflineBanner já vêm do RootLayout
  * (app/layout.tsx), que envolve toda a árvore de rotas.
  */
 export const metadata: Metadata = {
