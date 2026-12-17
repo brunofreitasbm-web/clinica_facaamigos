@@ -7,8 +7,8 @@ import { ReadyDevolutivaBalloon } from "@/components/ready-devolutiva-balloon";
 
 /**
  * Balão das crianças com 5 avaliações aguardando o OK da devolutiva.
- * Aparece para o terapeuta avaliador e para o gestor, em qualquer tela do
- * módulo. Usar dentro de <Suspense>: não atrasa a página.
+ * Aparece para o terapeuta avaliador, a supervisão e o gestor, em qualquer tela
+ * do módulo. Usar dentro de <Suspense>: não atrasa a página.
  */
 export async function ReadyDevolutivaGate() {
   const { user, profile } = await getSessionProfile();

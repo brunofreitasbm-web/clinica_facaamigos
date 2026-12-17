@@ -35,10 +35,11 @@ test("título no singular e no plural", () => {
   assert.equal(readyBannerTitle(5), "5 crianças completaram 5 avaliações no Playground");
 });
 
-test("balão: terapeuta avaliador e gestor veem; terapeuta comum e demais papéis não", () => {
+test("balão: terapeuta avaliador, supervisão e gestor veem; terapeuta comum e demais papéis não", () => {
   assert.equal(canSeeReadyDevolutivaBalloon("terapeuta", true), true);
   assert.equal(canSeeReadyDevolutivaBalloon("gestor", false), true);
   assert.equal(canSeeReadyDevolutivaBalloon("terapeuta", false), false);
-  assert.equal(canSeeReadyDevolutivaBalloon("supervisor", false), false);
+  assert.equal(canSeeReadyDevolutivaBalloon("supervisor", false), true);
+  assert.equal(canSeeReadyDevolutivaBalloon("recepcao", false), false);
   assert.equal(canSeeReadyDevolutivaBalloon(null, false), false);
 });
