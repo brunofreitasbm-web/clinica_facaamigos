@@ -69,6 +69,15 @@ export type EmittedReportRow = {
   issuedByRole: string;
   documentId: string | null;
 };
+/** Relatório de avaliação emitido: cada versão é um marco na jornada da criança. */
+export type ReportVersionRow = {
+  id: string;
+  version: number;
+  issuedAt: string;
+  issuedByName: string;
+  issuedByRole: string;
+  documentId: string | null;
+};
 export type PendingEvolution = { id: string; date: string; discipline: string };
 
 const visitDate = (iso: string) =>
@@ -89,6 +98,7 @@ export function PatientTabs({
   documentsContent,
   billing,
   emittedReports,
+  reportVersions = [],
   abaPrograms,
   agendaContent,
   behaviorCatalog,
@@ -117,6 +127,8 @@ export function PatientTabs({
   billing?: BillingRow[];
   /** Log de relatórios emitidos; só supervisão e gestão passam (ausente = sem aba). */
   emittedReports?: EmittedReportRow[];
+  /** Relatórios de avaliação versionados (v1, v2...), da mais antiga para a mais nova. */
+  reportVersions?: ReportVersionRow[];
   abaPrograms: ProgramTrialSummary[];
   agendaContent?: ReactNode;
   behaviorCatalog?: BehaviorCatalogItem[];
@@ -176,7 +188,7 @@ export function PatientTabs({
   const activeVisit = selectedVisit;
   const activeAnamnese = selectedAnamnese ?? (!selectedNote && !activeVisit && filteredNotes.length === 0 ? filteredAnamneses[0] ?? anamneses[0] ?? null : null);
   const activeNote = selectedNote ?? (!activeAnamnese && !activeVisit ? filteredNotes[0] ?? notes[0] ?? null : null);
-  const hasAnyEvolution = anamneses.length > 0 || notes.length > 0 || naturalistic.length > 0;
+  const hasAnyEvolution = anamneses.length > 0 || notes.length > 0 || naturalistic.length > 0 || reportVersions.length > 0;
   const totalFilteredCount = filteredAnamneses.length + filteredVisits.length + filteredNotes.length;
 
   return (
@@ -304,6 +316,31 @@ export function PatientTabs({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {reportVersions.length > 0 && (
+              <div className="mb-6 rounded-xl border border-paper-line p-4">
+                <h6 style={{ color: "var(--color-accent-2-600)" }} className="mb-3 text-sm font-semibold">
+                  Relatórios de avaliação
+                </h6>
+                <ol className="flex flex-col gap-2">
+                  {reportVersions.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-ink">Versão {r.version}</p>
+                        <p className="text-xs text-ink-faint">
+                          {r.issuedAt} · {r.issuedByName} ({ROLE_LABEL[r.issuedByRole as Role] ?? r.issuedByRole})
+                        </p>
+                      </div>
+                      {r.documentId && (
+                        <a className="btn btn-secondary px-3 py-1.5 text-xs no-underline" href={`/api/arquivos/documento/${r.documentId}`} target="_blank" rel="noreferrer">
+                          Abrir PDF
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ol>
               </div>
             )}
 

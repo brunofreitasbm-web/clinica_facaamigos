@@ -12,6 +12,7 @@ import { PlaygroundReportDocument } from "@/lib/playground-report-pdf";
 import { loadReportData } from "./report-data";
 import { INSTRUMENT, METHOD_NAME } from "./report-protocol-texts";
 import { fmt, suggestReferrals } from "./report-pure";
+import { nextReportVersion } from "./report-version-pure";
 import {
   buildReportPrompt,
   parseReportAi,
@@ -23,11 +24,20 @@ import {
 
 type Result<T> = ({ success: true } & T) | { success: false; error: string };
 
-/** Quem assina e entrega é a supervisão: só supervisor e gestor. */
+/**
+ * Quem emite: supervisor, gestor ou terapeuta avaliador. Depois do portão de
+ * papel, tudo roda com o client admin (o terapeuta avaliador não passa pela RLS
+ * de relatório/documento), então o papel é checado aqui, no servidor.
+ */
 async function gateAndLoad(seriesId: string) {
-  const gate = await requireStaff(["supervisor"]);
+  const gate = await requireStaff(["supervisor", "terapeuta"]);
   if (!gate.ok) return { ok: false as const, error: gate.error };
-  const supabase = await createClient();
+  if (gate.role === "terapeuta") {
+    const session = await createClient();
+    const { data: me } = await session.from("profiles").select("is_evaluator").eq("id", gate.userId).maybeSingle();
+    if (!me?.is_evaluator) return { ok: false as const, error: "Apenas o terapeuta avaliador ou a supervisão emite este relatório." };
+  }
+  const supabase = createAdminClient();
   const data = await loadReportData(supabase, seriesId);
   if (!data.ok) return { ok: false as const, error: data.error };
   return { ok: true as const, supabase, data, userId: gate.userId, role: gate.role };
@@ -212,15 +222,33 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
   }
   // Log de quem emitiu e com qual função; falhar aqui não desfaz o PDF já salvo.
   const { data: issuer } = await admin.from("profiles").select("full_name, clinic_id").eq("id", userId).maybeSingle();
-  const { error: logError } = await admin.from("report_emissions").insert({
-    // service_role não tem sessão: a clínica vem do perfil de quem emitiu, nunca do cliente.
-    clinic_id: issuer?.clinic_id,
-    patient_id: data.patientId,
-    document_id: documentId,
-    issued_by: userId,
-    issued_by_name: issuer?.full_name ?? "Usuário",
-    issued_by_role: role,
-  });
+  // Próxima versão da criança. A unicidade no banco barra duas emissões ao mesmo
+  // tempo: quem perde a corrida relê o número e tenta de novo.
+  let logError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data: last } = await admin
+      .from("report_emissions")
+      .select("version")
+      .eq("patient_id", data.patientId)
+      .eq("kind", "relatorio_playground")
+      .not("version", "is", null)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { error } = await admin.from("report_emissions").insert({
+      // service_role não tem sessão: a clínica vem do perfil de quem emitiu, nunca do cliente.
+      clinic_id: issuer?.clinic_id,
+      patient_id: data.patientId,
+      document_id: documentId,
+      playground_series_id: seriesId,
+      version: nextReportVersion(last?.version),
+      issued_by: userId,
+      issued_by_name: issuer?.full_name ?? "Usuário",
+      issued_by_role: role,
+    });
+    logError = error;
+    if (!error || error.code !== "23505") break;
+  }
   if (logError) console.error("relatorio_playground: falha ao registrar emissão", logError);
   return { success: true, documentId };
 }
