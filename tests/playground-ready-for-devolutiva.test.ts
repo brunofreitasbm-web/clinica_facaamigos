@@ -43,3 +43,16 @@ test("balão: terapeuta avaliador, supervisão e gestor veem; terapeuta comum e 
   assert.equal(canSeeReadyDevolutivaBalloon("recepcao", false), false);
   assert.equal(canSeeReadyDevolutivaBalloon(null, false), false);
 });
+
+test("consulta do balão conta entradas no banco e não lê linha a linha (a API corta em 1000)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../lib/playground/ready-for-devolutiva.ts", import.meta.url), "utf8");
+  assert.match(src, /playground_entries\(count\)/);
+  assert.doesNotMatch(src, /from\("playground_entries"\)/);
+});
+
+test("OK em lote avisa quando não havia ninguém pendente, em vez de dar sucesso", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/ready-devolutiva-balloon.tsx", import.meta.url), "utf8");
+  assert.match(src, /res\.total === 0/);
+});
