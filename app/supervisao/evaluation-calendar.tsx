@@ -144,10 +144,13 @@ function ScheduleDialog({
   weekDays,
   rooms,
   roomId,
+  therapists,
+  therapistId,
   error,
   pending,
   onChange,
   onRoomChange,
+  onTherapistChange,
   onConfirm,
   onSuggest,
   onClose,
@@ -157,10 +160,14 @@ function ScheduleDialog({
   weekDays: string[];
   rooms: { id: string; name: string }[];
   roomId: string;
+  therapists: { id: string; name: string }[];
+  /** Vazio = automático. */
+  therapistId: string;
   error: string | null;
   pending: boolean;
   onChange: (next: SlotDialog) => void;
   onRoomChange: (id: string) => void;
+  onTherapistChange: (id: string) => void;
   onConfirm: () => void;
   /** Preenche data e horário com o primeiro horário vago a partir de amanhã. */
   onSuggest: () => void;
@@ -250,10 +257,18 @@ function ScheduleDialog({
               ))}
             </select>
           </label>
-          <p className="flex items-center gap-1 text-[11px] text-ink-faint">
-            Duração: {EVALUATION_DURATION_MINUTES} min
-            <HelpHint text="O avaliador é definido automaticamente: entre os livres, o que tem menos avaliações na semana." label="Como o avaliador é escolhido" />
-          </p>
+          <label className="flex flex-col gap-1">
+            <span className={fieldLabel}>Terapeuta</span>
+            <select value={therapistId} onChange={(e) => onTherapistChange(e.target.value)} className="input text-xs">
+              <option value="">Automático (livre, com menos avaliações na semana)</option>
+              {therapists.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-[11px] text-ink-faint">Duração: {EVALUATION_DURATION_MINUTES} min</p>
           {recipient ? (
             <p className="text-[11px] text-ink-soft">
               <span className="font-semibold">Aviso por WhatsApp:</span> {recipient.name ?? "Responsável"} · {recipient.phone}. Sai ao confirmar.
@@ -557,6 +572,8 @@ export function EvaluationCalendar({
   const { toast } = useToast();
   // Sala do NOVO agendamento: escolhida no diálogo de confirmação, já na sala de avaliação.
   const [roomId, setRoomId] = useState(() => (rooms.find((r) => r.isEvaluationRoom) ?? rooms[0])?.id ?? "");
+  // Terapeuta do NOVO agendamento: vazio = o sistema escolhe; a supervisora nunca vira terapeuta por engano.
+  const [therapistId, setTherapistId] = useState("");
   // Filtro da agenda: salas marcadas aparecem de forma acumulada (todas ao abrir).
   const [visibleRoomIds, setVisibleRoomIds] = useState<Set<string>>(() => new Set(rooms.map((r) => r.id)));
   const toggleRoom = (id: string) =>
@@ -893,7 +910,7 @@ export function EvaluationCalendar({
     const item = pool.find((p) => p.id === slotDialog.itemId);
     if (!item) return;
     setScheduling(true);
-    const res = await scheduleFromPoolAction(item.bookInput, roomId, slotDialog.date, slotDialog.time);
+    const res = await scheduleFromPoolAction(item.bookInput, roomId, slotDialog.date, slotDialog.time, therapistId);
     setScheduling(false);
     if (!res.success) {
       toast(res.error, "error");
@@ -905,6 +922,7 @@ export function EvaluationCalendar({
       toast(`${item.patientName} agendado(a) para ${brDate(slotDialog.date)} às ${slotDialog.time}.`, "success");
     }
     setSlotDialog(null);
+    setTherapistId("");
     await Promise.all([fetchWeek(), fetchPool()]);
   }
 
@@ -1343,10 +1361,13 @@ export function EvaluationCalendar({
           weekDays={week.days}
           rooms={rooms}
           roomId={roomId}
+          therapists={therapists}
+          therapistId={therapistId}
           error={dialogError}
           pending={scheduling}
           onChange={setSlotDialog}
           onRoomChange={setRoomId}
+          onTherapistChange={setTherapistId}
           onConfirm={confirmSchedule}
           onSuggest={() => void applyNearestSuggestion(false)}
           onClose={() => setSlotDialog(null)}
