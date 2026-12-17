@@ -62,7 +62,7 @@ export function NaturalisticEligibilityButton({ patientId, patientName, markedLa
           className="btn btn-secondary min-h-[44px] shrink-0 gap-2 text-sm disabled:opacity-60"
         >
           <Trees className="h-4 w-4 shrink-0" aria-hidden />
-          Marcar como cabível
+          Ambiente Naturalístico
         </button>
       )}
     </div>

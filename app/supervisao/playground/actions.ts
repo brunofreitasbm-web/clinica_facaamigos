@@ -113,7 +113,7 @@ export async function createSeries(input: {
   if (!(await loadSchedulablePatientIds(supabase, input.patientId)).has(input.patientId)) {
     return {
       success: false,
-      error: "Esta criança ainda não foi liberada. Peça ao terapeuta avaliador para marcar como cabível na anamnese.",
+      error: "Esta criança ainda não foi liberada. Peça ao terapeuta avaliador para clicar em \"Ambiente Naturalístico\" na anamnese.",
     };
   }
 
