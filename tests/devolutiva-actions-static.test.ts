@@ -29,3 +29,12 @@ test("createTreatmentPlan confere a disponibilidade travada no servidor", () => 
   assert.match(plan, /checkRowFitsAvailability/);
   assert.match(plan, /\.is\("unlocked_at", null\)/);
 });
+
+test("devolutiva marcada pela Supervisão grava o terapeuta escolhido, não quem está logado", () => {
+  const actions = readFileSync("app/supervisao/patient-feedback-actions.ts", "utf8");
+  assert.match(actions, /therapist_id: params\.therapistId/);
+  assert.doesNotMatch(actions, /therapist_id: supervisorId/);
+  assert.match(actions, /!params\.therapistId/);
+  const modal = readFileSync("app/supervisao/patient-feedback-modal.tsx", "utf8");
+  assert.match(modal, /!therapistId/);
+});
