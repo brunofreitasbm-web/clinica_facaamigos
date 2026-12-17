@@ -384,7 +384,7 @@ export function PatientListClient({ rows, initialFilter = null }: PatientListCli
         const normStatus = (p.status || "ativo").toLowerCase();
         if (statusFilter === "ativo" && normStatus !== "ativo") return false;
         if (statusFilter === "avaliacao" && !normStatus.includes("avaliacao")) return false;
-        if (statusFilter === "inativo" && normStatus !== "inativo") return false;
+        if (statusFilter === "inativo" && normStatus !== "inativo" && normStatus !== "arquivado") return false;
       }
 
       if (!matchesInsurerFilter(p.insurer_name, insurerFilter)) return false;

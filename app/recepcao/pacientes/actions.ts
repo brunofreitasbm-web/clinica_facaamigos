@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { logRecordAccess } from "@/lib/record-access-log";
+import { setPatientArchived } from "./[id]/gestao/actions";
 
 /**
  * Registra o primeiro retorno humano ao interessado (§9.1/§10.1 first_response_min).
@@ -50,24 +51,20 @@ export async function registerFirstContact(
   return { success: true };
 }
 
+/**
+ * Inativar = status "arquivado" (único valor aceito pelo banco; "inativo" viola
+ * patients_status_check). Recepção, supervisão e gestão podem; reativar volta
+ * ao status anterior (setPatientArchived).
+ */
 export async function inactivatePatient(
   patientId: string,
 ): Promise<{ success: boolean; error?: string }> {
   const staff = await requireStaff();
   if (!staff.ok) return { success: false, error: staff.error };
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("patients")
-    .update({ status: "inativo" })
-    .eq("id", patientId);
-
-  if (error) {
-    return { success: false, error: "Não foi possível inativar o paciente." };
-  }
-
+  const res = await setPatientArchived(patientId, true);
+  if (!res.success) return { success: false, error: res.error ?? "Não foi possível inativar o paciente." };
   revalidatePath("/recepcao/pacientes");
-  revalidatePath(`/recepcao/pacientes/${patientId}`);
+  revalidatePath("/supervisao/prontuario-unificado");
   return { success: true };
 }
 

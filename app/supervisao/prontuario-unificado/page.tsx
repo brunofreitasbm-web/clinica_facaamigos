@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { ProntuarioSubnav } from "@/components/prontuario/prontuario-subnav";
 import { canViewPlaygroundAssessmentsByProfile } from "@/lib/playground/assessment-access-pure";
 import { HelpHint } from "@/components/ui/help-hint";
+import { InactivatePatientButton } from "@/components/prontuario/inactivate-patient-button";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
 import { SearchAsYouTypeInput } from "@/components/search-as-you-type-input";
 import { PatientTabs, type EmittedReportRow, type ReportVersionRow } from "@/components/prontuario/patient-tabs";
@@ -336,6 +337,9 @@ export async function ProntuarioUnificadoView({
 
                 {dossier && (
                   <div className="rounded-xl border shadow-sm overflow-hidden" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
+                    <div className="flex justify-end border-b px-4 py-2" style={{ borderColor: "var(--color-neutral-200)" }}>
+                      <InactivatePatientButton patientId={selectedPatient.id} inactive={selectedPatient.status === "arquivado"} />
+                    </div>
                     <PatientIdentityBar
                       patientId={selectedPatient.id}
                       patientName={selectedPatient.full_name}
