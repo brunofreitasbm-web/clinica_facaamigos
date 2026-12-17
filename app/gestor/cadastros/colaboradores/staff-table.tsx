@@ -12,6 +12,7 @@ import { toggleStaffActive, resetStaffPassword, resetSignaturePin, deleteStaff, 
 import { ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { StaffDialog } from "./staff-dialog";
 import { useToast } from "@/components/toast-provider";
+import { formatCouncil } from "./council";
 import { formatBirthday, isBirthdayThisMonth, isBirthdayToday } from "./birthdays";
 import type { StaffRow } from "./types";
 import { PageContainer } from "@/components/page-container";
@@ -67,6 +68,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
     const matchesSearch =
       s.fullName.toLowerCase().includes(term) ||
       (s.councilType ?? "").toLowerCase().includes(term) ||
+      (s.councilNumber ?? "").toLowerCase().includes(term) ||
       (s.email ?? "").toLowerCase().includes(term);
     const matchesRole = roleFilter === "all" || s.role === roleFilter;
     const matchesStatus =
@@ -266,7 +268,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                     ))}
                   </select>
                 </td>
-                <td>{s.councilType || "—"}</td>
+                <td>{formatCouncil(s)}</td>
                 <td>
                   <span
                     className={`inline-flex items-center gap-1.5 text-sm ${

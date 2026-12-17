@@ -33,7 +33,7 @@ export default async function ColaboradoresPage() {
   const { data: profiles, error: profilesError } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, cpf, role, council_type, birth_date, active, is_evaluator, is_at_professional, can_create_pts, google_calendar_opt_in, signature_pin_hash, source_system, created_at",
+      "id, full_name, email, cpf, role, council_type, council_number, council_uf, birth_date, active, is_evaluator, is_at_professional, can_create_pts, google_calendar_opt_in, signature_pin_hash, source_system, created_at",
     )
     .eq("clinic_id", clinicId)
     .eq("hidden_in_app", false)
@@ -50,6 +50,8 @@ export default async function ColaboradoresPage() {
     cpf: p.cpf,
     role: p.role as Role,
     councilType: p.council_type,
+    councilNumber: p.council_number,
+    councilUf: p.council_uf,
     birthDate: p.birth_date,
     active: p.active ?? true,
     isEvaluator: p.is_evaluator ?? false,
