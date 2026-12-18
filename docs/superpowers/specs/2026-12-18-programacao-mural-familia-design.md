@@ -189,3 +189,14 @@ Ação: indicar a clínica. Medir: novos contatos com origem "indicação". Trav
 1. **Autor visível.** Como o mural mostra o autor, os posts sairiam com o nome do gestor que cadastrou. Preferir um nome fixo ("Equipe FaçaAmigos") exige criar um perfil dedicado de sistema. Sugestão: perfil dedicado, porque a família reconhece a equipe e não uma pessoa.
 2. **Prazo de resposta** a citar na publicação 5. Sem número real da recepção, o texto fica como está, sem prazo.
 3. **Cupom do Wi-Fi** (publicação 10): está ativo no portal em produção?
+
+## 8. Revisão após aprovação (2026-12-18)
+
+O dono aprovou o design e decidiu: **perfil dedicado** como autor, **cupom do Wi-Fi ativo** (publicação 10 mantida) e **e-mail de aviso** para os responsáveis que já fizeram login. Ajustes que isso provoca:
+
+1. **Aviso por e-mail.** Cada entrega gera um e-mail (Brevo, `lib/email.ts`) com assunto "Tem novidade no mural da família" e um botão para o portal. O e-mail **não repete o texto** da publicação: só leva a família ao portal (privacidade e motivo para abrir). Só recebe quem tem `guardians.email`. A publicação sai pelo `pg_cron` chamando uma rota Next.js, porque o envio de e-mail só existe no app.
+2. **Chave de entrega por responsável com login.** `family_broadcast_deliveries` passa a ter chave `(broadcast_id, profile_id)`, não `guardian_id`: um responsável com dois filhos tem duas linhas em `guardians` com o mesmo `profile_id` e deve receber um e-mail só.
+3. **Um post por criança, sem nome próprio.** Dois responsáveis da mesma criança leem o mesmo `feed_post`, então o texto do mural não pode levar o nome de um deles. `{{responsavel}}` vira "família" no post (ex.: "Oi, família!"). O e-mail pode usar o primeiro nome.
+4. **Autor.** Perfil dedicado "Equipe FaçaAmigos" por clínica (usuário de autenticação sem login, perfil inativo, referência em `clinics.family_broadcast_author_id`).
+5. **Carga inicial** passa de migration para o botão "Carregar calendário sugerido" na tela do gestor (1 clique, só aparece com a biblioteca vazia), porque a carga precisa do `clinic_id` e do autor de cada clínica.
+6. **Sem opção de parar de receber e-mail nesta versão.** Risco aceito até decisão do dono (ver plano, seção Review Focus).
