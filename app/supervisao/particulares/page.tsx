@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { getPatientJourneys } from "@/lib/patient-journey";
 import { deltaLabel, percentOf } from "@/lib/particulares-pure";
+import { Kpi } from "./kpi";
 import { ChoosePackage } from "./choose-package";
 import { JourneyTimeline } from "./journey-timeline";
 import { ParticularesTabs } from "./particulares-tabs";
@@ -25,16 +26,6 @@ import { todayInTimeZone } from "@/lib/timezone";
 export const dynamic = "force-dynamic";
 
 const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-function Kpi({ label, value, compare }: { label: string; value: string; compare: string }) {
-  return (
-    <div className="card">
-      <p className="text-xs font-semibold text-ink-faint">{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
-      <p className="text-xs text-ink-soft">{compare}</p>
-    </div>
-  );
-}
 
 export default async function ParticularesPage() {
   const staff = await requireStaff(["supervisor"]);
@@ -102,8 +93,12 @@ export default async function ParticularesPage() {
 
   const contractByPatient = new Map((contracts ?? []).map((c) => [c.patient_id, c]));
   const labelOf = new Map((specialties ?? []).map((s) => [s.value, s.label]));
-  // Sem pacote primeiro: é o que pede ação.
-  const ordered = [...patients].sort((a, b) => Number(contractByPatient.has(a.id)) - Number(contractByPatient.has(b.id)));
+  // Urgência: sem pacote, depois com fatura em aberto, depois o resto.
+  const urgencia = (id: string) => {
+    const c = contractByPatient.get(id);
+    return !c ? 0 : faturaByContract.has(c.id) ? 1 : 2;
+  };
+  const ordered = [...patients].sort((a, b) => urgencia(a.id) - urgencia(b.id));
 
   const sessionsByPatient = new Map<string, ChecklistSession[]>();
   for (const a of sessionRows ?? []) {
@@ -189,12 +184,7 @@ export default async function ParticularesPage() {
                       Vence dia {contract.invoice_day}
                       {regraPct && regraDia ? ` · ${regraTexto(Number(regraPct), Number(regraDia))}` : ""}
                     </p>
-                    <Link href="/supervisao/contratos" className="block text-xs">
-                      {plan ? `Pacote ${plan.name}` : "Ver contrato"}
-                    </Link>
-                    <div className="mt-2 text-left">
-                      <FormaPagamento contractId={contract.id} atual={contract.payment_method} aceiteRecorrenteAtivo={!!asaasCfg?.aceite_recorrente_ativo} />
-                    </div>
+                    {/* Uma ação primária por estado; o resto fica em "Mais". */}
                     {fatura ? (
                       <ConfirmarRecebimento
                         fatura={{ id: fatura.id, amount: Number(fatura.amount), descontoPct: fatura.desconto_pct == null ? null : Number(fatura.desconto_pct), descontoAte: fatura.desconto_ate, vencimento: fatura.due_date }}
@@ -206,6 +196,13 @@ export default async function ParticularesPage() {
                         Emitir contrato
                       </a>
                     )}
+                    <details className="mt-2 text-left">
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-end text-xs font-semibold text-ink-soft">Mais</summary>
+                      <Link href="/supervisao/contratos" className="block py-2 text-xs">
+                        {plan ? `Pacote ${plan.name}: ver contrato` : "Ver contrato"}
+                      </Link>
+                      <FormaPagamento contractId={contract.id} atual={contract.payment_method} aceiteRecorrenteAtivo={!!asaasCfg?.aceite_recorrente_ativo} />
+                    </details>
                   </div>
                 ) : (
                   <ChoosePackage patientId={p.id} plans={plans} diaPadrao={billingCfg?.invoice_day ?? 10} />
