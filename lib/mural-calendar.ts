@@ -72,13 +72,60 @@ export const SUGGESTED_BROADCASTS: readonly SuggestedBroadcast[] = [
   },
 ];
 
-/** As 12 publicações com data: uma por semana a partir de `start` (já às 10h de Belém). */
-export function scheduleSuggestedBroadcasts(
-  start: Date,
-): { title: string; body: string; scheduled_for: string }[] {
-  return SUGGESTED_BROADCASTS.map((b, i) => ({
+export type SuggestedPoll = { week: number; title: string; body: string; options: readonly string[] };
+
+/**
+ * Enquetes de comunidade (além dos 12 recados): quinta às 10h das semanas 3, 7 e 11,
+ * para a família receber no máximo duas publicações por semana. Temas e opções são
+ * proposta e o gestor pode pausar ou trocar antes de irem ao ar.
+ */
+export const SUGGESTED_POLLS: readonly SuggestedPoll[] = [
+  {
+    week: 3,
+    title: "Enquete: horário da roda de conversa",
+    body: "Estamos pensando em uma roda de conversa entre pais e mães aqui na clínica. Qual horário seria melhor para a sua família? Toque na opção abaixo, leva um segundo.",
+    options: ["Sábado de manhã", "Dia útil, no fim da tarde", "Dia útil, na hora do almoço", "Prefiro um encontro online"],
+  },
+  {
+    week: 7,
+    title: "Enquete: tema da oficina para famílias",
+    body: "Sobre qual assunto você gostaria de uma oficina para as famílias? Escolha o tema que mais ajudaria o seu dia a dia.",
+    options: ["Rotina e sono", "Comunicação em casa", "Comportamento e limites", "Escola e inclusão"],
+  },
+  {
+    week: 11,
+    title: "Enquete: encontro de famílias",
+    body: "Você participaria de um encontro de famílias aqui na clínica, para conversar e trocar experiências com outros pais e mães?",
+    options: ["Sim, com certeza", "Talvez, depende do dia", "Prefiro online", "Não por enquanto"],
+  },
+];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type ScheduledSuggestion = {
+  title: string;
+  body: string;
+  scheduled_for: string;
+  poll_options: string[] | null;
+};
+
+/**
+ * O calendário inteiro com data: os 12 recados, um por semana a partir de `start`
+ * (terça às 10h de Belém), e as 3 enquetes nas quintas das semanas 3, 7 e 11.
+ * Ordenado por data.
+ */
+export function scheduleSuggestedBroadcasts(start: Date): ScheduledSuggestion[] {
+  const recados: ScheduledSuggestion[] = SUGGESTED_BROADCASTS.map((b, i) => ({
     title: b.title,
     body: b.body,
     scheduled_for: new Date(start.getTime() + i * WEEK_MS).toISOString(),
+    poll_options: null,
   }));
+  const polls: ScheduledSuggestion[] = SUGGESTED_POLLS.map((p) => ({
+    title: p.title,
+    body: p.body,
+    scheduled_for: new Date(start.getTime() + (p.week - 1) * WEEK_MS + 2 * DAY_MS).toISOString(),
+    poll_options: [...p.options],
+  }));
+  return [...recados, ...polls].sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for));
 }

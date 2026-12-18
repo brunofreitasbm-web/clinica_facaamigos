@@ -2,6 +2,7 @@ import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { nextTuesdayAt10 } from "@/lib/mural-broadcast-pure";
+import { participationComparison, pollSummary } from "@/lib/mural-poll-pure";
 import { MuralManager, type BroadcastItem } from "./mural-manager";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,14 @@ function toBelemInput(d: Date): string {
 export default async function GestorMuralPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = (await createClient()) as any; // tabelas novas fora de lib/database.types.ts
-  const [{ data: rows }, { data: counts }] = await Promise.all([
+  const [{ data: rows }, { data: counts }, { data: pollVotes }] = await Promise.all([
     supabase
       .from("family_broadcasts")
-      .select("id, body, scheduled_for, status, published_at")
+      .select("id, body, scheduled_for, status, published_at, poll_options")
       .order("scheduled_for", { ascending: true })
       .limit(LIST_LIMIT),
     supabase.rpc("family_broadcast_delivery_counts"),
+    supabase.rpc("family_poll_results"),
   ]);
 
   const countById = new Map<string, { delivered: number; emailed: number }>(
@@ -31,12 +33,31 @@ export default async function GestorMuralPage() {
       { delivered: c.delivered, emailed: c.emailed },
     ]),
   );
+  const votesById = new Map<string, { option_index: number; votes: number }[]>();
+  for (const v of (pollVotes ?? []) as { broadcast_id: string; option_index: number; votes: number }[]) {
+    const list = votesById.get(v.broadcast_id) ?? [];
+    list.push({ option_index: v.option_index, votes: v.votes });
+    votesById.set(v.broadcast_id, list);
+  }
 
-  const items: BroadcastItem[] = ((rows ?? []) as Omit<BroadcastItem, "delivered" | "emailed">[]).map((r) => ({
-    ...r,
-    delivered: countById.get(r.id)?.delivered ?? 0,
-    emailed: countById.get(r.id)?.emailed ?? 0,
-  }));
+  // Participação da enquete anterior já publicada (as linhas vêm em ordem de data).
+  let previousParticipation: number | null = null;
+  const items: BroadcastItem[] = [];
+  for (const r of (rows ?? []) as Omit<BroadcastItem, "delivered" | "emailed" | "poll">[]) {
+    const c = countById.get(r.id);
+    const item: BroadcastItem = { ...r, delivered: c?.delivered ?? 0, emailed: c?.emailed ?? 0, poll: null };
+    if (r.poll_options && r.status === "publicada") {
+      const summary = pollSummary(r.poll_options, votesById.get(r.id) ?? [], item.delivered);
+      item.poll = {
+        rows: summary.rows,
+        total: summary.total,
+        participationPct: summary.participationPct,
+        comparison: participationComparison(summary.participationPct, previousParticipation),
+      };
+      previousParticipation = summary.participationPct;
+    }
+    items.push(item);
+  }
 
   return (
     <PageContainer>

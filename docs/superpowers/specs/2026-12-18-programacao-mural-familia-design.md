@@ -200,3 +200,11 @@ O dono aprovou o design e decidiu: **perfil dedicado** como autor, **cupom do Wi
 4. **Autor.** Perfil dedicado "Equipe FaçaAmigos" por clínica (usuário de autenticação sem login, perfil inativo, referência em `clinics.family_broadcast_author_id`).
 5. **Carga inicial** passa de migration para o botão "Carregar calendário sugerido" na tela do gestor (1 clique, só aparece com a biblioteca vazia), porque a carga precisa do `clinic_id` e do autor de cada clínica.
 6. **Sem opção de parar de receber e-mail nesta versão.** Risco aceito até decisão do dono (ver plano, seção Review Focus).
+
+## 9. Enquete de um toque (2026-12-18)
+
+Objetivo: engajar e criar comunidade (decisão do dono). Mantidos os 12 recados semanais; as enquetes são **adicionais**, às quintas das semanas 3, 7 e 11, para no máximo duas publicações por semana. Resposta em um toque no próprio post; o gestor vê placar simples por opção e participação com comparativo com a enquete anterior (regra 1 do projeto), sem saber quem votou em quê.
+
+- Dados: `family_broadcasts.poll_options`, `feed_posts.broadcast_id` e `feed_posts.poll_options` (cópia), `family_poll_votes` (chave `(broadcast_id, profile_id)`; o responsável lê só o próprio voto), funções `vote_family_poll` e `family_poll_results`.
+- Regras: só vota quem recebeu a enquete; opção precisa existir; aberta por 14 dias após a publicação; votar de novo troca o voto.
+- Temas sugeridos (o gestor pode trocar antes de irem ao ar): horário da roda de conversa; tema de oficina para famílias; encontro de famílias.

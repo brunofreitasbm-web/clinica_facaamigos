@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
 import { adminBroadcastAuthorDeps, ensureBroadcastAuthor } from "@/lib/mural-author";
 import { nextTuesdayAt10 } from "@/lib/mural-broadcast-pure";
+import { normalizePollOptions } from "@/lib/mural-poll-pure";
 import { scheduleSuggestedBroadcasts } from "@/lib/mural-calendar";
 import { runBroadcastRound } from "@/lib/mural-broadcast-run";
 
@@ -47,6 +48,13 @@ export async function createBroadcast(formData: FormData): Promise<Result> {
   if (!when) return { success: false, error: "Escolha o dia e a hora da publicação." };
   if (when.getTime() <= Date.now()) return { success: false, error: "Escolha um dia e hora que ainda não passou." };
 
+  let pollOptions: string[] | null = null;
+  if (formData.get("poll") === "on") {
+    const parsed = normalizePollOptions(formData.getAll("option").map((o) => String(o)));
+    if (!parsed.ok) return { success: false, error: parsed.error };
+    pollOptions = parsed.options;
+  }
+
   const clinicId = await clinicOf(staff.userId);
   if (!clinicId) return { success: false, error: "Não encontramos a clínica do seu usuário. Entre de novo." };
 
@@ -62,6 +70,7 @@ export async function createBroadcast(formData: FormData): Promise<Result> {
     clinic_id: clinicId,
     title: titleFrom(body),
     body,
+    poll_options: pollOptions,
     scheduled_for: when.toISOString(),
     created_by: staff.userId,
   });
@@ -137,5 +146,5 @@ export async function loadSuggestedCalendar(): Promise<Result> {
   if (error) return { success: false, error: "Não foi possível carregar o calendário. Tente de novo." };
 
   revalidatePath("/gestor/mural");
-  return { success: true, message: "12 publicações agendadas, uma por semana, sempre às terças às 10h." };
+  return { success: true, message: "15 publicações agendadas: 12 recados às terças e 3 enquetes às quintas, sempre às 10h." };
 }

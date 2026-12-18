@@ -11,6 +11,7 @@ import { todayInTimeZone, civilDateInTimeZone, zonedDateTimeToUtc, nextCalendarD
 import { currentSurveyPeriod } from "@/lib/survey-period";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { getFeedPosts } from "@/lib/feed-posts";
+import { FamilyPoll } from "./family-poll";
 import { ContactCoordination } from "./contact-coordination";
 import { DocumentOpenButton } from "./document-open-button";
 import { ReportAbsence } from "./report-absence";
@@ -292,6 +293,18 @@ export default async function FamiliaPage({
   // Mural (PRD §4) — mural independente das evoluções clínicas, só leitura
   // pro responsável (feed_posts_read/feed_media_read decidem o que aparece).
   const feedPosts = await getFeedPosts(supabase, patientId);
+
+  // Enquetes do mural: o voto do próprio responsável (a RLS de family_poll_votes só devolve o dele).
+  const pollBroadcastIds = feedPosts.filter((p) => p.pollOptions && p.broadcastId).map((p) => p.broadcastId as string);
+  const myPollVotes = new Map<string, number>();
+  if (pollBroadcastIds.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: votes } = await (supabase as any)
+      .from("family_poll_votes")
+      .select("broadcast_id, option_index")
+      .in("broadcast_id", pollBroadcastIds);
+    for (const v of (votes ?? []) as { broadcast_id: string; option_index: number }[]) myPollVotes.set(v.broadcast_id, v.option_index);
+  }
 
   // Pagamentos: faturas abertas com PIX/boleto, via função security definer (só colunas da tela, só do filho vinculado).
   // Falha aqui nunca derruba o portal.
@@ -826,6 +839,14 @@ export default async function FamiliaPage({
                     </span>
                   </div>
                   {post.body && <p style={{ fontSize: 13, margin: 0 }}>{post.body}</p>}
+                  {post.pollOptions && post.broadcastId && (
+                    <FamilyPoll
+                      broadcastId={post.broadcastId}
+                      options={post.pollOptions}
+                      initialChoice={myPollVotes.get(post.broadcastId) ?? null}
+                      closed={post.pollClosed}
+                    />
+                  )}
                   {post.media.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       {post.media.map((m) =>
