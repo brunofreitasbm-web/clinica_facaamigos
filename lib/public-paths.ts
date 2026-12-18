@@ -64,6 +64,11 @@ export const PUBLIC_PREFIXES = [
   // devolve 401 sem ele. Sem este prefixo o middleware respondia a tela de login
   // com 200 e o cron "tinha sucesso" sem reconciliar nada.
   "/api/google-calendar",
+  // Publicações programadas do mural da família, chamadas pelo pg_cron/pg_net sem
+  // cookie de sessão (migration 20261218150000). A rota exige x-cron-secret e
+  // devolve 401 sem ele; sem este prefixo o middleware responderia a tela de
+  // login com 200 e o cron "teria sucesso" sem publicar nada.
+  "/api/mural-familia",
   // Porta de entrada do Hub de Gestão (app/auth/sso): chega sem sessão por
   // definição — é ela que cria a sessão a partir do token de uso único.
   "/auth/sso",

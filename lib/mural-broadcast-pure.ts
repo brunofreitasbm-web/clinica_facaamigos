@@ -3,6 +3,7 @@
 // texto do post, nome no e-mail, e-mail de aviso e a próxima terça às 10h.
 // Desenho: docs/superpowers/specs/2026-12-18-programacao-mural-familia-design.md.
 import { CLINIC_BRAND } from "./clinic-identity.ts";
+import { renderBrandEmailHtml } from "./email.ts";
 
 /** Belém não tem horário de verão: o deslocamento fixo de UTC-3 vale o ano todo. */
 const BELEM_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -44,15 +45,14 @@ export function buildBroadcastEmail(input: {
   const name = firstName(input.guardianName);
   const greeting = name === "família" ? "Olá, família!" : `Olá, ${name}!`;
   const url = input.portalUrl;
-  const html = `<!doctype html>
-<html lang="pt-BR"><body style="margin:0;padding:24px;background:#f5f7f8;font-family:Arial,Helvetica,sans-serif;color:#17323a;">
-  <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px;">
-    <p style="margin:0 0 16px;font-size:18px;font-weight:700;">${escapeHtml(greeting)}</p>
-    <p style="margin:0 0 20px;font-size:16px;line-height:1.5;">A equipe do ${escapeHtml(CLINIC_BRAND)} deixou uma novidade para você no mural da família.</p>
-    <p style="margin:0 0 24px;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0f4c5c;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 24px;border-radius:8px;">Abrir o mural</a></p>
-    <p style="margin:0;font-size:13px;line-height:1.5;color:#52666d;">Você recebe este aviso porque tem acesso ao portal da família.</p>
-  </div>
-</body></html>`;
+  // ui-exempt-start: e-mail não lê variável CSS (hex exigido pelos clientes de e-mail)
+  const html = renderBrandEmailHtml({
+    title: escapeHtml(greeting),
+    preheader: "Tem novidade para você no mural da família.",
+    contentHtml: `<p style="margin:0 0 12px;">A equipe do ${escapeHtml(CLINIC_BRAND)} deixou uma novidade para você no mural da família.</p><p style="margin:0;font-size:13px;color:#5a636e;">Você recebe este aviso porque tem acesso ao portal da família.</p>`,
+    actionButton: { text: "Abrir o mural", url: escapeHtml(url) },
+  });
+  // ui-exempt-end
   const text = `${greeting}\n\nA equipe do ${CLINIC_BRAND} deixou uma novidade para você no mural da família.\n\nAbrir o mural: ${url}\n\nVocê recebe este aviso porque tem acesso ao portal da família.`;
   return { subject: BROADCAST_EMAIL_SUBJECT, html, text };
 }
