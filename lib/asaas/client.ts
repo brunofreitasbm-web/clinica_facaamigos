@@ -53,7 +53,7 @@ async function chamar<T>(cfg: Pick<AsaasConfig, "apiKey" | "ambiente">, metodo: 
   return json as T;
 }
 
-export type Cobranca = { id: string; status: string; bankSlipUrl?: string; invoiceUrl?: string; billingType?: string };
+export type Cobranca = { id: string; status: string; bankSlipUrl?: string; invoiceUrl?: string; billingType?: string; dueDate?: string };
 
 export const asaas = {
   conta: (c: AsaasConfig | Pick<AsaasConfig, "apiKey" | "ambiente">) => chamar<{ name?: string; email?: string }>(c, "GET", "/myAccount"),
@@ -66,6 +66,9 @@ export const asaas = {
   estornar: (c: AsaasConfig, id: string) => chamar<Cobranca>(c, "POST", `/payments/${id}/refund`, {}),
   cancelarCobranca: (c: AsaasConfig, id: string) => chamar<unknown>(c, "DELETE", `/payments/${id}`),
   pixQrCode: (c: AsaasConfig, id: string) => chamar<{ payload?: string }>(c, "GET", `/payments/${id}/pixQrCode`),
+  criarAssinatura: (c: AsaasConfig, corpo: unknown) => chamar<{ id: string; status: string }>(c, "POST", "/subscriptions", corpo),
+  pagamentosDaAssinatura: (c: AsaasConfig, id: string) => chamar<{ data: Cobranca[] }>(c, "GET", `/subscriptions/${id}/payments?limit=12`),
+  cancelarAssinatura: (c: AsaasConfig, id: string) => chamar<unknown>(c, "DELETE", `/subscriptions/${id}`),
   registrarWebhook: (c: AsaasConfig, d: { url: string; email: string }) =>
     chamar<unknown>(c, "POST", "/webhooks", {
       name: "Sistema da clínica",

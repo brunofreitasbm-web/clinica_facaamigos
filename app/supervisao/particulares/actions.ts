@@ -5,7 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action-result";
-import { cancelarBoleto } from "@/lib/asaas/cobrar";
+import { cancelarBoleto, emitirBoleto } from "@/lib/asaas/cobrar";
+import { enviarAviso } from "@/lib/asaas/avisar";
+import { pedirAceite } from "@/lib/asaas/recorrente";
+import { valorAvulsoValido } from "@/lib/asaas/avulso-pure";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { nextCalendarDay, todayInTimeZone } from "@/lib/timezone";
 import { ehForma, formaDisponivel } from "@/lib/particular-pagamento-pure";
@@ -99,7 +102,7 @@ export async function definirFormaPagamento(contractId: string, forma: string): 
   if (!formaDisponivel(forma, false)) {
     const { data: cfg } = await (admin as any).from("asaas_config").select("aceite_recorrente_ativo").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(); // eslint-disable-line @typescript-eslint/no-explicit-any
     if (!formaDisponivel(forma, !!cfg?.aceite_recorrente_ativo)) {
-      return { success: false, error: "O cartão recorrente por link ainda não está liberado: depende da aprovação da conta Asaas." };
+      return { success: false, error: "O cartão recorrente por link ainda não está liberado: ative em Cobrança (pagamento automático)." };
     }
   }
   const { data: updated, error } = await admin
@@ -112,4 +115,85 @@ export async function definirFormaPagamento(contractId: string, forma: string): 
 
   revalidatePath("/supervisao/particulares");
   return { success: true };
+}
+
+export type PedidoAceiteResult = { success: true; link: string; enviadoPara: string | null } | { success: false; error: string };
+
+/** Pede o pagamento automático (cartão ou PIX Automático): gera o link e avisa a família por e-mail, se houver. */
+export async function pedirPagamentoAutomatico(contractId: string): Promise<PedidoAceiteResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const r = await pedirAceite(contractId, staff.userId);
+  if (!r.ok) return { success: false, error: r.erro };
+  revalidatePath("/supervisao/particulares");
+  return { success: true, link: r.link, enviadoPara: r.enviadoPara };
+}
+
+export type CobrarAvulsoResult = { success: true; link: string | null; avisado: boolean } | { success: false; error: string };
+
+/**
+ * "Cobrar" avulso (consulta/avaliação sem pacote): cria a fatura de vencimento hoje+3 no contrato avulso do paciente
+ * (cria o contrato avulso se ainda não houver), gera o boleto/PIX e já avisa o responsável por WhatsApp.
+ */
+export async function cobrarAvulso(patientId: string, valorTexto: string, descricaoTexto: string): Promise<CobrarAvulsoResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return { success: false, error: staff.error };
+  const valor = valorAvulsoValido(valorTexto);
+  if (!valor.ok) return { success: false, error: valor.erro };
+
+  const db = createAdminClient();
+  const { data: paciente } = await db.from("patients").select("id, full_name").eq("id", patientId).eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+  if (!paciente) return { success: false, error: "Paciente não encontrado. Recarregue a página." };
+
+  const hoje = todayInTimeZone(CLINIC_TIMEZONE);
+  const vencimento = nextCalendarDay(nextCalendarDay(nextCalendarDay(hoje)));
+  let { data: contrato } = await db
+    .from("patient_contracts")
+    .select("id")
+    .eq("clinic_id", DEV_CLINIC_ID)
+    .eq("patient_id", patientId)
+    .eq("plan_type", "particular")
+    .eq("billing_mode", "avulsa")
+    .eq("status", "ativo")
+    .limit(1)
+    .maybeSingle();
+  if (!contrato) {
+    const dia = Math.min(Number(vencimento.slice(8, 10)), 28);
+    const { data: criado, error } = await db
+      .from("patient_contracts")
+      .insert({
+        clinic_id: DEV_CLINIC_ID,
+        patient_id: patientId,
+        plan_type: "particular",
+        billing_mode: "avulsa",
+        monthly_fee: valor.valor,
+        payment_day: dia,
+        invoice_day: dia,
+        payment_method: "asaas_boleto_pix",
+        start_date: hoje,
+        notes: "Cobranças avulsas (criado ao cobrar).",
+      })
+      .select("id")
+      .single();
+    if (error || !criado) return { success: false, error: "Não foi possível preparar a cobrança. Tente de novo." };
+    contrato = criado;
+  }
+
+  const descricao = descricaoTexto.trim().slice(0, 120) || "Atendimento particular avulso";
+  const { data: fatura, error: erroFatura } = await db
+    .from("contract_invoices")
+    .insert({ contract_id: contrato.id, due_date: vencimento, amount: valor.valor, status: "pendente", description: descricao })
+    .select("id")
+    .single();
+  if (erroFatura || !fatura) return { success: false, error: "Não foi possível criar a cobrança. Tente de novo." };
+
+  const emitido = await emitirBoleto(fatura.id);
+  revalidatePath("/supervisao/particulares");
+  revalidatePath("/supervisao/contratos");
+  if (!emitido.ok) return { success: false, error: emitido.erro };
+
+  const { data: pronta } = await db.from("contract_invoices").select("invoice_url, boleto_url").eq("id", fatura.id).maybeSingle();
+  // Aviso por WhatsApp é um extra: se faltar telefone ou modelo, a cobrança segue valendo e a tela mostra o link para copiar.
+  const avisado = (await enviarAviso(fatura.id, "emitida").catch(() => ({ ok: false as const }))).ok;
+  return { success: true, link: pronta?.invoice_url ?? pronta?.boleto_url ?? null, avisado };
 }

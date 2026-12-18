@@ -29,7 +29,7 @@ export function FormaPagamento({ contractId, atual, aceiteRecorrenteAtivo }: { c
         {FORMAS_PAGAMENTO.map((f: FormaPagamento) => (
           <option key={f} value={f} disabled={!formaDisponivel(f, aceiteRecorrenteAtivo)}>
             {comportamento(f).rotulo}
-            {formaDisponivel(f, aceiteRecorrenteAtivo) ? "" : " (aguardando o Asaas)"}
+            {formaDisponivel(f, aceiteRecorrenteAtivo) ? "" : " (ative em Cobrança)"}
           </option>
         ))}
       </select>

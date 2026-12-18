@@ -15,14 +15,14 @@ export default async function CobrancaPage() {
 
   const admin = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   // A chave cifrada não é selecionada: nada dela vai para o navegador.
-  const { data } = await admin.from("asaas_config").select("ambiente, multa_pct, juros_mes_pct, conta_nome").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+  const { data } = await admin.from("asaas_config").select("ambiente, multa_pct, juros_mes_pct, conta_nome, aceite_recorrente_ativo").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
 
   return (
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <PageHeader hideTitle title="Particular" />
         <ParticularesTabs active="cobranca" />
-        <CobrancaForm config={data ? { ambiente: data.ambiente, multa: Number(data.multa_pct), juros: Number(data.juros_mes_pct), conta: data.conta_nome } : null} />
+        <CobrancaForm config={data ? { ambiente: data.ambiente, multa: Number(data.multa_pct), juros: Number(data.juros_mes_pct), conta: data.conta_nome, aceite: !!data.aceite_recorrente_ativo } : null} />
       </PageContainer>
     </main>
   );

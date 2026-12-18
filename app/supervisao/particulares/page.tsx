@@ -20,6 +20,8 @@ import { comportamento } from "@/lib/particular-pagamento-pure";
 import { regraTexto } from "@/lib/particular-desconto-pure";
 import { FormaPagamento } from "./forma-pagamento";
 import { ConfirmarRecebimento } from "./confirmar-recebimento";
+import { PedirAutomatico } from "./pedir-automatico";
+import { CobrarAvulso } from "./cobrar-avulso";
 import { todayInTimeZone } from "@/lib/timezone";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +69,7 @@ export default async function ParticularesPage() {
     getPatientJourneys(supabase, patients),
     admin
       .from("patient_contracts")
-      .select("id, patient_id, monthly_fee, sessions_per_month, billing_mode, payment_method, desconto_pct, desconto_ate_dia, invoice_day")
+      .select("id, patient_id, monthly_fee, sessions_per_month, billing_mode, payment_method, desconto_pct, desconto_ate_dia, invoice_day, asaas_subscription_id")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("plan_type", "particular")
       .eq("status", "ativo")
@@ -194,6 +196,9 @@ export default async function ParticularesPage() {
                     </Link>
                     <div className="mt-2 text-left">
                       <FormaPagamento contractId={contract.id} atual={contract.payment_method} aceiteRecorrenteAtivo={!!asaasCfg?.aceite_recorrente_ativo} />
+                      {contract.payment_method === "link_recorrente" && (
+                        <PedirAutomatico contractId={contract.id} ativo={!!contract.asaas_subscription_id} liberado={!!asaasCfg?.aceite_recorrente_ativo} />
+                      )}
                     </div>
                     {fatura ? (
                       <ConfirmarRecebimento
@@ -211,6 +216,9 @@ export default async function ParticularesPage() {
                   <ChoosePackage patientId={p.id} plans={plans} diaPadrao={billingCfg?.invoice_day ?? 10} />
                 )}
                 {contract && <SessionChecklist sessions={sessionsByPatient.get(p.id) ?? []} perMonth={contract.sessions_per_month} />}
+                <div className="md:col-span-3">
+                  <CobrarAvulso patientId={p.id} />
+                </div>
               </li>
             );
           })}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { conectarAsaas } from "./actions";
+import { conectarAsaas, definirAceiteRecorrente } from "./actions";
 
-type Config = { ambiente: string; multa: number; juros: number; conta: string | null };
+type Config = { ambiente: string; multa: number; juros: number; conta: string | null; aceite: boolean };
 
 const ROTULO = "flex flex-col gap-1 text-xs font-semibold text-ink-faint";
 
@@ -21,6 +21,9 @@ export function CobrancaForm({ config }: { config: Config | null }) {
       setAviso(r.success ? { ok: true, texto: "Conectado. Boletos e baixas automáticas ativos." } : { ok: false, texto: r.error });
     });
   }
+
+  const [aceite, setAceite] = useState(config?.aceite ?? false);
+  const [, trocarAceite] = useTransition();
 
   return (
     <form onSubmit={salvar} className="mt-4 flex max-w-xl flex-col gap-4">
@@ -46,6 +49,30 @@ export function CobrancaForm({ config }: { config: Config | null }) {
           <input name="juros" inputMode="decimal" defaultValue={config?.juros ?? 1} required className="input" />
         </label>
       </div>
+      {config && (
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={aceite}
+            className="mt-1"
+            onChange={(e) => {
+              const ligar = e.target.checked;
+              setAceite(ligar);
+              trocarAceite(async () => {
+                const r = await definirAceiteRecorrente(ligar);
+                if (!r.success) {
+                  setAceite(!ligar);
+                  setAviso({ ok: false, texto: r.error });
+                }
+              });
+            }}
+          />
+          <span>
+            Oferecer pagamento automático por link
+            <span className="block text-xs text-ink-soft">A família escolhe cartão ou PIX Automático e as mensalidades passam a ser cobradas sozinhas.</span>
+          </span>
+        </label>
+      )}
       {aviso && (
         <p role="alert" className="text-sm" style={{ color: aviso.ok ? "var(--status-realizada)" : "var(--status-falta)" }}>
           {aviso.texto}
