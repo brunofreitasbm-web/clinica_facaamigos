@@ -7,6 +7,9 @@ export type StaffRow = {
   cpf: string | null;
   role: Role;
   councilType: string | null;
+  /** Número do registro no conselho (ex.: 01/00100) e a UF dele; vêm da ficha do Hub. */
+  councilNumber: string | null;
+  councilUf: string | null;
   /** ISO `yyyy-mm-dd`, como vem do Postgres e como o campo de data espera. */
   birthDate: string | null;
   active: boolean;

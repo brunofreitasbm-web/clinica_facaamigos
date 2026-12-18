@@ -123,3 +123,40 @@ describe("anamnese-fields", () => {
     );
   });
 });
+
+describe("anamnese-fields: edição por seção", () => {
+  it("canEditAnamnese: só quem conduziu", async () => {
+    const { canEditAnamnese } = await import("@/lib/anamnese-fields");
+    assert.equal(canEditAnamnese("u1", "u1"), true);
+    assert.equal(canEditAnamnese("u2", "u1"), false);
+    assert.equal(canEditAnamnese(null, "u1"), false);
+    assert.equal(canEditAnamnese("u1", null), false);
+  });
+
+  it("normalizeCid: aceita entrada flexível e normaliza", async () => {
+    const { normalizeCid } = await import("@/lib/anamnese-fields");
+    assert.deepEqual(normalizeCid(" f84.0 "), { ok: true, value: "F84.0" });
+    assert.deepEqual(normalizeCid("f840"), { ok: true, value: "F84.0" });
+    assert.deepEqual(normalizeCid("f84 6a02.0"), { ok: true, value: "F84, 6A02.0" });
+    assert.deepEqual(normalizeCid("f84.0; f80.1 e q90.9, F84.0"), { ok: true, value: "F84.0, F80.1, Q90.9" });
+    assert.deepEqual(normalizeCid("F84.0 + F90.0"), { ok: true, value: "F84.0, F90.0" });
+    assert.deepEqual(normalizeCid("6a02.0"), { ok: true, value: "6A02.0" });
+    assert.deepEqual(normalizeCid("CID 11 6A02, CID10 F840"), { ok: true, value: "6A02, F84.0" });
+    assert.deepEqual(normalizeCid("   "), { ok: true, value: null });
+    const bad = normalizeCid("autismo");
+    assert.equal(bad.ok, false);
+    assert.equal(normalizeCid("84.0").ok, false);
+  });
+
+  it("ANAMNESE_SECTIONS: ids únicos e Diagnóstico primeiro", async () => {
+    const { ANAMNESE_SECTIONS, findAnamneseSection } = await import("@/lib/anamnese-fields");
+    const ids = ANAMNESE_SECTIONS.map((s) => s.id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids[0], "diagnostico");
+    assert.equal(findAnamneseSection("nao-existe"), undefined);
+    for (const sec of ANAMNESE_SECTIONS) {
+      const keys = sec.fields.map((f) => f.key);
+      assert.equal(new Set(keys).size, keys.length, sec.id);
+    }
+  });
+});

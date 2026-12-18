@@ -22,7 +22,7 @@ export type CompleteEvaluationsResult =
  * OK do terapeuta avaliador confirmando o término de todas as avaliações
  * (ambiente naturalístico ou clínica) de um paciente.
  * Grava `patients.evaluations_completed_at` e dispara automaticamente o
- * convite de agendamento de devolutiva via WhatsApp (2 opções a partir de D+6).
+ * convite de agendamento de devolutiva via WhatsApp (2 opções a partir de D+3).
  */
 export async function completePatientEvaluationsAction(patientId: string): Promise<CompleteEvaluationsResult> {
   if (!patientId) return { success: false, error: "Paciente inválido." };
@@ -104,6 +104,6 @@ export async function completePatientEvaluationsAction(patientId: string): Promi
   return {
     success: true,
     offerStatus: offer.status,
-    message: `OK salvo, mas o WhatsApp não foi enviado (${offer.error}) Agende pela Agenda de Anamnese e Devolutiva.`,
+    message: `OK salvo, mas o WhatsApp não foi enviado (${offer.error}) Agende pela Agenda.`,
   };
 }

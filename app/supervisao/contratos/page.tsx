@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { semesterInfo, semesterLabel } from "@/lib/contract-semester-pure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -43,7 +44,7 @@ export default async function SupervisaoContratosPage() {
   const [{ data: contractRows }, { data: allPatients }, plans] = await Promise.all([
     admin
       .from("patient_contracts")
-      .select("id, plan_type, monthly_fee, payment_day, status, start_date, patient_id, patients(full_name, cpf)")
+      .select("id, plan_type, monthly_fee, payment_day, status, start_date, end_date, patient_id, patients(full_name, cpf)")
       .eq("clinic_id", DEV_CLINIC_ID)
       .order("created_at", { ascending: false }),
     admin
@@ -254,7 +255,20 @@ export default async function SupervisaoContratosPage() {
                       <td className="text-xs font-medium">{PLAN_LABEL[c.plan_type] ?? c.plan_type}</td>
                       <td className="tabular-figure font-bold text-sm">{formatCurrency(Number(c.monthly_fee))}</td>
                       <td className="tabular-figure text-xs">Todo dia {c.payment_day}</td>
-                      <td className="tabular-figure text-xs text-ink-faint">{c.start_date}</td>
+                      <td className="tabular-figure text-xs text-ink-faint">
+                        <div>{c.start_date}</div>
+                        {(() => {
+                          if (c.plan_type !== "particular" || c.status !== "ativo") return null;
+                          const sem = semesterInfo(c.start_date, c.end_date, today);
+                          if (!sem) return null;
+                          return (
+                            <>
+                              <div>{sem.predicted ? "Semestre previsto até" : "Semestre até"} {sem.end}</div>
+                              {sem.state !== "vigente" && <span className={`tag-status ${sem.state === "vencido" ? "st-cancelada" : "st-agendada"}`}>{semesterLabel(sem)}</span>}
+                            </>
+                          );
+                        })()}
+                      </td>
                       <td>
                         <span className={`tag-status ${c.status === "ativo" ? "st-realizada" : "st-cancelada"}`}>
                           {c.status === "ativo" ? "Ativo" : c.status}

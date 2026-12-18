@@ -1,7 +1,7 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { LetterheadHeader, LetterheadFooter } from "@/lib/letterhead-pdf";
 import type { ClinicIdentity } from "@/lib/clinic-identity";
-import { BLANK, buildClauses, type ContractInput } from "@/lib/service-contract-pure";
+import { BLANK, buildClauses, cpfBr, type ContractInput } from "@/lib/service-contract-pure";
 
 // Cores da marca (brand/cores.json). Só o petróleo é texto; as outras são faixas.
 // ui-exempt-start: react-pdf não lê variável CSS (hex exigido); cores da marca (brand/cores.json)
@@ -23,7 +23,7 @@ const styles = StyleSheet.create({
 
 export function ServiceContractDocument({ clinic, data }: { clinic: ClinicIdentity; data: ContractInput }) {
   const { patient, payer } = data;
-  const contratante = payer ?? { nome: patient.nome, cpf: patient.cpf, rg: null, relacao: null };
+  const contratante = payer ?? { nome: patient.nome, cpf: patient.cpf, rg: null, relacao: null, email: null, telefone: null, endereco: null };
   const ehResponsavel = payer && payer.nome !== patient.nome;
   return (
     <Document title={`Contrato de Prestação de Serviços — ${patient.nome}`}>
@@ -45,13 +45,16 @@ export function ServiceContractDocument({ clinic, data }: { clinic: ClinicIdenti
           {data.clinic.endereco ? `, com sede em ${data.clinic.endereco}` : ""}, nome fantasia {data.clinic.nome}.
         </Text>
         <Text style={styles.parties}>
-          <Text style={styles.bold}>CONTRATANTE: </Text>
-          {contratante.nome}, CPF {contratante.cpf || BLANK}, RG {contratante.rg || BLANK}
+          <Text style={styles.bold}>CONTRATANTE{ehResponsavel ? " (RESPONSÁVEL FINANCEIRO)" : ""}: </Text>
+          {contratante.nome}, CPF {cpfBr(contratante.cpf) || BLANK}, RG {contratante.rg || BLANK}
+          {contratante.telefone ? `, telefone ${contratante.telefone}` : ""}
+          {contratante.email ? `, e-mail ${contratante.email}` : ""}
+          {contratante.endereco ? `, residente em ${contratante.endereco}` : ""}
           {ehResponsavel ? `, ${contratante.relacao ? `${contratante.relacao} e ` : ""}responsável financeiro` : ""}
           {ehResponsavel ? (
             <Text>
               {" "}
-              do(a) paciente <Text style={styles.bold}>{patient.nome}</Text>, CPF {patient.cpf || BLANK}
+              do(a) paciente <Text style={styles.bold}>{patient.nome}</Text>, CPF {cpfBr(patient.cpf) || BLANK}
             </Text>
           ) : (
             ", também paciente"

@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { PatientIdentityBar } from "@/components/patient-identity-bar";
-import { PatientTabs } from "@/components/prontuario/patient-tabs";
+import { PatientTabs, type ReportVersionRow } from "@/components/prontuario/patient-tabs";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sortReportJourney } from "@/lib/playground/report-version-pure";
 import { DocumentsTable } from "@/components/prontuario/documents-table";
 import { DocumentUploadForm } from "@/components/prontuario/document-upload-form";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +53,7 @@ export default async function TerapeutaFichaPacientePage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, role")
+    .select("id, role, is_evaluator")
     .eq("id", user.id)
     .maybeSingle();
   if (!profile || !["terapeuta", "supervisor", "gestor"].includes(profile.role)) {
@@ -125,6 +127,26 @@ export default async function TerapeutaFichaPacientePage({
     .select("id", { count: "exact", head: true })
     .eq("patient_id", patient.id);
   const showJogos = (gameRecordsCount ?? 0) > 0;
+
+  // Jornada de relatórios de avaliação (v1, v2...). A RLS do log é só da supervisão;
+  // o terapeuta avaliador também vê, por isso a leitura é feita aqui, após o acesso ao paciente.
+  let reportVersions: ReportVersionRow[] = [];
+  if (showPlayground && (profile.role !== "terapeuta" || profile.is_evaluator === true)) {
+    const { data: emissions } = await createAdminClient()
+      .from("report_emissions")
+      .select("id, issued_at, issued_by_name, issued_by_role, document_id, version")
+      .eq("patient_id", patient.id)
+      .eq("kind", "relatorio_playground")
+      .not("version", "is", null)
+      .limit(50);
+    reportVersions = sortReportJourney(
+      (emissions ?? []).flatMap((r) =>
+        r.version == null
+          ? []
+          : [{ id: r.id, version: r.version, issuedAt: fmtDateTime(r.issued_at, CLINIC_TIMEZONE), issuedByName: r.issued_by_name, issuedByRole: r.issued_by_role, documentId: r.document_id }],
+      ),
+    );
+  }
 
   const allMetaGoalIds = Array.from(
     new Set(dossier.notes.flatMap((n) => getMetasTrabalhadas(n.structured as SessionNoteStructured | null).map((m) => m.plan_goal_id))),
@@ -312,6 +334,7 @@ export default async function TerapeutaFichaPacientePage({
             </div>
 
             <PatientTabs
+              reportVersions={reportVersions}
               frequency={dossier.frequency}
               goals={dossier.goals}
               planStatusLabel={dossier.planStatusLabel}

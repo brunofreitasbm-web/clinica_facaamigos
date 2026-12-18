@@ -27,3 +27,11 @@ test("avaliação neuropsicológica: valor fechado, sem mensalidade, parcelament
 test("sem cidade cadastrada o foro fica em branco, nunca inventado", () => {
   assert.match(text(base), /comarca de _+/);
 });
+
+test("CPF formatado e endereço em uma linha, sem vírgulas sobrando", async () => {
+  const { cpfBr, enderecoBr } = await import("../lib/service-contract-pure.ts");
+  assert.equal(cpfBr("12345678901"), "123.456.789-01");
+  assert.equal(cpfBr(null), "");
+  assert.equal(enderecoBr({ logradouro: "Rua A", numero: "10", bairro: "Centro", cidade: "Belém", uf: "PA", cep: "66000-000" }), "Rua A, 10, Centro, Belém/PA, CEP 66000-000");
+  assert.equal(enderecoBr({}), "");
+});

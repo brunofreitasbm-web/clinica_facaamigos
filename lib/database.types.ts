@@ -5736,6 +5736,7 @@ export type Database = {
           start_date: string
           status: string
           updated_at: string
+          asaas_subscription_id: string | null
           billing_mode: string
           invoice_day: number
           sessions_per_month: number | null
@@ -5758,6 +5759,7 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          asaas_subscription_id?: string | null
           billing_mode?: string
           invoice_day?: number
           sessions_per_month?: number | null
@@ -5780,6 +5782,7 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          asaas_subscription_id?: string | null
           billing_mode?: string
           invoice_day?: number
           sessions_per_month?: number | null
@@ -5967,11 +5970,15 @@ export type Database = {
           created_by: string | null
           entry_source: string | null
           evaluated_at: string | null
+          evaluations_completed_at: string | null
+          evaluations_completed_by: string | null
           first_contact_at: string | null
           first_session_at: string | null
           full_name: string
           id: string
           medication: string | null
+          naturalistic_eligible_at: string | null
+          naturalistic_eligible_by: string | null
           naturalidade: string | null
           payment_confirmed_at: string | null
           photo_storage_path: string | null
@@ -6003,11 +6010,15 @@ export type Database = {
           created_by?: string | null
           entry_source?: string | null
           evaluated_at?: string | null
+          evaluations_completed_at?: string | null
+          evaluations_completed_by?: string | null
           first_contact_at?: string | null
           first_session_at?: string | null
           full_name: string
           id?: string
           medication?: string | null
+          naturalistic_eligible_at?: string | null
+          naturalistic_eligible_by?: string | null
           naturalidade?: string | null
           payment_confirmed_at?: string | null
           photo_storage_path?: string | null
@@ -6039,11 +6050,15 @@ export type Database = {
           created_by?: string | null
           entry_source?: string | null
           evaluated_at?: string | null
+          evaluations_completed_at?: string | null
+          evaluations_completed_by?: string | null
           first_contact_at?: string | null
           first_session_at?: string | null
           full_name?: string
           id?: string
           medication?: string | null
+          naturalistic_eligible_at?: string | null
+          naturalistic_eligible_by?: string | null
           naturalidade?: string | null
           payment_confirmed_at?: string | null
           photo_storage_path?: string | null
@@ -7521,6 +7536,8 @@ export type Database = {
           issued_by_role: string
           kind: string
           patient_id: string
+          playground_series_id: string | null
+          version: number | null
         }
         Insert: {
           clinic_id?: string
@@ -7532,6 +7549,8 @@ export type Database = {
           issued_by_role: string
           kind?: string
           patient_id: string
+          playground_series_id?: string | null
+          version?: number | null
         }
         Update: never
         Relationships: []

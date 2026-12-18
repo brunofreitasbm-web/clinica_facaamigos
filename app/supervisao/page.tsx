@@ -5,10 +5,7 @@ import { monthStartOf, nextMonthStartOf } from "@/lib/period";
 import { civilDateInTimeZone, civilTimeInTimeZone, todayInTimeZone, weekdayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
 import { listOverduePlans } from "@/lib/pts-pending";
-import { listJourneyPending } from "@/lib/journey-pending";
-import { PendenciasPanel } from "./pendencias-panel";
-import { CobrarHojePanel } from "./cobrar-hoje-panel";
-import { carregarFilaCobranca } from "@/lib/asaas/fila-cobranca";
+import { PendenciasTab } from "./pendencias-tab";
 import { computeIntakeStaleWarning } from "@/lib/insurance-intake-stale";
 import { currentWeek, weekBounds, dayIndexInWeek, timeLabel } from "./grade-data";
 import { classifyAppointmentKind, GRID_EXCLUDED_STATUSES } from "@/lib/appointment-status-style";
@@ -54,10 +51,8 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     { data: rawInsurers },
     evaluationPool,
     pendingConfirmationsRes,
-    journeyPending,
     { data: rawNatVisits },
     { data: rawLocations },
-    filaCobranca,
   ] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("status", "ativo"),
     supabase.from("reassessment_alerts").select("id", { count: "exact", head: true }).eq("status", "notificado"),
@@ -109,7 +104,6 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
     supabase.from("insurers").select("id, name, intake_extraction_profile").eq("clinic_id", DEV_CLINIC_ID).order("name"),
     getEvaluationPool(supabase, DEV_CLINIC_ID),
     getPendingConfirmationsAction(),
-    listJourneyPending(supabase),
     // Avaliações em ambiente naturalístico da semana (Parque, Grão-Pará e outros locais cadastrados).
     supabase
       .from("playground_visits")
@@ -120,8 +114,6 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       .in("playground_series.status", ["rascunho", "liberada", "concluida"])
       .order("scheduled_start", { ascending: true }),
     supabase.from("playground_locations").select("id, name").eq("clinic_id", DEV_CLINIC_ID).eq("active", true).order("name"),
-    // Falha na fila de cobrança nunca derruba a supervisão.
-    carregarFilaCobranca(supabase, todayInTimeZone(CLINIC_TIMEZONE)).catch(() => []),
   ]);
 
   const nAgenda1a = evaluationPool.length;
@@ -376,19 +368,13 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
       nAcolhimentos={nAcolhimentos}
       nAcolhimentosUrgent={nPendingValidation > 0}
       nAgenda1a={nAgenda1a}
-      nPendencias={journeyPending.length + filaCobranca.length}
-      pendenciasTab={
-        <>
-          <CobrarHojePanel itens={filaCobranca} />
-          <PendenciasPanel items={journeyPending} />
-        </>
-      }
+      pendenciasTab={<PendenciasTab />}
       agenda1aTab={
         <AgendaAvaliacoesPanel
           pool={evaluationPool}
           pendingConfirmations={pendingConfirmationsRes.success ? pendingConfirmationsRes.pending : []}
           therapists={(therapists ?? []).filter((t) => t.is_evaluator).map((t) => ({ id: t.id, name: t.full_name }))}
-          rooms={(rooms ?? []).filter((r) => r.is_evaluation_room).map((r) => ({ id: r.id, name: r.name }))}
+          rooms={(rooms ?? []).map((r) => ({ id: r.id, name: r.name, isEvaluationRoom: r.is_evaluation_room }))}
           acolhimentosPanel={
             <AcolhimentosPanel
               batches={intakeBatches}

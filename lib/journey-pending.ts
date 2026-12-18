@@ -3,7 +3,7 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { getPatientJourneys } from "@/lib/patient-journey";
 import { CANCELLED_APPOINTMENT_STATUSES } from "@/lib/patient-journey-pure";
 import { listOverdueSessionNotes } from "@/lib/session-note-pending";
-import { buildJourneyPending, stageOfJourney, type PendingCandidate, type PendingItem } from "@/lib/journey-pending-pure";
+import { buildJourneyPending, describePending, stageOfJourney, type PendingCandidate, type PendingItem } from "@/lib/journey-pending-pure";
 
 /** Só cobra relatório de anamnese de avaliações recentes: paciente antigo sem registro não é pendência real. */
 const ANAMNESE_LOOKBACK_DAYS = 90;
@@ -27,8 +27,8 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
     listOverdueSessionNotes(supabase),
   ]);
   const all = patients ?? [];
-  const ids = all.map((p) => p.id);
   const inJourney = all.filter((p) => p.status !== "ativo" && !p.first_session_at);
+  const ids = all.map((p) => p.id);
 
   const empty = { data: [] as never[] };
   const [journeys, evalsRes, draftsRes, plansRes, anamnesesRes, devolutivasRes, seriesRes] = await Promise.all([
@@ -73,6 +73,7 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
   const withDevolutiva = new Set((devolutivasRes.data ?? []).map((m) => m.patient_id));
 
   const out: PendingCandidate[] = [];
+  const now = Date.now();
   const lookbackCutoff = new Date(Date.now() - ANAMNESE_LOOKBACK_DAYS * 86_400_000).toISOString();
 
   for (const p of all) {
@@ -95,22 +96,30 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
         (stage === "registrar_guia" || stage === "criar_pts" || stage === "revisar_pts" ? evaluatedAt : null) ||
         (stage === "marcar_sessao" && approved?.approved_at) ||
         p.created_at;
+      const person = stage === "criar_pts" || stage === "avaliacao_pendente" ? evaluator : null;
       out.push({
         ...base,
         id: `${stage}-${p.id}`,
         stage,
         since,
-        detail: journey.label,
-        ownerName: stage === "criar_pts" || stage === "avaliacao_pendente" ? evaluator : null,
+        detail: describePending(stage, {
+          since,
+          now,
+          insurer: journeys.get(p.id)?.insurerName,
+          person,
+          guideSentAt: earliest(myDrafts.map((d) => d.guide_sent_at)),
+          extra: journey.detail,
+        }),
+        ownerName: person,
       });
     }
 
     const anamneseAt = anamnesePatients.get(p.id);
     if (evaluatedAt && !anamneseAt && evaluatedAt >= lookbackCutoff) {
-      out.push({ ...base, id: `relatorio_anamnese-${p.id}`, stage: "relatorio_anamnese", since: evaluatedAt, ownerName: evaluator, detail: "Avaliação feita, relatório de anamnese não registrado" });
+      out.push({ ...base, id: `relatorio_anamnese-${p.id}`, stage: "relatorio_anamnese", since: evaluatedAt, ownerName: evaluator, detail: describePending("relatorio_anamnese", { since: evaluatedAt, now, person: evaluator }) });
     }
     if (anamneseAt && !withDevolutiva.has(p.id)) {
-      out.push({ ...base, id: `reuniao_devolutiva-${p.id}`, stage: "reuniao_devolutiva", since: anamneseAt, detail: "Devolutiva à família não registrada" });
+      out.push({ ...base, id: `reuniao_devolutiva-${p.id}`, stage: "reuniao_devolutiva", since: anamneseAt, detail: describePending("reuniao_devolutiva", { since: anamneseAt, now }) });
     }
   }
 
@@ -121,7 +130,11 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
       patientName: one(s.patients)?.full_name ?? "—",
       stage: "ambiente_naturalistico",
       since: s.released_at ?? s.created_at,
-      detail: s.status === "rascunho" ? "Série criada, ainda não liberada" : "Série liberada, visitas não concluídas",
+      detail: describePending("ambiente_naturalistico", {
+        since: s.released_at ?? s.created_at,
+        now,
+        extra: s.status === "rascunho" ? "Série criada, ainda não liberada" : "Série liberada, visitas não concluídas",
+      }),
     });
   }
 
@@ -133,9 +146,9 @@ export async function listJourneyPending(supabase: Supa): Promise<PendingItem[]>
       stage: "evolucao",
       since: n.startsAt,
       ownerName: n.therapistName,
-      detail: "Sessão realizada sem evolução",
+      detail: describePending("evolucao", { since: n.startsAt, now, person: n.therapistName }),
     });
   }
 
-  return buildJourneyPending(out, Date.now());
+  return buildJourneyPending(out, now);
 }

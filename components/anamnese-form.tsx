@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveAnamnese } from "@/lib/anamnese-actions";
 
-const inputClass = "mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2 text-sm text-ink";
+const inputClass = "mt-1 w-full rounded-md border border-paper-line-strong bg-paper px-3 py-2.5 text-[15px] text-ink";
 const sectionClass = "scroll-mt-32 rounded-md border border-paper-line-strong bg-paper/60 p-4";
 
 const FORM_SECTIONS = [
@@ -99,14 +99,14 @@ export function AnamneseForm({
       </nav>
 
       <fieldset id="anamnese-diagnostico" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Diagnóstico e Dados Clínicos</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Diagnóstico e Dados Clínicos</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[140px_160px_1fr]">
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">CID</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">CID</label>
             <input name="cid" defaultValue={defaultCid ?? ""} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Nível de suporte</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Nível de suporte</label>
             <input
               name="support_level"
               defaultValue={defaultSupportLevel ?? ""}
@@ -115,112 +115,112 @@ export function AnamneseForm({
             />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Comorbidades</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Comorbidades</label>
             <textarea name="comorbidities" rows={2} defaultValue={defaultComorbidities ?? ""} className={inputClass} />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-queixa" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Queixa e História Atual</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Queixa e História Atual</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Queixa principal</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Por que a família procurou o serviço agora?</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Queixa principal</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Por que a família procurou o serviço agora?</p>
             <textarea name="chief_complaint" rows={3} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">História da queixa</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Desde quando começou? Como tem evoluído?</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">História da queixa</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Desde quando começou? Como tem evoluído?</p>
             <textarea name="complaint_history" rows={3} className={inputClass} />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-desenvolvimento" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico do Desenvolvimento</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Histórico do Desenvolvimento</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Gestação e parto</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Gravidez normal? Intercorrências? Como foi o parto?</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Gestação e parto</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Gravidez normal? Intercorrências? Como foi o parto?</p>
             <textarea name="gestational_history" rows={2} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Marcos do desenvolvimento motor</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Quando começou a segurar cabeça, rolar, sentar, andar?</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Marcos do desenvolvimento motor</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Quando começou a segurar cabeça, rolar, sentar, andar?</p>
             <textarea name="motor_development" rows={2} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Desenvolvimento da linguagem</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Primeiras palavras, evolução da fala/linguagem</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Desenvolvimento da linguagem</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Primeiras palavras, evolução da fala/linguagem</p>
             <textarea name="language_development" rows={2} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Desenvolvimento cognitivo e adaptativo</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Autonomia, brincadeiras, interação social</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Desenvolvimento cognitivo e adaptativo</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Autonomia, brincadeiras, interação social</p>
             <textarea name="cognitive_development" rows={2} className={inputClass} />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-saude" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico Médico e Saúde</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Histórico Médico e Saúde</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="lg:col-span-2">
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Alergias e intolerâncias</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Alergias e intolerâncias</label>
             <input name="allergies" defaultValue={defaultAllergies ?? ""} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Medicações em uso</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Medicações em uso</label>
             <textarea name="medications" rows={2} defaultValue={defaultMedication ?? ""} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Cirurgias e hospitalizações</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Cirurgias e hospitalizações</label>
             <textarea name="medical_history" rows={2} className={inputClass} />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-tratamentos" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Histórico de Tratamentos Anteriores</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Histórico de Tratamentos Anteriores</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Terapias e acompanhamentos prévios</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Fonoaudiologia, psicologia, educação especial, etc. Quando? Por quanto tempo?</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Terapias e acompanhamentos prévios</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Fonoaudiologia, psicologia, educação especial, etc. Quando? Por quanto tempo?</p>
             <textarea name="previous_treatments" rows={2} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Resultados e observações de tratamentos anteriores</label>
-            <p className="mt-0.5 text-xs text-ink-faint">&nbsp;</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Resultados e observações de tratamentos anteriores</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">&nbsp;</p>
             <textarea name="treatment_outcomes" rows={2} className={inputClass} />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-familia" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Contexto Familiar e Escolar</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Contexto Familiar e Escolar</legend>
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Composição familiar</label>
-            <p className="mt-0.5 text-xs text-ink-faint">Pais, irmãos, quem mais vive com a criança</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Composição familiar</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">Pais, irmãos, quem mais vive com a criança</p>
             <textarea name="family_composition" rows={2} className={inputClass} />
           </div>
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Rotina diária da criança</label>
-            <p className="mt-0.5 text-xs text-ink-faint">&nbsp;</p>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Rotina diária da criança</label>
+            <p className="mt-0.5 text-[13px] text-ink-soft">&nbsp;</p>
             <textarea name="routine" rows={2} className={inputClass} />
           </div>
           <div className="lg:col-span-2">
-            <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">Situação escolar</label>
+            <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Situação escolar</label>
             <input name="school" className={inputClass} placeholder="Escola, série, professor de AEE" />
           </div>
         </div>
       </fieldset>
 
       <fieldset id="anamnese-prioridades" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">Prioridades da Família</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">Prioridades da Família</legend>
         <div className="mt-3 flex flex-col gap-2">
-          <label className="text-xs font-medium uppercase tracking-wide text-ink-soft">
+          <label className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">
             O que a família considera como prioridade para tratar
           </label>
           <p className="text-xs text-ink-faint">
@@ -231,7 +231,7 @@ export function AnamneseForm({
       </fieldset>
 
       <fieldset id="anamnese-apresentado" className={sectionClass}>
-        <legend className="text-xs font-medium uppercase tracking-wide text-ink-soft">O que foi apresentado à família</legend>
+        <legend className="text-[13px] font-semibold uppercase tracking-wide text-ink-soft">O que foi apresentado à família</legend>
         <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-ink lg:grid-cols-3">
           <label className="flex items-center gap-2">
             <input type="checkbox" name="presented_pillars" /> Pilares do método e estrutura do serviço

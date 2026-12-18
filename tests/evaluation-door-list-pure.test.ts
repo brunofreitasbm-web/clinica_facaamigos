@@ -37,3 +37,11 @@ test("buildDoorListRows ordena por hora, abrevia e preenche responsável ausente
   assert.equal(rows[1].guardian, "—");
   assert.equal(rows[1].therapist, "Beatriz Nogueira");
 });
+
+test("buildDoorListRows sinaliza a devolutiva", () => {
+  const rows = buildDoorListRows([
+    { time: "09:00", patient: "Ana Souza", guardian: null, therapist: "Bia" },
+    { time: "10:00", patient: "Leo Lima", guardian: null, therapist: "Bia", isDevolutiva: true },
+  ]);
+  assert.deepEqual(rows.map((r) => r.isDevolutiva), [false, true]);
+});

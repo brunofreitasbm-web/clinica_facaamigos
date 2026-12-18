@@ -279,6 +279,8 @@ export async function scheduleFromPoolAction(
   roomId: string,
   date: string,
   time: string,
+  /** Avaliador escolhido na tela; vazio = o sistema escolhe (livre e com menos avaliações na semana). */
+  chosenTherapistId = "",
 ): Promise<ActionResult> {
   if (!roomId || !date || !time) {
     return { success: false, error: "Selecione a sala antes de agendar." };
@@ -290,7 +292,21 @@ export async function scheduleFromPoolAction(
   const startMin = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
   let therapistId: string | null;
   try {
-    therapistId = await allocateEvaluator(createAdminClient(), DEV_CLINIC_ID, date, startMin, startMin + EVALUATION_DURATION_MINUTES);
+    if (chosenTherapistId) {
+      // Escolha manual da supervisora: só vale para avaliador ativo da clínica.
+      const { data: chosen } = await createAdminClient()
+        .from("profiles")
+        .select("id")
+        .eq("id", chosenTherapistId)
+        .eq("clinic_id", DEV_CLINIC_ID)
+        .eq("is_evaluator", true)
+        .eq("active", true)
+        .maybeSingle();
+      therapistId = chosen?.id ?? null;
+      if (!therapistId) return { success: false, error: "Terapeuta não encontrado. Escolha outro na lista." };
+    } else {
+      therapistId = await allocateEvaluator(createAdminClient(), DEV_CLINIC_ID, date, startMin, startMin + EVALUATION_DURATION_MINUTES);
+    }
   } catch {
     return { success: false, error: "Não foi possível verificar a agenda dos avaliadores. Tente de novo." };
   }
@@ -436,12 +452,15 @@ export async function updateEvaluationAppointmentAction({
   time,
   roomId,
   durationMinutes = EVALUATION_DURATION_MINUTES,
+  keepStatus = false,
 }: {
   appointmentId: string;
   date: string;
   time: string;
   roomId: string;
   durationMinutes?: number;
+  /** Sessão comum: mantém status e cancelamento como estão (só avaliação volta para "agendada"). */
+  keepStatus?: boolean;
 }): Promise<ActionResult> {
   const supabase = await createClient();
 
@@ -458,9 +477,7 @@ export async function updateEvaluationAppointmentAction({
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       room_id: roomId,
-      status: "agendada",
-      cancelled_at: null,
-      cancel_reason: null,
+      ...(keepStatus ? {} : { status: "agendada", cancelled_at: null, cancel_reason: null }),
     })
     .eq("id", appointmentId);
 
@@ -490,7 +507,7 @@ export async function cancelEvaluationAppointmentAction(
     .eq("id", appointmentId);
 
   if (error) {
-    return { success: false, error: "Não foi possível desmarcar a avaliação." };
+    return { success: false, error: "Não foi possível desmarcar o agendamento." };
   }
 
   return { success: true };

@@ -6,6 +6,7 @@ import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { todayInTimeZone, zonedDateTimeToUtc } from "@/lib/timezone";
 import { isAllowedVisitDuration, PLAYGROUND_DEFAULT_DURATION } from "@/lib/playground/constants";
 import type { ActionResult } from "@/lib/action-result";
+import { loadSchedulablePatientIds } from "@/lib/playground/naturalistic-eligibility";
 
 const PATH = "/supervisao/playground";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -106,6 +107,14 @@ export async function createSeries(input: {
   for (const v of input.visits) {
     const problem = validateVisit(v, today);
     if (problem) return { success: false, error: problem };
+  }
+
+  // Só agenda quem o avaliador liberou na anamnese, ou quem já tinha passado antes da regra.
+  if (!(await loadSchedulablePatientIds(supabase, input.patientId)).has(input.patientId)) {
+    return {
+      success: false,
+      error: "Esta criança ainda não foi liberada. Peça ao terapeuta avaliador para clicar em \"Ambiente Naturalístico\" na anamnese.",
+    };
   }
 
   // Uma série em andamento por criança.

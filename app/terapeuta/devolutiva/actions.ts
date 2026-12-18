@@ -6,6 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, STAFF_FORBIDDEN_ERROR } from "@/lib/require-staff";
 import { describeAvailability, normalizeAvailability } from "@/lib/devolutiva-availability-pure";
+import { DEVOLUTIVA_CHECKLIST, validateDevolutivaChecklist } from "@/lib/devolutiva-checklist-pure";
 
 /**
  * Devolutiva da avaliação: o terapeuta avaliador (ou a supervisão) registra que
@@ -14,7 +15,7 @@ import { describeAvailability, normalizeAvailability } from "@/lib/devolutiva-av
  * disponibilidade e cria o rascunho do PTS. Usa o client admin porque o avaliador
  * não tem acesso ao PTS: o portão é este, conferido no servidor.
  */
-export async function saveDevolutiva(patientId: string, days: string[], shifts: string[]): Promise<ActionResult> {
+export async function saveDevolutiva(patientId: string, days: string[], shifts: string[], checklist: string[]): Promise<ActionResult> {
   const staff = await requireStaff(["terapeuta", "supervisor"]);
   if (!staff.ok) return { success: false, error: staff.error };
 
@@ -26,6 +27,8 @@ export async function saveDevolutiva(patientId: string, days: string[], shifts: 
 
   const parsed = normalizeAvailability(days, shifts);
   if (!parsed.ok) return { success: false, error: parsed.error };
+  const checked = validateDevolutivaChecklist(Array.isArray(checklist) ? checklist : []);
+  if (!checked.ok) return { success: false, error: checked.error };
   if (!patientId) return { success: false, error: "Paciente não encontrado. Volte à lista e abra de novo." };
 
   const [{ data: patient }, { data: series }, { data: existing }] = await Promise.all([
@@ -48,7 +51,7 @@ export async function saveDevolutiva(patientId: string, days: string[], shifts: 
       kind: "devolutiva",
       conducted_by: staff.userId,
       family_present: true,
-      minutes: `Devolutiva da avaliação: relatório entregue à família. Disponibilidade informada: ${describeAvailability(parsed.value)}.`,
+      minutes: `Devolutiva da avaliação: relatório entregue à família. Checklist concluído: ${DEVOLUTIVA_CHECKLIST.map((i) => i.label).join("; ")}. Disponibilidade informada: ${describeAvailability(parsed.value)}.`,
     })
     .select("id")
     .single();

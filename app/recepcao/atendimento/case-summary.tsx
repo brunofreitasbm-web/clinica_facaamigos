@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { CalendarCheck, Check, ClipboardList, Copy, ExternalLink } from "lucide-react";
-import { getCaseSummaryData, sendEvaluationOfferFromChat, type CaseSummaryData } from "./case-summary-actions";
+import { getCaseSummaryData, resendEvaluationOfferFromChat, sendEvaluationOfferFromChat, type CaseSummaryData } from "./case-summary-actions";
 import { formatConversationPhone } from "./format-phone";
 import { buildCaseSummary } from "@/lib/atendimento/case-summary-pure";
 import type { ConversationRow } from "@/lib/atendimento/types";
@@ -74,6 +74,7 @@ export function CaseSummary({
         patient: data?.patient ?? null,
         insurance: data?.insurance ?? [],
         offerPending: data?.offerPending ?? false,
+        offerStalled: data?.offerStalled ?? false,
         nowMs,
       }),
     [conversation, data, nowMs],
@@ -176,7 +177,7 @@ export function CaseSummary({
               {resolving ? "Abrindo…" : next.label}
             </button>
           )}
-          {next.kind === "send_offer" && (
+          {(next.kind === "send_offer" || next.kind === "resend_offer") && (
             <>
               <button
                 type="button"
@@ -184,7 +185,7 @@ export function CaseSummary({
                 onClick={() => {
                   setSendError(null);
                   startSending(async () => {
-                    const res = await sendEvaluationOfferFromChat(conversation.id);
+                    const res = next.kind === "resend_offer" ? await resendEvaluationOfferFromChat(conversation.id) : await sendEvaluationOfferFromChat(conversation.id);
                     if (res.success) setReloadKey((k) => k + 1);
                     else setSendError(res.error);
                   });

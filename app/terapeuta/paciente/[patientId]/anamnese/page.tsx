@@ -7,6 +7,8 @@ import { AnamnesePanel } from "@/components/anamnese-panel";
 import { canConductFirstAssessment } from "@/lib/anamnese-access";
 import { logRecordAccess } from "@/lib/record-access-log";
 import { CompleteEvaluationsButton } from "@/app/terapeuta/complete-evaluations-button";
+import { NaturalisticEligibilityButton } from "@/app/terapeuta/naturalistic-eligibility-button";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,20 @@ export const dynamic = "force-dynamic";
  * agendado no calendário de 1ª avaliação. Mesma tela, mesma action; o que
  * muda é a rota (dentro de `/terapeuta`) e o link de volta.
  */
+const fmtDay = new Intl.DateTimeFormat("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** "Cabível, marcado em 17/12/2026 por Fulana." ou null se ainda não marcado. */
+async function naturalisticMarkedLabel(
+  admin: ReturnType<typeof createAdminClient>,
+  row: { naturalistic_eligible_at: string | null; naturalistic_eligible_by: string | null } | null,
+): Promise<string | null> {
+  if (!row?.naturalistic_eligible_at) return null;
+  const when = fmtDay.format(new Date(row.naturalistic_eligible_at));
+  if (!row.naturalistic_eligible_by) return `Cabível, marcado em ${when}.`;
+  const { data: who } = await admin.from("profiles").select("full_name").eq("id", row.naturalistic_eligible_by).maybeSingle();
+  return `Cabível, marcado em ${when}${who?.full_name ? ` por ${who.full_name}` : ""}. A Supervisão já pode agendar.`;
+}
+
 export default async function TerapeutaAnamnesePage({ params }: { params: Promise<{ patientId: string }> }) {
   const { patientId } = await params;
   const supabase = await createClient();
@@ -36,12 +52,13 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
   // sem revelar nada sobre o paciente.
   if (!(await canConductFirstAssessment(supabase, user.id, patientId))) notFound();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: completionRow } = await (createAdminClient() as any)
-    .from("patients")
-    .select("evaluations_completed_at")
-    .eq("id", patientId)
-    .maybeSingle();
+  const admin = createAdminClient();
+  // Consultas separadas: se a coluna nova ainda não existir, o "Dar OK" segue certo.
+  const [{ data: completionRow }, { data: naturalisticRow }] = await Promise.all([
+    admin.from("patients").select("evaluations_completed_at").eq("id", patientId).maybeSingle(),
+    admin.from("patients").select("naturalistic_eligible_at, naturalistic_eligible_by").eq("id", patientId).maybeSingle(),
+  ]);
+  const naturalisticLabel = await naturalisticMarkedLabel(admin, naturalisticRow);
 
   await logRecordAccess(supabase, patientId, "anamnese");
 
@@ -57,9 +74,10 @@ export default async function TerapeutaAnamnesePage({ params }: { params: Promis
         <CompleteEvaluationsButton
           patientId={patientId}
           patientName={patient.full_name}
-          alreadyCompleted={Boolean((completionRow as { evaluations_completed_at?: string | null } | null)?.evaluations_completed_at)}
+          alreadyCompleted={Boolean(completionRow?.evaluations_completed_at)}
           variant="banner"
         />
+        <NaturalisticEligibilityButton patientId={patientId} patientName={patient.full_name} markedLabel={naturalisticLabel} />
         <AnamnesePanel
           patientId={patientId}
           returnHref={`/terapeuta/paciente/${patientId}`}

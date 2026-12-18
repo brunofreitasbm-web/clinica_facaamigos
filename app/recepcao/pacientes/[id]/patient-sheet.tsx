@@ -11,6 +11,7 @@ import { RegistrationSection } from "./registration-section";
 import { PendenciesSection } from "./pendencies-section";
 import { ScrollToSection } from "./scroll-to-section";
 import { SituacaoSection, SituacaoSkeleton } from "./situacao-section";
+import { OfferPrompt } from "./offer-prompt";
 import { loadPatientQueue } from "../patient-queue";
 import { mergePills, registrationPills } from "@/lib/patient-pills-pure";
 import { registrationGaps } from "@/lib/patient-registration-gaps-pure";
@@ -119,6 +120,11 @@ export async function PatientSheet({ id, secao }: { id: string; secao: PatientSh
 
   return (
     <div className="space-y-6">
+      {!["arquivado", "alta", "evadido", "inativo"].includes(patient.status ?? "") && (
+        <Suspense fallback={null}>
+          <OfferPrompt patientId={patient.id} fullName={patient.full_name} />
+        </Suspense>
+      )}
       <RegistrationSection
         patientId={patient.id}
         fullName={patient.full_name}

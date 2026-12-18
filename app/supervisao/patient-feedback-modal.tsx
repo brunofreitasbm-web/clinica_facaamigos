@@ -6,6 +6,7 @@ import {
   canBookPatientFeedbackAction,
   getActivePatientsForFeedbackAction,
   getEvaluationRoomsForFeedbackAction,
+  getTherapistsForFeedbackAction,
   bookPatientFeedbackAction,
 } from "./patient-feedback-actions";
 
@@ -21,6 +22,8 @@ export function PatientFeedbackButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [patients, setPatients] = useState<{ id: string; name: string }[] | null>(null);
   const [rooms, setRooms] = useState<{ id: string; name: string }[] | null>(null);
+  const [therapists, setTherapists] = useState<{ id: string; name: string }[] | null>(null);
+  const [therapistId, setTherapistId] = useState("");
   const [patientQuery, setPatientQuery] = useState("");
   const [patientId, setPatientId] = useState("");
   const [roomId, setRoomId] = useState("");
@@ -52,6 +55,13 @@ export function PatientFeedbackButton() {
         setFeedback({ type: "error", text: res.error });
       }
     });
+    getTherapistsForFeedbackAction().then((res) => {
+      if (res.success) setTherapists(res.therapists);
+      else {
+        setTherapists([]);
+        setFeedback({ type: "error", text: res.error });
+      }
+    });
   }, [isOpen, patients]);
 
   const filteredPatients = (patients ?? []).filter((p) => p.name.toLowerCase().includes(patientQuery.trim().toLowerCase()));
@@ -62,6 +72,7 @@ export function PatientFeedbackButton() {
     setDone(false);
     setPatientId("");
     setPatientQuery("");
+    setTherapistId("");
     setDate("");
     setTime("");
   }
@@ -69,7 +80,7 @@ export function PatientFeedbackButton() {
   function handleBook() {
     setFeedback(null);
     startTransition(async () => {
-      const res = await bookPatientFeedbackAction({ patientId, roomId, date, time });
+      const res = await bookPatientFeedbackAction({ patientId, roomId, therapistId, date, time });
       if (res.success) {
         setDone(true);
         setFeedback({ type: "success", text: "Devolutiva marcada na agenda — a família já foi avisada pelo WhatsApp." });
@@ -146,6 +157,18 @@ export function PatientFeedbackButton() {
                 </select>
               </div>
 
+              <div className="field">
+                <label>Terapeuta</label>
+                <select className="input" value={therapistId} onChange={(e) => setTherapistId(e.target.value)}>
+                  <option value="">{therapists === null ? "Carregando…" : "Escolha quem conduz a devolutiva"}</option>
+                  {therapists?.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="field">
                   <label>Data</label>
@@ -160,7 +183,7 @@ export function PatientFeedbackButton() {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={isPending || !patientId || !roomId || !date || !time}
+                disabled={isPending || !patientId || !roomId || !therapistId || !date || !time}
                 onClick={handleBook}
               >
                 {isPending ? "Confirmando…" : "Confirmar devolutiva"}

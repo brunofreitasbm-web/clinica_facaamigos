@@ -14,6 +14,7 @@ import { getSessionProfile } from "@/lib/session-profile";
 import { filterAssessmentIndex } from "@/lib/playground/assessment-index-pure";
 import { PlaygroundAssessmentIndexList } from "@/components/playground/assessment-index-list";
 import type { GuardianContact } from "@/lib/evaluation-recipient-pure";
+import { loadSchedulablePatientIds } from "@/lib/playground/naturalistic-eligibility";
 import { PlaygroundGrid, type GridVisit } from "./playground-grid";
 import { LocationsPanel } from "./locations-panel";
 import { NewSeriesDialog, QueueRowAction, type RowAction } from "./playground-client";
@@ -76,7 +77,7 @@ export default async function PlaygroundPage({
   const { dia, q } = await searchParams;
   const selectedDay = dia && DAY_RE.test(dia) ? dia : today;
 
-  const [{ data: locationRows }, { data: seriesRows }, { data: patientRows }, { data: slaRows }, allAssessments] =
+  const [{ data: locationRows }, { data: seriesRows }, { data: allPatientRows }, { data: slaRows }, allAssessments, schedulable] =
     await Promise.all([
       supabase.from("playground_locations").select("id, name, place_hint, active").eq("clinic_id", DEV_CLINIC_ID).order("name"),
       supabase
@@ -98,7 +99,10 @@ export default async function PlaygroundPage({
       getSessionProfile().then(async ({ user }) =>
         user && (await canViewPlaygroundAssessments(supabase, user.id)) ? getPlaygroundAssessmentIndex(createAdminClient()) : [],
       ),
+      loadSchedulablePatientIds(supabase),
     ]);
+  // Só aparece para agendar quem o avaliador liberou na anamnese, ou quem já tinha passado antes da regra.
+  const patientRows = (allPatientRows ?? []).filter((p) => schedulable.has(p.id));
   const assessmentRows = filterAssessmentIndex(allAssessments, q);
 
   const allLocations = locationRows ?? [];
