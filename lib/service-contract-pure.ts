@@ -7,13 +7,28 @@ export type ContractInput = {
   clinic: { nome: string; razaoSocial: string | null; cnpj: string | null; endereco: string | null; cidade: string | null };
   patient: { nome: string; cpf: string | null };
   /** Quem assina e paga: o responsável financeiro; sem responsável, o próprio paciente. */
-  payer: { nome: string; cpf: string | null; rg: string | null; relacao: string | null } | null;
+  payer: { nome: string; cpf: string | null; rg: string | null; relacao: string | null; email?: string | null; telefone?: string | null; endereco?: string | null } | null;
   servico: { nome: string; oneOff: boolean; sessoes: number; valor: number; diaVencimento: number; inicio: string };
 };
 
 export type Clause = { title: string; paragraphs: string[] };
 
 export const BLANK = "______________________";
+
+const digitos = (v: string) => v.replace(/\D/g, "");
+
+/** 11 dígitos viram 000.000.000-00; outro formato fica como foi digitado. */
+export const cpfBr = (v: string | null | undefined) => {
+  const d = digitos(v ?? "");
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : (v ?? "").trim();
+};
+
+/** Linha única de endereço; vazia se o cadastro não tem nada. */
+export function enderecoBr(a: { logradouro?: string | null; numero?: string | null; complemento?: string | null; bairro?: string | null; cidade?: string | null; uf?: string | null; cep?: string | null }): string {
+  const rua = [a.logradouro, a.numero].filter((x) => x?.trim()).join(", ");
+  const cidade = [a.cidade, a.uf].filter((x) => x?.trim()).join("/");
+  return [rua, a.complemento, a.bairro, cidade, a.cep ? `CEP ${a.cep}` : null].filter((x) => x && String(x).trim()).join(", ");
+}
 
 export const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const dataBr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");

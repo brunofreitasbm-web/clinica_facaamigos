@@ -51,3 +51,15 @@ export async function conectarAsaas(formData: FormData): Promise<ActionResult> {
     return falha(e instanceof AsaasError ? e.message : "Não foi possível conectar. Tente de novo.");
   }
 }
+
+/** Liga ou desliga a oferta de pagamento automático por link (o supervisor só vê o botão com ela ligada). */
+export async function definirAceiteRecorrente(ativo: boolean): Promise<ActionResult> {
+  const staff = await requireStaff(["supervisor"]);
+  if (!staff.ok) return falha(staff.error);
+  const admin = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { data, error } = await admin.from("asaas_config").update({ aceite_recorrente_ativo: ativo, updated_by: staff.userId, updated_at: new Date().toISOString() }).eq("clinic_id", DEV_CLINIC_ID).select("clinic_id");
+  if (error || !data?.length) return falha("Conecte o Asaas antes de ligar o pagamento automático.");
+  revalidatePath("/supervisao/particulares");
+  revalidatePath("/supervisao/particulares/cobranca");
+  return { success: true };
+}

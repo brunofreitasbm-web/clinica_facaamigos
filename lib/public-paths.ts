@@ -25,6 +25,8 @@ export const PUBLIC_PREFIXES = [
   "/checkin",
   "/api/checkin",
   "/ficha",
+  // Aceite de pagamento automático: a família abre o link do e-mail/WhatsApp sem login (token de 256 bits).
+  "/pagamento",
   "/robots.txt",
   "/api/webhooks",
   // MCP da clínica (consulta pelo Gemini): sem cookie de sessão; autentica por segredo no link

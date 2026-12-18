@@ -5736,6 +5736,7 @@ export type Database = {
           start_date: string
           status: string
           updated_at: string
+          asaas_subscription_id: string | null
           billing_mode: string
           invoice_day: number
           sessions_per_month: number | null
@@ -5758,6 +5759,7 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          asaas_subscription_id?: string | null
           billing_mode?: string
           invoice_day?: number
           sessions_per_month?: number | null
@@ -5780,6 +5782,7 @@ export type Database = {
           start_date?: string
           status?: string
           updated_at?: string
+          asaas_subscription_id?: string | null
           billing_mode?: string
           invoice_day?: number
           sessions_per_month?: number | null

@@ -1,7 +1,7 @@
 // Aceite de pagamento recorrente por link (e-mail ou WhatsApp). Regras puras: sem banco, sem Asaas.
 import { createHash, randomBytes } from "node:crypto";
 
-export type FormaRecorrente = "pix_automatico" | "cartao_recorrente";
+export type FormaRecorrente = "pix_automatico" | "cartao_recorrente" | "assinatura";
 export type SituacaoAceite = "enviado" | "aceito" | "expirado" | "cancelado";
 
 /** Prazo do link. Curto de propósito: o aceite autoriza cobrança todo mês. */
@@ -36,6 +36,7 @@ export function situacaoDoLink(link: EstadoLink | null, agora: Date): SituacaoLi
 export const NOME_FORMA: Record<FormaRecorrente, string> = {
   pix_automatico: "PIX Automático",
   cartao_recorrente: "cartão de crédito recorrente",
+  assinatura: "cartão de crédito ou PIX Automático (você escolhe na próxima tela)",
 };
 
 /** Só liga quando o gestor liga E o Asaas liberou a forma (PIX Automático depende de permissão da conta). */
