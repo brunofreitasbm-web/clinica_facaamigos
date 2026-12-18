@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   // dentro da seção (GestorSectionTabs no layout, ou a sub-barra da própria página).
   { key: "visao", label: "Visão geral", href: "/gestor/inteligencia", match: ["/gestor/inteligencia", "/gestor/nps"] },
   { key: "equipe", label: "Equipe", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
-  { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes", match: ["/gestor/pacientes", "/gestor/autorizacoes"] },
+  { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes", match: ["/gestor/pacientes", "/gestor/autorizacoes", "/gestor/mural"] },
   { key: "qualidade", label: "Qualidade", href: "/gestor/auditoria", match: ["/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
   { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros" },
   { key: "relatorios", label: "Relatórios", href: "/gestor/relatorios" },

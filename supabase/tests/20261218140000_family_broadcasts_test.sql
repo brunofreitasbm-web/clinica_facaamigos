@@ -3,7 +3,7 @@
 -- Cobre elegibilidade (login = termo aceito), dedup por responsável, um post por
 -- criança, idempotência, isolamento entre clínicas e RLS só do gestor.
 begin;
-select plan(16);
+select plan(17);
 
 insert into clinics (id, name) values
   ('c0000000-0000-0000-0000-0000000000a1', 'Clínica A'),
@@ -141,6 +141,10 @@ select is((select count(*)::int from family_broadcasts), 0, 'recepção não enx
 
 set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-00000000a002"}';
 select is((select count(*)::int from family_broadcasts), 2, 'gestor enxerga só as campanhas da própria clínica');
+
+select is(
+  (select delivered from family_broadcast_delivery_counts() where broadcast_id = 'f0000000-0000-0000-0000-0000000000a1'),
+  3, 'gestor vê a contagem de entregas da própria campanha');
 
 select * from finish();
 rollback;

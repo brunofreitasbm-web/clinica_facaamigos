@@ -11,6 +11,7 @@ O nome "Mural" cobre três coisas distintas:
 | A. Recados do mural (feed) | Equipe | Equipe e responsável | Recados e fotos sobre a criança, privados por paciente |
 | B. Foto da criança ("Mural da Família") | Responsável | Responsável e equipe | Mural físico da recepção e reconhecimento da criança |
 | C. Cupom "mural" (Wi-Fi) | Sistema, a pedido do responsável | Responsável | Benefício usado em outro sistema (PDV) |
+| D. Publicações programadas | Gestor (biblioteca com data); o sistema publica | Responsável de cada criança | Manter o canal ativo: login, conversão, educação e contato oficial |
 
 O mural **não** é uma rede social: não há feed coletivo entre famílias, comentários, curtidas, edição, exclusão nem notificação ao publicar.
 
@@ -135,10 +136,20 @@ Consumo: a foto aparece no portal e na tela "Cadastro e gestão" do paciente. N�
 - Um cupom ativo por responsável; as regras ficam na função externa. Sem configuração, o portal funciona sem o cartão.
 - Não depende dos fluxos A e B.
 
+## 7.1 Fluxo D: publicações programadas
+
+Desenho: `docs/superpowers/specs/2026-12-18-programacao-mural-familia-design.md`. Plano: `docs/superpowers/plans/2026-12-18-programacao-mural-familia.md`.
+
+- **Biblioteca** (`family_broadcasts`): o gestor cadastra texto e data em `/gestor/mural` (menu Pacientes, "Mural da família"). Com a biblioteca vazia, "Carregar calendário sugerido" cria 12 publicações semanais (terças, 10h de Belém) a partir de `lib/mural-calendar.ts`. Cada item tem "Pausar" e "Publicar agora". Só o gestor lê e escreve (RLS).
+- **Quem recebe:** responsável com `portal_enabled`, `profile_id` e termo LGPD aceito (`lgpd_consent_at`, marcador de "já fez login"), de paciente `ativo` com vínculo `responsavel` não revogado. Quem tem dois filhos recebe uma vez, na criança de vínculo mais antigo; dois responsáveis da mesma criança leem o mesmo post.
+- **Publicação:** `publish_due_family_broadcasts()` cria um `feed_posts` por criança (só texto; `{{responsavel}}` vira "família") e uma linha em `family_broadcast_deliveries` por responsável. Autor: perfil dedicado "Equipe FaçaAmigos" (`clinics.family_broadcast_author_id`, criado na primeira publicação por `lib/mural-author.ts`). Repetir a chamada não duplica nada.
+- **Aviso por e-mail:** `lib/mural-broadcast-run.ts` envia, pelo Brevo, "Tem novidade no mural da família" com o botão "Abrir o mural" (sem repetir o texto). Falha de envio é tentada de novo na rodada seguinte, até 5 vezes; responsável sem e-mail é dispensado. Não há opção de cancelar o aviso nesta versão.
+- **Agendamento:** `pg_cron` (migration `20261218150000`) chama `POST /api/mural-familia/publicar` em dias úteis às 13h UTC (10h de Belém), com `x-cron-secret`. Requer `app.settings.app_url` e `app.settings.cron_secret` no banco e `BREVO_API_KEY` no app.
+
 ## 8. Limitações do sistema atual (decidir antes de copiar)
 
 1. Sem editar ou excluir publicação, nem remover mídia pela interface.
-2. Publicar não avisa a família.
+2. Publicar à mão não avisa a família. As publicações programadas (fluxo D) avisam por e-mail.
 3. Se o consentimento estiver revogado, o post com fotos é criado sem elas (pode ficar vazio) e o aviso não explica o motivo.
 4. Se o arquivo falhar e a publicação não tiver texto, sobra um post vazio.
 5. Relatório devolutivo pode ser publicado e continuar como `aprovado` se a segunda escrita falhar, permitindo envio duplicado.

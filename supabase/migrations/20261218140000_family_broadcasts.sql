@@ -131,3 +131,15 @@ end;
 $$;
 revoke all on function publish_due_family_broadcasts() from public;
 grant execute on function publish_due_family_broadcasts() to service_role;
+
+-- Contagem por campanha para a tela do gestor ("Entregue a N famílias"). security
+-- invoker: a RLS das entregas limita o resultado ao gestor da própria clínica.
+create function family_broadcast_delivery_counts()
+returns table (broadcast_id uuid, delivered integer, emailed integer)
+language sql stable security invoker set search_path = public as $$
+  select d.broadcast_id, count(*)::int, count(d.notified_at)::int
+  from family_broadcast_deliveries d
+  group by d.broadcast_id
+$$;
+revoke all on function family_broadcast_delivery_counts() from public;
+grant execute on function family_broadcast_delivery_counts() to authenticated, service_role;
