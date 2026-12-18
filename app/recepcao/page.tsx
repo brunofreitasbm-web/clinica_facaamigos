@@ -6,7 +6,6 @@ import { ExpiringGuidesCard } from "./expiring-guides-card";
 import { NovaSessaoDialog } from "./nova-sessao-dialog";
 import { TodayAgendaList } from "./today-agenda-list";
 import { MiniCalendarPicker } from "./mini-calendar-picker";
-import { AnamnesisPendingBadge } from "@/components/anamnesis-pending-badge";
 import { InteressadoRapidoDialog } from "./interessado-rapido-dialog";
 import { PrecisaDeVoce } from "./precisa-de-voce";
 import { loadReceptionHome } from "./home-data";
@@ -138,7 +137,6 @@ export default async function RecepcaoPage({
               pendencias: otherPendingItems.filter((i) => !isAuthorizationQueueItem(i)).length,
             }}
           />
-          <AnamnesisPendingBadge />
 
           <TodayAgendaList
             sessions={sessions}
