@@ -90,11 +90,6 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     place,
   );
 
-  const people = new Map<string, string>();
-  for (const e of [...included.flatMap((d) => d.items), ...current.evolutions]) {
-    people.set(e.authorName, e.authorSpecialty ? `${e.authorName} (${e.authorSpecialty})` : e.authorName);
-  }
-
   return {
     ok: true as const,
     patientId: series.patient_id,
@@ -118,7 +113,6 @@ export async function loadReportData(supabase: Supa, seriesId: string) {
     period: `${date(visits[0].scheduledStart)} a ${date(visits[visits.length - 1].scheduledStart)}`,
     place,
     sessions,
-    team: [...people.values()].join("; "),
     observations: current.evolutions.map((e) => ({
       text: replacePlaygroundMention(e.text),
       byline: `${e.visitNo ? `Visita ${e.visitNo} · ` : ""}Avaliador(a): ${e.authorName} · Registrado em: ${date(e.savedAt)}`,
