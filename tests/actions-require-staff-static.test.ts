@@ -181,7 +181,7 @@ test("familia: toda ação exige requireGuardian (não requireStaff) e confere o
   const src = readFileSync("app/familia/actions.ts", "utf8");
   assert.doesNotMatch(src, /requireStaff/);
   const actions = exportedActions(src, 400);
-  assert.equal(actions.length, 12);
+  assert.equal(actions.length, 13);
   for (const a of actions) assert.match(a.head, /await requireGuardian\(\)/, `${a.name} sem requireGuardian`);
 
   const body = (name: string) => {

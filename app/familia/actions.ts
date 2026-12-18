@@ -812,3 +812,31 @@ export async function getFamilyDocumentUrl(documentId: string): Promise<UrlResul
 
   return { success: true, url: signed.signedUrl };
 }
+
+/**
+ * Voto na enquete do mural (publicações programadas, 20261218140000_family_broadcasts.sql).
+ * A função security definer vote_family_poll confere que este responsável recebeu a
+ * enquete, que a opção existe e que ela ainda está aberta (14 dias); votar de novo troca o voto.
+ */
+export async function voteFamilyPoll(broadcastId: string, optionIndex: number): Promise<ActionResult> {
+  const gate = await requireGuardian();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > 3) {
+    return { success: false, error: "Escolha uma das opções da enquete." };
+  }
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).rpc("vote_family_poll", { p_broadcast: broadcastId, p_option: optionIndex });
+  if (error) {
+    const closed = /encerrada/i.test(error.message ?? "");
+    return {
+      success: false,
+      error: closed ? "Esta enquete já foi encerrada." : "Não foi possível registrar o seu voto. Tente de novo.",
+    };
+  }
+
+  revalidatePath("/familia");
+  return { success: true };
+}

@@ -189,3 +189,22 @@ Ação: indicar a clínica. Medir: novos contatos com origem "indicação". Trav
 1. **Autor visível.** Como o mural mostra o autor, os posts sairiam com o nome do gestor que cadastrou. Preferir um nome fixo ("Equipe FaçaAmigos") exige criar um perfil dedicado de sistema. Sugestão: perfil dedicado, porque a família reconhece a equipe e não uma pessoa.
 2. **Prazo de resposta** a citar na publicação 5. Sem número real da recepção, o texto fica como está, sem prazo.
 3. **Cupom do Wi-Fi** (publicação 10): está ativo no portal em produção?
+
+## 8. Revisão após aprovação (2026-12-18)
+
+O dono aprovou o design e decidiu: **perfil dedicado** como autor, **cupom do Wi-Fi ativo** (publicação 10 mantida) e **e-mail de aviso** para os responsáveis que já fizeram login. Ajustes que isso provoca:
+
+1. **Aviso por e-mail.** Cada entrega gera um e-mail (Brevo, `lib/email.ts`) com assunto "Tem novidade no mural da família" e um botão para o portal. O e-mail **não repete o texto** da publicação: só leva a família ao portal (privacidade e motivo para abrir). Só recebe quem tem `guardians.email`. A publicação sai pelo `pg_cron` chamando uma rota Next.js, porque o envio de e-mail só existe no app.
+2. **Chave de entrega por responsável com login.** `family_broadcast_deliveries` passa a ter chave `(broadcast_id, profile_id)`, não `guardian_id`: um responsável com dois filhos tem duas linhas em `guardians` com o mesmo `profile_id` e deve receber um e-mail só.
+3. **Um post por criança, sem nome próprio.** Dois responsáveis da mesma criança leem o mesmo `feed_post`, então o texto do mural não pode levar o nome de um deles. `{{responsavel}}` vira "família" no post (ex.: "Oi, família!"). O e-mail pode usar o primeiro nome.
+4. **Autor.** Perfil dedicado "Equipe FaçaAmigos" por clínica (usuário de autenticação sem login, perfil inativo, referência em `clinics.family_broadcast_author_id`).
+5. **Carga inicial** passa de migration para o botão "Carregar calendário sugerido" na tela do gestor (1 clique, só aparece com a biblioteca vazia), porque a carga precisa do `clinic_id` e do autor de cada clínica.
+6. **Sem opção de parar de receber e-mail nesta versão.** Risco aceito até decisão do dono (ver plano, seção Review Focus).
+
+## 9. Enquete de um toque (2026-12-18)
+
+Objetivo: engajar e criar comunidade (decisão do dono). Mantidos os 12 recados semanais; as enquetes são **adicionais**, às quintas das semanas 3, 7 e 11, para no máximo duas publicações por semana. Resposta em um toque no próprio post; o gestor vê placar simples por opção e participação com comparativo com a enquete anterior (regra 1 do projeto), sem saber quem votou em quê.
+
+- Dados: `family_broadcasts.poll_options`, `feed_posts.broadcast_id` e `feed_posts.poll_options` (cópia), `family_poll_votes` (chave `(broadcast_id, profile_id)`; o responsável lê só o próprio voto), funções `vote_family_poll` e `family_poll_results`.
+- Regras: só vota quem recebeu a enquete; opção precisa existir; aberta por 14 dias após a publicação; votar de novo troca o voto.
+- Temas sugeridos (o gestor pode trocar antes de irem ao ar): horário da roda de conversa; tema de oficina para famílias; encontro de famílias.

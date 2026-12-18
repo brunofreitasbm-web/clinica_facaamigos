@@ -24,6 +24,7 @@ const SECTIONS: { label: string; exact?: boolean; items: readonly SubNavItem[] }
     items: [
       { key: "pacientes", label: "Todos os pacientes", href: "/gestor/pacientes" },
       { key: "autorizacoes", label: "Guias e autorizações", href: "/gestor/autorizacoes" },
+      { key: "mural", label: "Mural da família", href: "/gestor/mural" },
     ],
   },
 ];
