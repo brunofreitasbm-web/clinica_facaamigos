@@ -3,7 +3,7 @@
 -- Cobre elegibilidade (login = termo aceito), dedup por responsável, um post por
 -- criança, idempotência, isolamento entre clínicas e RLS só do gestor.
 begin;
-select plan(17);
+select plan(26);
 
 insert into clinics (id, name) values
   ('c0000000-0000-0000-0000-0000000000a1', 'Clínica A'),
@@ -145,6 +145,56 @@ select is((select count(*)::int from family_broadcasts), 2, 'gestor enxerga só 
 select is(
   (select delivered from family_broadcast_delivery_counts() where broadcast_id = 'f0000000-0000-0000-0000-0000000000a1'),
   3, 'gestor vê a contagem de entregas da própria campanha');
+
+
+-- Enquete de um toque
+reset role;
+insert into family_broadcasts (id, clinic_id, title, body, poll_options, scheduled_for, created_by) values
+  ('f0000000-0000-0000-0000-0000000000a3', 'c0000000-0000-0000-0000-0000000000a1', 'A enquete', 'Qual horário prefere?',
+   array['Sábado de manhã', 'Fim da tarde', 'Online'], now() - interval '1 hour', 'e0000000-0000-0000-0000-00000000a002');
+
+select is(publish_due_family_broadcasts(), 3, 'a enquete vencida entrega a R1, R4 e R5');
+
+select is(
+  (select poll_options from feed_posts where broadcast_id = 'f0000000-0000-0000-0000-0000000000a3' and patient_id = 'd0000000-0000-0000-0000-0000000001a1'),
+  array['Sábado de manhã', 'Fim da tarde', 'Online'], 'o post da enquete leva as opções');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000001"}';
+select vote_family_poll('f0000000-0000-0000-0000-0000000000a3', 1);
+select vote_family_poll('f0000000-0000-0000-0000-0000000000a3', 2);
+select is(
+  (select option_index::int from family_poll_votes where broadcast_id = 'f0000000-0000-0000-0000-0000000000a3'),
+  2, 'votar de novo troca o voto (um voto por responsável)');
+
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000002"}';
+select throws_ok(
+  $$ select vote_family_poll('f0000000-0000-0000-0000-0000000000a3', 0) $$,
+  'enquete não encontrada', 'quem não recebeu a enquete não vota');
+
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000001"}';
+select throws_ok(
+  $$ select vote_family_poll('f0000000-0000-0000-0000-0000000000a3', 5) $$,
+  'opção inválida', 'opção que não existe é recusada');
+
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000004"}';
+select is((select count(*)::int from family_poll_votes), 0, 'cada responsável só enxerga o próprio voto');
+
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-00000000a002"}';
+select is(
+  (select votes from family_poll_results() where broadcast_id = 'f0000000-0000-0000-0000-0000000000a3' and option_index = 2),
+  1, 'gestor vê o placar agregado');
+
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-00000000a003"}';
+select is((select count(*)::int from family_poll_results()), 0, 'recepção não vê o placar');
+
+reset role;
+update family_broadcasts set published_at = now() - interval '20 days' where id = 'f0000000-0000-0000-0000-0000000000a3';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000004"}';
+select throws_ok(
+  $$ select vote_family_poll('f0000000-0000-0000-0000-0000000000a3', 0) $$,
+  'enquete encerrada', 'depois de 14 dias a enquete encerra');
 
 select * from finish();
 rollback;

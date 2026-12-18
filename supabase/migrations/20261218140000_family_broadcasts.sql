@@ -16,6 +16,8 @@ create table family_broadcasts (
   title text not null,                 -- nome interno, só o gestor vê
   body text not null,                  -- texto que a família lê; {{responsavel}} vira "família"
   scheduled_for timestamptz not null,
+  -- Enquete de um toque: de 2 a 4 opções; o texto (body) é a pergunta. Nulo = recado comum.
+  poll_options text[] check (poll_options is null or array_length(poll_options, 1) between 2 and 4),
   status text not null default 'agendada' check (status in ('agendada', 'publicada', 'pausada')),
   created_by uuid not null references profiles(id),
   published_at timestamptz,
@@ -41,7 +43,23 @@ create table family_broadcast_deliveries (
 create index family_broadcast_deliveries_pending_idx
   on family_broadcast_deliveries (broadcast_id) where notified_at is null;
 
+-- O post leva a ligação com a campanha e as opções (cópia), porque o responsável
+-- lê feed_posts mas não lê family_broadcasts. Recado comum: as duas ficam nulas.
+alter table feed_posts add column broadcast_id uuid references family_broadcasts(id);
+alter table feed_posts add column poll_options text[];
+
+-- Um voto por responsável com login e por enquete (pode trocar enquanto aberta).
+-- O gestor nunca lê esta tabela: só o placar agregado (family_poll_results).
+create table family_poll_votes (
+  broadcast_id uuid not null references family_broadcasts(id) on delete cascade,
+  profile_id uuid not null references profiles(id),
+  option_index smallint not null check (option_index between 0 and 3),
+  voted_at timestamptz not null default now(),
+  primary key (broadcast_id, profile_id)
+);
+
 alter table family_broadcasts enable row level security;
+alter table family_poll_votes enable row level security;
 alter table family_broadcast_deliveries enable row level security;
 
 -- Só o gestor da clínica enxerga e escreve a biblioteca. A função de publicação
@@ -64,6 +82,10 @@ create policy family_broadcast_deliveries_gestor_read on family_broadcast_delive
       where b.id = family_broadcast_deliveries.broadcast_id and b.clinic_id = current_clinic_id()
     )
   );
+
+-- O responsável só enxerga o próprio voto (para mostrar a escolha dele no post).
+create policy family_poll_votes_own_read on family_poll_votes for select
+  using (profile_id = auth.uid());
 
 -- Publica as campanhas vencidas (status 'agendada' e scheduled_for <= now()).
 -- Cada campanha roda inteira ou nada (mesma transação da chamada) e a chave
@@ -108,8 +130,8 @@ begin
       )
     ),
     new_posts as (
-      insert into feed_posts (patient_id, author_id, body)
-      select distinct t.patient_id, v_author, replace(b.body, '{{responsavel}}', 'família')
+      insert into feed_posts (patient_id, author_id, body, broadcast_id, poll_options)
+      select distinct t.patient_id, v_author, replace(b.body, '{{responsavel}}', 'família'), b.id, b.poll_options
       from todo t
       returning id, patient_id
     ),
@@ -143,3 +165,48 @@ language sql stable security invoker set search_path = public as $$
 $$;
 revoke all on function family_broadcast_delivery_counts() from public;
 grant execute on function family_broadcast_delivery_counts() to authenticated, service_role;
+
+-- Voto do responsável logado. Só vota quem recebeu a enquete (tem entrega), só em
+-- opção que existe, e só nos 14 dias seguintes à publicação. Votar de novo troca o voto.
+create function vote_family_poll(p_broadcast uuid, p_option integer) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_options text[];
+  v_published timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'sessão expirada';
+  end if;
+  select b.poll_options, b.published_at into v_options, v_published
+  from family_broadcasts b
+  join family_broadcast_deliveries d on d.broadcast_id = b.id and d.profile_id = auth.uid()
+  where b.id = p_broadcast;
+  if v_options is null then
+    raise exception 'enquete não encontrada';
+  end if;
+  if p_option < 0 or p_option >= array_length(v_options, 1) then
+    raise exception 'opção inválida';
+  end if;
+  if now() > v_published + interval '14 days' then
+    raise exception 'enquete encerrada';
+  end if;
+  insert into family_poll_votes (broadcast_id, profile_id, option_index)
+  values (p_broadcast, auth.uid(), p_option)
+  on conflict (broadcast_id, profile_id) do update set option_index = excluded.option_index, voted_at = now();
+end;
+$$;
+revoke all on function vote_family_poll(uuid, integer) from public;
+grant execute on function vote_family_poll(uuid, integer) to authenticated;
+
+-- Placar para o gestor: votos por opção, sem dizer quem votou. A participação sai
+-- de votos / delivered (family_broadcast_delivery_counts).
+create function family_poll_results() returns table (broadcast_id uuid, option_index integer, votes integer)
+language sql stable security definer set search_path = public as $$
+  select v.broadcast_id, v.option_index::int, count(*)::int
+  from family_poll_votes v
+  join family_broadcasts b on b.id = v.broadcast_id
+  where app_current_role() = 'gestor' and b.clinic_id = current_clinic_id()
+  group by v.broadcast_id, v.option_index
+$$;
+revoke all on function family_poll_results() from public;
+grant execute on function family_poll_results() to authenticated, service_role;
