@@ -169,7 +169,7 @@ export async function emitPlaygroundReport(seriesId: string, draft: ReportDraft)
           ["Período de avaliação", data.period],
           ["Autora", `${data.signerName} — ${data.signerCrp}`],
           ["Local", `${METHOD_NAME}, ${data.place}`],
-          ["Equipe multiprofissional", `${data.signerName} (responsável); ${data.team}.`],
+          ["Equipe", "Relatório realizado por equipe multiprofissional"],
         ],
         demand: clip(draft.demand),
         periodAndPlace: data.sessions.sentence,
