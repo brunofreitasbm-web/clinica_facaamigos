@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck } from "lucide-react";
+import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck, Hourglass } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -20,6 +20,8 @@ const NAV_ITEMS = [
   { key: "fila", label: "Novos contatos", href: "/recepcao/fila", match: ["/recepcao/fila", "/recepcao/pre-cadastros"], icon: ListChecks },
   // "Guias" (antes "Autorizações"): guias dos pacientes do plano que o robô do portal atende — situação de cada
   // terapia, renovação e envio pelo robô. Contato novo (1ª guia) continua em Novos contatos.
+  // "Lista de espera": famílias que pediram vaga pelo WhatsApp com a agenda do convênio fechada (hoje, IASEP).
+  { key: "lista-espera", label: "Lista de espera", href: "/recepcao/lista-espera", icon: Hourglass },
   { key: "autorizacoes", label: "Guias", href: "/recepcao/autorizacoes", icon: ShieldCheck },
   { key: "pacientes", label: "Pacientes", href: "/recepcao/pacientes", icon: Users },
   { key: "documentos", label: "Documentos", href: "/recepcao/documentos", icon: FileText },
@@ -30,7 +32,10 @@ const NAV_ITEMS = [
 export function RecepcaoNav({
   chegadasCount,
   toAuthorizeCount,
+  waitlistCount,
 }: {
+  /** Famílias aguardando na lista de espera do WhatsApp — ver app/recepcao/lista-espera. */
+  waitlistCount?: number;
   /** Famílias novas do WhatsApp na Fila de entrada (mesma conta de Autorizações) — ver app/recepcao/fila. */
   toAuthorizeCount?: number;
   /** Chegadas declaradas pelo QR ainda não confirmadas — ver app/recepcao/chegadas. */
@@ -38,7 +43,7 @@ export function RecepcaoNav({
 }) {
   const items: ModuleNavItem[] = NAV_ITEMS.map((item) => ({
     ...item,
-    badge: item.key === "chegadas" ? chegadasCount : item.key === "fila" ? toAuthorizeCount : undefined,
+    badge: item.key === "chegadas" ? chegadasCount : item.key === "fila" ? toAuthorizeCount : item.key === "lista-espera" ? waitlistCount : undefined,
   }));
 
   return (

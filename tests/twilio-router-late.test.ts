@@ -250,6 +250,77 @@ test("1.45: conversa já ligada ao IASEP (plano detectado) também recebe o avis
   assert.equal(res.intent, "aviso_agenda_iasep");
 });
 
+// Última mensagem do bot com este intent; a clínica respondeu há pouco (sem menu de boas-vindas).
+function lastBotIntentIs(intent: string) {
+  harness.db.on("messages", "select", (call) => {
+    if (call.filters.some((f) => f[0] === "eq" && f[1] === "sender_type")) return { data: [{ intent }] };
+    if (call.filters.some((f) => f[0] === "gte")) return { data: [{ id: "m1" }] };
+    return { data: [] };
+  });
+}
+
+test("1.44: depois do aviso do IASEP, digitar 1 pede os dados da criança", async () => {
+  arrange({ conversation: { id: "c1" } });
+  lastBotIntentIs("aviso_agenda_iasep");
+  const res = await route({ from: FROM, body: "1" });
+  assert.equal(res.intent, "lista_espera_iasep_coleta");
+  assert.match(res.replyMessage, /nome e idade da criança/);
+  assert.equal(invokedNames().includes("processFaqBotStep"), false);
+});
+
+test("1.44: quem responde o aviso antigo com LISTA DE ESPERA também entra no fluxo", async () => {
+  arrange({ conversation: { id: "c1" } });
+  lastBotIntentIs("aviso_agenda_iasep");
+  const res = await route({ from: FROM, body: "Lista de espera" });
+  assert.equal(res.intent, "lista_espera_iasep_coleta");
+});
+
+test("1.44: os dados da criança entram na lista de espera, sem escalar", async () => {
+  arrange({ conversation: { id: "c1", clinic_id: DEV } as never });
+  lastBotIntentIs("lista_espera_iasep_coleta");
+  const res = await route({ from: FROM, body: "Maria, 5 anos, fono" });
+  assert.equal(res.intent, "lista_espera_iasep_registrada");
+  assert.match(res.replyMessage, /lista de espera do IASEP/);
+  const inserts = harness.db.callsFor("whatsapp_waitlist", "insert");
+  assert.equal(inserts.length, 1);
+  assert.deepEqual(inserts[0].payload, {
+    clinic_id: DEV,
+    conversation_id: "c1",
+    phone_e164: "5511987654321",
+    plan_label: "IASEP",
+    details: "Maria, 5 anos, fono",
+  });
+  assert.equal(invokedNames().includes("escalateConversation"), false);
+});
+
+test("1.44: família que já está na espera tem os dados completados, sem linha nova", async () => {
+  arrange({ conversation: { id: "c1", clinic_id: DEV } as never });
+  lastBotIntentIs("lista_espera_iasep_coleta");
+  harness.db.on("whatsapp_waitlist", "select", { data: [{ id: "w1", details: "Maria, 5 anos" }] });
+  await route({ from: FROM, body: "fono e TO" });
+  assert.equal(harness.db.callsFor("whatsapp_waitlist", "insert").length, 0);
+  const updates = harness.db.callsFor("whatsapp_waitlist", "update");
+  assert.equal(updates.length, 1);
+  assert.equal((updates[0].payload as { details: string }).details, "Maria, 5 anos\nfono e TO");
+});
+
+test("1.44: sem conseguir gravar na lista, a conversa vai para a equipe com motivo lista de espera", async () => {
+  arrange({ conversation: { id: "c1", clinic_id: DEV } as never });
+  lastBotIntentIs("lista_espera_iasep_coleta");
+  harness.db.on("whatsapp_waitlist", "select", { error: { message: "relation does not exist" } });
+  const res = await route({ from: FROM, body: "Maria, 5 anos, fono" });
+  assert.equal(res.intent, "lista_espera_iasep_registrada");
+  assert.deepEqual(argsOf("escalateConversation"), [["c1", "lista_espera", null]]);
+});
+
+test("1.44: outra resposta ao aviso (não é 1) segue o fluxo de antes", async () => {
+  arrange({ conversation: { id: "c1" }, recentOutbound: true });
+  lastBotIntentIs("aviso_agenda_iasep");
+  harness.impl.processFaqBotStep = async () => ({ handled: true, intent: "faq", replyMessage: "r" });
+  const res = await route({ from: FROM, body: "qual o endereço?" });
+  assert.equal(res.intent, "faq");
+});
+
 test("1.4: frase pedindo atendente escala e responde fixo (em horário comercial sem sufixo)", async () => {
   arrange({ conversation: { id: "c1" } });
   const res = await route({ from: FROM, body: "queria falar com alguém sobre a guia" });

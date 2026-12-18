@@ -533,9 +533,12 @@ test("layout: selo de Autorizações exclui leads com chat encerrado; selo de ch
   rq.items = [authItem("a1", "+5511900000001"), authItem("a2", "+5511900000002"), qItem()];
   env.server.on("twilio_conversations", "select", { data: [{ phone_number: "+5511900000001", status: "closed" }] });
   env.server.on("checkin_requests", "select", { count: 4 });
+  env.server.on("whatsapp_waitlist", "select", { count: 3 });
   const tree = Layout({ children: "FILHO", modal: "MODAL" } as never);
-  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number };
-  assert.deepEqual({ ...nav }, { chegadasCount: 4, toAuthorizeCount: 1 });
+  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number; waitlistCount: number };
+  assert.deepEqual({ ...nav }, { chegadasCount: 4, toAuthorizeCount: 1, waitlistCount: 3 });
+  const w = call("whatsapp_waitlist")[0];
+  assert.deepEqual(w.filters.map((f) => f.args), [["clinic_id", CLINIC], ["status", "aguardando"]]);
   const q = call("checkin_requests")[0];
   assert.deepEqual(q.filters.map((f) => f.args), [["clinic_id", CLINIC], ["service_date", "2026-11-28"], ["status", "aguardando"]]);
   assert.deepEqual(rq.calls, [[CLINIC]]);
@@ -548,6 +551,6 @@ test("layout: selo de Autorizações exclui leads com chat encerrado; selo de ch
 test("layout: sem contagem de chegadas usa 0", async () => {
   env.server.on("checkin_requests", "select", { count: null as never });
   const tree = Layout({ children: null, modal: null } as never);
-  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number };
-  assert.deepEqual({ ...nav }, { chegadasCount: 0, toAuthorizeCount: 0 });
+  const nav = (await selos(tree)).props as { chegadasCount: number; toAuthorizeCount: number; waitlistCount: number };
+  assert.deepEqual({ ...nav }, { chegadasCount: 0, toAuthorizeCount: 0, waitlistCount: 0 });
 });
