@@ -29,7 +29,6 @@ before(async () => {
   mock.module("@/components/bonus-floating-widget", { namedExports: stubs("BonusFloatingWidget") });
   mock.module("@/components/door-list-auto-print", { namedExports: stubs("DoorListAutoPrint") });
   mock.module("@/components/particular-sale-alert", { namedExports: stubs("ParticularSaleAlert") });
-  mock.module("@/components/anamnesis-pending-badge", { namedExports: stubs("AnamnesisPendingBadge") });
   mock.module("@/app/recepcao/expiring-guides-card", { namedExports: stubs("ExpiringGuidesCard") });
   mock.module("@/app/recepcao/nova-sessao-dialog", { namedExports: stubs("NovaSessaoDialog") });
   mock.module("@/app/recepcao/today-agenda-list", { namedExports: stubs("TodayAgendaList") });
