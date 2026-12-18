@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { semesterInfo, semesterLabel } from "@/lib/contract-semester-pure";
-import { FileText, Clock, CreditCard } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
@@ -9,6 +8,8 @@ import { EmitirNotaButton } from "./nfse-button";
 import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton, NovaDataButton, EstornarButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { ParticularesTabs } from "../particulares/particulares-tabs";
+import { Kpi } from "../particulares/kpi";
+import { deltaLabel } from "@/lib/particulares-pure";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { todayInTimeZone } from "@/lib/timezone";
 import { monthBounds, overdueInvoices, daysLate } from "@/lib/invoice-overdue-pure";
@@ -96,6 +97,10 @@ export default async function SupervisaoContratosPage() {
   const activeContracts = contracts.filter((c) => c.status === "ativo");
   const totalMonthlyFee = activeContracts.reduce((sum, c) => sum + Number(c.monthly_fee), 0);
 
+  // Comparativo: contratos que já existiam no começo do mês (aproximação, sem histórico de cancelamento).
+  const activeAtMonthStart = activeContracts.filter((c) => c.start_date < monthStart);
+  const feeAtMonthStart = activeAtMonthStart.reduce((sum, c) => sum + Number(c.monthly_fee), 0);
+  const invoicesThisMonth = invoiceRows.filter((inv) => inv.due_date >= monthStart && inv.due_date < nextMonthStart && inv.status !== "cancelado");
   const pendingInvoicesThisMonth = invoiceRows.filter(
     (inv) => inv.due_date >= monthStart && inv.due_date < nextMonthStart && (inv.status === "pendente" || inv.status === "atrasado")
   );
@@ -124,55 +129,36 @@ export default async function SupervisaoContratosPage() {
     <main className="flex flex-1 flex-col pb-8" style={{ background: "var(--color-bg)" }}>
       <PageContainer>
         <PageHeader hideTitle title="Particular" actions={<NewContractDialog patients={allPatients ?? []} plans={plans} />} />
-        <ParticularesTabs active="contratos" />
+        <ParticularesTabs active="contratos" pendencias={overdue.length} />
 
         {!asaasConfig && (
-          <p className="rounded-xl border p-4 text-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
-            Boleto e PIX ainda não estão ativos. <Link href="/supervisao/particulares/cobranca" className="font-semibold underline">Conectar o Asaas</Link> para gerar a cobrança de cada fatura.
+          <p className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+            Boleto e PIX ainda não estão ativos.
+            <Link href="/supervisao/particulares/cobranca" className="btn btn-secondary min-h-11 text-xs">
+              Conectar Asaas
+            </Link>
           </p>
         )}
 
-        <section className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <FileText size={18} className="text-teal-800" /> Contratos Particulares Ativos
-            </div>
-            <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
-              {activeContracts.length} contrato{activeContracts.length === 1 ? "" : "s"}
-            </div>
-            <span className="text-xs text-ink-faint mt-1 block">Pacientes no modelo particular/reembolso</span>
-          </div>
-
-          <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <CreditCard size={18} className="text-status-positive-text" /> Receita Mensal Recorrente (MRR)
-            </div>
-            <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--status-realizada)" }}>
-              {formatCurrency(totalMonthlyFee)}
-            </div>
-            <span className="text-xs text-ink-faint mt-1 block">Soma das mensalidades de contratos ativos</span>
-          </div>
-
-          <div className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-faint mb-2">
-              <Clock size={18} className="text-status-pending-text" /> Cobranças Pendentes no Mês
-            </div>
-            <div className="tabular-figure text-3xl font-bold" style={{ fontFamily: "var(--font-heading)", color: "var(--color-accent-2-600)" }}>
-              {pendingInvoicesThisMonth.length} fatura{pendingInvoicesThisMonth.length === 1 ? "" : "s"} ({formatCurrency(pendingTotal)})
-            </div>
-            <span className="text-xs text-ink-faint mt-1 block">Faturas do mês corrente ainda em aberto</span>
-            <span className="text-xs mt-1 block font-semibold" style={{ color: overdue.length > 0 ? "var(--status-falta)" : "var(--color-ink-faint)" }}>
-              {overdue.length > 0
-                ? `+ ${overdue.length} vencida${overdue.length === 1 ? "" : "s"} de meses anteriores (${formatCurrency(overdueTotal)})`
-                : "Nenhuma vencida de meses anteriores"}
-            </span>
-          </div>
+        <section aria-label="Resumo" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Kpi
+            label="Contratos ativos"
+            value={String(activeContracts.length)}
+            compare={deltaLabel(activeContracts.length, activeAtMonthStart.length)}
+          />
+          <Kpi label="Receita mensal" value={formatCurrency(totalMonthlyFee)} compare={deltaLabel(totalMonthlyFee, feeAtMonthStart)} />
+          <Kpi
+            label="Faturas em aberto no mês"
+            value={`${pendingInvoicesThisMonth.length} · ${formatCurrency(pendingTotal)}`}
+            compare={`${pendingInvoicesThisMonth.length} de ${invoicesThisMonth.length} faturas do mês${overdue.length ? ` · ${overdue.length} vencida${overdue.length === 1 ? "" : "s"} antes` : ""}`}
+            tom={overdue.length ? "ruim" : "neutro"}
+          />
         </section>
 
         <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-2">
         {overdue.length > 0 && (
-          <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--status-falta)" }}>
-            <h3 className="mb-1">Em atraso (meses anteriores)</h3>
+          <section className="card" style={{ borderColor: "var(--status-falta)", borderWidth: 1, borderStyle: "solid" }}>
+            <h3 className="mb-1">Vencidas de meses anteriores</h3>
             <p className="mb-4 text-xs text-ink-faint">
               {overdue.length} fatura{overdue.length === 1 ? "" : "s"} aberta{overdue.length === 1 ? "" : "s"}, {formatCurrency(overdueTotal)} no total. Dê baixa aqui quando o pagamento chegar.
             </p>
@@ -183,7 +169,7 @@ export default async function SupervisaoContratosPage() {
                   <th>Venceu em</th>
                   <th>Atraso</th>
                   <th>Valor</th>
-                  <th>Baixa</th>
+                  <th>Ação</th>
                 </tr>
               </thead>
               <tbody>
@@ -197,9 +183,14 @@ export default async function SupervisaoContratosPage() {
                     <td className="tabular-figure text-sm font-bold">{formatCurrency(Number(inv.amount))}</td>
                     <td>
                       <div className="flex flex-col gap-1">
-                        <BoletoButton fatura={inv} />
-                        {(inv.boleto_url || inv.invoice_url) && <NovaDataButton invoiceId={inv.id} />}
                         <MarkInvoicePaidButton invoiceId={inv.id} />
+                        <details>
+                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-ink-soft">Mais</summary>
+                          <div className="flex flex-col gap-1">
+                            <BoletoButton fatura={inv} />
+                            {(inv.boleto_url || inv.invoice_url) && <NovaDataButton invoiceId={inv.id} />}
+                          </div>
+                        </details>
                       </div>
                     </td>
                   </tr>
@@ -210,9 +201,9 @@ export default async function SupervisaoContratosPage() {
         )}
 
         {notas.length > 0 && (
-          <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
+          <section className="card">
             <h3 className="mb-1">Notas fiscais</h3>
-            <p className="mb-4 text-xs text-ink-faint">Ambiente de teste: estas notas não têm valor fiscal.</p>
+            {asaasConfig?.ambiente === "SANDBOX" && <p className="mb-4 text-xs text-ink-faint">Ambiente de teste: estas notas não têm valor fiscal.</p>}
             <ul className="m-0 list-none divide-y p-0">
               {notas.map((inv) => (
                 <li key={inv.id} className="flex flex-wrap items-center gap-4 py-2 text-sm">
@@ -231,8 +222,8 @@ export default async function SupervisaoContratosPage() {
         )}
         </div>
 
-        <section className="rounded-xl border p-6 shadow-sm" style={{ background: "#fff", borderColor: "var(--color-neutral-200)" }}>
-          <h3 className="mb-4">Lista de Contratos</h3>
+        <section className="card">
+          <h3 className="mb-4">Todos os contratos</h3>
 
           {contracts.length === 0 ? (
             <p className="text-sm text-ink-faint">Nenhum contrato particular cadastrado ainda.</p>
@@ -241,12 +232,12 @@ export default async function SupervisaoContratosPage() {
               <thead>
                 <tr>
                   <th>Paciente</th>
-                  <th>Modalidade</th>
+                  <th>Tipo</th>
                   <th>Mensalidade</th>
                   <th>Vencimento</th>
                   <th>Início</th>
                   <th>Status</th>
-                  <th>Faturas do Mês</th>
+                  <th>Faturas do mês</th>
                 </tr>
               </thead>
               <tbody>
