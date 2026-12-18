@@ -35,7 +35,7 @@ async function RecepcaoNavComSelos() {
   const supabase = await createClient();
   const today = todayInTimeZone(CLINIC_TIMEZONE);
 
-  const [queue, { count: chegadasCount }] = await Promise.all([
+  const [queue, { count: chegadasCount }, { count: waitlistCount }] = await Promise.all([
     getReceptionQueue(supabase, DEV_CLINIC_ID),
     // Chegadas declaradas pelo QR ainda não confirmadas (nem descartadas/
     // expiradas) — badge visível em toda a /recepcao, não só na página
@@ -46,9 +46,16 @@ async function RecepcaoNavComSelos() {
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("service_date", today)
       .eq("status", "aguardando"),
+    // Lista de espera do WhatsApp (whatsapp_waitlist ainda fora de database.types.ts).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("whatsapp_waitlist")
+      .select("id", { count: "exact", head: true })
+      .eq("clinic_id", DEV_CLINIC_ID)
+      .eq("status", "aguardando") as Promise<{ count: number | null }>,
   ]);
 
   const toAuthorizeCount = (await dropLeadsWithClosedChat(supabase, queue.filter(isAuthorizationQueueItem))).visible.length;
 
-  return <RecepcaoNav chegadasCount={chegadasCount ?? 0} toAuthorizeCount={toAuthorizeCount} />;
+  return <RecepcaoNav chegadasCount={chegadasCount ?? 0} toAuthorizeCount={toAuthorizeCount} waitlistCount={waitlistCount ?? 0} />;
 }

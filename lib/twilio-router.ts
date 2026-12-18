@@ -420,6 +420,85 @@ const humanRequestStage: Stage = {
   },
 };
 
+// Lista de espera do IASEP: resposta ao aviso abaixo. "1" (ou "lista de espera")
+// pede os dados da criança; a mensagem seguinte entra na lista que a recepção vê
+// em /recepcao/lista-espera. Só age logo depois do aviso ou do pedido de dados,
+// então quem está em outro ponto da conversa segue como antes.
+const iasepWaitlistStage: Stage = {
+  guard: "[Twilio IASEP Waitlist Error]:",
+  async run(ctx) {
+    if (ctx.hasMedia) return;
+    const {
+      IASEP_WAITLIST_ASK_INTENT,
+      IASEP_WAITLIST_ASK_REPLY,
+      IASEP_WAITLIST_DONE_INTENT,
+      IASEP_WAITLIST_DONE_REPLY,
+      IASEP_WAITLIST_PLAN,
+      decideIasepWaitlistStep,
+    } = await import("./iasep-agenda-notice-pure");
+
+    const { data: last } = await ctx.supabase
+      .from("messages")
+      .select("intent")
+      .eq("conversation_id", ctx.conversationId)
+      .eq("direction", "outbound")
+      .eq("sender_type", "bot")
+      .order("sent_at", { ascending: false })
+      .limit(1);
+    const step = decideIasepWaitlistStep((last?.[0]?.intent as string | null | undefined) ?? null, ctx.input.body);
+    if (!step) return;
+    if (step === "ask") return { intent: IASEP_WAITLIST_ASK_INTENT, replyMessage: IASEP_WAITLIST_ASK_REPLY };
+
+    const saved = await saveWaitlistEntry(ctx, IASEP_WAITLIST_PLAN, ctx.input.body.trim());
+    if (!saved) {
+      // Sem a lista (tabela ausente ou erro), a família não pode se perder: vai para a
+      // fila de Conversas com o motivo "lista de espera".
+      const { escalateConversation } = await import("./twilio-faq-bot");
+      await escalateConversation(ctx.conversationId, "lista_espera", null);
+    }
+    return { intent: IASEP_WAITLIST_DONE_INTENT, replyMessage: IASEP_WAITLIST_DONE_REPLY };
+  },
+};
+
+/** Grava (ou completa) a família na lista de espera. false se não conseguiu gravar. */
+async function saveWaitlistEntry(ctx: RouterCtx, plan: string, details: string): Promise<boolean> {
+  // whatsapp_waitlist ainda não está em database.types.ts.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = ctx.supabase as any;
+  const clinicId = (ctx.conversation as { clinic_id?: string | null }).clinic_id ?? DEV_CLINIC_ID;
+  const phone = ctx.phone.replace(/\D/g, "");
+  const { data: existing, error: readError } = await db
+    .from("whatsapp_waitlist")
+    .select("id, details")
+    .eq("clinic_id", clinicId)
+    .eq("phone_e164", phone)
+    .eq("plan_label", plan)
+    .eq("status", "aguardando")
+    .limit(1);
+  if (readError) {
+    console.error("[Twilio IASEP Waitlist Read Error]:", readError);
+    return false;
+  }
+  const row = existing?.[0] as { id: string; details: string } | undefined;
+  const { error } = row
+    ? await db
+        .from("whatsapp_waitlist")
+        .update({ details: `${row.details}\n${details}`, conversation_id: ctx.conversationId, updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+    : await db.from("whatsapp_waitlist").insert({
+        clinic_id: clinicId,
+        conversation_id: ctx.conversationId,
+        phone_e164: phone,
+        plan_label: plan,
+        details,
+      });
+  if (error) {
+    console.error("[Twilio IASEP Waitlist Write Error]:", error);
+    return false;
+  }
+  return true;
+}
+
 // Plano IASEP: a agenda do convênio está lotada, então quem cita o plano (ou já tem
 // a conversa ligada a ele) recebe o aviso na hora, uma vez por conversa. Vem antes
 // da saudação e do FAQ, que responderiam "atendemos, responda AGENDAR".
@@ -528,6 +607,7 @@ const BOT_STAGES: Stage[] = [
   preAnamnesisStage,
   anamnesisStage,
   humanRequestStage,
+  iasepWaitlistStage,
   iasepNoticeStage,
   greetingStage,
   faqStage,
