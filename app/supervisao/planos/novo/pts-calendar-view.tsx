@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import type { CalendarSessionEvent, ConflictStatus } from "./pts-printable-calendar";
 import { MonthlyTabs } from "@/components/Tabs/MonthlyTabs";
-import { generate40MinSlotsForShift } from "@/lib/pts-slots";
+import { generateSlotsForShift } from "@/lib/pts-slots";
 
 type Therapist = { id: string; full_name: string };
 type Room = { id: string; name: string };
@@ -16,6 +16,8 @@ export type PTSCalendarViewProps = {
   validUntil: string;
   onOpenPrintModal: () => void;
   onUpdateSession?: (updatedSession: CalendarSessionEvent) => void;
+  /** Duração da sessão do paciente: particular 60, convênio 40. */
+  sessionMinutes?: number;
 };
 
 export function PTSCalendarView({
@@ -26,6 +28,7 @@ export function PTSCalendarView({
   validUntil,
   onOpenPrintModal,
   onUpdateSession,
+  sessionMinutes = 40,
 }: PTSCalendarViewProps) {
   const monthlyGroups = React.useMemo(() => {
     const groups: Record<string, CalendarSessionEvent[]> = {};
@@ -281,7 +284,7 @@ export function PTSCalendarView({
                     value={editingSession.shift}
                     onChange={(e) => {
                       const newShift = e.target.value as "MANHA" | "TARDE" | "NOITE";
-                      const slotsForShift = generate40MinSlotsForShift(newShift);
+                      const slotsForShift = generateSlotsForShift(newShift, sessionMinutes);
                       setEditingSession({
                         ...editingSession,
                         shift: newShift,
@@ -303,11 +306,11 @@ export function PTSCalendarView({
                     onChange={(e) => setEditingSession({ ...editingSession, timeSlot: e.target.value })}
                     className="input"
                   >
-                    {!generate40MinSlotsForShift(editingSession.shift).includes(editingSession.timeSlot) &&
+                    {!generateSlotsForShift(editingSession.shift, sessionMinutes).includes(editingSession.timeSlot) &&
                       editingSession.timeSlot && (
                         <option value={editingSession.timeSlot}>{editingSession.timeSlot}</option>
                       )}
-                    {generate40MinSlotsForShift(editingSession.shift).map((slotStr) => (
+                    {generateSlotsForShift(editingSession.shift, sessionMinutes).map((slotStr) => (
                       <option key={slotStr} value={slotStr}>
                         {slotStr}
                       </option>

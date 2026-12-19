@@ -6,6 +6,8 @@ import { saveGuideDocument } from "@/lib/guide-document";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { CLINIC_TIMEZONE, STANDARD_SESSION_DURATION_MINUTES } from "@/lib/constants";
+import { sessionDurationMinutes } from "@/lib/session-duration-pure";
+import { isParticularPatient } from "@/lib/session-duration";
 import { zonedDateTimeToUtc } from "@/lib/timezone";
 import { getActiveAuthorizationId } from "@/lib/active-authorization";
 import { CANCELLED_APPOINTMENT_STATUSES, promoteToPatient } from "@/lib/patient-stage";
@@ -319,8 +321,9 @@ export async function activatePatient(patientId: string, formData: FormData): Pr
 
   const authorizationId = await getActiveAuthorizationId(supabase, patientId, discipline);
 
+  const durationMinutes = sessionDurationMinutes({ isParticular: await isParticularPatient(supabase, patientId) });
   const startsAt = zonedDateTimeToUtc(date, time, CLINIC_TIMEZONE);
-  const endsAt = new Date(startsAt.getTime() + STANDARD_SESSION_DURATION_MINUTES * 60 * 1000);
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
 
   const { error: apptError } = await supabase.from("appointments").insert({
     patient_id: patientId,
