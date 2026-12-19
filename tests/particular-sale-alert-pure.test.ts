@@ -8,8 +8,9 @@ import {
 
 const base = { id: "c1", status: "pending", escalationReason: "particular_agendar", assignedTo: null, patientId: null };
 
-test("só particular_agendar pendente, sem dono e sem paciente dispara o alerta", () => {
+test("só venda particular pendente (agendar ou falar com a supervisão), sem dono e sem paciente dispara o alerta", () => {
   assert.equal(isParticularSaleAlert(base), true);
+  assert.equal(isParticularSaleAlert({ ...base, escalationReason: "particular_supervisor" }), true);
   assert.equal(isParticularSaleAlert({ ...base, escalationReason: "pediu_humano" }), false);
   assert.equal(isParticularSaleAlert({ ...base, escalationReason: "particular" }), false);
   assert.equal(isParticularSaleAlert({ ...base, assignedTo: "u1" }), false);

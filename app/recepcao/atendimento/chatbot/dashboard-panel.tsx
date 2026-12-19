@@ -8,6 +8,7 @@ const ESCALATION_LABEL: Record<string, string> = {
   lista_espera: "Quer entrar na lista de espera",
   particular: "Venda particular (atendente)",
   particular_agendar: "Venda particular: agendar avaliação",
+  particular_supervisor: "Venda particular: falar com a supervisão",
 };
 
 export type ChatbotDashboardStats = {

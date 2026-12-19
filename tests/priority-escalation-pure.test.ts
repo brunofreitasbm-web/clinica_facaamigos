@@ -12,6 +12,7 @@ const base = { status: "pending", escalationReason: "particular_agendar", assign
 test("particular_agendar e pediu_humano sem dono são prioridade", () => {
   assert.equal(isPriorityEscalation(base), true);
   assert.equal(isPriorityEscalation({ ...base, escalationReason: "pediu_humano" }), true);
+  assert.equal(isPriorityEscalation({ ...base, escalationReason: "particular_supervisor" }), true);
 });
 
 test("assumir a conversa (assignedTo) encerra a prioridade", () => {
