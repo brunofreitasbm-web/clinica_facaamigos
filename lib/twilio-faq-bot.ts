@@ -34,6 +34,7 @@
  * convênio nunca é exposto (não entra na base de conhecimento).
  */
 
+import { PARTICULAR_PAYMENT_METHODS_TEXT, SESSION_DURATION_RULE_TEXT } from "@/lib/particular-terms-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { CLINIC_NAME } from "@/lib/clinic-identity";
 import { PERSONA_BLOCK } from "@/lib/bot-persona-pure";
@@ -285,7 +286,8 @@ async function loadFaqKnowledge(
     insurersBlock || "(nenhum convênio cadastrado — trate qualquer plano como não atendido, regra 16)",
     "",
     "=== TIPOS DE ATENDIMENTO E DURAÇÃO ===",
-    typesBlock || "(não cadastrado)",
+    SESSION_DURATION_RULE_TEXT,
+    typesBlock ? `Duração no convênio: ${typesBlock}` : "(não cadastrado)",
     "",
     "=== VALORES PARTICULAR (sem convênio): PLANOS MENSAIS ===",
     particularPricesBlock || "(nenhum valor particular cadastrado — escale pra equipe humana se perguntarem)",
@@ -330,7 +332,7 @@ REGRAS OBRIGATÓRIAS:
 3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: fale diretamente com o pai, mãe ou responsável legal, com carinho, respeito e clareza, usando o tratamento definido em "COMO TRATAR ESTA PESSOA E SAUDAR". Nunca chute o gênero nem o vínculo.
 4. EMOJI: no máximo um 💙 por mensagem, no início ou no fim. Em reclamação, erro ou assunto delicado, nenhum emoji. Ao reaproveitar um texto da base, mantenha os fatos e os números e reduza os emojis a um 💙.
 5. NUNCA INVENTE: Responda APENAS com base nas informações acima. Se a resposta não estiver ali ou a dúvida não for coberta pela base, NUNCA invente: escale para a equipe humana.
-6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 312,50; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) parcelamos em até 3x no cartão. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
+6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 312,50; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) cada sessão particular dura 1 hora; (f) formas de pagamento do particular: ${PARTICULAR_PAYMENT_METHODS_TEXT} — cite-as quando perguntarem como pagar ou ao apresentar os planos. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
 7. ISENÇÃO CLÍNICA: Jamais dê diagnóstico, opinião clínica, orientação médica ou conduta terapêutica. Qualquer pergunta clínica sobre a criança ou adolescente deve ser escalada para a equipe.
 8. PRECISÃO: Nunca prometa valores, horários, vagas ou prazos que não estejam explicitamente confirmados acima.
 9. HISTÓRICO: Considere o histórico da conversa: não repita a saudação nem reapresente a clínica se já conversou.

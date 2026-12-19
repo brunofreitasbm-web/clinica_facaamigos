@@ -11,6 +11,8 @@
 //                  ─ 6 Currículos · 7 Outros assuntos
 // Toda tela abaixo do menu principal tem a opção de voltar ao menu anterior.
 
+import { PARTICULAR_PAYMENT_METHODS_TEXT } from "./particular-terms-pure.ts";
+
 import { JOB_INQUIRY_REPLY } from "./job-inquiry-pure.ts";
 import { stripDiacritics } from "./text-normalize.ts";
 import { CLINIC_NAME } from "./clinic-identity.ts";
@@ -195,8 +197,9 @@ export const PARTICULAR_COMO_FUNCIONA =
   "Veja como funciona o atendimento particular. 🧩\n\n" +
   "1️⃣ *Avaliação inicial*: uma conversa com a família para entender a história e as necessidades da criança.\n" +
   "2️⃣ *Plano Terapêutico Singular (PTS)*: a equipe monta os objetivos e a frequência das sessões.\n" +
-  "3️⃣ *Sessões de 40 minutos*, com a participação da família como parte do tratamento. 💙\n\n" +
+  "3️⃣ *Sessões de 1 hora*, com a participação da família como parte do tratamento. 💙\n\n" +
   "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 312,50. 🌱\n\n" +
+  `💳 *Formas de pagamento:* ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
   BACK_TO_PARTICULAR_FOOTER;
 
 export const PARTICULAR_AGENDAR_COLETA =
@@ -270,7 +273,8 @@ export function buildParticularPricesText(plans: ParticularPlan[] = PARTICULAR_P
     `${lines}\n\n` +
     `Quanto mais sessões, menor o valor de cada uma: a partir de ${brl(lowestPricePerSession(plans))} por sessão no plano mais completo. ` +
     "As sessões podem combinar terapias diferentes, e a avaliação inicial conta como 1 sessão do plano. " +
-    "Cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões. Parcelamos em até 3x no cartão. ✨\n\n" +
+    "Cada sessão dura 1 hora, e cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões. ✨\n\n" +
+    `💳 Pagamento: ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
     `A avaliação neuropsicológica tem valor fechado de ${brl(NEURO_EVALUATION_PRICE)}.\n\n` +
     BACK_TO_PARTICULAR_FOOTER
   );
@@ -280,7 +284,7 @@ export function buildParticularPricesText(plans: ParticularPlan[] = PARTICULAR_P
 export function buildParticularPricesCaption(plans: ParticularPlan[] = PARTICULAR_PLANS): string {
   return (
     "Cada plano é montado após a avaliação. 🌱 A avaliação inicial conta como 1 sessão do plano, " +
-    `e quanto mais sessões, menor o valor de cada uma (a partir de ${brl(lowestPricePerSession(plans))}). Parcelamos em até 3x no cartão. 💙\n\n` +
+    `e quanto mais sessões, menor o valor de cada uma (a partir de ${brl(lowestPricePerSession(plans))}). Sessões de 1 hora. 💙\n\n💳 Pagamento: ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
     BACK_TO_PARTICULAR_FOOTER
   );
 }

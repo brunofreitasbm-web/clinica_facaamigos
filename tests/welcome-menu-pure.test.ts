@@ -174,7 +174,7 @@ test("planos particulares: valores do dono e menor valor por sessão", () => {
   // Regras confirmadas: avaliação conta como 1 sessão, ABA conta 3, parcelamento em 3x.
   assert.match(text, /avaliação inicial conta como 1 sessão/);
   assert.match(text, /Treino ABA[^.]*3 sessões/);
-  assert.match(text, /3x no cartão/);
+  assert.match(text, /3x sem juros/);
   assert.match(buildParticularPricesCaption(), /R\$ 250/);
 });
 
@@ -184,4 +184,13 @@ test("plano de saúde: intro lista os convênios e pergunta o nome do responsáv
   assert.match(text, /nome completo/);
   assert.match(text, /VOLTAR/);
   assert.match(buildPlanoIntro([]), /nossos convênios parceiros/);
+});
+
+test("particular: sessão de 1 hora e formas de pagamento no texto do bot", async () => {
+  const m = await import("../lib/welcome-menu-pure.ts");
+  assert.match(m.PARTICULAR_COMO_FUNCIONA, /Sessões de 1 hora/);
+  assert.doesNotMatch(m.PARTICULAR_COMO_FUNCIONA, /40 minutos/);
+  for (const text of [m.PARTICULAR_COMO_FUNCIONA, m.buildParticularPricesText(), m.buildParticularPricesCaption()]) {
+    assert.match(text, /PIX, boleto, cartão de crédito em até 3x sem juros/);
+  }
 });
