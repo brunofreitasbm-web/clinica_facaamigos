@@ -36,7 +36,7 @@ test("PINADO: preços particulares fixos no código (reserva do bot): avulsa R$ 
   assert.match(text, /💙 \*Voo Livre\* · 24 sessões\/mês: R\$ 6\.000\n/);
   assert.match(text, /a partir de R\$ 250 por sessão no plano mais completo/);
   assert.match(text, /A avaliação neuropsicológica tem valor fechado de R\$ 2\.500\./);
-  assert.match(text, /Parcelamos em até 3x no cartão/);
+  assert.match(text, /cartão de crédito em até 3x sem juros/);
   assert.match(text, /3 sessões seguidas\) conta como 3 sessões/);
 });
 
@@ -62,7 +62,7 @@ test("legenda da arte de valores resume a regra e o parcelamento", () => {
   const caption = buildParticularPricesCaption();
   assert.match(caption, /conta como 1 sessão do plano/);
   assert.match(caption, /a partir de R\$ 250/);
-  assert.match(caption, /Parcelamos em até 3x no cartão/);
+  assert.match(caption, /cartão de crédito em até 3x sem juros/);
   assert.match(caption, /Responda \*1\* para agendar a avaliação ou \*2\* para voltar/);
 });
 

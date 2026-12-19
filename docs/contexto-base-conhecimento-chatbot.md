@@ -137,12 +137,12 @@ Palavras-chave: tea, autismo, autista, laudo, diagnostico, diagnóstico, neurodi
 **Como funcionam os planos mensais?** (A)
 Palavras-chave: pacote, mensalidade, plano de pagamento, planos, plano mensal, primeiro passo, laço, vínculo, turma, abraço, voo livre, parcelamento, cartão, valores, quanto custa
 > Nossos planos são mensais, pagos no início do mês, com sessões de qualquer especialidade, que podem ser combinadas (ex.: 4 de Fono + 4 de TO). São seis pacotes, de 4 a 24 sessões por mês: *Primeiro Passo*, *Laço*, *Vínculo*, *Turma*, *Abraço* e *Voo Livre*. 🧩
-> A *avaliação inicial conta como 1 sessão* do plano escolhido, e cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões. Parcelamos em até 3x no cartão. ✨
+> A *avaliação inicial conta como 1 sessão* do plano escolhido, e cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões. Cada sessão particular dura 1 hora. Formas de pagamento: PIX, boleto, cartão de crédito em até *3x sem juros* ou dinheiro na recepção. ✨
 > Os valores vão na arte dos pacotes, que o sistema envia por aqui quando a pessoa pergunta, e a equipe conversa para montar a melhor opção para cada criança. A avaliação neuropsicológica tem valor fechado, fora dos planos: a equipe informa.
 
 **Posso pagar por sessão avulsa?** (A)
 Palavras-chave: avulsa, pagar por sessao, sessao unica
-> Sim, existe a sessão avulsa (plano *Encontro*), de 40 minutos, para acolhimento ou acompanhamento pontual. Já os planos mensais costumam compensar mais por sessão e ajudam a manter a constância do tratamento. 🌱
+> Sim, existe a sessão avulsa (plano *Encontro*), de 1 hora, para acolhimento ou acompanhamento pontual. Já os planos mensais costumam compensar mais por sessão e ajudam a manter a constância do tratamento. 🌱
 > A avaliação inicial é uma sessão: com plano, ela conta como 1 das sessões do plano; sem plano, é uma sessão avulsa. 💛
 > Os valores vão na arte dos pacotes, enviada por aqui, e a equipe conversa para montar a melhor opção.
 
@@ -181,7 +181,7 @@ Palavras-chave: encaminhamento, pedido medico, pedido médico, guia, autorizacao
 
 **Quanto tempo dura cada sessão?** (A)
 Palavras-chave: duracao, duração, tempo, quanto tempo, minutos, sessao, sessão
-> Todas as sessões duram 40 minutos, seja qual for a especialidade (Psicologia, Psicoterapia, Fonoaudiologia, Terapia Ocupacional, Integração Sensorial, Psicomotricidade, Musicoterapia etc.). A única exceção é o Treino ABA, que acontece em blocos de 3 sessões seguidas de 40 minutos cada (120 minutos no total) 🕐
+> Depende de como é o atendimento 🕐 • *Particular:* todas as sessões duram *1 hora* (60 minutos), em qualquer terapia. • *Convênio (plano de saúde):* as sessões duram *40 minutos*; Psicoterapia e Psicologia, 30 minutos. O Treino ABA acontece em bloco de 3 sessões seguidas de 40 minutos (2 horas no total).
 
 **Os pais podem acompanhar a sessão?** (A)
 Palavras-chave: pais, mae, mãe, pai, acompanhar, assistir, entrar na sala, responsavel, responsável
