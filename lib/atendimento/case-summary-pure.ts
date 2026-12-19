@@ -14,6 +14,7 @@ const ESCALATION_LABELS: Record<string, string> = {
   lista_espera: "Quer entrar na lista de espera — nome, idade, plano e terapia estão no resumo da última mensagem do bot.",
   particular: "Venda particular: quer falar com um atendente sobre o atendimento particular.",
   particular_agendar: "Venda particular: quer agendar a avaliação — nome, idade e queixa estão na última mensagem da família.",
+  particular_supervisor: "Venda particular: quer conversar com a supervisão antes de decidir — o caso e a dúvida estão no resumo da última mensagem do bot.",
 };
 
 /** Motivo (em português) de a conversa ter ido para a equipe; `null` se vazio ou desconhecido. */

@@ -9,7 +9,8 @@ import { DEV_CLINIC_ID } from "@/lib/constants";
 import { formatConversationPhone } from "@/app/recepcao/atendimento/format-phone";
 import { markConversationParticularAndSchedule } from "@/app/recepcao/rascunhos/draft-pipeline-actions";
 import {
-  PARTICULAR_SALE_REASON,
+  PARTICULAR_ALERT_REASONS,
+  PARTICULAR_SUPERVISOR_REASON,
   applyConversationChange,
   type ParticularAlertConversation,
 } from "@/lib/atendimento/particular-alert-pure";
@@ -65,7 +66,7 @@ export function ParticularSaleAlert({
       .select("id, status, escalation_reason, assigned_to, patient_id, contact_name, phone_number")
       .eq("clinic_id", DEV_CLINIC_ID)
       .eq("status", "pending")
-      .eq("escalation_reason", PARTICULAR_SALE_REASON)
+      .in("escalation_reason", [...PARTICULAR_ALERT_REASONS])
       .is("assigned_to", null)
       .is("patient_id", null)
       .then(({ data }) => {
@@ -119,7 +120,10 @@ export function ParticularSaleAlert({
     <div role="alertdialog" aria-live="assertive" aria-label="Venda particular aguardando" className={`fixed right-4 z-40 flex w-[min(92vw,22rem)] flex-col gap-2 ${placement === "top" ? "" : "bottom-4"}`}
       style={placement === "top" ? { top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" } : undefined}
     >
-      {items.map((c) => (
+      {items.map((c) => {
+        const who = c.contactName ?? formatConversationPhone(c.phoneNumber);
+        const wantsSupervisor = c.escalationReason === PARTICULAR_SUPERVISOR_REASON;
+        return (
         <div
           key={c.id}
           className="animate-pulse rounded-lg border-2 border-status-negative bg-white p-3 shadow-xl"
@@ -127,21 +131,32 @@ export function ParticularSaleAlert({
         >
           <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-status-negative-text">
             <BellRing size={16} aria-hidden />
-            Venda particular — agendar avaliação
+            {wantsSupervisor ? "Venda particular — falar com a supervisão" : "Venda particular — agendar avaliação"}
           </div>
           <p className="text-xs text-ink-soft">
-            {c.contactName ?? formatConversationPhone(c.phoneNumber)} quer agendar a 1ª avaliação sem plano de saúde. Ninguém assumiu a conversa.
+            {wantsSupervisor
+              ? `${who} quer conversar com a supervisão antes de fechar o particular. Ninguém assumiu a conversa.`
+              : `${who} quer agendar a 1ª avaliação sem plano de saúde. Ninguém assumiu a conversa.`}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={isPending} onClick={() => markParticular(c.id)} className="btn btn-primary text-xs">
-              {isPending ? "Marcando…" : "Marcar particular e agendar"}
-            </button>
-            <Link href={conversationHref(c.id)} className="btn text-xs">
-              Abrir conversa
-            </Link>
+            {wantsSupervisor ? (
+              <Link href={conversationHref(c.id)} className="btn btn-primary text-xs">
+                Abrir conversa
+              </Link>
+            ) : (
+              <>
+                <button type="button" disabled={isPending} onClick={() => markParticular(c.id)} className="btn btn-primary text-xs">
+                  {isPending ? "Marcando…" : "Marcar particular e agendar"}
+                </button>
+                <Link href={conversationHref(c.id)} className="btn text-xs">
+                  Abrir conversa
+                </Link>
+              </>
+            )}
           </div>
         </div>
-      ))}
+        );
+      })}
       {error && <p className="rounded bg-white p-2 text-xs text-status-negative-text shadow">⚠️ {error}</p>}
     </div>
   );

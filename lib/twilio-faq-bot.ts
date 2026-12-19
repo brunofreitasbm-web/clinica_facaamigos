@@ -43,6 +43,7 @@ import { hasExplicitJobSignal, hasStrongJobSignal, JOB_AMBIGUOUS_REPLY, JOB_INQU
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
 import { expandFaqTokens, isPlaceholderAnswer, matchFaqRule, matchFixedFactRule, type FaqRuleData } from "@/lib/faq-rules-pure";
 import { stripDiacritics } from "@/lib/text-normalize";
+import { CONSULTIVE_SALES_RULE, ESCALATION_PARTICULAR_SUPERVISOR } from "@/lib/consultive-sales-pure";
 
 /** Quantas mensagens da thread vão como contexto (~6 turnos). */
 const HISTORY_LIMIT = 12;
@@ -122,7 +123,15 @@ export async function getChatbotSettings(clinicId: string): Promise<ChatbotSetti
   return settings;
 }
 
-type FaqEscalationReason = "fora_da_base" | "clinico" | "pediu_humano" | "relatorio" | "lista_espera" | "particular" | "particular_agendar";
+type FaqEscalationReason =
+  | "fora_da_base"
+  | "clinico"
+  | "pediu_humano"
+  | "relatorio"
+  | "lista_espera"
+  | "particular"
+  | "particular_agendar"
+  | typeof ESCALATION_PARTICULAR_SUPERVISOR;
 
 /** Público de uma entrada do `clinic_faq`: regras de paciente (portal da
  * família, faltas) não entram no prompt de um lead, e vice-versa. */
@@ -345,6 +354,7 @@ REGRAS OBRIGATÓRIAS:
 17. LISTA DE ESPERA E PREVISÃO DE AGENDA: a seção "SITUAÇÃO ATUAL DA AGENDA" é a única fonte sobre vagas, prazos e previsão de início — cite-a quando perguntarem "tem vaga?", "qual a previsão?", "quero entrar na lista de espera". Se ela estiver vazia, diga que a recepção confirma a disponibilidade e NUNCA invente prazo. Quando a pessoa quiser entrar na lista de espera (ou a seção disser que a agenda está em lista de espera e ela quiser iniciar), reúna em UMA mensagem o que ainda não foi dito no histórico — nome e idade da criança, plano de saúde (ou particular) e terapia/avaliação desejada — e, com esses dados (mesmo incompletos após uma segunda tentativa), ESCALE com "escalar": true, "motivo": "lista_espera", "intent": "lista_espera", resumindo o que foi coletado no campo "resposta" (ex.: "Anotado! 💙 *Criança:* João, 5 anos · *Plano:* IASEP · *Terapia:* fono. A recepção confirma sua entrada na lista e retorna por aqui em horário comercial.").
 18. O QUE A BASE NÃO DIZ: faixa etária atendida, se atendemos adultos, terapias que não estão nas seções acima (ex.: fisioterapia, TCC, acompanhante terapêutico), quais terapias cada convênio autoriza, visita à clínica e número de sessões por semana — se a base não responder explicitamente, escale ("fora_da_base") sem afirmar nem negar. NUNCA diga "atendemos só crianças" nem "não temos essa terapia" por conta própria.
 19. MAPEAMENTO COMPORTAMENTAL: é o questionário gratuito e educativo do site (não é diagnóstico). Quem o cita quer conversar sobre o resultado: acolha, colete nome e idade da criança e o plano (ou particular) e siga a regra 17 (lista de espera) ou a regra 10 (agendar), conforme a situação da agenda.
+${CONSULTIVE_SALES_RULE}
 
 SOLICITAÇÃO DE RELATÓRIO OU DOCUMENTO (laudo, declaração de comparecimento, relatório de evolução, atestado, etc.):
 Isso não é uma dúvida que você responde — é um pedido que a recepção vai atender, mas cabe a você reunir as informações antes de repassar, para a equipe não precisar perguntar tudo de novo.
@@ -359,15 +369,17 @@ QUANDO ESCALAR (escalar = true):
 - "clinico": pergunta sobre sintoma, diagnóstico, evolução ou conduta da criança.
 - "pediu_humano": a pessoa pediu para falar com alguém, reclamou, está claramente insatisfeita ou aceitou o convite da conversa de orientação gratuita (regra 16).
 - "relatorio": pedido de relatório/documento, DEPOIS de reunir os dados acima — nunca na primeira mensagem do pedido.
-Ao escalar por "fora_da_base", "clinico" ou "pediu_humano", o campo "resposta" deve apenas acolher e avisar que a equipe foi chamada, sem tentar responder a dúvida. No aceite da conversa de orientação, avise que a recepção vai combinar o melhor horário. Ao escalar por "relatorio", o campo "resposta" traz o resumo coletado (regra 3 acima) e "relatorio_dados" traz os mesmos dados de forma estruturada. Ao escalar por "lista_espera", o campo "resposta" traz o resumo do que foi coletado (regra 17).
+- "particular_agendar": no particular, a família aceitou marcar a avaliação, DEPOIS de reunir os dados (regra 20(e)).
+- "particular_supervisor": no particular, a família aceitou conversar com a supervisão clínica (regra 20(f)).
+Ao escalar por "fora_da_base", "clinico" ou "pediu_humano", o campo "resposta" deve apenas acolher e avisar que a equipe foi chamada, sem tentar responder a dúvida. No aceite da conversa de orientação, avise que a recepção vai combinar o melhor horário. Ao escalar por "relatorio", o campo "resposta" traz o resumo coletado (regra 3 acima) e "relatorio_dados" traz os mesmos dados de forma estruturada. Ao escalar por "lista_espera", o campo "resposta" traz o resumo do que foi coletado (regra 17). Ao escalar por "particular_agendar" ou "particular_supervisor", o campo "resposta" traz o resumo da regra 20.
 
 IDENTIFICAÇÃO DO PLANO: sempre que a pessoa disser QUAL plano de saúde a criança/paciente tem (ex.: "meu filho tem Unimed", "somos particular"), preencha "convenio" com o nome do plano exatamente como está na lista de CONVÊNIOS cadastrados acima (ou "Particular" se ela disser que é particular e esse nome estiver na lista). Perguntar se a clínica atende um plano NÃO conta — só quando ela afirma que possui o plano. Se o plano citado não estiver na lista, ou se ainda não souber, use null (e mantenha o valor se já foi dito antes no histórico).
 
 Responda SEMPRE em JSON válido, exatamente neste formato:
 {"resposta": "texto para enviar no WhatsApp", "escalar": false, "motivo": null, "intent": "planos", "convenio": null, "relatorio_dados": null, "concluido": false}
 
-"motivo" é null quando escalar for false, senão um de: "fora_da_base", "clinico", "pediu_humano", "relatorio", "lista_espera".
-"intent" é um de: "planos", "valores", "local", "horarios", "terapias", "agendamento", "lista_espera", "relatorio", "emprego", "outro". Use "emprego" APENAS para currículo/contratação/estágio (regras 13 e 13.1) — é sempre a última mensagem do bot naquela conversa; pergunta sobre vaga/horário disponível para atendimento é "agendamento" ou "horarios".
+"motivo" é null quando escalar for false, senão um de: "fora_da_base", "clinico", "pediu_humano", "relatorio", "lista_espera", "particular_agendar", "particular_supervisor".
+"intent" é um de: "planos", "valores", "local", "horarios", "terapias", "agendamento", "lista_espera", "relatorio", "venda_particular", "emprego", "outro". Use "emprego" APENAS para currículo/contratação/estágio (regras 13 e 13.1) — é sempre a última mensagem do bot naquela conversa; pergunta sobre vaga/horário disponível para atendimento é "agendamento" ou "horarios".
 "relatorio_dados" é null exceto quando motivo="relatorio", caso em que é um objeto {"crianca": string ou null, "plano": string ou null, "carteirinha": string ou null (número do cartão do plano; null se particular ou não informado), "documento": string ou null, "terapeuta": string ou null}.
 "concluido" é true SOMENTE quando a pessoa deu a conversa por encerrada (ex.: "obrigada, era só isso", "tchau", "ok, vou pensar") e a sua "resposta" é apenas a despedida, sem fazer nenhuma pergunta nem deixar nada pendente; em qualquer outro caso é false. Nunca é true junto com "escalar": true.`;
 }
@@ -824,7 +836,9 @@ export async function processFaqBotStep(params: {
     parsed.motivo === "clinico" ||
     parsed.motivo === "pediu_humano" ||
     parsed.motivo === "relatorio" ||
-    parsed.motivo === "lista_espera"
+    parsed.motivo === "lista_espera" ||
+    parsed.motivo === "particular_agendar" ||
+    parsed.motivo === ESCALATION_PARTICULAR_SUPERVISOR
       ? parsed.motivo
       : "fora_da_base";
 
