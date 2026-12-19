@@ -515,6 +515,19 @@ const iasepNoticeStage: Stage = {
       const { data } = await ctx.supabase.from("insurers").select("name").eq("id", insurerId).maybeSingle();
       isIasep = isIasepInsurerName(data?.name);
     }
+    // Paciente cadastrado com IASEP, mesmo que a conversa ainda não esteja ligada ao convênio.
+    if (!isIasep && ctx.patientId) {
+      const { data } = await ctx.supabase
+        .from("patient_insurance")
+        .select("is_private, insurers(name)")
+        .eq("patient_id", ctx.patientId);
+      isIasep = ((data ?? []) as { is_private?: boolean | null; insurers?: { name?: string | null } | { name?: string | null }[] | null }[]).some(
+        (row) => {
+          const insurer = Array.isArray(row.insurers) ? row.insurers[0] : row.insurers;
+          return !row.is_private && isIasepInsurerName(insurer?.name);
+        },
+      );
+    }
     if (!isIasep) return;
 
     const { data: alreadySent } = await ctx.supabase
@@ -603,12 +616,14 @@ const CENTRAL_STAGES: Stage[] = [
 ];
 
 const BOT_STAGES: Stage[] = [
+  // IASEP vem antes dos bots de fluxo (faltas, pré-anamnese, anamnese): quem está no meio
+  // da anamnese, como paciente já cadastrado, também precisa saber que a agenda está lotada.
+  iasepWaitlistStage,
+  iasepNoticeStage,
   absenceStage,
   preAnamnesisStage,
   anamnesisStage,
   humanRequestStage,
-  iasepWaitlistStage,
-  iasepNoticeStage,
   greetingStage,
   faqStage,
   greetingFallbackStage,

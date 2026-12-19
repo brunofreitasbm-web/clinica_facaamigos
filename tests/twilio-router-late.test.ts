@@ -321,6 +321,15 @@ test("1.44: outra resposta ao aviso (não é 1) segue o fluxo de antes", async (
   assert.equal(res.intent, "faq");
 });
 
+test("1.45: paciente com IASEP no cadastro, no meio da anamnese, recebe o aviso antes do bot de anamnese", async () => {
+  arrange({ conversation: { id: "c1" }, guardian: { id: "g1", patient_id: "p1", phone: PHONE } });
+  harness.db.on("patient_insurance", "select", { data: [{ is_private: false, insurers: { name: "IASEP" } }] });
+  harness.impl.processAnamnesisChatbotStep = async () => ({ handled: true, replyMessage: "anamnese" });
+  const res = await route({ from: FROM, body: "oi, mandei os documentos" });
+  assert.equal(res.intent, "aviso_agenda_iasep");
+  assert.equal(invokedNames().includes("processAnamnesisChatbotStep"), false);
+});
+
 test("1.4: frase pedindo atendente escala e responde fixo (em horário comercial sem sufixo)", async () => {
   arrange({ conversation: { id: "c1" } });
   const res = await route({ from: FROM, body: "queria falar com alguém sobre a guia" });
