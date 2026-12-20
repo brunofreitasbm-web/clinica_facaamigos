@@ -194,3 +194,27 @@ test("particular: sessão de 1 hora e formas de pagamento no texto do bot", asyn
     assert.match(text, /PIX, boleto, cartão de crédito em até 3x sem juros/);
   }
 });
+
+test("isEvaluationPriceQuestion: valor da avaliação em texto livre manda a arte de valores", async () => {
+  const { isEvaluationPriceQuestion } = await import("../lib/welcome-menu-pure.ts");
+  for (const q of [
+    "Qual o valor da avaliação?",
+    "queria saber o valor da avaliação inicial",
+    "Quanto custa a consulta?",
+    "Quanto fica a primeira sessão?",
+    "Qual o preço da avaliação",
+  ]) {
+    assert.equal(isEvaluationPriceQuestion(q), true, q);
+  }
+  for (const q of [
+    "Qual o valor da avaliação neuropsicológica?",
+    "Quanto custa a avaliação pelo plano?",
+    "Valor da consulta pelo IASEP",
+    "Como funciona o reembolso da avaliação?",
+    "Gostaria de agendar uma avaliação",
+    "Qual o valor do TO?",
+    "",
+  ]) {
+    assert.equal(isEvaluationPriceQuestion(q), false, q);
+  }
+});
