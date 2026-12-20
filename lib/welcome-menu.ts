@@ -43,6 +43,7 @@ import {
   buildParticularPricesText,
   buildPlanoIntro,
   buildTherapiesMessage,
+  isEvaluationPriceQuestion,
   normalizeMenuText,
   parseNavReply,
   parseParticularActionReply,
@@ -217,6 +218,12 @@ async function isSessionIdle(phone: string): Promise<boolean> {
   return !step || step === "idle" || step === "completed";
 }
 
+/** Conversa de quem ainda não é paciente (sem cadastro vinculado). */
+async function isLeadConversation(conversationId: string): Promise<boolean> {
+  const { data } = await createAdminClient().from("twilio_conversations").select("patient_id").eq("id", conversationId).maybeSingle();
+  return !!data && !data.patient_id;
+}
+
 /** Valores vigentes do convênio "Particular" (planos mensais); reserva em código. */
 async function loadParticularPlans(): Promise<ParticularPlan[]> {
   const catalog = await loadParticularPlanCatalog(createAdminClient());
@@ -342,6 +349,12 @@ export async function processWelcomeMenuStep(params: {
   // Toque numa lista ou botão: vale mesmo que a lista seja antiga.
   const tapped = (params.listId ?? params.buttonPayload ?? "").trim();
   if (tapped.startsWith("menu_") || tapped.startsWith("part_")) return runChoice(tapped, ctx);
+
+  // "Qual o valor da avaliação?" em texto livre, de quem ainda não é paciente:
+  // vai a arte de valores do particular, não um texto da IA.
+  if (isEvaluationPriceQuestion(params.body) && (await isLeadConversation(params.conversationId))) {
+    return sendParticularValues(ctx);
+  }
 
   // Texto digitado (número ou título), conforme a tela anterior.
   if (last === MENU_INTENT) {

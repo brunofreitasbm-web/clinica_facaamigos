@@ -76,6 +76,22 @@ export function normalizeMenuText(raw: string | null | undefined): string {
     .trim();
 }
 
+// "Qual o valor da avaliação?" digitado em texto livre: em vez da IA escrever
+// os valores, o bot manda a arte de valores do particular (mesmo envio do item
+// "Valores das sessões"). Decisão do dono do projeto, 19/12/2026. Fica de fora
+// o que não é o particular comum: neuropsicológica (valor fechado, respondido
+// pela base de conhecimento) e qualquer menção a plano, convênio ou reembolso.
+const PRICE_WORDS = /\b(valor\w*|preco\w*|custa\w*|custo\w*|quanto (e|fica|sai|seria))\b/;
+const EVALUATION_WORDS = /\b(avaliac\w*|anamnese|consulta|primeira sessao)\b/;
+const NOT_PARTICULAR_PRICE =
+  /\b(neuro\w*|convenio\w*|planos?|iasep|proasa|unimed|reembols\w*|coparticip\w*|guia\w*|carteirinha)\b/;
+
+export function isEvaluationPriceQuestion(raw: string | null | undefined): boolean {
+  const text = normalizeMenuText(raw);
+  if (!text || text.split(" ").length > 20) return false;
+  return PRICE_WORDS.test(text) && EVALUATION_WORDS.test(text) && !NOT_PARTICULAR_PRICE.test(text);
+}
+
 /**
  * Resposta a uma lista: toque (ID), número digitado ou título (a Twilio manda o
  * título tocado em `Body`). `null` quando a mensagem não é uma escolha.
