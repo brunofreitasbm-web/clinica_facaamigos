@@ -31,6 +31,7 @@ import { ImageConsentToggle } from "./image-consent-toggle";
 import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { WEEKDAY_SHORT_MON_FRI as WEEKDAY_ABBR } from "@/lib/weekday-labels";
+import { linkify } from "@/lib/linkify-pure";
 
 export const dynamic = "force-dynamic";
 
@@ -838,7 +839,19 @@ export default async function FamiliaPage({
                       {new Date(post.createdAt).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE })}
                     </span>
                   </div>
-                  {post.body && <p style={{ fontSize: 13, margin: 0 }}>{post.body}</p>}
+                  {post.body && (
+                    <p style={{ fontSize: 13, margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {linkify(post.body).map((part, i) =>
+                        part.kind === "link" ? (
+                          <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--color-accent)", textDecoration: "underline" }}>
+                            {part.text}
+                          </a>
+                        ) : (
+                          part.text
+                        ),
+                      )}
+                    </p>
+                  )}
                   {post.pollOptions && post.broadcastId && (
                     <FamilyPoll
                       broadcastId={post.broadcastId}
