@@ -25,7 +25,7 @@ export default async function GestorEnquetesPage() {
     supabase
       .from("family_broadcasts")
       .select("id, body, published_at, poll_options")
-      .eq("status", "publicada")
+      .not("published_at", "is", null) // calendário geral publicado ou enquete da trilha já entregue
       .not("poll_options", "is", null)
       .order("published_at", { ascending: false })
       .limit(LIST_LIMIT),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createBroadcast, loadSuggestedCalendar, publishBroadcastNow, setBroadcastPaused } from "./actions";
+import { activateTrack, createBroadcast, loadSuggestedCalendar, loadSuggestedTrack, publishBroadcastNow, setBroadcastPaused } from "./actions";
 
 export type BroadcastItem = {
   id: string;
@@ -10,6 +10,10 @@ export type BroadcastItem = {
   status: "agendada" | "publicada" | "pausada";
   published_at: string | null;
   poll_options: string[] | null;
+  /** Número na trilha de boas-vindas; nulo = calendário geral (por data). */
+  track_position: number | null;
+  /** Dias depois do post anterior da trilha. */
+  track_gap_days: number | null;
   delivered: number;
   emailed: number;
   /** Placar da enquete já publicada; nulo para recado comum ou enquete ainda não publicada. */
@@ -37,10 +41,11 @@ const STATUS_STYLE = {
   pausada: "bg-status-neutral-soft text-status-neutral-text",
 } as const;
 
-export function MuralManager({ items, defaultWhen }: { items: BroadcastItem[]; defaultWhen: string }) {
+export function MuralManager({ items, track, defaultWhen }: { items: BroadcastItem[]; track: BroadcastItem[]; defaultWhen: string }) {
   const [isPending, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
   const [isPoll, setIsPoll] = useState(false);
+  const [mode, setMode] = useState<"trilha" | "data">("trilha");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Pausar é reversível: a tela já muda e volta atrás se o servidor recusar.
@@ -75,6 +80,7 @@ export function MuralManager({ items, defaultWhen }: { items: BroadcastItem[]; d
   }
 
   const empty = items.length === 0;
+  const trackPaused = track.filter((t) => (pausedOverride[t.id] ?? t.status === "pausada")).length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,18 +149,112 @@ export function MuralManager({ items, defaultWhen }: { items: BroadcastItem[]; d
               ))}
             </div>
           )}
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-            Quando publicar
-            <input type="datetime-local" name="scheduled_for" required defaultValue={defaultWhen} className="input" />
-          </label>
+          <fieldset className="flex flex-col gap-2 text-sm text-ink">
+            <legend className="font-semibold">Quando publicar</legend>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="mode" value="trilha" checked={mode === "trilha"} onChange={() => setMode("trilha")} />
+              Na trilha de boas-vindas (cada família recebe na ordem, a partir do primeiro acesso)
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="mode" value="data" checked={mode === "data"} onChange={() => setMode("data")} />
+              Numa data, para todas as famílias
+            </label>
+          </fieldset>
+          {mode === "trilha" ? (
+            <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
+              Dias depois do post anterior da trilha
+              <input type="number" name="gap_days" min={0} max={60} required defaultValue={3} className="input" />
+            </label>
+          ) : (
+            <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
+              Dia e hora
+              <input type="datetime-local" name="scheduled_for" required defaultValue={defaultWhen} className="input" />
+            </label>
+          )}
           <div>
             <button type="submit" className="btn btn-primary" disabled={isPending}>
-              {isPending ? "Salvando..." : "Agendar publicação"}
+              {isPending ? "Salvando..." : mode === "trilha" ? "Pôr no fim da trilha" : "Agendar publicação"}
             </button>
           </div>
         </form>
       )}
 
+      <section className="flex flex-col gap-3" aria-labelledby="trilha-titulo">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="trilha-titulo" className="text-base font-bold text-ink">
+            Trilha de boas-vindas
+          </h2>
+          {track.length === 0 ? (
+            <button type="button" className="btn btn-secondary" disabled={isPending} onClick={() => run(loadSuggestedTrack)}>
+              {isPending ? "Carregando..." : "Carregar trilha sugerida"}
+            </button>
+          ) : (
+            trackPaused > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={isPending}
+                onClick={() => run(activateTrack, () => setPausedOverride({}))}
+              >
+                {isPending ? "Ativando..." : `Ativar a trilha (${trackPaused} pausados)`}
+              </button>
+            )
+          )}
+        </div>
+        <p className="text-sm text-ink-muted">
+          {track.length === 0
+            ? "Posts numerados que cada família recebe na ordem, a partir do primeiro acesso ao portal. Quem entra depois também vê tudo."
+            : "Cada família recebe o próximo número no intervalo marcado, a partir do primeiro acesso. Pausado = pulado."}
+        </p>
+        {track.length > 0 && (
+          <ol className="flex flex-col gap-2">
+            {track.map((item) => {
+              const paused = pausedOverride[item.id] ?? item.status === "pausada";
+              const expanded = openId === item.id;
+              return (
+                <li key={item.id} className="card flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-ink tabular-figure">{String(item.track_position).padStart(2, "0")}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[paused ? "pausada" : "agendada"]}`}>
+                      {paused ? "Pausado" : "Ativo"}
+                    </span>
+                    {item.poll_options && (
+                      <span className="rounded-full bg-status-active-soft px-2.5 py-0.5 text-xs font-semibold text-status-active-text">Enquete</span>
+                    )}
+                    <span className="text-sm text-ink-muted">
+                      {item.track_gap_days ? `${item.track_gap_days} dias depois do anterior` : "Logo no primeiro acesso"} · Entregue a{" "}
+                      {item.delivered} {item.delivered === 1 ? "família" : "famílias"}
+                    </span>
+                  </div>
+                  <p className={`text-sm text-ink ${expanded ? "whitespace-pre-line" : "line-clamp-2"}`}>{item.body}</p>
+                  {item.poll && (
+                    <p className="text-sm text-ink-muted">
+                      {item.poll.total} de {item.delivered} famílias responderam ({item.poll.participationPct}%). Placar em Visão geral &gt; Enquetes das famílias.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn btn-sm btn-secondary" disabled={isPending} onClick={() => togglePause(item, paused)}>
+                      {paused ? "Ativar" : "Pausar"}
+                    </button>
+                    {item.body.length > 140 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        aria-expanded={expanded}
+                        onClick={() => setOpenId(expanded ? null : item.id)}
+                      >
+                        {expanded ? "Ocultar texto" : "Ver texto completo"}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+
+      <h2 className="text-base font-bold text-ink">Calendário geral (por data)</h2>
       <ul className="flex flex-col gap-3">
         {items.map((item) => {
           const isPaused = pausedOverride[item.id] ?? item.status === "pausada";

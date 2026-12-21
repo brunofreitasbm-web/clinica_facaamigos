@@ -1,15 +1,16 @@
 // lib/mural-broadcast-run.ts
 // Uma rodada de publicação do mural da família: publica as campanhas vencidas
-// (função SQL publish_due_family_broadcasts) e envia o e-mail de aviso das
+// (função SQL publish_due_family_broadcasts), entrega a trilha de boas-vindas
+// (publish_due_family_track) e envia o e-mail de aviso das
 // entregas pendentes. Usada pela rota do cron e pelo botão "Publicar agora" do
 // gestor. Idempotente: repetir não duplica post nem e-mail, e e-mail que falhou
-// é tentado de novo até MAX_ATTEMPTS vezes.
+// é tentado de novo 2 vezes (MAX_ATTEMPTS = 1ª tentativa + 2), decisão de Bruno.
 import { createAdminClient } from "./supabase/admin.ts";
 import { APP_ORIGIN } from "./clinic-identity.ts";
 import { sendEmail } from "./email.ts";
 import { notifyPendingDeliveries, type PendingDelivery } from "./mural-broadcast-notify.ts";
 
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 3;
 const BATCH_LIMIT = 200;
 
 export type BroadcastRoundResult =
@@ -21,15 +22,20 @@ export async function runBroadcastRound(): Promise<BroadcastRoundResult> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = admin as any; // tabelas novas ainda fora de lib/database.types.ts
 
-  const { data: published, error: publishError } = await db.rpc("publish_due_family_broadcasts");
+  const { data: calendarPublished, error: publishError } = await db.rpc("publish_due_family_broadcasts");
   if (publishError) {
     console.error("[Mural] Falha ao publicar campanhas vencidas:", publishError);
     return { ok: false, error: "publish_failed" };
   }
+  // Trilha de boas-vindas (migration 20261221020000). Falha aqui não derruba o
+  // calendário geral nem o envio dos avisos: fica no log e a rodada segue.
+  const { data: trackPublished, error: trackError } = await db.rpc("publish_due_family_track");
+  if (trackError) console.error("[Mural] Falha ao publicar a trilha de boas-vindas:", trackError);
+  const published = ((calendarPublished as number) ?? 0) + ((trackError ? 0 : (trackPublished as number)) ?? 0);
 
   if (!process.env.BREVO_API_KEY) {
     console.warn("[Mural] BREVO_API_KEY ausente: publicado, e-mails de aviso não enviados.");
-    return { ok: true, published: published as number, sent: 0, failed: 0, notified: false };
+    return { ok: true, published, sent: 0, failed: 0, notified: false };
   }
 
   const attempts = new Map<string, number>();
@@ -101,5 +107,5 @@ export async function runBroadcastRound(): Promise<BroadcastRoundResult> {
     limit: BATCH_LIMIT,
   });
 
-  return { ok: true, published: published as number, ...result, notified: true };
+  return { ok: true, published, ...result, notified: true };
 }
