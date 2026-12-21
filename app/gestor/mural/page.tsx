@@ -20,7 +20,7 @@ export default async function GestorMuralPage() {
   const [{ data: rows }, { data: counts }, { data: pollVotes }] = await Promise.all([
     supabase
       .from("family_broadcasts")
-      .select("id, body, scheduled_for, status, published_at, poll_options")
+      .select("id, body, scheduled_for, status, published_at, poll_options, track_position, track_gap_days")
       .order("scheduled_for", { ascending: true })
       .limit(LIST_LIMIT),
     supabase.rpc("family_broadcast_delivery_counts"),
@@ -46,7 +46,8 @@ export default async function GestorMuralPage() {
   for (const r of (rows ?? []) as Omit<BroadcastItem, "delivered" | "emailed" | "poll">[]) {
     const c = countById.get(r.id);
     const item: BroadcastItem = { ...r, delivered: c?.delivered ?? 0, emailed: c?.emailed ?? 0, poll: null };
-    if (r.poll_options && r.status === "publicada") {
+    // Enquete da trilha não vira "publicada": tem placar assim que a 1ª família recebe.
+    if (r.poll_options && (r.status === "publicada" || (r.track_position !== null && r.published_at))) {
       const summary = pollSummary(r.poll_options, votesById.get(r.id) ?? [], item.delivered);
       item.poll = {
         rows: summary.rows,
@@ -62,7 +63,10 @@ export default async function GestorMuralPage() {
   return (
     <PageContainer>
       <PageHeader title="Mural da família" hideTitle />
-      <MuralManager items={items} defaultWhen={toBelemInput(nextTuesdayAt10(new Date()))} />
+      <MuralManager
+        items={items.filter((i) => i.track_position === null)}
+        track={items.filter((i) => i.track_position !== null).sort((a, b) => (a.track_position ?? 0) - (b.track_position ?? 0))}
+        defaultWhen={toBelemInput(nextTuesdayAt10(new Date()))} />
     </PageContainer>
   );
 }

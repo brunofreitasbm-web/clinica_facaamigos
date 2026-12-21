@@ -23,6 +23,8 @@ import { PatientPhotoUpload } from "./patient-photo-upload";
 import { LgpdConsentGate } from "./lgpd-consent-gate";
 import { WifiCouponCard } from "./wifi-coupon-card";
 import { WelcomeCouponCard } from "./welcome-coupon-card";
+import { FamilyCouponCard } from "./family-coupon-card";
+import { isFamilyCouponPost } from "@/lib/mural-cupom-pure";
 import { PagamentosCard, type FaturaFamilia } from "./pagamentos-card";
 import { ChatComposer } from "./chat-composer";
 import { isAnamneseRealizada } from "@/lib/portal-metodo-pure";
@@ -361,6 +363,16 @@ export default async function FamiliaPage({
     : (activeEspera ??
       (guardianRow?.lgpd_consent_at ? await fetchWifiCoupon(guardianRow, { issue: false }).catch(() => null) : null));
 
+
+  // Cupom de 60% do Mural (FAMILIA-): só consulta, e só quando o post do cupom já chegou para esta família.
+  // Quem gera é o botão "Pegar meu cupom" dentro do post.
+  const familyCouponPost = guardianRow?.lgpd_consent_at ? feedPosts.find(isFamilyCouponPost) : undefined;
+  const familyCoupon =
+    familyCouponPost && guardianRow
+      ? guardianRow.email
+        ? await fetchWifiCoupon(guardianRow, { issue: false, kind: "familia60" }).catch(() => null)
+        : ({ state: "sem_email" } as const)
+      : null;
 
   // NPS Externo (evento/mensal) — disparado por /api/twilio/nps/trigger e
   // /api/twilio/nps-mensal/trigger, mas respondido só aqui no portal (nunca
@@ -852,6 +864,14 @@ export default async function FamiliaPage({
                       )}
                     </p>
                   )}
+                  {familyCoupon && post.id === familyCouponPost?.id &&
+                    (familyCoupon.state === "none" || familyCoupon.state === "sem_email" ? (
+                      <FamilyCouponCard patientId={patientId} state="pegar" needsEmail={familyCoupon.state === "sem_email"} />
+                    ) : familyCoupon.state === "issued" ? (
+                      <FamilyCouponCard patientId={patientId} state="issued" code={familyCoupon.code} expiresAt={familyCoupon.expiresAt} />
+                    ) : familyCoupon.state === "redeemed" || familyCoupon.state === "expired" ? (
+                      <FamilyCouponCard patientId={patientId} state={familyCoupon.state} />
+                    ) : null)}
                   {post.pollOptions && post.broadcastId && (
                     <FamilyPoll
                       broadcastId={post.broadcastId}
