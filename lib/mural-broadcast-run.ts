@@ -8,6 +8,7 @@
 import { createAdminClient } from "./supabase/admin.ts";
 import { APP_ORIGIN } from "./clinic-identity.ts";
 import { sendEmail } from "./email.ts";
+import { adminBroadcastAuthorDeps, ensureBroadcastAuthor } from "./mural-author.ts";
 import { notifyPendingDeliveries, type PendingDelivery } from "./mural-broadcast-notify.ts";
 
 const MAX_ATTEMPTS = 3;
@@ -21,6 +22,15 @@ export async function runBroadcastRound(): Promise<BroadcastRoundResult> {
   const admin = createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = admin as any; // tabelas novas ainda fora de lib/database.types.ts
+
+  // Os publicadores pulam a clínica sem o perfil "Equipe FaçaAmigos". Normalmente ele nasce no clique do
+  // gestor; aqui garantimos que posts ativados direto no banco também saiam.
+  const { data: activeClinics } = await db.from("family_broadcasts").select("clinic_id").eq("status", "agendada").limit(BATCH_LIMIT);
+  for (const clinicId of new Set(((activeClinics ?? []) as { clinic_id: string }[]).map((r) => r.clinic_id))) {
+    await ensureBroadcastAuthor(adminBroadcastAuthorDeps(admin, clinicId)).catch((e) =>
+      console.error("[Mural] Falha ao criar o autor do mural:", e),
+    );
+  }
 
   const { data: calendarPublished, error: publishError } = await db.rpc("publish_due_family_broadcasts");
   if (publishError) {
