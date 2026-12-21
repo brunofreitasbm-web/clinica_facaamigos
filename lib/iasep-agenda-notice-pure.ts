@@ -87,3 +87,49 @@ export function decideIasepWaitlistStep(lastBotIntent: string | null, body: stri
   }
   return null;
 }
+
+/** Respostas automáticas que podem ter saído entre o aviso e o "1" sem mudar de assunto. */
+function isToleratedBetween(intent: string | null): boolean {
+  if (!intent) return false;
+  return intent.startsWith("faq_") || intent === "ia_indisponivel" || intent === "atendimento_geral";
+}
+
+/**
+ * Como decideIasepWaitlistStep, mas olhando as últimas respostas do bot (mais recente
+ * primeiro). Assim o "1" ainda vale quando a família escreveu outra coisa antes e o FAQ
+ * ou a IA responderam no meio. Outro fluxo no meio (menu, oferta, anamnese) encerra a chance.
+ */
+export function decideIasepWaitlistStepFromRecent(recentBotIntents: (string | null)[], body: string): IasepWaitlistStep {
+  const [latest = null] = recentBotIntents;
+  if (latest === IASEP_NOTICE_INTENT || latest === IASEP_WAITLIST_ASK_INTENT) return decideIasepWaitlistStep(latest, body);
+  for (const intent of recentBotIntents) {
+    if (intent === IASEP_NOTICE_INTENT) return isWaitlistOptIn(body) ? "ask" : null;
+    if (!isToleratedBetween(intent)) return null;
+  }
+  return null;
+}
+
+// ── Monitoramento: famílias do IASEP fora da lista ──────────────────────────
+
+/** Últimos 8 dígitos: casa o mesmo celular com ou sem DDI/9º dígito formatado. */
+function phoneKey(phone: string | null | undefined): string {
+  return (phone ?? "").replace(/\D/g, "").slice(-8);
+}
+
+export type IasepDraftLike = { source_phone: string | null; complaint_hint?: string | null; insurer_name?: string | null };
+
+/**
+ * Rascunhos abertos (Novos contatos) que citam o IASEP e cujo telefone não está
+ * aguardando na lista de espera. É o número do alerta da tela Lista de espera.
+ */
+export function iasepDraftsOutsideWaitlist<T extends IasepDraftLike>(drafts: T[], waitlistPhones: string[]): T[] {
+  const waiting = new Set(waitlistPhones.map(phoneKey).filter(Boolean));
+  const seen = new Set<string>();
+  return drafts.filter((d) => {
+    const key = phoneKey(d.source_phone);
+    if (!key || waiting.has(key) || seen.has(key)) return false;
+    if (!mentionsIasep(d.complaint_hint ?? "") && !isIasepInsurerName(d.insurer_name)) return false;
+    seen.add(key);
+    return true;
+  });
+}
