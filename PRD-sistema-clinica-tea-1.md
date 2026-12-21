@@ -40,7 +40,6 @@
 
 - Faturamento TISS nativo (XML, versionamento ANS, homologação por operadora) — Fase 4, só se o custo do faturista justificar
 - Prescrição médica, receituário, laudo médico (a clínica não é prestador médico)
-- Contabilidade/fiscal (NFS-e sai do sistema do contador ou de emissor externo; integração em Fase 3)
 - Telessessão nativa com vídeo (link externo registrado na sessão é suficiente em v1)
 - Multi-clínica / franquia (schema já nasce com `clinic_id`, mas UI é single-tenant)
 
@@ -59,7 +58,7 @@
 |---|---|---|---|
 | **Dono/Gestor** | Tudo, painel executivo | Configura metas, faixas de valor-hora, convênios, aprova repasse | Editar evolução clínica |
 | **Coordenador clínico / Supervisor** | Todos os pacientes, todas as agendas, painel de supervisão | Monta grade, aprova plano terapêutico, valida metas atingidas, autoriza alta | Alterar valores financeiros |
-| **Terapeuta (PJ)** | Só seus pacientes e sua agenda | Registra evolução, coleta dados, propõe metas, anexa relatório | Ver agenda de outros, ver valores de convênio, editar evolução após 48h sem justificativa |
+| **Terapeuta** | Só seus pacientes e sua agenda | Registra evolução, coleta dados, propõe metas, anexa relatório | Ver agenda de outros, ver valores de convênio, editar evolução após 48h sem justificativa |
 | **Recepção** | Agenda geral, cadastro, fila de pendências, autorizações | Cadastra, agenda, confirma, registra falta, anexa documentos de entrada | Ver evolução clínica, ver repasse |
 | **Faturamento** | Sessões realizadas, guias, lotes, glosas | Fecha competência, exporta lote, registra retorno de glosa, abre recurso | Editar sessão ou evolução |
 | **Responsável (pai/mãe)** | Portal: agenda do filho, frequência, metas, documentos liberados, mensagens | Confirma sessão, justifica falta, envia documento, responde questionário | Ver evolução, ver outros pacientes |

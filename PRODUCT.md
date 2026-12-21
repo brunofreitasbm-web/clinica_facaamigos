@@ -15,7 +15,7 @@ Next.js (App Router) + TypeScript, na raiz do repositório, deploy na Vercel. Ta
 Seis papéis, cada um com sua própria home, sem menu compartilhado (PRD §3.6 "papel define tela"):
 
 - **Recepção**: cadastra pacientes, agenda sessões, confirma presença, registra falta, anexa documentos de entrada. Trabalha numa tela desktop o dia inteiro, decisão rápida, muita interrupção.
-- **Terapeuta (PJ)**: registra evolução clínica e coleta de dados ABA no celular, entre uma sessão e outra — precisa de app leve, mobile-first, tolerante a rede ruim (offline-first pra evolução).
+- **Terapeuta**: registra evolução clínica e coleta de dados ABA no celular, entre uma sessão e outra — precisa de app leve, mobile-first, tolerante a rede ruim (offline-first pra evolução).
 - **Coordenador/Supervisor clínico**: monta grade, aprova plano terapêutico, valida metas, supervisiona a equipe. Desktop, visão de carteira inteira.
 - **Faturamento**: fecha competência, exporta lote pro faturista, registra retorno de glosa. Desktop, foco em sessões realizadas e guias.
 - **Dono/Gestor**: painel executivo — metas por cargo, bonificação, indicadores financeiros. Desktop + resumo mobile.
