@@ -5,13 +5,15 @@ import { createPosAdminClient } from "@/lib/finance-hub/pos-client";
  * Cupons do Portal da Família, emitidos no projeto do PDV (Playground/Circuito) pela função SQL
  * `fa_wifi_mural_coupon` (só service_role) e usados no caixa de lá. Aqui só pedimos o cupom do responsável logado.
  *
- * Dois tipos (`kind`):
+ * Três tipos (`kind`):
  *  - "mural": ESPERA-XXXX do Wi-Fi (30 dias por responsável, 15 de validade, um benefício por cupom).
  *  - "boas_vindas": BEMVINDO-XXXX do 1º acesso (1 por responsável, 15 dias, só de segunda a quinta, uso único).
+ *  - "familia60": FAMILIA-XXXX do post 3 da trilha do Mural (60% no Playground ou no Circuito, 1 por responsável,
+ *    15 dias, uso único). Independe dos outros dois.
  * As regras, e a exclusão mútua (um cupom ativo por responsável), vivem na função, não aqui.
  * Sem POS_SUPABASE_* configuradas, devolvemos "indisponivel" e o Portal segue funcionando.
  */
-type WifiCouponKind = "mural" | "boas_vindas";
+type WifiCouponKind = "mural" | "boas_vindas" | "familia60";
 
 export type WifiCoupon =
   | { state: "none" }
@@ -31,7 +33,7 @@ export async function fetchWifiCoupon(
   if (!pos) return { state: "indisponivel" };
   const email = (opts.email ?? guardian.email ?? "").trim();
   // A função exige e-mail. No boas-vindas o Portal pede; no ESPERA a recepção completa o cadastro.
-  if (!email) return kind === "boas_vindas" ? { state: "sem_email" } : { state: "indisponivel" };
+  if (!email) return kind === "mural" ? { state: "indisponivel" } : { state: "sem_email" };
   const call = (peek: boolean) =>
     pos.rpc("fa_wifi_mural_coupon", {
       p: {
@@ -46,7 +48,7 @@ export async function fetchWifiCoupon(
 
   let data;
   let error;
-  if (kind === "boas_vindas") {
+  if (kind !== "mural") {
     // Versão antiga da função (sem `kind`) ignoraria o pedido de boas-vindas e emitiria um ESPERA-. Para não
     // emitir o cupom errado se este app subir antes da função, quem vai emitir primeiro consulta (peek) e só
     // segue se a resposta trouxer `kind`.
@@ -63,7 +65,7 @@ export async function fetchWifiCoupon(
   if (data.status === "none") return { state: "none" };
   return {
     state: data.status,
-    kind: data.kind === "boas_vindas" ? "boas_vindas" : "mural",
+    kind: data.kind === "boas_vindas" || data.kind === "familia60" ? data.kind : "mural",
     code: data.code,
     expiresAt: data.expires_at,
     nextCouponAt: data.next_coupon_at,

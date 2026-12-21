@@ -1,5 +1,7 @@
 "use server";
 
+import { sessionDurationMinutes } from "@/lib/session-duration-pure";
+import { isParticularPatient } from "@/lib/session-duration";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
@@ -113,8 +115,14 @@ export async function createAppointment(
     return { success: false, error: "Preencha todos os campos." };
   }
 
+  // Particular dura 1h; convênio segue a duração do tipo (lib/session-duration-pure.ts).
+  const durationMinutes = sessionDurationMinutes({
+    isParticular: isAbaTraining ? false : await isParticularPatient(supabase, patientId),
+    typeDurationMinutes: appointmentType.duration_minutes,
+    abaRole: appointmentType.aba_role,
+  });
   const startsAt = zonedDateTimeToUtc(date, time, CLINIC_TIMEZONE);
-  const endsAt = new Date(startsAt.getTime() + appointmentType.duration_minutes * 60 * 1000);
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
 
   // Sessões criadas pela agenda são sempre sessões normais (não avaliação —
   // essas são criadas por `scheduleEvaluation`), então precisam de

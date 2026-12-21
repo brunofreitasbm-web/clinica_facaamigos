@@ -364,7 +364,7 @@ test("o prompt traz FAQ (sem placeholder, com {{convenios}} expandido), convêni
   assert.doesNotMatch(sys, /TODO/);
   assert.match(sys, /R: Atendemos \*Unimed e PROASA\*; o resto é particular\./);
   assert.match(sys, /=== CONVÊNIOS ATENDIDOS ===\nUnimed, PROASA\n/);
-  assert.match(sys, /=== TIPOS DE ATENDIMENTO E DURAÇÃO ===\nFonoaudiologia \(40 min\)/);
+  assert.match(sys, /=== TIPOS DE ATENDIMENTO E DURAÇÃO ===\nParticular: toda sessão dura 1 hora[^\n]*\nDuração no convênio: Fonoaudiologia \(40 min\)/);
   assert.match(sys, /segunda, das 08h às 17h/);
   assert.match(sys, /Agenda em montagem, previsão em dezembro/);
 });
@@ -386,13 +386,13 @@ test("preços particulares no prompt: só PART-PLANO-* e a avaliação neuro vig
   assert.doesNotMatch(block, /Antigo|Futuro|Fono por sessão/);
 });
 
-test("a regra 6 do prompt mantém o texto fixo de valores (R$ 312,50 avulsa, 3x no cartão, bloco de 3 sessões ABA)", async () => {
+test("a regra 6 do prompt mantém o texto fixo de valores (R$ 312,50 avulsa, 3x sem juros no cartão, bloco de 3 sessões ABA)", async () => {
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY);
   const sys = state.aiCalls[0].systemInstruction;
   // PINADO: preço da sessão avulsa e parcelamento fixos no texto do prompt (cópia da fonte oficial insurer_price_tables).
   assert.match(sys, /sem plano é uma sessão avulsa de R\$ 312,50/);
-  assert.match(sys, /parcelamos em até 3x no cartão/);
+  assert.match(sys, /cartão de crédito em até 3x sem juros/);
   assert.match(sys, /Treino ABA \(3 sessões seguidas\) conta como 3 sessões/);
 });
 
@@ -407,6 +407,18 @@ test("regra 16: plano não atendido convida para a conversa de orientação grat
   assert.match(rule16, /NUNCA cite liminar/);
   assert.match(rule16, /NÃO ofereça valores, atendimento particular nem reembolso por iniciativa própria/);
   assert.doesNotMatch(rule16, /emitimos nota fiscal/);
+});
+
+test("regra 20: conversa consultiva do particular entra no prompt, depois da 19 e antes do pedido de relatório", async () => {
+  reply({ resposta: "ok", escalar: false, intent: "venda_particular" });
+  const r = await run(AI_BODY);
+  assert.equal(r.intent, "faq_venda_particular");
+  const sys = state.aiCalls[0].systemInstruction;
+  const i19 = sys.indexOf("19. MAPEAMENTO COMPORTAMENTAL");
+  const i20 = sys.indexOf("20. CONVERSA DO ATENDIMENTO PARTICULAR");
+  assert.ok(i19 > 0 && i20 > i19 && i20 < sys.indexOf("SOLICITAÇÃO DE RELATÓRIO"));
+  assert.match(sys, /"motivo" é null quando escalar for false, senão um de: .*"particular_agendar", "particular_supervisor"/);
+  assert.match(sys, /"intent" é um de: .*"venda_particular"/);
 });
 
 test("sem dados cadastrados o prompt usa os textos de 'nenhum' que mandam escalar ou não prometer", async () => {
@@ -634,13 +646,15 @@ test("escalar=true: desliga o bot, pendente, motivo, zera foto de retomada e SLA
   assert.deepEqual(state.pushed, [CONV]);
 });
 
-test("motivo desconhecido ou ausente vira fora_da_base; os quatro motivos válidos passam como vieram", async () => {
+test("motivo desconhecido ou ausente vira fora_da_base; os motivos válidos passam como vieram", async () => {
   withBusinessHours(1);
   for (const [motivo, expected] of [
     ["clinico", "clinico"],
     ["pediu_humano", "pediu_humano"],
     ["relatorio", "relatorio"],
     ["lista_espera", "lista_espera"],
+    ["particular_agendar", "particular_agendar"],
+    ["particular_supervisor", "particular_supervisor"],
     ["particular", "fora_da_base"],
     ["inventado", "fora_da_base"],
     [null, "fora_da_base"],

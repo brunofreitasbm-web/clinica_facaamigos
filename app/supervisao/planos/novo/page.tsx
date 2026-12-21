@@ -1,3 +1,4 @@
+import { isParticularCoverage } from "@/lib/session-duration-pure";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/page-container";
@@ -48,7 +49,7 @@ export default async function NovoPlanoPage({
   // concluída (patients.evaluated_at preenchido) — ver createTreatmentPlan.
   const { data: patients } = await supabase
     .from("patients")
-    .select("id, full_name")
+    .select("id, full_name, patient_insurance(is_private, insurer_id)")
     .eq("clinic_id", DEV_CLINIC_ID)
     .in("status", ["ativo", "avaliacao"])
     .not("evaluated_at", "is", null)
@@ -144,7 +145,7 @@ export default async function NovoPlanoPage({
       />
       <PageContainer>
         <PlanForm
-          patients={patients ?? []}
+          patients={(patients ?? []).map((p) => ({ id: p.id, full_name: p.full_name, is_particular: isParticularCoverage(p.patient_insurance) }))}
           therapists={therapists ?? []}
           rooms={rooms ?? []}
           availability={availability ?? []}

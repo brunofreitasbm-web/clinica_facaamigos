@@ -248,10 +248,15 @@ export function NovaSessaoDialog({
                     </option>
                     {appointmentTypes.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.name} · {t.durationMinutes}min
+                        {t.abaRole === "treino" ? `${t.name} · bloco de 2h` : t.name}
                       </option>
                     ))}
                   </select>
+                  {appointmentTypeId && !isAbaTraining && (
+                    <p className="text-xs text-ink-faint">
+                      Particular: 1h · Convênio: {appointmentTypes.find((t) => t.id === appointmentTypeId)?.durationMinutes}min
+                    </p>
+                  )}
                 </div>
                 <div className="field">
                   <label>Terapeuta</label>

@@ -10,6 +10,10 @@
  */
 
 export const PARTICULAR_SALE_REASON = "particular_agendar";
+/** A família quer conversar com a supervisão antes de fechar (regra 20(f) do prompt). */
+export const PARTICULAR_SUPERVISOR_REASON = "particular_supervisor";
+/** Motivos que abrem o alerta de venda particular. */
+export const PARTICULAR_ALERT_REASONS = [PARTICULAR_SALE_REASON, PARTICULAR_SUPERVISOR_REASON] as const;
 
 export type ParticularAlertConversation = {
   id: string;
@@ -25,7 +29,10 @@ type AlertInput = Pick<ParticularAlertConversation, "status" | "escalationReason
 
 export function isParticularSaleAlert(c: AlertInput): boolean {
   return (
-    c.status === "pending" && c.escalationReason === PARTICULAR_SALE_REASON && !c.assignedTo && !c.patientId
+    c.status === "pending" &&
+    (PARTICULAR_ALERT_REASONS as readonly string[]).includes(c.escalationReason ?? "") &&
+    !c.assignedTo &&
+    !c.patientId
   );
 }
 

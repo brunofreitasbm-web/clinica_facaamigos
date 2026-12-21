@@ -12,7 +12,8 @@ import { PtsTemplateModal } from "./pts-template-modal";
 import { extractAutocompleteSuggestions, type PtsTemplate } from "@/lib/pts-templates";
 import { fetchPtsTemplatesAction, saveGoalAsTemplateAction } from "@/app/supervisao/pts-template-actions";
 import type { ClinicIdentity } from "@/lib/clinic-identity";
-import { generate40MinSlotsForShift } from "@/lib/pts-slots";
+import { generateSlotsForShift } from "@/lib/pts-slots";
+import { sliceSlots, PARTICULAR_SESSION_DURATION_MINUTES, INSURANCE_SESSION_DURATION_MINUTES } from "@/lib/session-duration-pure";
 import { AvailabilityPicker } from "@/components/availability-picker";
 import { describeAvailability, type FamilyDay, type FamilyShift } from "@/lib/devolutiva-availability-pure";
 import { unlockFamilyAvailability } from "@/app/terapeuta/devolutiva/actions";
@@ -20,7 +21,7 @@ import { GoalForm } from "@/components/SmartGoals/GoalForm";
 import { closureReason, timeToMinutes, type ClinicClosure } from "@/lib/clinic-calendar-pure";
 
 
-type Patient = { id: string; full_name: string };
+type Patient = { id: string; full_name: string; is_particular?: boolean };
 type Therapist = { id: string; full_name: string };
 type Room = { id: string; name: string };
 type AvailabilityBlock = { profile_id: string; day_of_week: number; start_time: string; end_time: string };
@@ -342,24 +343,15 @@ export function PlanForm({
     );
   }
 
-  // Gera slots de 40min dentro de uma janela real de disponibilidade
-  // (HH:mm-HH:mm), no mesmo formato de generate40MinSlotsForShift.
-  function generate40MinSlotsInRange(startTime: string, endTime: string): string[] {
-    const [sh, sm] = startTime.split(":").map(Number);
-    const [eh, em] = endTime.split(":").map(Number);
-    const slots: string[] = [];
-    let currentMin = sh * 60 + sm;
-    const endMin = eh * 60 + em;
-    while (currentMin + 40 <= endMin) {
-      const sH = String(Math.floor(currentMin / 60)).padStart(2, "0");
-      const sM = String(currentMin % 60).padStart(2, "0");
-      const eMin = currentMin + 40;
-      const eH = String(Math.floor(eMin / 60)).padStart(2, "0");
-      const eM = String(eMin % 60).padStart(2, "0");
-      slots.push(`${sH}:${sM} - ${eH}:${eM}`);
-      currentMin += 40;
-    }
-    return slots;
+  // Duração da sessão do paciente escolhido: particular 1h, convênio 40min.
+  const sessionMinutes = patients.find((p) => p.id === patientId)?.is_particular
+    ? PARTICULAR_SESSION_DURATION_MINUTES
+    : INSURANCE_SESSION_DURATION_MINUTES;
+
+  // Gera slots dentro de uma janela real de disponibilidade (HH:mm-HH:mm),
+  // no mesmo formato de generateSlotsForShift.
+  function generateSlotsInRange(startTime: string, endTime: string): string[] {
+    return sliceSlots(startTime, endTime, sessionMinutes);
   }
 
   function shiftForHour(hour: number): "MANHA" | "TARDE" | "NOITE" {
@@ -400,9 +392,9 @@ export function PlanForm({
     // (mesma semântica de "não configurado" do trigger no banco) usa os
     // turnos fixos como antes, só pra dar uma sugestão inicial.
     const fixedShiftSlots: Record<"MANHA" | "TARDE" | "NOITE", string[]> = {
-      MANHA: generate40MinSlotsForShift("MANHA"),
-      TARDE: generate40MinSlotsForShift("TARDE"),
-      NOITE: generate40MinSlotsForShift("NOITE"),
+      MANHA: generateSlotsForShift("MANHA", sessionMinutes),
+      TARDE: generateSlotsForShift("TARDE", sessionMinutes),
+      NOITE: generateSlotsForShift("NOITE", sessionMinutes),
     };
 
     const availabilityByTherapist = new Map<string, AvailabilityBlock[]>();
@@ -459,7 +451,7 @@ export function PlanForm({
 
             let candidateSlots: string[];
             if (dayBlocks.length > 0) {
-              candidateSlots = dayBlocks.flatMap((b) => generate40MinSlotsInRange(b.start_time.slice(0, 5), b.end_time.slice(0, 5)));
+              candidateSlots = dayBlocks.flatMap((b) => generateSlotsInRange(b.start_time.slice(0, 5), b.end_time.slice(0, 5)));
             } else if (!hasAnyAvailabilityConfigured) {
               // Terapeuta sem nenhuma janela cadastrada é bloqueado por padrão:
               // não sugere horário até a Supervisão cadastrar a disponibilidade.
@@ -988,9 +980,9 @@ export function PlanForm({
                     onChange={(e) => updateGridRow(row.id, "shift", e.target.value as "MANHA" | "TARDE" | "NOITE")}
                     className="input"
                   >
-                    {(!lockedAvailability || lockedAvailability.shifts.includes("MANHA")) && <option value="MANHA">Manhã (08:00 - 12:00 • 40min)</option>}
-                    {(!lockedAvailability || lockedAvailability.shifts.includes("TARDE")) && <option value="TARDE">Tarde (13:00 - 17:00 • 40min)</option>}
-                    {(!lockedAvailability || lockedAvailability.shifts.includes("NOITE")) && <option value="NOITE">Noite (17:00 - 21:00 • 40min)</option>}
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("MANHA")) && <option value="MANHA">Manhã (08:00 - 12:00 • {sessionMinutes}min)</option>}
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("TARDE")) && <option value="TARDE">Tarde (13:00 - 17:00 • {sessionMinutes}min)</option>}
+                    {(!lockedAvailability || lockedAvailability.shifts.includes("NOITE")) && <option value="NOITE">Noite (17:00 - 21:00 • {sessionMinutes}min)</option>}
                   </select>
                 </div>
 
@@ -1044,14 +1036,14 @@ export function PlanForm({
               <div className="mt-2.5 pt-2.5 border-t border-paper-line">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft flex items-center gap-1">
-                    <span>⏱️</span> Horários Fatiados em Sessões de 40 Minutos ({row.shift === "MANHA" ? "Manhã" : row.shift === "TARDE" ? "Tarde" : "Noite"})
+                    <span>⏱️</span> Horários Fatiados em Sessões de {sessionMinutes} Minutos ({row.shift === "MANHA" ? "Manhã" : row.shift === "TARDE" ? "Tarde" : "Noite"})
                   </span>
                   <span className="text-[10px] text-status-positive-text bg-status-positive-soft border border-status-positive px-2 py-0.5 rounded font-bold">
-                    Duração da Sessão: 40 minutos
+                    Duração da Sessão: {sessionMinutes} minutos
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {generate40MinSlotsForShift(row.shift).map((slotStr) => {
+                  {generateSlotsForShift(row.shift, sessionMinutes).map((slotStr) => {
                     const isSelected = row.preferredSlot === slotStr;
                     return (
                       <button
@@ -1063,7 +1055,7 @@ export function PlanForm({
                             ? "bg-chart text-white border-chart shadow-sm font-bold ring-2 ring-chart/30"
                             : "bg-white text-ink-soft border-paper-line-strong hover:bg-paper hover:text-ink"
                         }`}
-                        title={isSelected ? "Slot de 40min preferencial selecionado" : "Clique para fixar este slot de 40min como preferencial"}
+                        title={isSelected ? `Slot de ${sessionMinutes}min preferencial selecionado` : `Clique para fixar este slot de ${sessionMinutes}min como preferencial`}
                       >
                         {isSelected ? "★ " : ""}{slotStr}
                       </button>
@@ -1109,6 +1101,7 @@ export function PlanForm({
           validUntil={validUntilStr}
           onOpenPrintModal={() => setShowPrintModal(true)}
           onUpdateSession={handleUpdateSession}
+          sessionMinutes={sessionMinutes}
         />
       )}
 
