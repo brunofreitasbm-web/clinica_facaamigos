@@ -5,7 +5,9 @@
 
 export type LinkifyPart = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
 
-const URL_RE = /\b(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com\.br|org\.br|gov\.br|com|org|net|br)(?:\/[^\s]*)?/gi;
+// Com https:// qualquer domínio vale (ex.: g.page/r/.../review); sem ele, só domínios conhecidos.
+const URL_RE =
+  /\bhttps?:\/\/[^\s]+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com\.br|org\.br|gov\.br|com|org|net|br)\b(?:\/[^\s]*)?/gi;
 const TRAILING_PUNCT = /[.,;:!?)\]"'»]+$/;
 
 export function linkify(text: string): LinkifyPart[] {

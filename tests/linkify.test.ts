@@ -32,3 +32,17 @@ test("nunca gera link que não seja http(s)", () => {
     if (p.kind === "link") assert.match(p.href, /^https?:\/\//);
   }
 });
+
+test("link https de qualquer domínio, como o de avaliação do Google", () => {
+  const parts = linkify("É só abrir https://g.page/r/CUpdqF5yECeVEBM/review e escrever.");
+  assert.deepEqual(parts[1], {
+    kind: "link",
+    text: "https://g.page/r/CUpdqF5yECeVEBM/review",
+    href: "https://g.page/r/CUpdqF5yECeVEBM/review",
+  });
+  assert.deepEqual(parts[2], { kind: "text", text: " e escrever." });
+});
+
+test("@facaamigos.belem não vira link", () => {
+  assert.ok(linkify("marquem @facaamigos.belem no Instagram").every((p) => p.kind === "text"));
+});
