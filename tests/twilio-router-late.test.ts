@@ -250,6 +250,15 @@ test("1.45: conversa já ligada ao IASEP (plano detectado) também recebe o avis
   assert.equal(res.intent, "aviso_agenda_iasep");
 });
 
+test("1.45: conversa ligada ao IASEP recebe o aviso mesmo escolhendo uma opção do menu", async () => {
+  arrange({ conversation: { id: "c1", insurer_id: "ins-1" } as never });
+  harness.db.on("insurers", "select", { data: { name: "IASEP" } });
+  harness.impl.processWelcomeMenuStep = async () => ({ handled: true, intent: "menu_outros", replyMessage: "outros" });
+  const res = await route({ from: FROM, body: "Outros assuntos", listId: "menu_outros" });
+  assert.equal(res.intent, "aviso_agenda_iasep");
+  assert.equal(invokedNames().includes("processWelcomeMenuStep"), false);
+});
+
 // Última mensagem do bot com este intent; a clínica respondeu há pouco (sem menu de boas-vindas).
 function lastBotIntentIs(intent: string) {
   harness.db.on("messages", "select", (call) => {

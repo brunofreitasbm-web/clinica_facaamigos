@@ -6,6 +6,8 @@ import {
   IASEP_NOTICE_REPLY,
   IASEP_WAITLIST_ASK_INTENT,
   decideIasepWaitlistStep,
+  decideIasepWaitlistStepFromRecent,
+  iasepDraftsOutsideWaitlist,
   isIasepInsurerName,
   isIasepNoticeActive,
   mentionsIasep,
@@ -50,4 +52,31 @@ test("lista de espera: 1 (ou o texto do aviso antigo) pede os dados; a resposta 
   assert.equal(decideIasepWaitlistStep(IASEP_WAITLIST_ASK_INTENT, "   "), null);
   assert.equal(decideIasepWaitlistStep("menu_inicial", "1"), null);
   assert.equal(decideIasepWaitlistStep(null, "lista de espera"), null);
+});
+
+test("1 tardio: vale se só o FAQ ou a IA responderam entre o aviso e o 1", () => {
+  assert.equal(decideIasepWaitlistStepFromRecent([IASEP_NOTICE_INTENT], "1"), "ask");
+  assert.equal(decideIasepWaitlistStepFromRecent(["faq_outro", IASEP_NOTICE_INTENT], "1"), "ask");
+  assert.equal(decideIasepWaitlistStepFromRecent(["faq_outro", "ia_indisponivel", IASEP_NOTICE_INTENT], "lista de espera"), "ask");
+  assert.equal(decideIasepWaitlistStepFromRecent([IASEP_WAITLIST_ASK_INTENT, IASEP_NOTICE_INTENT], "Maria, 5 anos"), "register");
+});
+
+test("1 tardio: outro fluxo no meio encerra a chance e texto comum não entra na lista", () => {
+  assert.equal(decideIasepWaitlistStepFromRecent(["oferta_primeira_avaliacao", IASEP_NOTICE_INTENT], "1"), null);
+  assert.equal(decideIasepWaitlistStepFromRecent(["menu_inicial", IASEP_NOTICE_INTENT], "1"), null);
+  assert.equal(decideIasepWaitlistStepFromRecent(["faq_outro", IASEP_NOTICE_INTENT], "qual o endereço?"), null);
+  assert.equal(decideIasepWaitlistStepFromRecent(["faq_outro"], "1"), null);
+  assert.equal(decideIasepWaitlistStepFromRecent([], "1"), null);
+});
+
+test("alerta: conta rascunho do IASEP fora da lista, uma vez por telefone", () => {
+  const drafts = [
+    { source_phone: "+5591988887777", complaint_hint: "Plano IASEP, quer fono" },
+    { source_phone: "5591988887777", complaint_hint: "IASEP de novo" },
+    { source_phone: "+5591911112222", insurer_name: "IASEP" },
+    { source_phone: "+5591933334444", complaint_hint: "Unimed" },
+    { source_phone: "+5591955556666", complaint_hint: "iasep" },
+  ];
+  const out = iasepDraftsOutsideWaitlist(drafts, ["5591955556666"]);
+  assert.deepEqual(out.map((d) => d.source_phone), ["+5591988887777", "+5591911112222"]);
 });

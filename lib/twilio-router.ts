@@ -434,7 +434,7 @@ const iasepWaitlistStage: Stage = {
       IASEP_WAITLIST_DONE_INTENT,
       IASEP_WAITLIST_DONE_REPLY,
       IASEP_WAITLIST_PLAN,
-      decideIasepWaitlistStep,
+      decideIasepWaitlistStepFromRecent,
     } = await import("./iasep-agenda-notice-pure");
 
     const { data: last } = await ctx.supabase
@@ -444,8 +444,10 @@ const iasepWaitlistStage: Stage = {
       .eq("direction", "outbound")
       .eq("sender_type", "bot")
       .order("sent_at", { ascending: false })
-      .limit(1);
-    const step = decideIasepWaitlistStep((last?.[0]?.intent as string | null | undefined) ?? null, ctx.input.body);
+      .limit(3);
+    // Olha as 3 últimas: o "1" ainda vale se o FAQ ou a IA responderam algo entre o aviso e ele.
+    const recent = ((last ?? []) as { intent?: string | null }[]).map((m) => m.intent ?? null);
+    const step = decideIasepWaitlistStepFromRecent(recent, ctx.input.body);
     if (!step) return;
     if (step === "ask") return { intent: IASEP_WAITLIST_ASK_INTENT, replyMessage: IASEP_WAITLIST_ASK_REPLY };
 
@@ -612,14 +614,17 @@ const CENTRAL_STAGES: Stage[] = [
   humanHandlingStage,
   botEnabledStage,
   audioStage,
+  // IASEP vem antes do menu (21/12/2026): quem tem a conversa ligada ao IASEP e escolhe
+  // uma opção do menu também precisa receber o aviso e a lista de espera, em vez de cair
+  // em "outros assuntos" e parar em Novos contatos. Fica depois do gate humano e da
+  // chave-geral, então não fala por cima da equipe.
+  iasepWaitlistStage,
+  iasepNoticeStage,
   welcomeMenuStage,
 ];
 
 const BOT_STAGES: Stage[] = [
-  // IASEP vem antes dos bots de fluxo (faltas, pré-anamnese, anamnese): quem está no meio
-  // da anamnese, como paciente já cadastrado, também precisa saber que a agenda está lotada.
-  iasepWaitlistStage,
-  iasepNoticeStage,
+  // O IASEP (aviso e lista de espera) roda na Central, antes do menu e destes bots de fluxo.
   absenceStage,
   preAnamnesisStage,
   anamnesisStage,
