@@ -48,7 +48,7 @@ export default async function FinanceiroHubDrePage({
           <KpiCard
             label="Receita operacional total"
             value={currency.format(totalReceita)}
-            caption="Playground + Circuito + Clínica, no mês"
+            caption="Lojas + Clínica, no mês"
             comparison={computeVariation(totalReceita, previousReceita, { reference: "mês anterior" })}
           />
           <KpiCard
@@ -98,7 +98,7 @@ export default async function FinanceiroHubDrePage({
             </tbody>
           </table>
           <p className="card-body pt-4" style={{ opacity: 0.75 }}>
-            Playground e Circuito: receita e custo direto vêm ao vivo do sistema de caixa (PDV); despesas
+            Lojas: a receita vem ao vivo do sistema de caixa (PDV); custos diretos, despesas
             operacionais, impostos, depreciação e ajustes vêm de{" "}
             <a href={`/gestor/financeiro-hub/lancamentos?mes=${competenceMonth}`}>Lançamentos Manuais</a>. Clínica:
             receita (convênio + particular), repasse a terapeutas e despesas operacionais vêm ao vivo de

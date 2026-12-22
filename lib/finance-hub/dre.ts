@@ -1,5 +1,6 @@
 import { listFinUnits, getMonthlyEntries } from "./repo";
 import { getPosUnitMonthlyFigures } from "./pos-data";
+import { isPosUnitSlug } from "./pos-units";
 import { getClinicaMonthlyFigures } from "./clinica-data";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { FinUnit, FinMonthlyEntry } from "./types";
@@ -50,13 +51,15 @@ const emptyEntry = (unitId: string, competenceMonth: string): FinMonthlyEntry =>
 });
 
 /**
- * Consolida DRE + insumos de Fluxo de Caixa das 3 unidades num único
+ * Consolida DRE + insumos de Fluxo de Caixa das unidades num único
  * fetch. `supabase` precisa ser o cliente autenticado (lib/supabase/server)
  * do usuário — é ele quem lê fa_fin_* (RLS) e as tabelas da clínica.
  */
 export async function getConsolidatedFinancials(supabase: Supa, competenceMonth: string): Promise<UnitDreRow[]> {
-  const units = await listFinUnits(supabase);
-  const manualEntries = await getMonthlyEntries(supabase, competenceMonth);
+  const [units, manualEntries] = await Promise.all([
+    listFinUnits(supabase),
+    getMonthlyEntries(supabase, competenceMonth),
+  ]);
   const manualByUnit = new Map(manualEntries.map((e) => [e.unit_id, e]));
 
   const rows = await Promise.all(
@@ -64,7 +67,9 @@ export async function getConsolidatedFinancials(supabase: Supa, competenceMonth:
       const manual = manualByUnit.get(unit.id) ?? emptyEntry(unit.id, competenceMonth);
 
       if (unit.fonte === "pos_live") {
-        const figures = await getPosUnitMonthlyFigures(unit.slug as "playground" | "circuito", competenceMonth);
+        const figures = isPosUnitSlug(unit.slug)
+          ? await getPosUnitMonthlyFigures(unit.slug, competenceMonth)
+          : { disponivel: false as const, motivo: "loja sem ligação com o caixa" };
         if (!figures.disponivel) {
           return {
             unit,
