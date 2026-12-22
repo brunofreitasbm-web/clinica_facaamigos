@@ -40,16 +40,21 @@ export function adminBroadcastAuthorDeps(
       return (data?.family_broadcast_author_id as string | null) ?? null;
     },
     createAuthUser: async () => {
+      const email = `mural-${clinicId}@equipe.invalid`;
       const { data, error } = await admin.auth.admin.createUser({
-        email: `mural-${clinicId}@equipe.invalid`,
+        email,
         password: randomUUID() + randomUUID(),
         email_confirm: true,
       });
-      if (error || !data.user) throw new Error(error?.message ?? "Não foi possível criar o autor do mural.");
-      return data.user.id;
+      if (!error && data.user) return data.user.id;
+      // Sobra de uma tentativa interrompida: o usuário já existe, então é reaproveitado.
+      const { data: leftover } = await db.from("profiles").select("id").eq("email", email).maybeSingle();
+      if (leftover?.id) return leftover.id as string;
+      throw new Error(error?.message ?? "Não foi possível criar o autor do mural.");
     },
     createProfile: async (userId) => {
-      const { error } = await db.from("profiles").insert({
+      // upsert: o gatilho handle_new_auth_user já cria um perfil "terapeuta" ativo para todo usuário novo.
+      const { error } = await db.from("profiles").upsert({
         id: userId,
         clinic_id: clinicId,
         role: "faturamento",
