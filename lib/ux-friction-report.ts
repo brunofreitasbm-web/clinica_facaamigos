@@ -99,6 +99,7 @@ const ROUTE_WORDS: Record<string, string> = {
   nps: "NPS",
   metas: "Metas",
   maturidade: "Maturidade",
+  plano: "Plano 2027",
   "facilidade-de-uso": "Facilidade de uso",
 };
 
