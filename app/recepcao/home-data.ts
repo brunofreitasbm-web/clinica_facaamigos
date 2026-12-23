@@ -6,6 +6,7 @@ import { loadDaySessions } from "./home-day-sessions";
 import { loadHomeGuides } from "./home-guides";
 import { loadHomeQueue } from "./home-queue";
 import { buildRoomsNow, buildDayLog } from "./home-panels";
+import { loadFamilyHealthAlerts } from "./family-health";
 
 export async function loadReceptionHome(requestedDate: string | undefined) {
   const supabase = await createClient();
@@ -19,7 +20,7 @@ export async function loadReceptionHome(requestedDate: string | undefined) {
   const fifteenDaysStr = civilDateInTimeZone(new Date(now.getTime() + 15 * 86_400_000), CLINIC_TIMEZONE);
 
   const catalogPromise = loadHomeCatalog(supabase);
-  const [catalog, { appointments, sessions, guardiansByPatient }, { guidesByPatient, expiringRows, abaBalanceByPatient }, queue] =
+  const [catalog, { appointments, sessions, guardiansByPatient }, { guidesByPatient, expiringRows, abaBalanceByPatient }, queue, familyHealth] =
     await Promise.all([
       catalogPromise,
       loadDaySessions(supabase, dayStart, dayEnd),
@@ -33,6 +34,7 @@ export async function loadReceptionHome(requestedDate: string | undefined) {
         ),
       ),
       loadHomeQueue(supabase, day, today),
+      loadFamilyHealthAlerts(supabase),
     ]);
 
   return {
@@ -49,6 +51,7 @@ export async function loadReceptionHome(requestedDate: string | undefined) {
     expiringRows,
     abaBalanceByPatient,
     ...queue,
+    familyHealth,
     roomsNow: buildRoomsNow(catalog.rooms, appointments, now),
     log: buildDayLog(appointments),
   };

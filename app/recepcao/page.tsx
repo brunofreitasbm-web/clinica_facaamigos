@@ -53,6 +53,7 @@ export default async function RecepcaoPage({
     expiringRows,
     abaBalanceByPatient,
     otherPendingItems,
+    familyHealth,
     novasFamiliasCount,
     chegadasPendingCount,
     roomsNow,
@@ -130,6 +131,7 @@ export default async function RecepcaoPage({
           </div>
 
           <PrecisaDeVoce
+            healthAlerts={familyHealth}
             counts={{
               chegadas: chegadasPendingCount ?? 0,
               familias: novasFamiliasCount,

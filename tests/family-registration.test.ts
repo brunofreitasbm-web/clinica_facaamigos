@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import {
   familyGaps,
   familyMark,
+  canInvite,
   groupFamilies,
   parseFamilyRegistration,
   realEmail,
   NO_VALUE,
 } from "../lib/family-registration-pure.ts";
+import { buildInviteEmail } from "../lib/family-invite-pure.ts";
 
 const full = {
   email: "mae@exemplo.com",
@@ -86,4 +88,34 @@ test("groupFamilies: um responsável por linha, com todas as crianças e sem e-m
   assert.deepEqual(rows[0].children.map((c) => c.id), ["c1", "c2"]);
   assert.equal(rows[0].lastLoginAt, "2026-12-01T00:00:00Z");
   assert.deepEqual(rows[0].gaps, ["address", "medication"]);
+});
+
+test("parseFamilyRegistration: caixas de irmãos e de aceite de saúde", () => {
+  assert.deepEqual(parseFamilyRegistration({ siblings: "on", health_consent: "on" }), {
+    ok: true,
+    data: { apply_address_to_siblings: "true", health_consent: "true" },
+  });
+});
+
+test("canInvite: pendência, e-mail, acesso ativo, em atendimento e sem convite recente", () => {
+  const link = {
+    profileId: null, name: "Ana", phone: "91", email: "ana@exemplo.com", cpf: null, rg: null,
+    lastLoginAt: null, active: null, guardianId: "g1", invitedAt: null,
+    patient: { id: "c1", name: "Bia", status: "ativo", address: {}, medication: null, allergies: null, comorbidities: null },
+  };
+  const now = new Date("2026-12-23T12:00:00Z");
+  const row = (over: object) => groupFamilies([{ ...link, ...over }])[0];
+  assert.equal(canInvite(row({}), now), true);
+  assert.equal(canInvite(row({ email: null }), now), false);
+  assert.equal(canInvite(row({ active: false }), now), false);
+  assert.equal(canInvite(row({ invitedAt: "2026-12-20T12:00:00Z" }), now), false);
+  assert.equal(canInvite(row({ invitedAt: "2026-12-10T12:00:00Z" }), now), true);
+  assert.equal(canInvite(row({ patient: { ...link.patient, status: "alta" } }), now), false);
+});
+
+test("buildInviteEmail: chama pelo primeiro nome, escapa HTML e não cita saúde", () => {
+  const mail = buildInviteEmail({ guardianName: "Ana <b>", url: "https://x.test/login?perfil=familia" });
+  assert.match(mail.text, /^Olá, Ana!/);
+  assert.match(mail.text, /https:\/\/x\.test\/login\?perfil=familia/);
+  assert.doesNotMatch(mail.text, /alergia|medicação/i);
 });

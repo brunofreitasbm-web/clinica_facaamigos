@@ -3,9 +3,10 @@ import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
-import { FAMILY_GAP_LABEL } from "@/lib/family-registration-pure";
+import { canInvite, FAMILY_GAP_LABEL } from "@/lib/family-registration-pure";
 import { getFamilyRows } from "./data";
 import { AccessToggle } from "./access-toggle";
+import { InviteButton } from "./invite-button";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,8 @@ export default async function FamiliasPage({ searchParams }: { searchParams: Pro
   const page = Math.min(pages, Math.max(1, Number(pagina) || 1));
   const rows = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pendingCount = all.filter((f) => f.gaps.length > 0).length;
+  const now = new Date();
+  const invitable = all.filter((f) => canInvite(f, now)).length;
 
   const href = (next: Search) => {
     const params = new URLSearchParams(
@@ -62,6 +65,9 @@ export default async function FamiliasPage({ searchParams }: { searchParams: Pro
           >
             Só com pendências ({pendingCount} de {all.length})
           </Link>
+          {invitable > 0 && (
+            <InviteButton familyKey={null} count={invitable} label={`Convidar ${invitable} por e-mail`} />
+          )}
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-paper-line bg-paper-panel shadow-sm">
@@ -107,6 +113,12 @@ export default async function FamiliasPage({ searchParams }: { searchParams: Pro
                           {f.children.length > 1 ? `Cadastro de ${c.name.split(" ")[0]}` : "Abrir cadastro"}
                         </Link>
                       ))}
+                      {canInvite(f, now) && <InviteButton familyKey={f.key} label="Convidar" />}
+                      {f.invitedAt && (
+                        <span className="text-xs text-ink-faint">
+                          Convidada em {new Date(f.invitedAt).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE })}
+                        </span>
+                      )}
                       {f.profileId && f.active !== null && (
                         <details className="relative">
                           <summary className="btn btn-ghost cursor-pointer list-none text-xs">Mais ações</summary>
