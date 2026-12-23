@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { saveFamilyRegistration } from "@/lib/family-registration";
 import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 import { isAnamneseRealizada } from "@/lib/portal-metodo-pure";
 
@@ -47,7 +48,7 @@ export async function claimWelcomeCoupon(patientId: string, rawEmail: string): P
   }
 
   if (!guardian.email) {
-    await supabase.from("guardians").update({ email }).eq("id", guardian.id);
+    await saveFamilyRegistration(supabase, patientId, { email });
   }
   revalidatePath("/familia");
   return { success: true };

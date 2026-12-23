@@ -6,6 +6,8 @@ import { Pencil } from "lucide-react";
 import { EditBasicsForm, type PatientAddress } from "./gestao/edit-basics-form";
 import { setEmergencyContact } from "./stage-actions";
 import { GAP_CLASS, type GapKey } from "@/lib/patient-registration-gaps-pure";
+import { familyMark, type HealthField } from "@/lib/family-registration-pure";
+import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { EDIT_REGISTRATION_EVENT } from "./pendency-list";
 
 type Props = {
@@ -20,6 +22,7 @@ type Props = {
   allergies: string | null;
   comorbidities: string | null;
   entrySource: string | null;
+  familyInformed: unknown;
   address: PatientAddress;
   guardian: { id: string; name: string; phone: string | null; email: string | null } | null;
   emergency: { name: string; phone: string } | null;
@@ -34,7 +37,7 @@ type Props = {
   novaSessaoHref: string;
 };
 
-function Item({ label, value, gap, wide }: { label: string; value: string | null | undefined; gap?: boolean; wide?: boolean }) {
+function Item({ label, value, gap, wide, note }: { label: string; value: string | null | undefined; gap?: boolean; wide?: boolean; note?: string | null }) {
   return (
     <div className={wide ? "col-span-2" : ""}>
       <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{label}</span>
@@ -43,6 +46,7 @@ function Item({ label, value, gap, wide }: { label: string; value: string | null
       ) : (
         <p className="m-0 mt-0.5 break-words text-sm font-medium text-ink">{value}</p>
       )}
+      {note && <p className="m-0 text-xs text-ink-faint">{note}</p>}
     </div>
   );
 }
@@ -78,6 +82,10 @@ export function RegistrationSection(p: Props) {
   }, []);
   const [isPending, startTransition] = useTransition();
   const has = (k: GapKey) => p.gaps.includes(k);
+  const byFamily = (field: HealthField) => {
+    const at = familyMark(p.familyInformed, field, p[field]);
+    return at ? `Informado pela família em ${new Date(at).toLocaleDateString("pt-BR", { timeZone: CLINIC_TIMEZONE, day: "2-digit", month: "2-digit" })}` : null;
+  };
   const count = (...keys: GapKey[]) => keys.filter(has).length;
   const a = p.address;
   const missingAddress = (
@@ -206,9 +214,9 @@ export function RegistrationSection(p: Props) {
           </Card>
 
           <Card title="Saúde e plano" gapCount={count("comorbidities", "medication", "allergies", "plan")}>
-            <Item label="Comorbidades" value={p.comorbidities} gap={has("comorbidities")} wide />
-            <Item label="Medicação e uso" value={p.medication} gap={has("medication")} wide />
-            <Item label="Alergias" value={p.allergies} gap={has("allergies")} wide />
+            <Item label="Comorbidades" value={p.comorbidities} gap={has("comorbidities")} note={byFamily("comorbidities")} wide />
+            <Item label="Medicação e uso" value={p.medication} gap={has("medication")} note={byFamily("medication")} wide />
+            <Item label="Alergias" value={p.allergies} gap={has("allergies")} note={byFamily("allergies")} wide />
             <div className="col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Plano de saúde</span>
               {has("plan") && (

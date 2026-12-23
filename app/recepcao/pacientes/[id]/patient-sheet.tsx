@@ -60,9 +60,12 @@ export async function PatientSheet({ id, secao }: { id: string; secao: PatientSh
   if (patient.status === "interessado") redirect("/recepcao/pacientes/pendencias");
 
   // O registro de acesso (LGPD) continua aguardado antes de a ficha ser renderizada.
-  const [, { data: guardians }, { insurance: activeInsurance, activeAuthorization }, { data: documents }, { data: insuranceRows }, queueData] =
+  const [, { data: informedRow }, { data: guardians }, { insurance: activeInsurance, activeAuthorization }, { data: documents }, { data: insuranceRows }, queueData] =
     await Promise.all([
       logRecordAccess(supabase, id, "prontuario", user?.id),
+      // Separada da consulta principal: se falhar, a ficha abre sem a marca.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase as any).from("patients").select("family_informed").eq("id", id).maybeSingle(),
       supabase
         .from("guardians")
         .select("id, full_name, phone, email, is_emergency_contact, is_financial")
@@ -137,6 +140,7 @@ export async function PatientSheet({ id, secao }: { id: string; secao: PatientSh
         allergies={patient.allergies}
         comorbidities={patient.comorbidities}
         entrySource={patient.entry_source}
+        familyInformed={informedRow?.family_informed ?? null}
         address={{
           cep: patient.address_cep,
           logradouro: patient.address_logradouro,

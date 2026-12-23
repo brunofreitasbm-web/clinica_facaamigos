@@ -9,6 +9,9 @@ export const ROLES = [
 
 export type Role = (typeof ROLES)[number];
 
+/** Papéis de equipe: famílias têm tela própria (Cadastros > Famílias), não entram em Colaboradores. */
+export const STAFF_ROLES = ROLES.filter((r) => r !== "responsavel");
+
 export const ROLE_LABEL: Record<Role, string> = {
   gestor: "Gestor",
   supervisor: "Supervisão",

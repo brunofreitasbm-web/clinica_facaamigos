@@ -419,6 +419,9 @@ export async function verifyFamilyOtp(
     .update({ portal_first_login_at: new Date().toISOString() })
     .eq("id", guardian.id)
     .is("portal_first_login_at", null);
+  // Último login, mostrado em Gestão > Famílias. Chamada separada: se falhar, o 1º acesso continua gravado.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (admin as any).from("guardians").update({ portal_last_login_at: new Date().toISOString() }).eq("id", guardian.id);
 
   const supabase = await createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({

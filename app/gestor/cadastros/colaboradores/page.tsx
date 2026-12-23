@@ -37,6 +37,7 @@ export default async function ColaboradoresPage() {
     )
     .eq("clinic_id", clinicId)
     .eq("hidden_in_app", false)
+    .neq("role", "responsavel") // famílias ficam em Cadastros > Famílias, com o e-mail real
     .order("full_name");
 
   if (profilesError) {
