@@ -17,7 +17,6 @@ const SECTIONS: { label: string; exact?: boolean; items: readonly SubNavItem[] }
       { key: "inteligencia", label: "Indicadores (BI)", href: "/gestor/inteligencia" },
       { key: "plano", label: "Plano 2027", href: "/gestor/plano" },
       { key: "nps", label: "Satisfação (NPS)", href: "/gestor/nps" },
-      { key: "enquetes", label: "Enquetes das famílias", href: "/gestor/enquetes" },
     ],
   },
   {
