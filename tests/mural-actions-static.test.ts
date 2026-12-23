@@ -17,5 +17,5 @@ test("app/gestor/mural/actions.ts: toda ação exportada começa com requireStaf
     const head = src.slice(m.index, m.index + 400);
     assert.match(head, /await requireStaff\(\["gestor", "supervisor"\]\)/, `${m[1]} sem requireStaff(["gestor", "supervisor"])`);
   }
-  assert.equal(n, 6);
+  assert.equal(n, 8);
 });
