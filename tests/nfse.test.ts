@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 import forge from "node-forge";
 import { SignedXml } from "xml-crypto";
 import { expect } from "./helpers/expect.ts";
-import { abrirCertificado, assinarDps, montarDps, type DadosDps } from "../lib/nfse/dps.ts";
+import { abrirCertificado, AMBIENTE, assinarDps, montarDps, type DadosDps } from "../lib/nfse/dps.ts";
 import { cifrar, dadosDoCertificado, decifrar } from "../lib/nfse/config.ts";
 import { lerResposta } from "../lib/nfse/transporte.ts";
 
@@ -40,7 +40,7 @@ describe("DPS da clínica", () => {
   it("usa serviço de saúde, sem grupo de evento, com o dia local de Belém", () => {
     const { xml, id } = montarDps(dados);
     expect(id).toBe("DPS150140222216119700018300001000000000000007");
-    expect(xml.includes("<tpAmb>2</tpAmb>")).toBe(true);
+    expect(xml.includes(`<tpAmb>${AMBIENTE === "PRODUCAO" ? "1" : "2"}</tpAmb>`)).toBe(true);
     expect(xml.includes("<dCompet>2026-12-07</dCompet>")).toBe(true);
     expect(xml.includes("<cTribNac>040801</cTribNac>")).toBe(true);
     expect(xml.includes("<vServ>1690.00</vServ>")).toBe(true);
