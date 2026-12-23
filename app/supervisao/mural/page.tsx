@@ -1,5 +1,22 @@
-// Supervisão > Escala e rotina > Mural da família: a mesma tela do gestor (calendário
-// geral e trilha de boas-vindas), liberada à supervisão pelo dono do projeto em 21/12/2026.
-export { default } from "@/app/gestor/mural/page";
+import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
+import { parseMuralTab } from "@/lib/mural-supervisao-pure";
+import { loadMuralSupervisaoData } from "@/lib/mural-supervisao-data";
+import { MuralHub } from "@/app/gestor/mural/mural-hub";
 
 export const dynamic = "force-dynamic";
+
+export default async function SupervisaoMuralPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string }>;
+}) {
+  const [{ aba }, data] = await Promise.all([searchParams, loadMuralSupervisaoData()]);
+
+  return (
+    <PageContainer>
+      <PageHeader title="Mural da família" hideTitle />
+      <MuralHub module="supervisao" initialTab={parseMuralTab(aba)} data={data} />
+    </PageContainer>
+  );
+}
