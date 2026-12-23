@@ -5,6 +5,7 @@ import { SectionSidebar } from "@/components/section-sidebar";
 // app/gestor/configuracoes/config-sidebar.tsx).
 const SIDEBAR_ITEMS = [
   { group: "Pessoas", key: "colaboradores", label: "Colaboradores e contas", href: "/gestor/cadastros/colaboradores" },
+  { group: "Pessoas", key: "familias", label: "Famílias", href: "/gestor/cadastros/familias" },
   { group: "Pessoas", key: "especialidades", label: "Especialidades", href: "/gestor/cadastros/especialidades" },
   { group: "Atendimento", key: "convenios", label: "Planos de saúde", href: "/gestor/cadastros/convenios" },
   { group: "Atendimento", key: "tipos-atendimento", label: "Tipos de atendimento", href: "/gestor/cadastros/tipos-atendimento" },

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createStaff, updateStaffProfile } from "./actions";
-import { ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
+import { STAFF_ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { useToast } from "@/components/toast-provider";
 import { formatCpfMask } from "@/lib/masks";
 import { PasswordStrengthChecklist } from "@/components/password-strength-checklist";
@@ -177,7 +177,7 @@ export function StaffDialog({ isOpen, onClose, staffToEdit }: StaffDialogProps) 
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
               >
-                {ROLES.map((r) => (
+                {STAFF_ROLES.map((r) => (
                   <option key={r} value={r}>{ROLE_LABEL[r]}</option>
                 ))}
               </select>

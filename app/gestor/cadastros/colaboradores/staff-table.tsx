@@ -9,7 +9,7 @@ import {
   Copy,
 } from "lucide-react";
 import { toggleStaffActive, resetStaffPassword, resetSignaturePin, deleteStaff, changeStaffRole } from "./actions";
-import { ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
+import { STAFF_ROLES, ROLE_LABEL, type Role } from "@/lib/roles";
 import { StaffDialog } from "./staff-dialog";
 import { useToast } from "@/components/toast-provider";
 import { formatCouncil } from "./council";
@@ -173,7 +173,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
             }}
           >
             <option value="all">Todos os papéis</option>
-            {ROLES.map((r) => (
+            {STAFF_ROLES.map((r) => (
               <option key={r} value={r}>{ROLE_LABEL[r]}</option>
             ))}
           </select>
@@ -263,7 +263,7 @@ export function StaffTable({ staff }: { staff: StaffRow[] }) {
                       });
                     }}
                   >
-                    {ROLES.map((r) => (
+                    {STAFF_ROLES.map((r) => (
                       <option key={r} value={r}>{ROLE_LABEL[r]}</option>
                     ))}
                   </select>

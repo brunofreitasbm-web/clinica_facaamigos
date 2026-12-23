@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { saveFamilyRegistration } from "@/lib/family-registration";
 import { fetchWifiCoupon } from "@/lib/wifi-coupon";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,7 +36,7 @@ export async function claimFamilyCoupon(patientId: string, rawEmail?: string): P
     return { success: false, error: "Não foi possível gerar o cupom agora. Tente de novo ou fale com a recepção." };
   }
   if (!guardian.email) {
-    await supabase.from("guardians").update({ email }).eq("id", guardian.id);
+    await saveFamilyRegistration(supabase, patientId, { email });
   }
   revalidatePath("/familia");
   return { success: true };

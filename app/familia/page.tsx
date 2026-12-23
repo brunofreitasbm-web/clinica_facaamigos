@@ -11,6 +11,7 @@ import { todayInTimeZone, civilDateInTimeZone, zonedDateTimeToUtc, nextCalendarD
 import { currentSurveyPeriod } from "@/lib/survey-period";
 import { DOCUMENT_CATEGORY_LABEL } from "@/lib/document-categories";
 import { getFeedPosts } from "@/lib/feed-posts";
+import { familyGaps } from "@/lib/family-registration-pure";
 import { FamilyPoll } from "./family-poll";
 import { ContactCoordination } from "./contact-coordination";
 import { DocumentOpenButton } from "./document-open-button";
@@ -130,7 +131,9 @@ export default async function FamiliaPage({
   // o id de um paciente de outra família.
   const { data: patients } = await supabase
     .from("patients")
-    .select("id, full_name, photo_storage_path, evaluated_at")
+    .select(
+      "id, full_name, photo_storage_path, evaluated_at, address_cep, address_logradouro, address_numero, address_bairro, address_cidade, address_uf, medication, allergies, comorbidities",
+    )
     .order("full_name");
 
   const { patient: requestedPatientId } = await searchParams;
@@ -232,7 +235,7 @@ export default async function FamiliaPage({
     // Ponte responsável → guardian_id (+ consentimento LGPD/imagem, §3.9)
     supabase
       .from("guardians")
-      .select("id, full_name, phone, email, lgpd_consent_at, image_consent")
+      .select("id, full_name, phone, email, cpf, rg, lgpd_consent_at, image_consent")
       .eq("patient_id", patientId)
       .eq("profile_id", user.id)
       .maybeSingle(),
@@ -479,6 +482,23 @@ export default async function FamiliaPage({
   // é seguro usar a ausência de lgpd_consent_at como gatilho do bloqueio.
   const showLgpdGate = !!guardianRow && !guardianRow.lgpd_consent_at;
 
+  const registrationMissing = guardianRow
+    ? familyGaps({
+        email: guardianRow.email,
+        cpf: guardianRow.cpf,
+        rg: guardianRow.rg,
+        addressCep: patient.address_cep,
+        addressLogradouro: patient.address_logradouro,
+        addressNumero: patient.address_numero,
+        addressBairro: patient.address_bairro,
+        addressCidade: patient.address_cidade,
+        addressUf: patient.address_uf,
+        medication: patient.medication,
+        allergies: patient.allergies,
+        comorbidities: patient.comorbidities,
+      }).length
+    : 0;
+
   const { firstName, isFallback: isPatientNameFallback } = formatPatientDisplayName(patient.full_name);
   const hour = Number(
     new Date().toLocaleString("en-US", { hour: "2-digit", hour12: false, timeZone: CLINIC_TIMEZONE }),
@@ -508,6 +528,19 @@ export default async function FamiliaPage({
           <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 28, lineHeight: 1.2 }}>
             {greetingTitle}
           </div>
+          {guardianRow && (
+            <Link
+              href={`/familia/atualizacao-cadastral?patient=${patientId}`}
+              className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-ink no-underline"
+            >
+              Atualização cadastral
+              {registrationMissing > 0 && (
+                <span className="rounded-full bg-status-pending-soft px-2 py-0.5 text-xs text-status-pending-text">
+                  {registrationMissing === 1 ? "1 informação pendente" : `${registrationMissing} informações pendentes`}
+                </span>
+              )}
+            </Link>
+          )}
           {otherChildren.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
               {otherChildren.map((c) => {
