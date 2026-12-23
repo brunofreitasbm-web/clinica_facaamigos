@@ -17,7 +17,14 @@ export async function saveRegistration(patientId: string, formData: FormData): P
 
   // O vínculo responsável ↔ criança é conferido dentro da função do banco.
   const saved = await saveFamilyRegistration(await createClient(), patientId, parsed.data);
-  if (!saved) return { success: false, error: "Não foi possível salvar. Tente de novo ou fale com a recepção." };
+  if (saved === "consent") {
+    return {
+      success: false,
+      error: "Para informar dados de saúde, marque a autorização.",
+      fields: { health_consent: "Marque a autorização para salvar os dados de saúde." },
+    };
+  }
+  if (saved === "error") return { success: false, error: "Não foi possível salvar. Tente de novo ou fale com a recepção." };
 
   revalidatePath("/familia");
   revalidatePath("/familia/atualizacao-cadastral");

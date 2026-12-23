@@ -28,7 +28,7 @@ export default async function AtualizacaoCadastralPage({ searchParams }: { searc
 
   const { data: guardian } = await supabase
     .from("guardians")
-    .select("full_name, phone, email, cpf, rg, lgpd_consent_at")
+    .select("*")
     .eq("patient_id", patient.id)
     .eq("profile_id", user.id)
     .maybeSingle();
@@ -95,6 +95,8 @@ export default async function AtualizacaoCadastralPage({ searchParams }: { searc
         key={patient.id}
         patientId={patient.id}
         gaps={gaps}
+        hasSiblings={(patients?.length ?? 0) > 1}
+        healthConsentAt={(guardian as { health_consent_at?: string | null }).health_consent_at ?? null}
         values={{
           email: guardian.email ?? "",
           cpf: guardian.cpf ?? "",

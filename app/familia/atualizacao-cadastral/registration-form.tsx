@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast-provider";
 import { formatCpfMask } from "@/lib/masks";
-import { NO_VALUE, type FamilyGap } from "@/lib/family-registration-pure";
+import { HEALTH_CONSENT_TEXT, NO_VALUE, type FamilyGap } from "@/lib/family-registration-pure";
 import { GAP_CLASS } from "@/lib/patient-registration-gaps-pure";
 import { saveRegistration } from "./actions";
 
@@ -35,7 +35,19 @@ const HEALTH: { name: "medication" | "allergies" | "comorbidities"; label: strin
   { name: "comorbidities", label: "Outras condições de saúde", none: "Não tem outra condição" },
 ];
 
-export function RegistrationForm({ patientId, gaps, values }: { patientId: string; gaps: FamilyGap[]; values: Values }) {
+export function RegistrationForm({
+  patientId,
+  gaps,
+  values,
+  hasSiblings,
+  healthConsentAt,
+}: {
+  patientId: string;
+  gaps: FamilyGap[];
+  values: Values;
+  hasSiblings: boolean;
+  healthConsentAt: string | null;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -125,12 +137,48 @@ export function RegistrationForm({ patientId, gaps, values }: { patientId: strin
         </>
       ),
     },
-    { key: "endereco", title: "Endereço", missing: gaps.includes("address"), body: <>{ADDRESS.map(field)}</> },
+    { key: "endereco", title: "Endereço", missing: gaps.includes("address"), body: (
+        <>
+          {ADDRESS.map(field)}
+          {hasSiblings && (
+            <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
+              <input type="checkbox" name="siblings" defaultChecked className="h-5 w-5" />
+              Usar este endereço também para os irmãos
+            </label>
+          )}
+        </>
+      ),
+    },
     {
       key: "saude",
       title: "Saúde da criança",
       missing: HEALTH.some((h) => gaps.includes(h.name)),
-      body: <>{HEALTH.map(health)}</>,
+      body: (
+        <>
+          {HEALTH.map(health)}
+          {healthConsentAt ? (
+            <p className="m-0 text-xs text-ink-soft">
+              Autorização dada em {new Date(healthConsentAt).toLocaleDateString("pt-BR", { timeZone: "America/Belem" })}.{" "}
+              {HEALTH_CONSENT_TEXT}
+            </p>
+          ) : (
+            <label className="flex items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                name="health_consent"
+                className="mt-0.5 h-5 w-5 shrink-0"
+                aria-invalid={!!fieldErrors.health_consent}
+              />
+              <span>
+                {HEALTH_CONSENT_TEXT}
+                {fieldErrors.health_consent && (
+                  <span className="mt-1 block text-xs font-medium text-status-negative-text">{fieldErrors.health_consent}</span>
+                )}
+              </span>
+            </label>
+          )}
+        </>
+      ),
     },
   ].sort((a, b) => Number(b.missing) - Number(a.missing));
 

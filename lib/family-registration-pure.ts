@@ -4,6 +4,10 @@
 import { EMAIL_RE } from "./email-format-pure.ts";
 import { registrationGaps } from "./patient-registration-gaps-pure.ts";
 
+/** Aceite específico para os dados de saúde (texto aprovado pelo dono em 23/12/2026). */
+export const HEALTH_CONSENT_TEXT =
+  "Autorizo a FaçaAmigos a registrar no prontuário os dados de saúde que informo sobre a criança (medicação, alergias e outras condições), usados pela equipe só para o atendimento e a segurança dela. Posso corrigir ou retirar essa autorização falando com a recepção (LGPD, Lei 13.709/2018).";
+
 /** Gravado quando a família marca "Não tem": diferente de vazio, que significa pendente. */
 export const NO_VALUE = "Não tem";
 
@@ -78,7 +82,10 @@ function isValidCpf(digits: string): boolean {
 }
 
 export type FamilyData = Partial<
-  Record<"email" | "cpf" | "rg" | (typeof ADDRESS_FIELDS)[number] | HealthField, string>
+  Record<
+    "email" | "cpf" | "rg" | "apply_address_to_siblings" | "health_consent" | (typeof ADDRESS_FIELDS)[number] | HealthField,
+    string
+  >
 >;
 
 /** Só devolve os campos permitidos e preenchidos: deixar em branco não apaga nada. */
@@ -119,6 +126,9 @@ export function parseFamilyRegistration(
     if (value) data[field] = value;
   }
 
+  if (raw.siblings) data.apply_address_to_siblings = "true";
+  if (raw.health_consent) data.health_consent = "true";
+
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, data };
 }
 
@@ -139,9 +149,12 @@ export type GuardianLink = {
   rg: string | null;
   lastLoginAt: string | null;
   active: boolean | null;
+  guardianId?: string;
+  invitedAt?: string | null;
   patient: {
     id: string;
     name: string;
+    status?: string;
     address: Pick<
       FamilyGapsInput,
       "addressCep" | "addressLogradouro" | "addressNumero" | "addressBairro" | "addressCidade" | "addressUf"
@@ -161,8 +174,21 @@ export type FamilyRow = {
   lastLoginAt: string | null;
   active: boolean | null;
   children: { id: string; name: string }[];
+  guardianIds: string[];
+  invitedAt: string | null;
+  /** Alguma criança ainda em atendimento ou entrando: quem saiu não recebe convite. */
+  current: boolean;
   gaps: FamilyGap[];
 };
+
+const GONE_STATUSES = ["alta", "evadido", "arquivado", "inativo"];
+export const INVITE_INTERVAL_DAYS = 7;
+
+/** Quem pode receber o convite agora: tem pendência e e-mail, acesso ativo e não foi convidado há pouco. */
+export function canInvite(row: FamilyRow, now: Date): boolean {
+  const recent = row.invitedAt && now.getTime() - Date.parse(row.invitedAt) < INVITE_INTERVAL_DAYS * 86_400_000;
+  return row.gaps.length > 0 && !!row.email && row.active !== false && row.current && !recent;
+}
 
 /** Junta as fichas do mesmo responsável (uma por filho): mesma conta, ou mesmo telefone e nome. */
 export function groupFamilies(links: GuardianLink[]): FamilyRow[] {
@@ -201,6 +227,9 @@ export function groupFamilies(links: GuardianLink[]): FamilyRow[] {
       lastLoginAt: group.map((l) => l.lastLoginAt ?? "").sort().at(-1) || null,
       active: first.active,
       children: group.map((l) => ({ id: l.patient.id, name: l.patient.name })),
+      guardianIds: group.flatMap((l) => (l.guardianId ? [l.guardianId] : [])),
+      invitedAt: group.map((l) => l.invitedAt ?? "").sort().at(-1) || null,
+      current: group.some((l) => !GONE_STATUSES.includes(l.patient.status ?? "")),
       gaps: ORDER.filter((g) => gaps.has(g)),
     };
   });
