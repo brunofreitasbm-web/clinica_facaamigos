@@ -24,11 +24,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  interactiveWidget: "resizes-content",
 };
 
 export default function MobileAtendimentoLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex h-dvh min-h-0 flex-1 flex-col overflow-hidden">
       {children}
       <ParticularSaleAlert placement="top" conversationHref={(id) => `/m/atendimento/${id}`} />
     </div>

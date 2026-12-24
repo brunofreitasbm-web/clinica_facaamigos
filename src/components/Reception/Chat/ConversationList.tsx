@@ -315,7 +315,7 @@ export function ConversationList({
 
       <div
         ref={parentRef}
-        className="flex-1 overflow-y-auto h-[calc(100vh-180px)] min-h-0"
+        className="flex-1 overflow-y-auto min-h-0"
         style={{ contain: "strict" }}
       >
         {entries.length > 0 ? (

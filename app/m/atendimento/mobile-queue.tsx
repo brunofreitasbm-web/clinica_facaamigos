@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import Link from "next/link";
 import { Bot, Search, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { HealthPlanBadge } from "@/components/health-plan-badge";
@@ -122,7 +123,14 @@ export function MobileQueue({
         }}
       >
         <div className="flex items-center gap-3" style={{ minHeight: 44 }}>
-          <Logo variant="simbolo" tone="branco" height={26} />
+          <Link
+            href="/recepcao"
+            aria-label="Voltar para a Recepção"
+            title="Voltar para a Recepção"
+            className="flex h-11 w-11 -ml-2 shrink-0 items-center justify-center rounded-full"
+          >
+            <Logo variant="simbolo" tone="branco" height={26} />
+          </Link>
           <h1
             className="min-w-0 flex-1 truncate"
             style={{

@@ -153,7 +153,10 @@ export function MessageInput({
   }, [draft]);
 
   return (
-    <div className="relative border-t border-paper-line-strong p-3 bg-white dark:bg-slate-900">
+    <div
+      className="relative shrink-0 border-t border-paper-line-strong p-3 bg-white dark:bg-slate-900"
+      style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
+    >
       {warningMessage && (
         <div className="mb-2 flex items-center justify-between rounded-md bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
           <span>ℹ️ {warningMessage}</span>
@@ -230,7 +233,8 @@ export function MessageInput({
             <textarea
               ref={inputRef}
               rows={1}
-              className="input max-h-32 flex-1 resize-none text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+              enterKeyHint="send"
+              className="input min-h-[44px]! max-h-32 flex-1 resize-none text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
               placeholder="Digite uma mensagem (Shift+Enter quebra linha)"
               value={draft}
               onChange={(e) => {

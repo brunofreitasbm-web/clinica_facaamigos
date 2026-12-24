@@ -1,7 +1,10 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AtendimentoShell, type ChatbotAdminData } from "./atendimento-shell";
 import { loadAtendimentoData } from "@/lib/atendimento/load-data";
 import { resolveInitialConversationId } from "@/lib/atendimento/chat-deep-link-pure";
+import { resolveMobileAtendimentoRedirect } from "@/lib/atendimento/mobile-device-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import type { ChatbotDashboardStats } from "./chatbot/dashboard-panel";
 import type { DeliveryHistoryRow } from "./chatbot/chatbot-panel";
@@ -171,9 +174,19 @@ export default async function AtendimentoPage({
   searchParams,
 }: {
   // Link direto para uma conversa: ?c=<id> ou ?tel=<telefone> (usado por Autorizações e Pendências).
-  searchParams: Promise<{ c?: string | string[]; tel?: string | string[] }>;
+  // ?view=desktop mantém a versão desktop mesmo em celular.
+  searchParams: Promise<{ c?: string | string[]; tel?: string | string[]; view?: string | string[] }>;
 }) {
-  const params = await searchParams;
+  const [params, reqHeaders] = await Promise.all([searchParams, headers()]);
+  const mobileTarget = resolveMobileAtendimentoRedirect(
+    {
+      userAgent: reqHeaders.get("user-agent"),
+      secChUaMobile: reqHeaders.get("sec-ch-ua-mobile"),
+    },
+    params,
+  );
+  if (mobileTarget) redirect(mobileTarget);
+
   const supabase = await createClient();
   const atendimentoData = loadAtendimentoData(supabase);
 
