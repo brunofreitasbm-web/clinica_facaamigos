@@ -363,8 +363,8 @@ export function AtendimentoShell({
         ) : (
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             <div
-              className={`min-h-0 w-full border-b border-paper-line-strong md:block md:w-80 md:border-b-0 md:border-r ${
-                mobileView === "chat" ? "hidden" : "block"
+              className={`min-h-0 w-full flex-1 flex-col border-b border-paper-line-strong md:flex md:w-80 md:flex-none md:border-b-0 md:border-r ${
+                mobileView === "chat" ? "hidden" : "flex"
               }`}
             >
               <ConversationList
@@ -384,10 +384,10 @@ export function AtendimentoShell({
             </div>
 
             <div
-              className={`min-h-[60vh] flex-1 flex-col md:flex md:min-h-0 ${mobileView === "chat" ? "flex" : "hidden"}`}
+              className={`min-h-0 flex-1 flex-col md:flex ${mobileView === "chat" ? "flex" : "hidden"}`}
             >
               {selected && (
-                <div className="flex items-center justify-between gap-2 border-b border-paper-line-strong bg-white px-3 py-2 md:hidden">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-paper-line-strong bg-white px-3 py-2 md:hidden">
                   <button
                     type="button"
                     onClick={() => setMobileView("list")}
@@ -423,8 +423,10 @@ export function AtendimentoShell({
 
             {selected && (
               <div
-                className={`w-full border-t border-paper-line-strong md:block md:w-80 md:border-t-0 md:border-l ${
-                  mobileView === "chat" && showContextMobile ? "block" : "hidden"
+                className={`w-full border-paper-line-strong md:block md:w-80 md:border-l ${
+                  mobileView === "chat" && showContextMobile
+                    ? "fixed inset-x-0 bottom-0 z-40 max-h-[75dvh] overflow-y-auto rounded-t-2xl border-t bg-white shadow-2xl md:static md:max-h-none md:rounded-none md:border-t-0 md:shadow-none"
+                    : "hidden"
                 }`}
               >
                 {hasPatientRecord(selected) ? (

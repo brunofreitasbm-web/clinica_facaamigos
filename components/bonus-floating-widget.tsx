@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Gamepad2, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import type { BonusWidgetSummary } from "@/lib/bonus-widget-actions";
 
@@ -37,6 +38,7 @@ const TREND_LABEL: Record<Exclude<Trend, null>, string> = {
  * a comparação.
  */
 export function BonusFloatingWidget() {
+  const pathname = usePathname();
   const [summary, setSummary] = useState<BonusWidgetSummary | null>(null);
   const [trend, setTrend] = useState<Trend>(null);
 
@@ -97,13 +99,16 @@ export function BonusFloatingWidget() {
 
   if (!summary) return null;
 
+  const isAtendimento = pathname?.startsWith("/recepcao/atendimento");
   const color = LEVEL_COLOR[summary.level];
   const TrendIcon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
 
   return (
     <Link
       href={summary.href}
-      className="fixed bottom-5 right-5 z-30 flex items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-lg no-underline transition-transform hover:scale-[1.03] print:hidden"
+      className={`fixed bottom-5 right-5 z-30 items-center gap-2.5 rounded-full border px-4 py-2.5 shadow-lg no-underline transition-transform hover:scale-[1.03] print:hidden ${
+        isAtendimento ? "hidden md:flex" : "flex"
+      }`}
       style={{ background: "var(--color-surface)", borderColor: "var(--color-neutral-200)" }}
       aria-label={`Bonificação: ${summary.chipLabel}${trend ? `, ${TREND_LABEL[trend]}` : ""}. Ver detalhes.`}
     >

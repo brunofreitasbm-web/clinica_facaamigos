@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Check, CheckCheck, Clock, Lock, MoreVertical, Paperclip, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Clock, Lock, MoreVertical, Paperclip, RefreshCw, Send, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useDraftMessage } from "@/src/hooks/useDraftMessage";
 import { formatConversationPhone } from "@/app/recepcao/atendimento/format-phone";
@@ -230,7 +230,35 @@ export function MobileChat({
   const windowClosed = now !== null && isWindowClosed(conversation.lastInboundAt, now);
   const closingLabel = now !== null && !windowClosed ? windowClosingLabel(conversation.lastInboundAt, now) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const draftRef = useRef(draft);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+
+  // iOS Safari não aplica interactiveWidget="resizes-content": acompanha visualViewport
+  // para manter o campo de resposta e o botão Enviar visíveis acima do teclado virtual.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      const nextHeight = Math.round(vv.height);
+      setViewportHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    };
+    vv.addEventListener("resize", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    draftRef.current = draft;
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [draft]);
 
   const isMine = Boolean(currentUserId) && conversation.assignedTo === currentUserId;
   const assigneeName = conversation.assignedTo ? (staffNames[conversation.assignedTo] ?? "outra pessoa") : null;
@@ -358,13 +386,14 @@ export function MobileChat({
     const body = (overrideText ?? draft).trim();
     if (!body || isPending) return;
     setSendError(null);
+    onPatch({ isBotActive: false });
     startTransition(async () => {
       const result = await sendManualMessage(conversation.id, body);
       if (!result.success) {
         setSendError(result.error || "Falha ao enviar mensagem.");
         return;
       }
-      if (!isRetry) clearDraft();
+      if (!isRetry && draftRef.current.trim() === body) clearDraft();
     });
   };
 
@@ -427,7 +456,13 @@ export function MobileChat({
   const filteredQuickResponses = filterQuickResponses(quickResponses, draft);
 
   return (
-    <div className="flex h-full min-h-0 flex-col" style={{ background: "var(--color-chat-bg)" }}>
+    <div
+      className="flex h-full min-h-0 flex-col"
+      style={{
+        background: "var(--color-chat-bg)",
+        height: viewportHeight ? `${viewportHeight}px` : undefined,
+      }}
+    >
       <header
         className="shrink-0"
         style={{
@@ -639,14 +674,15 @@ export function MobileChat({
             contactName={conversation.contactName}
           />
         ) : (
-          <div className="flex items-center gap-2">
-            <input
+          <div className="flex items-end gap-2">
+            <textarea
               ref={inputRef}
-              className="input flex-1"
-              style={{ borderRadius: 9999, height: 44 }}
-              placeholder="Mensagem ou / para respostas rápidas"
+              rows={1}
+              enterKeyHint="send"
+              className="input min-h-[44px]! max-h-28 flex-1 resize-none text-[16px] leading-[1.35]"
+              style={{ borderRadius: 22, padding: "10px 14px" }}
+              placeholder="Mensagem ou / para rápidas"
               value={draft}
-              disabled={isPending}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setDraft("");
@@ -666,6 +702,20 @@ export function MobileChat({
               }}
               aria-label="Campo de mensagem"
             />
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon shrink-0"
+              style={{ width: 44, height: 44, opacity: draft.trim() ? 0.4 : 1 }}
+              disabled={Boolean(draft.trim())}
+              onClick={() => {
+                setDraft("/");
+                inputRef.current?.focus();
+              }}
+              aria-label="Respostas rápidas"
+              title="Respostas rápidas"
+            >
+              <Zap size={18} />
+            </button>
             <button
               type="button"
               className="btn btn-primary btn-icon shrink-0"

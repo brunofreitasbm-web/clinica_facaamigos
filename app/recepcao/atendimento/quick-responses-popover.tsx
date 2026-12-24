@@ -102,7 +102,7 @@ export function QuickResponsesPopover({
   }, [activeId]);
 
   return (
-    <div className="absolute bottom-full left-0 z-10 mb-2 w-80 max-h-64 overflow-y-auto rounded-md border border-paper-line-strong bg-white shadow-lg">
+    <div className="absolute bottom-full left-2 right-2 z-10 mb-2 max-h-64 overflow-y-auto rounded-md border border-paper-line-strong bg-white shadow-lg sm:left-0 sm:right-auto sm:w-80">
       {status === "loading" && <p className="p-3 text-xs text-ink-faint">Carregando…</p>}
       {status === "error" && (
         <div role="alert" className="flex items-center justify-between gap-2 p-3 text-xs text-status-negative-text">

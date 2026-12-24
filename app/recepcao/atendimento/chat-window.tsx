@@ -243,7 +243,7 @@ export function ChatWindow({
   );
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-white">
       <ChatHeader
         conversation={conversation}
         currentUserId={currentUserId}
