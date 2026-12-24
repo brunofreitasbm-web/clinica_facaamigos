@@ -43,11 +43,11 @@ const toAlert = (r: ConversationRecord): ParticularAlertConversation => ({
  * RLS de twilio_conversations já limita o que o canal realtime entrega.
  */
 export function ParticularSaleAlert({
-  conversationHref = (id) => `/recepcao/atendimento?c=${id}`,
+  conversationHrefPrefix = "/recepcao/atendimento?c=",
   placement = "bottom",
 }: {
-  /** Destino do "Abrir conversa" — o PWA mobile tem rota própria por conversa. */
-  conversationHref?: (conversationId: string) => string;
+  /** Prefixo do destino de "Abrir conversa" (string serializável para Server Components). */
+  conversationHrefPrefix?: string;
   /** No celular fica no topo (respeitando a área segura) para não cobrir o campo de mensagem. */
   placement?: "bottom" | "top";
 } = {}) {
@@ -140,7 +140,7 @@ export function ParticularSaleAlert({
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {wantsSupervisor ? (
-              <Link href={conversationHref(c.id)} className="btn btn-primary text-xs">
+              <Link href={`${conversationHrefPrefix}${encodeURIComponent(c.id)}`} className="btn btn-primary text-xs">
                 Abrir conversa
               </Link>
             ) : (
@@ -148,7 +148,7 @@ export function ParticularSaleAlert({
                 <button type="button" disabled={isPending} onClick={() => markParticular(c.id)} className="btn btn-primary text-xs">
                   {isPending ? "Marcando…" : "Marcar particular e agendar"}
                 </button>
-                <Link href={conversationHref(c.id)} className="btn text-xs">
+                <Link href={`${conversationHrefPrefix}${encodeURIComponent(c.id)}`} className="btn text-xs">
                   Abrir conversa
                 </Link>
               </>

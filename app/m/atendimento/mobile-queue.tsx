@@ -48,10 +48,15 @@ function relativeTime(iso: string | null): string {
 }
 
 function useNowTick(): number | null {
-  const [now, setNow] = useState<number | null>(() => (typeof window === "undefined" ? null : Date.now()));
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 60_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, []);
   return now;
 }

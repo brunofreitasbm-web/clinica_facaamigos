@@ -679,7 +679,7 @@ export function MobileChat({
               ref={inputRef}
               rows={1}
               enterKeyHint="send"
-              className="input min-h-[44px]! max-h-28 flex-1 resize-none text-[16px] leading-[1.35]"
+              className="input min-h-[44px]! max-h-28 flex-1 resize-none text-[16px]! leading-[1.35]"
               style={{ borderRadius: 22, padding: "10px 14px" }}
               placeholder="Mensagem ou / para rápidas"
               value={draft}

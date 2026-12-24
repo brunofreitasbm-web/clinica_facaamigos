@@ -23,7 +23,7 @@ export default async function MobileAtendimentoPage({
 
   return (
     <>
-      <PushToggle />
+      {!initialSelectedId && <PushToggle />}
       <MobileShell
         initialConversations={conversations}
         staffNames={staffNames}
@@ -32,7 +32,7 @@ export default async function MobileAtendimentoPage({
         currentUserId={userId}
         initialSelectedId={initialSelectedId}
       />
-      <AddToHomeHint />
+      {!initialSelectedId && <AddToHomeHint />}
     </>
   );
 }
