@@ -31,7 +31,7 @@ export default function MobileAtendimentoLayout({ children }: { children: React.
   return (
     <div className="flex h-dvh min-h-0 flex-1 flex-col overflow-hidden">
       {children}
-      <ParticularSaleAlert placement="top" conversationHref={(id) => `/m/atendimento/${id}`} />
+      <ParticularSaleAlert placement="top" conversationHrefPrefix="/m/atendimento/" />
     </div>
   );
 }

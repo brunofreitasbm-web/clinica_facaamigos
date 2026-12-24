@@ -234,7 +234,7 @@ export function MessageInput({
               ref={inputRef}
               rows={1}
               enterKeyHint="send"
-              className="input min-h-[44px]! max-h-32 flex-1 resize-none text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+              className="input min-h-[44px]! max-h-32 flex-1 resize-none text-base! sm:text-sm! focus:outline-none focus:ring-2 focus:ring-teal-600"
               placeholder="Digite uma mensagem (Shift+Enter quebra linha)"
               value={draft}
               onChange={(e) => {
