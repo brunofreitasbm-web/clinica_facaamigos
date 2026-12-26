@@ -35,6 +35,9 @@ import { FAMILY_GUIDANCE_LABEL } from "@/lib/session-note-fields";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { WEEKDAY_SHORT_MON_FRI as WEEKDAY_ABBR } from "@/lib/weekday-labels";
 import { linkify } from "@/lib/linkify-pure";
+import { GOOGLE_REVIEW_URL } from "@/lib/google-review";
+import { GoogleReviewCard } from "./google-review-card";
+import { GoogleReviewLink } from "./google-review-link";
 
 export const dynamic = "force-dynamic";
 
@@ -206,6 +209,7 @@ export default async function FamiliaPage({
     { data: familyUploads },
     { data: familyMessages },
     { data: upcomingAppts },
+    googleReview,
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -283,7 +287,11 @@ export default async function FamiliaPage({
       .not("status", "in", NON_OCCURRED_IN_FILTER)
       .order("starts_at", { ascending: true })
       .limit(6),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any).from("google_review_clicks").select("profile_id").eq("profile_id", user.id).maybeSingle(),
   ]);
+  // Convite de avaliação no Google: fica no topo até este responsável abrir o link. Erro na consulta = não mostra.
+  const showGoogleReview = !!guardianRow && !googleReview.error && !googleReview.data;
 
   const { data: goalsRaw } = treatmentPlan
     ? await supabase
@@ -650,6 +658,8 @@ export default async function FamiliaPage({
           </div>
         )}
 
+        {showGoogleReview && <GoogleReviewCard />}
+
         {pendingNpsSurvey && (
           <NpsSurveyPrompt surveyId={pendingNpsSurvey.id} triggerType={pendingNpsSurvey.trigger_type ?? "evaluation"} />
         )}
@@ -887,7 +897,11 @@ export default async function FamiliaPage({
                   {post.body && (
                     <p style={{ fontSize: 13, margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                       {linkify(post.body).map((part, i) =>
-                        part.kind === "link" ? (
+                        part.kind === "link" && part.href === GOOGLE_REVIEW_URL ? (
+                          <GoogleReviewLink key={i} style={{ color: "var(--color-accent)", textDecoration: "underline" }}>
+                            {part.text}
+                          </GoogleReviewLink>
+                        ) : part.kind === "link" ? (
                           <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--color-accent)", textDecoration: "underline" }}>
                             {part.text}
                           </a>

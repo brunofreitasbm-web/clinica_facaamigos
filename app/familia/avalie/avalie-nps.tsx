@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { submitAvalieNps } from "../actions";
-import { GOOGLE_REVIEW_URL } from "@/lib/google-review";
+import { GoogleReviewLink } from "../google-review-link";
 
 /**
  * 1) NPS de 0 a 10 + comentário opcional; 2) botão "Avaliar no Google" para TODOS, com qualquer nota
@@ -16,14 +16,9 @@ export function AvalieNps({ patientId, alreadyAnswered }: { patientId: string; a
   const [pending, start] = useTransition();
 
   const google = (
-    <a
-      href={GOOGLE_REVIEW_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={done ? "btn btn-gold self-start" : "btn btn-secondary self-start"}
-    >
+    <GoogleReviewLink className={done ? "btn btn-gold self-start" : "btn btn-secondary self-start"}>
       Avaliar no Google
-    </a>
+    </GoogleReviewLink>
   );
 
   return (
