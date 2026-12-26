@@ -42,10 +42,3 @@ set answer = replace(answer,
     updated_at = now()
 where clinic_id = 'c0000000-0000-0000-0000-000000000001'
   and question = 'Quais as formas de pagamento?';
-
--- Contradizia a regra "até 17 anos, sem adultos" (decisão de 19/12/2026).
-update clinic_faq
-set answer = replace(answer, ' Para adultos, é sempre individual.', ''), updated_at = now()
-where clinic_id = 'c0000000-0000-0000-0000-000000000001'
-  and question = 'Psicoterapia infantil pelo convênio é individual ou em grupo?'
-  and answer like '%Para adultos, é sempre individual.%';
