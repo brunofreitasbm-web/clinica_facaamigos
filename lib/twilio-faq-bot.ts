@@ -44,6 +44,7 @@ import { hasExplicitJobSignal, hasStrongJobSignal, JOB_AMBIGUOUS_REPLY, JOB_INQU
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
 import { expandFaqTokens, isPlaceholderAnswer, matchFaqRule, matchFixedFactRule, type FaqRuleData } from "@/lib/faq-rules-pure";
 import { stripDiacritics } from "@/lib/text-normalize";
+import { faqHistoryReply, plainTextReply } from "@/lib/ai-history-pure";
 import { CONSULTIVE_SALES_RULE, ESCALATION_PARTICULAR_SUPERVISOR } from "@/lib/consultive-sales-pure";
 
 /** Quantas mensagens da thread vão como contexto (~6 turnos). */
@@ -421,7 +422,7 @@ async function loadHistory(conversationId: string): Promise<Array<{ role: "user"
 
   const { data } = await supabase
     .from("messages")
-    .select("body, sender_type, sent_at")
+    .select("body, sender_type, sent_at, intent")
     .eq("conversation_id", conversationId)
     // Só o que foi dito no WhatsApp: avisos internos (ex.: o pedido de
     // relatório repassado ao supervisor) não podem virar "fala" do modelo.
@@ -430,13 +431,16 @@ async function loadHistory(conversationId: string): Promise<Array<{ role: "user"
     .order("sent_at", { ascending: false })
     .limit(HISTORY_LIMIT);
 
+  // Falas da clínica vão no JSON que o prompt pede: em texto corrido, a IA imitava
+  // o histórico e a resposta era descartada (ver lib/ai-history-pure.ts).
   return (data ?? [])
     .reverse()
-    .map((m) => ({
-      role: (m.sender_type === "user" ? "user" : "model") as "user" | "model",
-      content: m.body ?? "",
-    }))
-    .filter((m) => m.content.trim().length > 0);
+    .filter((m) => (m.body ?? "").trim().length > 0)
+    .map((m) =>
+      m.sender_type === "user"
+        ? { role: "user" as const, content: m.body ?? "" }
+        : { role: "model" as const, content: faqHistoryReply(m.body ?? "", m.intent) },
+    );
 }
 
 /**
@@ -799,8 +803,13 @@ export async function processFaqBotStep(params: {
   try {
     parsed = JSON.parse(stripCodeFence(aiResponse.text)) as FaqModelOutput;
   } catch {
-    console.error("[Twilio FAQ Bot] JSON inválido do Gemini:", aiResponse.text.slice(0, 200));
-    return aiUnavailable();
+    console.error("[Twilio FAQ Bot] JSON inválido da IA:", aiResponse.text.slice(0, 200));
+    // Resposta em texto corrido: a família recebe a resposta, e a conversa entra na
+    // fila mesmo assim, porque sem o JSON não dá para saber se era caso de escalar.
+    const plain = conversationId ? plainTextReply(aiResponse.text) : null;
+    if (!conversationId || !plain) return aiUnavailable();
+    await flagConversationPending(conversationId, "fora_da_base");
+    return { handled: true, replyMessage: plain, intent: "faq_texto_livre", escalated: false };
   }
 
   const reply = (parsed.resposta ?? "").trim();
