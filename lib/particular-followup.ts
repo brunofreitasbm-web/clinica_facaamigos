@@ -60,7 +60,9 @@ async function writeFollowUp(conversationId: string, stage: 1 | 2, guardianId: s
   const conversationHistory = (data ?? [])
     .reverse()
     .map((m) => ({ role: (m.sender_type === "user" ? "user" : "model") as "user" | "model", content: m.body ?? "" }))
-    .filter((m) => m.content.trim().length > 0);
+    .filter((m) => m.content.trim().length > 0)
+    // Mesmo formato pedido no prompt: em texto corrido a IA imitava o histórico e saía sem JSON.
+    .map((m) => (m.role === "model" ? { ...m, content: JSON.stringify({ resposta: m.content }) } : m));
 
   const ai = await generateChatResponse({
     prompt: "(a família não respondeu; escreva o follow-up)",

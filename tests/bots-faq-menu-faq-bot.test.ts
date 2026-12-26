@@ -462,7 +462,7 @@ test("conhecimento em cache por 5 minutos; invalidar força nova leitura", async
 test("a IA recebe o texto, histórico em ordem cronológica (só WhatsApp, até 12), temperatura 0.4, JSON e feature faq_whatsapp", async () => {
   state.db.when("messages", "select", {
     data: [
-      { body: "resposta 2", sender_type: "bot", sent_at: "3" },
+      { body: "resposta 2", sender_type: "bot", sent_at: "3", intent: "escalado_clinico" },
       { body: "   ", sender_type: "user", sent_at: "2.5" },
       { body: "pergunta 1", sender_type: "user", sent_at: "2" },
       { body: "atendente falou", sender_type: "agent", sent_at: "1" },
@@ -476,11 +476,13 @@ test("a IA recebe o texto, histórico em ordem cronológica (só WhatsApp, até 
   assert.equal(ai.temperature, 0.4);
   assert.equal(ai.jsonMode, true);
   assert.equal(ai.feature, "faq_whatsapp");
-  assert.deepEqual(ai.conversationHistory, [
-    { role: "model", content: "atendente falou" },
-    { role: "user", content: "pergunta 1" },
-    { role: "model", content: "resposta 2" },
-  ]);
+  // Falas da clínica vão no JSON pedido no prompt (em texto corrido, a IA imitava e a resposta era descartada).
+  assert.deepEqual(ai.conversationHistory.map((m) => m.role), ["model", "user", "model"]);
+  assert.equal(ai.conversationHistory[1].content, "pergunta 1");
+  const first = JSON.parse(ai.conversationHistory[0].content);
+  assert.deepEqual([first.resposta, first.escalar, first.motivo, first.intent], ["atendente falou", false, null, "outro"]);
+  const last = JSON.parse(ai.conversationHistory[2].content);
+  assert.deepEqual([last.resposta, last.escalar, last.motivo], ["resposta 2", true, "clinico"]);
   assert.match(ai.systemInstruction, /CONTEXTO DO PACIENTE/);
   assert.deepEqual(state.contextCalls, ["p1"]);
   const h = state.db.of("messages", "select")[0];
@@ -505,7 +507,7 @@ test("IA com falha, texto vazio, JSON inválido ou resposta vazia: aviso honesto
   const cases: Array<() => { success: boolean; text?: string }> = [
     () => ({ success: false }),
     () => ({ success: true, text: "" }),
-    () => ({ success: true, text: "não é json" }),
+    () => ({ success: true, text: '{"resposta": "cortada no' }),
     () => ({ success: true, text: JSON.stringify({ resposta: "   ", escalar: false }) }),
     () => ({ success: true, text: JSON.stringify({ escalar: true }) }),
   ];
@@ -522,6 +524,20 @@ test("IA com falha, texto vazio, JSON inválido ou resposta vazia: aviso honesto
     assert.equal((updatesOf("twilio_conversations")[0].payload as Record<string, unknown>).escalation_reason, "fora_da_base");
     assert.deepEqual(state.pushed, [CONV]);
   }
+});
+
+test("IA responde em texto corrido (sem JSON): a família recebe a resposta e a conversa entra na fila", async () => {
+  await withConsoleCapture(async () => {
+    state.aiResult = () => ({ success: true, text: "Atendemos crianças e adolescentes até *17 anos* 💙." });
+    const r = await run(AI_BODY);
+    assert.equal(r.replyMessage, "Atendemos crianças e adolescentes até *17 anos* 💙.");
+    assert.equal(r.intent, "faq_texto_livre");
+    assert.equal(r.escalated, false);
+  });
+  const payload = updatesOf("twilio_conversations")[0].payload as Record<string, unknown>;
+  assert.equal(payload.status, "pending");
+  assert.equal("is_bot_active" in payload, false);
+  assert.deepEqual(state.pushed, [CONV]);
 });
 
 test("JSON inválido registra o início da resposta no log", async () => {
