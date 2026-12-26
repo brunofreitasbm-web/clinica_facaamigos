@@ -116,7 +116,7 @@ type NextStep = {
 type CaseSummaryView = {
   headline: string;
   details: { label: string; value: string }[];
-  plan: { text: string; tone: "known" | "particular" | "unknown" };
+  plan: { text: string; tone: "known" | "unknown" };
   /** Etapa da trilha de autorização (só para quem ainda não é paciente com prontuário). */
   stage: { label: string; allDone: boolean } | null;
   warning: string | null;
@@ -158,8 +158,6 @@ export function buildCaseSummary(input: CaseSummaryInput): CaseSummaryView {
     plan = { text: factPlan ? `${factInsurer} · ${factPlan}` : factInsurer, tone: "known" };
   } else if (c.planName) {
     plan = { text: c.planName, tone: "known" };
-  } else if (record) {
-    plan = { text: "Particular", tone: "particular" };
   } else {
     plan = { text: "Plano não informado", tone: "unknown" };
   }

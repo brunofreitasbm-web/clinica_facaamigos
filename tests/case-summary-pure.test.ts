@@ -180,13 +180,23 @@ test("paciente: plano do cadastro, idade do cadastro e link da ficha", () => {
   assert.equal(s.next.href, "/recepcao/pacientes/p1");
 });
 
-test("paciente sem convênio cadastrado é particular", () => {
+test("paciente marcado como particular aparece como Particular", () => {
+  const s = buildCaseSummary({
+    ...leadBase,
+    conversation: { ...leadBase.conversation, kind: "patient", patientId: "p2", patientStatus: "avaliacao" },
+    patient: { fullName: "Paula", birthDate: null },
+    insurance: [{ insurerName: "Particular", planName: null }],
+  });
+  assert.equal(s.plan.text, "Particular");
+});
+
+test("paciente sem plano no cadastro não vira Particular sozinho", () => {
   const s = buildCaseSummary({
     ...leadBase,
     conversation: { ...leadBase.conversation, kind: "patient", patientId: "p2", patientStatus: "ativo" },
     patient: { fullName: "Paulo", birthDate: null },
   });
-  assert.deepEqual(s.plan, { text: "Particular", tone: "particular" });
+  assert.deepEqual(s.plan, { text: "Plano não informado", tone: "unknown" });
 });
 
 test("'interessado' (cadastro incompleto) ainda é tratado como lead, sem ficha de prontuário", () => {

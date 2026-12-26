@@ -8,6 +8,7 @@ import { draftToFilaSource } from "@/lib/fila/fila-source";
 import type { CaseDraftInput } from "@/lib/atendimento/case-summary-pure";
 import { startEvaluationOffer, resumeStalledEvaluationOffer } from "@/lib/evaluation-offer";
 import { isEvaluationAlreadyDone, isOfferStalled } from "@/lib/evaluation-offer-session-pure";
+import { resolvePlanLabel } from "@/lib/patient-plan-pure";
 import { OPEN_OFFER_STATUSES } from "@/lib/status-sets";
 
 export type CaseSummaryData = {
@@ -67,7 +68,7 @@ export async function getCaseSummaryData(
       ? supabase.from("patients").select("full_name, birth_date, evaluated_at").eq("id", conversation.patient_id).maybeSingle()
       : Promise.resolve({ data: null }),
     conversation.patient_id
-      ? supabase.from("patient_insurance").select("plan_name, insurers(name)").eq("patient_id", conversation.patient_id)
+      ? supabase.from("patient_insurance").select("is_private, plan_name, insurers(name)").eq("patient_id", conversation.patient_id)
       : Promise.resolve({ data: [] }),
     pid
       ? supabase.from("authorizations").select("id, patient_insurance!inner(patient_id)").eq("patient_insurance.patient_id", pid).eq("status", "ativa").gte("valid_to", today).limit(1)
@@ -126,10 +127,8 @@ export async function getCaseSummaryData(
     : null;
 
   const patientRow = patientRes.data;
-  const insurance = (insuranceRes.data ?? []).map((row) => {
-    const insurer = Array.isArray(row.insurers) ? row.insurers[0] : row.insurers;
-    return { insurerName: insurer?.name ?? "Plano de Saúde", planName: row.plan_name };
-  });
+  const plan = resolvePlanLabel(insuranceRes.data);
+  const insurance = plan ? [{ insurerName: plan.name, planName: plan.planName }] : [];
 
   return {
     success: true,

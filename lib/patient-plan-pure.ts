@@ -10,6 +10,7 @@
 
 export type InsuranceRowForPlan = {
   is_private?: boolean | null;
+  plan_name?: string | null;
   insurers?:
     | { name?: string | null; badge_color?: string | null }
     | { name?: string | null; badge_color?: string | null }[]
@@ -40,6 +41,24 @@ export function resolvePlanPill(rows: InsuranceRowForPlan[] | null | undefined):
     return { kind: "particular", name: "Particular", color: PARTICULAR_COLOR };
   }
   return { kind: "unknown", name: null, color: null };
+}
+
+/**
+ * Plano em texto para o Chat (lista e resumo do caso): mesma decisão da pílula, mais o nome do
+ * produto (`plan_name`). Sem convênio nem Particular, vale o `plan_name` digitado; senão, `null`.
+ */
+export function resolvePlanLabel(
+  rows: InsuranceRowForPlan[] | null | undefined,
+): { name: string; color: string | null; planName: string | null } | null {
+  const list = rows ?? [];
+  const pill = resolvePlanPill(list);
+  if (pill.kind === "plan") {
+    const row = list.find((r) => !r.is_private && insurerOf(r)?.name?.trim() === pill.name);
+    return { name: pill.name, color: pill.color, planName: row?.plan_name?.trim() || null };
+  }
+  if (pill.kind === "particular") return { name: pill.name, color: pill.color, planName: null };
+  const typed = list.map((r) => r.plan_name?.trim()).find(Boolean);
+  return typed ? { name: typed, color: null, planName: null } : null;
 }
 
 /** Existe uma linha "Particular" em `insurers` (tabela de preços): nunca é opção de convênio. */
