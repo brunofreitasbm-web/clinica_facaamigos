@@ -2,6 +2,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nonPatientPhones } from "@/lib/non-patient-contacts";
+import { resolvePlanLabel, type InsuranceRowForPlan } from "@/lib/patient-plan-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { formatConversationPhone } from "@/app/recepcao/atendimento/format-phone";
 import { toLastMessageSender, type ConversationRow, type InsurerPill } from "./types";
@@ -59,14 +60,17 @@ export async function loadAtendimentoData(supabase: SupabaseServerClient): Promi
   if (patientIds.length > 0) {
     const { data: insuranceRows } = await supabase
       .from("patient_insurance")
-      .select("patient_id, plan_name, insurers(name, badge_color)")
+      .select("patient_id, is_private, plan_name, insurers(name, badge_color)")
       .in("patient_id", patientIds);
+    const rowsByPatient = new Map<string, InsuranceRowForPlan[]>();
     for (const row of insuranceRows ?? []) {
-      if (planByPatientId.has(row.patient_id)) continue;
-      const insurer = Array.isArray(row.insurers) ? row.insurers[0] : row.insurers;
-      const name = insurer?.name ?? row.plan_name;
-      if (!name) continue;
-      planByPatientId.set(row.patient_id, { name, color: insurer?.badge_color ?? null });
+      const rows = rowsByPatient.get(row.patient_id);
+      if (rows) rows.push(row);
+      else rowsByPatient.set(row.patient_id, [row]);
+    }
+    for (const [patientId, rows] of rowsByPatient) {
+      const plan = resolvePlanLabel(rows);
+      if (plan) planByPatientId.set(patientId, plan);
     }
   }
 
