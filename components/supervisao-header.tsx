@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet, Hourglass, Users, Megaphone } from "lucide-react";
+import { UserX, Award, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet, Hourglass, Users, Megaphone } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
@@ -41,6 +41,7 @@ const GESTAO_LINKS = [
 
 /** Links pessoais no menu do operador (barra), junto de foto, senha e sair. */
 const PESSOAL_LINKS = [
+  { key: "destaques", label: "Destaques", href: "/supervisao/metricas", icon: Award },
   { key: "incentivo", label: "Incentivo da equipe", href: "/supervisao/incentivo", icon: Trophy },
 ] as const;
 

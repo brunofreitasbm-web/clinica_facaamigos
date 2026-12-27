@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck, Hourglass } from "lucide-react";
+import { Award, CalendarDays, Users, ListChecks, MessageSquare, FileText, DoorOpen, ShieldCheck, Hourglass } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 
 /**
@@ -29,6 +29,9 @@ const NAV_ITEMS = [
   // (viraram pílulas em Pacientes). A validação individual continua em /recepcao/pre-cadastros/[draftId].
 ] as const;
 
+/** Links pessoais no menu do operador, junto de foto, senha e sair. */
+const PESSOAL_LINKS = [{ key: "destaques", label: "Destaques", href: "/recepcao/metricas", icon: Award }] as const;
+
 export function RecepcaoNav({
   chegadasCount,
   toAuthorizeCount,
@@ -52,6 +55,7 @@ export function RecepcaoNav({
       homeHref="/recepcao"
       navLabel="Seções da recepção"
       items={items}
+      personalLinks={PESSOAL_LINKS}
     />
   );
 }

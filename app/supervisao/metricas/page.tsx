@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { BonusProgressCard } from "@/components/bonus-progress-card";
+import { PainelDestaques } from "@/components/destaques/painel";
 import { ResumoIncentivo } from "@/components/incentivo/resumo-bonificacao";
 import { createClient } from "@/lib/supabase/server";
 import { DEV_CLINIC_ID } from "@/lib/constants";
@@ -39,11 +40,12 @@ export default async function SupervisaoMetricasPage() {
       <PageContainer className="max-w-[720px]">
         <PageHeader
           hideTitle
-          title="Minha bonificação"
-          description="Progresso do mês corrente nas métricas de bonificação definidas pelo gestor para a Coordenação clínica. Atualiza a cada carregamento; o valor oficial é fechado no dia 1."
+          title="Destaques"
+          description="Quem se destacou no mês e o seu próprio resultado, que só você e o gestor veem."
         />
         <ResumoIncentivo profileId={profile.id} href="/supervisao/incentivo" />
-        <BonusProgressCard progress={progress} />
+        <PainelDestaques profileId={profile.id} />
+        {progress.hasRuleSet && <BonusProgressCard progress={progress} />}
       </PageContainer>
     </div>
   );

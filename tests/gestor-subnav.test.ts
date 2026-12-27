@@ -53,7 +53,7 @@ test("AuditoriaSubnav: quatro abas, a ativa leva aria-current e o destaque", () 
   );
 });
 
-test("EquipeSubnav: cinco abas, a ativa leva aria-current e o destaque", () => {
+test("EquipeSubnav: seis abas, a ativa leva aria-current e o destaque", () => {
   assert.equal(
     html(createElement(EquipeSubnav, { activeTab: "faixas" })),
     expected("Subseções de Equipe", [
@@ -61,6 +61,7 @@ test("EquipeSubnav: cinco abas, a ativa leva aria-current e o destaque", () => {
       { href: "/gestor/bonificacao/config", text: "Configurar e simular" },
       { href: "/gestor/metas", text: "Metas por Cargo" },
       { href: "/gestor/incentivo", text: "Incentivo" },
+      { href: "/gestor/destaques", text: "Destaques" },
       { href: "/gestor/configuracoes/profissionais", text: "Contratos e valores", current: true },
     ]),
   );

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AvisoDestaques } from "@/components/destaques/aviso";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { redirect } from "next/navigation";
 import { RealtimeAppointmentToast } from "@/components/realtime-appointment-toast";
@@ -200,6 +202,9 @@ export default async function TerapeutaPage({
           </span>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <AvisoDestaques href="/terapeuta/metricas" />
+      </Suspense>
 
       <div className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-6 px-5 pb-28 pt-5 sm:px-10 md:pb-10">
         {canChooseTherapist && (
@@ -246,7 +251,7 @@ export default async function TerapeutaPage({
                     href="/terapeuta/metricas"
                     className="flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
                   >
-                    📊 Minhas Métricas
+                    🏅 Destaques
                   </a>
                   <a
                     href="/terapeuta/repasse"
