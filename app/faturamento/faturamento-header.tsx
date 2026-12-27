@@ -7,7 +7,7 @@ const NAV_ITEMS = [
   { key: "portal", label: "Cobrança no portal", href: "/faturamento/portal" },
   { key: "glosas", label: "Glosas", href: "/faturamento/glosas" },
   { key: "repasses", label: "Repasses", href: "/faturamento/repasses" },
-  { key: "metricas", label: "Minha bonificação", href: "/faturamento/metricas" },
+  { key: "metricas", label: "Destaques", href: "/faturamento/metricas" },
 ] as const;
 
 export function FaturamentoHeader() {

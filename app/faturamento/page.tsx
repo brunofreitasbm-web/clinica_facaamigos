@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AvisoDestaques } from "@/components/destaques/aviso";
 import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { ArrowRight, History } from "lucide-react";
@@ -57,6 +59,9 @@ export default async function FaturamentoPage() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AvisoDestaques href="/faturamento/metricas" />
+      </Suspense>
       <PageContainer>
         <PageHeader
           title="Fechamento"

@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   // Reagrupado por tarefa (9 → 7 itens). Cada item reúne telas que o gestor usa juntas; as abas ficam
   // dentro da seção (GestorSectionTabs no layout, ou a sub-barra da própria página).
   { key: "visao", label: "Visão geral", href: "/gestor/inteligencia", match: ["/gestor/inteligencia", "/gestor/plano", "/gestor/nps"] },
-  { key: "equipe", label: "Equipe", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo"] },
+  { key: "equipe", label: "Equipe", href: "/gestor/bonificacao", match: ["/gestor/bonificacao", "/gestor/metas", "/gestor/incentivo", "/gestor/destaques"] },
   { key: "pacientes", label: "Pacientes", href: "/gestor/pacientes", match: ["/gestor/pacientes", "/gestor/autorizacoes", "/gestor/mural"] },
   { key: "qualidade", label: "Qualidade", href: "/gestor/auditoria", match: ["/gestor/auditoria", "/gestor/ouvidoria", "/gestor/facilidade-de-uso"] },
   { key: "cadastros", label: "Cadastros", href: "/gestor/cadastros" },

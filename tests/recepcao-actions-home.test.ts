@@ -26,6 +26,7 @@ before(async () => {
     },
   });
   mock.module("@/components/recepcao-nav", { namedExports: stubs("RecepcaoNav") });
+  mock.module("@/components/destaques/aviso", { namedExports: stubs("AvisoDestaques") });
   mock.module("@/components/bonus-floating-widget", { namedExports: stubs("BonusFloatingWidget") });
   mock.module("@/components/door-list-auto-print", { namedExports: stubs("DoorListAutoPrint") });
   mock.module("@/components/particular-sale-alert", { namedExports: stubs("ParticularSaleAlert") });

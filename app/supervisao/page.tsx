@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AvisoDestaques } from "@/components/destaques/aviso";
 import { createClient } from "@/lib/supabase/server";
 import { NON_OCCURRED_IN_FILTER } from "@/lib/appointment-visibility";
 import { DEV_CLINIC_ID, CLINIC_TIMEZONE } from "@/lib/constants";
@@ -362,6 +364,9 @@ export default async function SupervisaoPage({ searchParams }: { searchParams: P
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AvisoDestaques href="/supervisao/metricas" />
+      </Suspense>
     <SupervisaoShell
       initialTab={initialTab}
       nPlanos={plansToApproveCount}

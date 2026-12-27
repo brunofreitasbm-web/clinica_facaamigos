@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AvisoDestaques } from "@/components/destaques/aviso";
 import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { previousCalendarDay, nextCalendarDay } from "@/lib/timezone";
@@ -62,6 +64,9 @@ export default async function RecepcaoPage({
 
   return (
     <div className="flex flex-1 flex-col">
+      <Suspense fallback={null}>
+        <AvisoDestaques href="/recepcao/metricas" />
+      </Suspense>
       <nav
         aria-label="Navegação de datas da agenda"
         className="flex items-center justify-end px-6 py-2.5 sm:px-10 text-[13px] border-b border-teal-900/10 shadow-2xs"
