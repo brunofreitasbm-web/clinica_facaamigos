@@ -50,6 +50,7 @@ function MetricasDoGrupo({ grupo, titulo, metricas }: { grupo: Grupo; titulo: st
               <label className="flex min-h-[44px] min-w-[240px] flex-1 cursor-pointer items-center gap-3 font-semibold text-ink">
                 <input type="checkbox" name={`ativa_${m.key}`} checked={linha.ativa} onChange={(e) => mudar(m.key, { ativa: e.target.checked })} className={caixa} />
                 {def.label}
+                {def.area && <span className="tag tag-neutral">conta para a área toda</span>}
               </label>
               {def.prazo && <CampoNumero rotulo="Prazo" name={`prazo_${m.key}`} valor={String(m.prazo ?? "")} sufixo={def.prazo} />}
               <CampoNumero rotulo="Meta" name={`meta_${m.key}`} valor={emTexto(m.meta)} sufixo="%" />

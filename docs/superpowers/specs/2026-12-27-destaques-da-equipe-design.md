@@ -7,6 +7,7 @@
 - A equipe vê só os destaques; cada pessoa vê a própria nota e os próprios badges.
 - Todas as funções participam desde janeiro de 2027.
 - Ligar/desligar, métricas, pesos, metas, prazos, mínimos, participantes e critérios dos badges são dados editados em Gestão > Equipe > Destaques. No código só há nomes, textos e a conta. O programa nasce desligado.
+- Recepção e Supervisão são grupos separados. Recepção: resposta à família, confirmação até a véspera, renovação de guia, documentos antes da 1ª sessão e motivo de falta. Supervisão: PTS e pré-cadastro.
 - Dois logins da mesma pessoa podem ser somados.
 - Os badges vão virar botons: arte vetorial de 38 mm em `public/brand/badges`.
 
@@ -28,4 +29,6 @@
 
 ## Limites conhecidos
 - Mês sem nenhuma tarefa não anda na trilha.
-- No faturamento a medida é da área toda, não por pessoa.
+- No faturamento, e na recepção em tudo menos a resposta à família, o sistema não registra quem fez. Vale o número da área toda, e só para quem entrou no sistema do mês em diante. Com duas pessoas na recepção, só a resposta as diferencia.
+- Resposta dada por supervisora não conta para a nota dela.
+- Renovação mede o pedido feito com antecedência, não a aprovação do convênio.

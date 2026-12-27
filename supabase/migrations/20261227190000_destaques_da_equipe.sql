@@ -21,7 +21,7 @@ create index recognition_settings_author_idx on recognition_settings (updated_by
 
 create table recognition_metrics (
   clinic_id uuid not null references clinics(id),
-  role_group text not null check (role_group in ('atendimento', 'terapeuta', 'faturamento')),
+  role_group text not null check (role_group in ('supervisao', 'recepcao', 'terapeuta', 'faturamento')),
   metric_key text not null,
   enabled boolean not null default true,
   weight numeric(5,2) not null check (weight >= 0 and weight <= 100),
@@ -60,7 +60,7 @@ create table recognition_results (
   cycle_id uuid not null references recognition_cycles(id) on delete cascade,
   profile_id uuid not null references profiles(id) on delete cascade,
   clinic_id uuid not null references clinics(id),
-  role_group text not null check (role_group in ('atendimento', 'terapeuta', 'faturamento')),
+  role_group text not null check (role_group in ('supervisao', 'recepcao', 'terapeuta', 'faturamento')),
   score numeric(5,1) check (score between 0 and 100),
   tasks int not null check (tasks >= 0),
   position int,
@@ -73,7 +73,7 @@ create table recognition_results (
 create index recognition_results_profile_idx on recognition_results (profile_id);
 create index recognition_results_clinic_idx on recognition_results (clinic_id);
 
--- Badges: cada um se ganha uma vez e não se perde quando o critério muda depois. Os oito das métricas contam
+-- Badges: cada um se ganha uma vez e não se perde quando o critério muda depois. Os das métricas contam
 -- meses com a meta batida; 'destaque' conta meses entre os destaques; 'constancia' exige meses seguidos;
 -- 'trilha_1' a 'trilha_8' são os marcos da trilha de 2 anos e contam os meses bons da própria pessoa.
 create table recognition_badges (
@@ -98,7 +98,9 @@ create index recognition_awards_cycle_idx on recognition_awards (cycle_id);
 -- ---------------------------------------------------------------- apuração
 
 -- Quantas tarefas cada pessoa fez no mês e quantas dentro do combinado (hits/total), por métrica.
--- profile_id nulo: em 'resposta', família que ficou sem resposta humana; no faturamento, a área toda.
+-- profile_id nulo: em 'resposta', família que ficou sem resposta humana; nas demais, a área toda (o sistema não
+-- guarda quem confirmou a sessão, anexou o documento etc.). 'acesso' lista quem da recepção e do faturamento
+-- entrou no sistema do mês em diante: número de área não vira nota de login que ninguém usa.
 create function recognition_measure(p_month date)
 returns table (metric_key text, profile_id uuid, hits bigint, total bigint)
 language plpgsql stable security definer set search_path = public as
@@ -156,10 +158,11 @@ begin
       and coalesce(rd.validated_at, rd.rejected_at) >= v_from and coalesce(rd.validated_at, rd.rejected_at) < v_to
   ),
   sessoes as (
-    select a.id, a.therapist_id as who, a.status, a.starts_at, a.ends_at, a.cancelled_at, a.is_evaluation
+    select a.id, a.therapist_id as who, a.status, a.starts_at, a.ends_at, a.cancelled_at, a.is_evaluation,
+           a.confirmed_at, a.cancel_reason
     from appointments a
     join patients p on p.id = a.patient_id and p.clinic_id = v_clinic
-    where a.starts_at >= v_from and a.starts_at < v_to and a.therapist_id is not null
+    where a.starts_at >= v_from and a.starts_at < v_to
       and not coalesce(a.is_family_meeting, false) and not coalesce(a.is_patient_feedback, false)
   ),
   todas as (
@@ -173,7 +176,7 @@ begin
     cross join lateral (select s.ends_at + make_interval(hours => (select v from lim where k = 'evolucao')) as prazo) l
     cross join lateral (select exists (select 1 from session_notes sn
         where sn.appointment_id = s.id and sn.created_at_server <= l.prazo) as feita) n
-    where s.status = 'realizada' and (n.feita or l.prazo < now())
+    where s.who is not null and s.status = 'realizada' and (n.feita or l.prazo < now())
     union all
     -- Avaliação ainda não tem metas do plano, então fica de fora.
     select 'metas_sessao', s.who,
@@ -181,13 +184,50 @@ begin
            or exists (select 1 from session_notes sn where sn.appointment_id = s.id
                 and case when jsonb_typeof(sn.structured -> 'metas_trabalhadas') = 'array'
                          then jsonb_array_length(sn.structured -> 'metas_trabalhadas') > 0 else false end)
-    from sessoes s where s.status = 'realizada' and not coalesce(s.is_evaluation, false)
+    from sessoes s where s.who is not null and s.status = 'realizada' and not coalesce(s.is_evaluation, false)
     union all
     select 'sem_cancelamento', s.who,
            not (s.status = 'cancelada_terapeuta' and s.cancelled_at is not null
                 and s.starts_at - s.cancelled_at < make_interval(hours => (select v from lim where k = 'sem_cancelamento')))
     from sessoes s
-    where s.status in ('realizada', 'falta_familia', 'cancelada_familia', 'cancelada_terapeuta', 'cancelada_clinica')
+    where s.who is not null and s.status in ('realizada', 'falta_familia', 'cancelada_familia', 'cancelada_terapeuta', 'cancelada_clinica')
+    union all
+    select 'confirmacao', null::uuid,
+           coalesce((s.confirmed_at at time zone 'America/Belem')::date < (s.starts_at at time zone 'America/Belem')::date, false)
+    from sessoes s
+    where s.starts_at < now() and s.status in ('agendada', 'confirmada', 'realizada', 'falta_familia')
+    union all
+    select 'motivo', null::uuid, nullif(trim(s.cancel_reason), '') is not null
+    from sessoes s
+    where s.starts_at < now()
+      and s.status in ('falta_familia', 'cancelada_familia', 'cancelada_terapeuta', 'cancelada_clinica')
+    union all
+    -- Conta o pedido de renovação, que é o que a recepção controla; a aprovação depende do convênio.
+    select 'renovacao', null::uuid, n.pedida
+    from authorizations a
+    join patient_insurance pi on pi.id = a.patient_insurance_id
+    join patients p on p.id = pi.patient_id and p.clinic_id = v_clinic and p.status not in ('arquivado', 'alta', 'evadido')
+    cross join lateral (select a.valid_to - (select v from lim where k = 'renovacao') as prazo) l
+    cross join lateral (select exists (select 1 from authorizations n where n.previous_authorization_id = a.id
+        and (n.requested_at at time zone 'America/Belem')::date <= l.prazo) as pedida) n
+    where a.status not in ('pendente', 'negada') and a.valid_to >= p_month
+      and a.valid_to < (p_month + interval '1 month')::date
+      and (n.pedida or l.prazo < (now() at time zone 'America/Belem')::date)
+    union all
+    -- Mesma regra do PRD 10.1: os documentos de entrada anexados antes da 1ª sessão; carteirinha só de convênio.
+    select 'documentos', null::uuid,
+           (select count(distinct d.category) from documents d
+             where d.patient_id = p.id and d.uploaded_at <= p.first_session_at
+               and d.category in ('pedido_medico', 'documento_responsavel', 'termo_lgpd', 'termo_imagem', 'contrato')) = 5
+           and (not exists (select 1 from patient_insurance pi where pi.patient_id = p.id and pi.is_private = false)
+                or exists (select 1 from documents d where d.patient_id = p.id and d.category = 'carteirinha'
+                            and d.uploaded_at <= p.first_session_at))
+    from patients p
+    where p.clinic_id = v_clinic and p.first_session_at >= v_from and p.first_session_at < v_to
+    union all
+    select 'acesso', pr.id, true
+    from profiles pr join auth.users u on u.id = pr.id
+    where pr.clinic_id = v_clinic and pr.role in ('recepcao', 'faturamento') and u.last_sign_in_at >= v_from
     union all
     -- Faturamento olha a competência anterior: é ela que se fecha e se cobra durante o mês apurado.
     select 'sem_glosa', null::uuid, bi.status is distinct from 'glosado'
@@ -352,9 +392,13 @@ select id, false, date '2027-01-01', 10, 70, 7 from clinics;
 
 insert into recognition_metrics (clinic_id, role_group, metric_key, weight, target_pct, limit_value)
 select c.id, m.* from clinics c cross join (values
-  ('atendimento', 'resposta', 50, 80, 1),
-  ('atendimento', 'pts', 30, 90, 50),
-  ('atendimento', 'cadastro', 20, 90, 1),
+  ('supervisao', 'pts', 60, 90, 50),
+  ('supervisao', 'cadastro', 40, 90, 1),
+  ('recepcao', 'resposta', 30, 80, 1),
+  ('recepcao', 'confirmacao', 25, 95, null),
+  ('recepcao', 'renovacao', 20, 90, 7),
+  ('recepcao', 'documentos', 15, 95, null),
+  ('recepcao', 'motivo', 10, 95, null),
   ('terapeuta', 'evolucao', 50, 98, 24),
   ('terapeuta', 'metas_sessao', 30, 95, null),
   ('terapeuta', 'sem_cancelamento', 20, 98, 24),
@@ -364,7 +408,8 @@ select c.id, m.* from clinics c cross join (values
 
 insert into recognition_badges (clinic_id, badge_key, months)
 select c.id, b.* from clinics c cross join (values
-  ('resposta', 1), ('pts', 1), ('cadastro', 1), ('evolucao', 1), ('metas_sessao', 1), ('sem_cancelamento', 1),
+  ('resposta', 1), ('confirmacao', 1), ('renovacao', 1), ('documentos', 1), ('motivo', 1),
+  ('pts', 1), ('cadastro', 1), ('evolucao', 1), ('metas_sessao', 1), ('sem_cancelamento', 1),
   ('sem_glosa', 1), ('lote_no_prazo', 1), ('destaque', 1), ('constancia', 3),
   ('trilha_1', 1), ('trilha_2', 3), ('trilha_3', 6), ('trilha_4', 9),
   ('trilha_5', 12), ('trilha_6', 15), ('trilha_7', 18), ('trilha_8', 21)

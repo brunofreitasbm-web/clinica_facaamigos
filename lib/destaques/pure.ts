@@ -1,22 +1,24 @@
 // Regras puras dos Destaques da equipe. Pesos, metas, prazos e mínimos vêm sempre da configuração do gestor
 // (tabelas recognition_*); aqui só existem o nome das métricas e a conta.
 
-export type Grupo = "atendimento" | "terapeuta" | "faturamento";
+export type Grupo = "supervisao" | "recepcao" | "terapeuta" | "faturamento";
 export type MetricaKey =
-  | "resposta" | "pts" | "cadastro"
+  | "pts" | "cadastro"
+  | "resposta" | "confirmacao" | "renovacao" | "documentos" | "motivo"
   | "evolucao" | "metas_sessao" | "sem_cancelamento"
   | "sem_glosa" | "lote_no_prazo";
 
 export const GRUPOS: { key: Grupo; label: string }[] = [
-  { key: "atendimento", label: "Supervisão e recepção" },
+  { key: "supervisao", label: "Supervisão" },
+  { key: "recepcao", label: "Recepção" },
   { key: "terapeuta", label: "Terapeutas" },
   { key: "faturamento", label: "Faturamento" },
 ];
 export const nomeDoGrupo = (g: Grupo) => GRUPOS.find((x) => x.key === g)!.label;
 
 const GRUPO_DO_PAPEL: Record<string, Grupo> = {
-  supervisor: "atendimento",
-  recepcao: "atendimento",
+  supervisor: "supervisao",
+  recepcao: "recepcao",
   terapeuta: "terapeuta",
   faturamento: "faturamento",
 };
@@ -24,13 +26,25 @@ export const grupoDoPapel = (papel: string): Grupo | null => GRUPO_DO_PAPEL[pape
 
 const plural = (n: number, um: string, muitos: string) => `${n} ${n === 1 ? um : muitos}`;
 
-/** `prazo`: rótulo do campo de prazo na configuração; ausente quando a métrica não tem prazo. */
-export const METRICAS: Record<MetricaKey, { label: string; prazo?: string; frase: (limite: number | null) => string }> = {
+/**
+ * `prazo`: rótulo do campo de prazo na configuração; ausente quando a métrica não tem prazo.
+ * `area`: o sistema não registra quem fez, então o número da área vale para quem trabalha nela.
+ */
+export const METRICAS: Record<MetricaKey, { label: string; prazo?: string; area?: true; frase: (limite: number | null) => string }> = {
   resposta: {
     label: "Responder à família que pediu atendente",
     prazo: "horas de funcionamento",
     frase: (l) => `das famílias que pediram atendente respondidas em até ${plural(l ?? 0, "hora", "horas")}`,
   },
+  confirmacao: { label: "Confirmar a sessão até a véspera", area: true, frase: () => "das sessões confirmadas até a véspera" },
+  renovacao: {
+    label: "Pedir a renovação da guia antes de vencer",
+    prazo: "dias antes",
+    area: true,
+    frase: (l) => `das guias com renovação pedida até ${plural(l ?? 0, "dia", "dias")} antes de vencer`,
+  },
+  documentos: { label: "Documentos completos antes da 1ª sessão", area: true, frase: () => "das crianças novas com documentos completos antes da 1ª sessão" },
+  motivo: { label: "Registrar o motivo de falta ou cancelamento", area: true, frase: () => "das faltas e cancelamentos com motivo registrado" },
   pts: {
     label: "Aprovar o PTS depois da avaliação",
     prazo: "dias",
@@ -52,10 +66,11 @@ export const METRICAS: Record<MetricaKey, { label: string; prazo?: string; frase
     prazo: "horas de antecedência",
     frase: (l) => `das sessões sem cancelamento do terapeuta a menos de ${plural(l ?? 0, "hora", "horas")}`,
   },
-  sem_glosa: { label: "Itens faturados sem glosa", frase: () => "dos itens faturados sem glosa" },
+  sem_glosa: { label: "Itens faturados sem glosa", area: true, frase: () => "dos itens faturados sem glosa" },
   lote_no_prazo: {
     label: "Enviar o lote do mês anterior",
     prazo: "dias do mês",
+    area: true,
     frase: (l) => `dos lotes enviados nos primeiros ${plural(l ?? 0, "dia", "dias")} do mês`,
   },
 };
@@ -90,24 +105,25 @@ function motivoDe(itens: Item[]): string {
  * pessoas concorrendo, a maior nota é destaque se chegar a `minPontos` (empate premia todos). Com uma só não
  * há disputa: ela aparece como "meta atingida" se cumprir todas as metas.
  */
-export function apurar({ metricas, medidas, pessoas, minTarefas, minPontos }: {
-  metricas: Metrica[]; medidas: Medida[]; pessoas: Pessoa[]; minTarefas: number; minPontos: number;
+export function apurar({ metricas, medidas, pessoas, acessos, minTarefas, minPontos }: {
+  metricas: Metrica[]; medidas: Medida[]; pessoas: Pessoa[]; acessos: string[]; minTarefas: number; minPontos: number;
 }): GrupoApurado[] {
   const principal = new Map(pessoas.map((p) => [p.id, p.contaComo ?? p.id]));
+  const ativos = new Set(acessos.map((id) => principal.get(id)));
 
   return GRUPOS.map(({ key: grupo }) => {
     const ativas = metricas.filter((m) => m.grupo === grupo && m.ativa && m.peso > 0);
     const resultados: Resultado[] = pessoas.filter((p) => p.grupo === grupo && !p.contaComo).map((p) => {
       const itens = ativas.flatMap((m): Item[] => {
         const minhas = medidas.filter((x) => x.key === m.key
-          && (grupo === "faturamento" ? x.pessoaId === null : x.pessoaId !== null && principal.get(x.pessoaId) === p.id));
+          && (METRICAS[m.key].area ? x.pessoaId === null && ativos.has(p.id) : x.pessoaId !== null && principal.get(x.pessoaId) === p.id));
         const total = minhas.reduce((s, x) => s + x.total, 0);
         const certas = minhas.reduce((s, x) => s + x.certas, 0);
         return total > 0 ? [{ key: m.key, certas, total, pct: (certas / total) * 100, meta: m.meta, prazo: m.prazo }] : [];
       });
-      // No atendimento cada métrica é uma tarefa diferente; nas outras funções são visões da mesma sessão ou item.
+      // Na supervisão e na recepção cada métrica é uma tarefa diferente; nas outras funções são visões da mesma sessão ou item.
       const totais = itens.map((i) => i.total);
-      const tarefas = grupo === "atendimento" ? totais.reduce((a, b) => a + b, 0) : Math.max(0, ...totais);
+      const tarefas = grupo === "supervisao" || grupo === "recepcao" ? totais.reduce((a, b) => a + b, 0) : Math.max(0, ...totais);
       return { id: p.id, nome: p.nome, pontos: pontuar(itens, ativas), tarefas, itens, posicao: null };
     });
 
@@ -137,9 +153,13 @@ export interface Badge { key: BadgeKey; ativo: boolean; meses: number }
 
 /** Nome de cada badge; a arte está em public/brand/badges/<key>.svg. `grupo` ausente = vale para todas as funções. */
 export const BADGES: Record<BadgeKey, { nome: string; grupo?: Grupo }> = {
-  resposta: { nome: "Resposta Rápida", grupo: "atendimento" },
-  pts: { nome: "Plano em Dia", grupo: "atendimento" },
-  cadastro: { nome: "Boas-vindas", grupo: "atendimento" },
+  resposta: { nome: "Resposta Rápida", grupo: "recepcao" },
+  confirmacao: { nome: "Tudo Confirmado", grupo: "recepcao" },
+  renovacao: { nome: "Guia Renovada", grupo: "recepcao" },
+  documentos: { nome: "Pasta Completa", grupo: "recepcao" },
+  motivo: { nome: "Motivo Claro", grupo: "recepcao" },
+  pts: { nome: "Plano em Dia", grupo: "supervisao" },
+  cadastro: { nome: "Boas-vindas", grupo: "supervisao" },
   evolucao: { nome: "Registro em Dia", grupo: "terapeuta" },
   metas_sessao: { nome: "Na Mira", grupo: "terapeuta" },
   sem_cancelamento: { nome: "Presença Certa", grupo: "terapeuta" },

@@ -5,17 +5,17 @@ import { existsSync } from "node:fs";
 import { apurar, BADGE_KEYS, criterioDoBadge, impedimento, proximoMarco, lerConfiguracao, somarMeses, variacao, type Medida, type Metrica, type Pessoa } from "../lib/destaques/pure.ts";
 
 const metricas: Metrica[] = [
-  { key: "resposta", grupo: "atendimento", ativa: true, peso: 50, meta: 80, prazo: 1 },
-  { key: "pts", grupo: "atendimento", ativa: true, peso: 30, meta: 90, prazo: 50 },
-  { key: "cadastro", grupo: "atendimento", ativa: true, peso: 20, meta: 90, prazo: 1 },
+  { key: "resposta", grupo: "supervisao", ativa: true, peso: 50, meta: 80, prazo: 1 },
+  { key: "pts", grupo: "supervisao", ativa: true, peso: 30, meta: 90, prazo: 50 },
+  { key: "cadastro", grupo: "supervisao", ativa: true, peso: 20, meta: 90, prazo: 1 },
   { key: "evolucao", grupo: "terapeuta", ativa: true, peso: 50, meta: 98, prazo: 24 },
   { key: "sem_cancelamento", grupo: "terapeuta", ativa: true, peso: 50, meta: 98, prazo: 24 },
   { key: "sem_glosa", grupo: "faturamento", ativa: true, peso: 100, meta: 96, prazo: null },
 ];
-const p = (id: string, grupo: Pessoa["grupo"] = "atendimento", contaComo: string | null = null): Pessoa => ({ id, nome: id, grupo, contaComo });
+const p = (id: string, grupo: Pessoa["grupo"] = "supervisao", contaComo: string | null = null): Pessoa => ({ id, nome: id, grupo, contaComo });
 const m = (key: Medida["key"], pessoaId: string | null, certas: number, total: number): Medida => ({ key, pessoaId, certas, total });
 const rodar = (pessoas: Pessoa[], medidas: Medida[], outras: Partial<Parameters<typeof apurar>[0]> = {}) =>
-  apurar({ metricas, pessoas, medidas, minTarefas: 10, minPontos: 70, ...outras });
+  apurar({ metricas, pessoas, medidas, acessos: pessoas.map((x) => x.id), minTarefas: 10, minPontos: 70, ...outras });
 
 test("métrica sem tarefa no mês sai da conta e o peso se redistribui", () => {
   const [g] = rodar([p("a")], [m("resposta", "a", 8, 10), m("cadastro", "a", 9, 20)]);
@@ -44,15 +44,15 @@ test("ninguém é destaque abaixo da nota mínima; empate no topo elege todos", 
 
 test("sozinha na função não há vencedor: só aparece se cumprir todas as metas", () => {
   const terapeuta = [p("t", "terapeuta")];
-  const bate = rodar(terapeuta, [m("evolucao", "t", 20, 20), m("sem_cancelamento", "t", 20, 20)])[1];
+  const bate = rodar(terapeuta, [m("evolucao", "t", 20, 20), m("sem_cancelamento", "t", 20, 20)])[2];
   assert.deepEqual(bate.destaques.map((d) => d.tipo), ["meta"]);
-  const quase = rodar(terapeuta, [m("evolucao", "t", 19, 20), m("sem_cancelamento", "t", 20, 20)])[1];
+  const quase = rodar(terapeuta, [m("evolucao", "t", 19, 20), m("sem_cancelamento", "t", 20, 20)])[2];
   assert.deepEqual(quase.destaques, []);
   assert.equal(quase.pessoas[0].tarefas, 20, "mesma sessão não conta duas vezes");
 });
 
 test("dois logins da mesma pessoa somam num só", () => {
-  const [g] = rodar([p("a"), p("a2", "atendimento", "a")], [m("resposta", "a", 4, 5), m("resposta", "a2", 6, 10)]);
+  const [g] = rodar([p("a"), p("a2", "supervisao", "a")], [m("resposta", "a", 4, 5), m("resposta", "a2", 6, 10)]);
   assert.equal(g.pessoas.length, 1);
   assert.deepEqual([g.pessoas[0].itens[0].certas, g.pessoas[0].itens[0].total], [10, 15]);
 });
@@ -63,7 +63,7 @@ test("família sem resposta e tarefa de quem não participa não entram na nota"
 });
 
 test("faturamento usa o número da área para quem participa", () => {
-  const g = rodar([p("f", "faturamento")], [m("sem_glosa", null, 98, 100)])[2];
+  const g = rodar([p("f", "faturamento")], [m("sem_glosa", null, 98, 100)])[3];
   assert.equal(g.destaques[0]?.pessoaId, "f");
 });
 
@@ -141,4 +141,16 @@ test("a trilha aponta o próximo marco e quantos meses bons faltam", () => {
   assert.equal(proximoMarco([marco("trilha_1", 1, "2027-01-01")], 1), null);
   assert.equal(criterioDoBadge("trilha_1", 1), "1 mês bom");
   assert.equal(criterioDoBadge("trilha_4", 9), "9 meses bons");
+});
+
+test("recepção: número da área só vira nota de quem usou o login; resposta segue por pessoa", () => {
+  const recepcao: Metrica[] = [
+    { key: "resposta", grupo: "recepcao", ativa: true, peso: 60, meta: 80, prazo: 1 },
+    { key: "confirmacao", grupo: "recepcao", ativa: true, peso: 40, meta: 95, prazo: null },
+  ];
+  const medidas = [m("resposta", "r", 8, 10), m("resposta", "supervisora", 20, 20), m("confirmacao", null, 95, 100)];
+  const usado = rodar([p("r", "recepcao")], medidas, { metricas: recepcao })[1].pessoas[0];
+  assert.deepEqual([usado.pontos, usado.tarefas], [100, 110]);
+  const semUso = rodar([p("r", "recepcao")], [m("confirmacao", null, 95, 100)], { metricas: recepcao, acessos: [] })[1];
+  assert.deepEqual([semUso.pessoas[0].pontos, semUso.destaques], [null, []]);
 });

@@ -120,23 +120,27 @@ export async function programaLigado(): Promise<boolean> {
   }
 }
 
-async function medir(db: Solto, mes: string): Promise<Medida[]> {
+async function medir(db: Solto, mes: string): Promise<{ medidas: Medida[]; acessos: string[] }> {
   const { data, error } = await db.rpc("recognition_measure", { p_month: mes });
   if (error) {
     console.error("[destaques] falha ao apurar:", error);
     throw new Error("Não foi possível apurar o mês. Tente de novo.");
   }
-  return (data as { metric_key: string; profile_id: string | null; hits: number; total: number }[]).flatMap((x) =>
-    ehMetrica(x.metric_key) ? [{ key: x.metric_key, pessoaId: x.profile_id, certas: Number(x.hits), total: Number(x.total) }] : []);
+  const linhas = data as { metric_key: string; profile_id: string | null; hits: number; total: number }[];
+  return {
+    medidas: linhas.flatMap((x) =>
+      ehMetrica(x.metric_key) ? [{ key: x.metric_key, pessoaId: x.profile_id, certas: Number(x.hits), total: Number(x.total) }] : []),
+    acessos: linhas.flatMap((x) => (x.metric_key === "acesso" && x.profile_id ? [x.profile_id] : [])),
+  };
 }
 
 export interface MesApurado { grupos: GrupoApurado[]; semResposta: number }
 
 export async function apurarMes(db: Solto, cfg: Configuracao, mes: string): Promise<MesApurado> {
-  const medidas = await medir(db, mes);
+  const { medidas, acessos } = await medir(db, mes);
   const pessoas: Pessoa[] = cfg.logins.filter((l) => l.participa || l.contaComo);
   return {
-    grupos: apurar({ metricas: cfg.metricas, medidas, pessoas, minTarefas: cfg.programa.minTarefas, minPontos: cfg.programa.minPontos }),
+    grupos: apurar({ metricas: cfg.metricas, medidas, pessoas, acessos, minTarefas: cfg.programa.minTarefas, minPontos: cfg.programa.minPontos }),
     semResposta: medidas.filter((x) => x.key === "resposta" && x.pessoaId === null).reduce((s, x) => s + x.total, 0),
   };
 }
