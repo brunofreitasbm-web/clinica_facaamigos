@@ -1,6 +1,6 @@
-# Migração WhatsApp: Twilio → Cloud API direta da Meta (com Coexistência)
+# Migração WhatsApp: Twilio → Cloud API direta da Meta
 
-Objetivo: usar o WhatsApp Business no celular **junto** com o CRM no mesmo número.
+Decisão (28/12/2026): **migração simples** (número só no sistema, sem o celular), **clínica primeiro**, empresa já verificada na Meta.
 Não é objetivo reduzir o custo de template de marketing (tarifa da Meta, igual nos dois caminhos).
 Fica na Twilio: Voz (TwiML) e OTP (Verify). Só o canal WhatsApp migra.
 
@@ -16,17 +16,24 @@ O código está pronto e **desligado**: sem `WHATSAPP_PROVIDER=meta`, tudo conti
 
 Os chamadores continuam usando o id `HX...`. **Modelo novo criado na Twilio precisa entrar no catálogo**, senão o envio pela Meta falha com "não está no catálogo".
 
+## O número não precisa sair da Twilio
+Desde o fim de 2026 a Meta separa a **conta do WhatsApp** (o número) da **conta de mensagens** (modelos e cobrança). O mesmo número atende mais de um sistema, e [migrar número entre parceiros deixou de existir](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution). Para nós: criar uma conta de mensagens própria e ligá-la ao número que já está na Twilio.
+
+- **Condição:** a conta do WhatsApp do número precisa estar no portfólio da empresa. Se estiver em outro portfólio, o número não muda de lugar: pedir ajuda à Twilio antes de qualquer passo.
+- **Mensagem recebida chega aos dois sistemas**, salvo se houver roteamento configurado. O código trata: só processa o webhook do provedor ativo em `WHATSAPP_PROVIDER`.
+- **Não apagar o remetente na Twilio** antes de estabilizar: ele é o caminho de volta.
+
 ## Escolha: com ou sem o celular no mesmo número
 | | Coexistência (celular + sistema) | Migração simples (só sistema) |
 |---|---|---|
-| Quem conecta | Parceiro ou Tech Provider da Meta, via Embedded Signup | Vocês mesmos, no painel da Meta |
+| Quem conecta | Parceiro ou Tech Provider da Meta, via Embedded Signup | Vocês mesmos, no painel da Meta (**escolhida**) |
 | Número | Precisa estar ativo no app WhatsApp Business | Não pode estar no app |
 | Cuidado | Abrir o app no celular ao menos a cada 13 dias | Responder sempre pelo sistema |
 
 ## Passo a passo na Meta
 1. Portfólio empresarial (business.facebook.com) com a **verificação da empresa** concluída.
 2. App em developers.facebook.com, tipo Empresa, com o produto **WhatsApp**.
-3. WABA (conta do WhatsApp Business) com **forma de pagamento**.
+3. Conta de mensagens própria (o id dela é o `META_WABA_ID`), com **forma de pagamento** e ligada à conta do WhatsApp do número da clínica.
 4. **Usuário do sistema** com acesso ao app e à WABA; gerar token permanente com `whatsapp_business_messaging` e `whatsapp_business_management`.
 5. Preencher na Vercel: `META_WABA_ID`, `META_PHONE_NUMBER_ID`, `META_ACCESS_TOKEN`, `META_APP_SECRET` (Configurações do app > Básico) e `META_VERIFY_TOKEN` (texto inventado por vocês).
 6. Webhook do app: `https://<dominio>/api/webhooks/whatsapp`, com o mesmo `META_VERIFY_TOKEN`. Assinar `messages` e, na coexistência, `smb_message_echoes`. Inscrever o app na WABA.
@@ -35,11 +42,12 @@ Os chamadores continuam usando o id `HX...`. **Modelo novo criado na Twilio prec
 ## Virada
 1. Testar antes em preview, com o número de teste da Meta.
 2. Só seguir com todos os modelos `APPROVED`.
-3. Conectar o número na WABA nova (migração ou coexistência). Ele não envia nem recebe até terminar.
-4. `WHATSAPP_PROVIDER=meta` em produção e novo deploy.
-5. Observar 48 h: entrega, respostas de botão, ecos pausando o bot.
+3. Em Contas do WhatsApp > Roteamento de conversas, se existir configuração: colocar o nosso app como principal em todas as entradas.
+4. Na Twilio, tirar a Fallback URL do remetente (`twilio-inbound-fallback` gravaria a mensagem na fila e o bot responderia em dobro).
+5. `WHATSAPP_PROVIDER=meta` em produção e novo deploy.
+6. Observar 48 h: entrega, respostas de botão, ecos pausando o bot.
 
-Rollback: voltar a variável só funciona enquanto o número estiver na Twilio.
+Rollback: voltar a variável, publicar e desfazer os passos 3 e 4. Funciona enquanto o remetente existir na Twilio.
 
 ## Limites conhecidos
 - Contato com nome de usuário e telefone oculto chega sem número; o sistema registra o aviso no log e a resposta sai pelo celular.

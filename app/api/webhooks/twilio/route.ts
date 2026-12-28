@@ -3,6 +3,7 @@ import { isValidTwilioSignature } from "@/lib/twilio";
 import { readTwilioForm } from "@/lib/twilio-form";
 import { enqueueInbound, markInbound } from "@/lib/twilio-inbound-queue";
 import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
+import { resolveWhatsAppProviderId } from "@/lib/whatsapp/provider-pure";
 
 // Segmento de rota (Next 16): teto de execução da função na Vercel. O trabalho
 // agendado com `after()` (extração de documentos por IA, enriquecimento do lead
@@ -101,6 +102,13 @@ export async function POST(req: NextRequest) {
     if (!isValidTwilioSignature(req, signatureParams)) {
       console.error("[Twilio Webhook Signature Error]: assinatura inválida ou ausente — requisição rejeitada.");
       return NextResponse.json({ success: false, error: "Assinatura inválida." }, { status: 403 });
+    }
+
+    // Número compartilhado (docs/migracao-whatsapp-cloud-api.md): depois da virada a Meta já
+    // entrega esta mensagem em /api/webhooks/whatsapp. Processar aqui responderia em dobro.
+    if (from.startsWith("whatsapp:") && resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER) === "meta") {
+      console.log("[Twilio Webhook]: WhatsApp ignorado; o provedor ativo é a Meta.");
+      return new NextResponse(EMPTY_TWIML, { status: 200, headers: { "Content-Type": "text/xml; charset=utf-8" } });
     }
 
     // Sem PII no log: telefone mascarado, corpo só pelo tamanho.

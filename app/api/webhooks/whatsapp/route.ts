@@ -50,11 +50,12 @@ export async function POST(req: NextRequest) {
       console.error(`[Meta Webhook]: mensagem ${id} sem telefone (contato com nome de usuário) — responda pelo WhatsApp do celular.`);
     }
 
-    // Com a Twilio ainda ligada a resposta sairia por outro número. O 503 faz a Meta
-    // reenviar depois, então nada se perde se o endereço for cadastrado antes da virada.
+    // Número compartilhado: a Meta entrega a mesma mensagem aqui e na Twilio, com ids diferentes.
+    // Enquanto a Twilio é o provedor, ela responde. O 200 evita que a Meta guarde a mensagem para
+    // reenvio e o bot responda conversas antigas no momento da virada.
     if (events.inbound.length > 0 && resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER) !== "meta") {
-      console.error("[Meta Webhook]: mensagem recebida com WHATSAPP_PROVIDER diferente de meta.");
-      return NextResponse.json({ success: false, error: "provider_inactive" }, { status: 503 });
+      console.log(`[Meta Webhook]: ${events.inbound.length} mensagem(ns) ignorada(s); o provedor ativo não é a Meta.`);
+      return NextResponse.json({ success: true, skipped: "provider_inactive" });
     }
     for (const message of events.inbound) await handleInbound(message);
     return NextResponse.json({ success: true });

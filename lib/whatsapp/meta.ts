@@ -17,11 +17,13 @@ export async function sendMetaWhatsApp(options: SendMessageOptions): Promise<Sen
   if ("error" in built) return { success: false, channel: "whatsapp", error: built.error };
 
   try {
+    // Com mais de uma conta de mensagens no número, a Meta precisa saber qual paga e de qual é o modelo.
+    const account = process.env.META_WABA_ID ? { messaging_account_id: process.env.META_WABA_ID } : {};
     const version = process.env.META_API_VERSION || META_DEFAULT_API_VERSION;
     const res = await fetch(`https://graph.facebook.com/${version}/${process.env.META_PHONE_NUMBER_ID}/messages`, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.META_ACCESS_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify(built.payload),
+      body: JSON.stringify({ ...built.payload, ...account }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const out = (await res.json().catch(() => ({}))) as {
