@@ -706,3 +706,27 @@ test("inbound-retry: mensagem com mais de 20h expira (failed + motivo) sem ser p
   assert.deepEqual(callsOf("processInboundTwilioMessage").map((c) => (c.args[0] as { messageSid: string }).messageSid), ["EDGE"]);
   assert.deepEqual(callsOf("markInbound").map((c) => c.args[0]), ["EDGE"]);
 });
+
+test("inbound-retry com a Meta ativa: descarta a copia que ja veio pela Meta e responde a que so veio pela Twilio", async () => {
+  process.env.WHATSAPP_PROVIDER = "meta";
+  try {
+    const at = new Date(NOW.getTime() - 5 * MIN).toISOString();
+    const payload = { from: "whatsapp:+559188887777", to: "whatsapp:+55", body: "Oi", messageSid: "SM1" };
+    const { POST } = await import("@/app/api/twilio/inbound-retry/route");
+    for (const [metaBody, processed] of [["Oi", 0], ["Outra", 1]] as const) {
+      state.calls.length = 0;
+      fake.reset();
+      fake.script("twilio_inbound_queue", "select", { data: [{ message_sid: "SM1", payload, received_at: at }] }, { data: [{ payload: { ...payload, body: metaBody, messageSid: "wamid.1" } }] });
+      assert.deepEqual(await (await POST(cronRequest(RETRY))).json(), { done: 1, failed: 0, expired: 0 });
+      assert.equal(callsOf("processInboundTwilioMessage").length, processed);
+      assert.deepEqual(callsOf("markInbound")[0].args, ["SM1", "done"]);
+    }
+    state.calls.length = 0;
+    fake.reset();
+    fake.script("twilio_inbound_queue", "select", { data: [{ message_sid: "SM1", payload, received_at: at }] }, { error: { message: "x" } });
+    assert.deepEqual(await (await POST(cronRequest(RETRY))).json(), { done: 0, failed: 1, expired: 0 });
+    assert.equal(callsOf("processInboundTwilioMessage").length, 0);
+  } finally {
+    delete process.env.WHATSAPP_PROVIDER;
+  }
+});

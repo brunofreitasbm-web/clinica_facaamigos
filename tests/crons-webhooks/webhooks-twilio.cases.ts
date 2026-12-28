@@ -137,16 +137,20 @@ test("inbound: assinatura invalida responde 403 e NAO enfileira nem processa", a
   assert.equal(errorLogs().length, 1);
 });
 
-test("inbound com a Meta ativa: WhatsApp e ignorado (ja chega pela Meta), SMS segue normal", async () => {
+test("inbound com a Meta ativa: WhatsApp so entra na fila (sem fila, 400 para o fallback), SMS segue normal", async () => {
   const { POST } = await import("@/app/api/webhooks/twilio/route");
   process.env.WHATSAPP_PROVIDER = "meta";
   try {
     const post = (From: string) =>
       POST(new NextRequest("http://x/api/webhooks/twilio", { method: "POST", body: new URLSearchParams({ From, Body: "Oi", MessageSid: "SM1" }) }));
     assert.equal((await post("whatsapp:+559188887777")).status, 200);
-    assert.equal(callsOf("enqueueInbound").length, 0);
+    assert.equal(callsOf("enqueueInbound").length, 1);
+    assert.equal(callsOf("markInbound").length, 0);
     assert.equal(callsOf("processInboundTwilioMessage").length, 0);
     assert.equal((await post("+559188887777")).status, 200);
+    assert.equal(callsOf("processInboundTwilioMessage").length, 1);
+    state.impl.enqueueInbound = async () => null;
+    assert.equal((await post("whatsapp:+559188887777")).status, 400);
     assert.equal(callsOf("processInboundTwilioMessage").length, 1);
   } finally {
     delete process.env.WHATSAPP_PROVIDER;

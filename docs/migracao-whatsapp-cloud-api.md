@@ -20,7 +20,8 @@ Os chamadores continuam usando o id `HX...`. **Modelo novo criado na Twilio prec
 Desde o fim de 2026 a Meta separa a **conta do WhatsApp** (o número) da **conta de mensagens** (modelos e cobrança). O mesmo número atende mais de um sistema, e [migrar número entre parceiros deixou de existir](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution). Para nós: criar uma conta de mensagens própria e ligá-la ao número que já está na Twilio.
 
 - **Condição:** a conta do WhatsApp do número precisa estar no portfólio da empresa. Se estiver em outro portfólio, o número não muda de lugar: pedir ajuda à Twilio antes de qualquer passo.
-- **Mensagem recebida chega aos dois sistemas**, salvo se houver roteamento configurado. O código trata: só processa o webhook do provedor ativo em `WHATSAPP_PROVIDER`.
+- **Conferido em 28/12/2026:** os dois números estão no portfólio da empresa, com a Twilio como parceira. O do **Playground está vinculado à conta do WhatsApp da clínica**: o que for configurado na conta vale para os dois.
+- **Mensagem recebida chega aos dois sistemas**, salvo se houver roteamento. Com a Twilio ativa, o webhook da Meta descarta. Com a Meta ativa, a cópia da Twilio espera 1 a 2 minutos na fila e só é respondida se não veio também pela Meta (`lib/whatsapp/shared-number-pure.ts`).
 - **Não apagar o remetente na Twilio** antes de estabilizar: ele é o caminho de volta.
 
 ## Escolha: com ou sem o celular no mesmo número
@@ -42,12 +43,11 @@ Desde o fim de 2026 a Meta separa a **conta do WhatsApp** (o número) da **conta
 ## Virada
 1. Testar antes em preview, com o número de teste da Meta.
 2. Só seguir com todos os modelos `APPROVED`.
-3. Em Contas do WhatsApp > Roteamento de conversas, se existir configuração: colocar o nosso app como principal em todas as entradas.
-4. Na Twilio, tirar a Fallback URL do remetente (`twilio-inbound-fallback` gravaria a mensagem na fila e o bot responderia em dobro).
-5. `WHATSAPP_PROVIDER=meta` em produção e novo deploy.
-6. Observar 48 h: entrega, respostas de botão, ecos pausando o bot.
+3. Em Contas do WhatsApp > Roteamento de conversas, se existir configuração: criar um **grupo de roteamento alternativo só com o número da clínica** e o nosso app como principal em todas as entradas de mensagem. **Não mudar o padrão da conta**: ele também vale para o Playground, que continua na Twilio.
+4. `WHATSAPP_PROVIDER=meta` em produção e novo deploy.
+5. Observar 48 h: entrega, respostas de botão, ecos pausando o bot.
 
-Rollback: voltar a variável, publicar e desfazer os passos 3 e 4. Funciona enquanto o remetente existir na Twilio.
+Rollback: voltar a variável, publicar e desfazer o passo 3. Funciona enquanto o remetente existir na Twilio.
 
 ## Limites conhecidos
 - Contato com nome de usuário e telefone oculto chega sem número; o sistema registra o aviso no log e a resposta sai pelo celular.
