@@ -68,9 +68,10 @@ test("falha ao processar: volta para a fila; sem fila, 500 para a Meta reenviar"
   assert.equal((await send(event({ messages: [text("w1")] }))).status, 500);
 });
 
-test("com a Twilio ativa, mensagem recebida não é respondida (503)", async () => {
+test("com a Twilio ativa, a mensagem é descartada com 200 (sem reenvio da Meta na virada)", async () => {
   delete process.env.WHATSAPP_PROVIDER;
-  assert.equal((await send(event({ messages: [text("w1")] }))).status, 503);
+  assert.equal((await send(event({ messages: [text("w1")] }))).status, 200);
+  assert.equal(callsOf("enqueueInbound").length, 0);
   assert.equal(callsOf("processInboundTwilioMessage").length, 0);
 });
 
