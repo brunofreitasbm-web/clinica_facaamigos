@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { markInbound, INBOUND_MAX_ATTEMPTS } from "@/lib/twilio-inbound-queue";
 import { processInboundTwilioMessage, type InboundTwilioPayload } from "@/lib/twilio-inbound";
+import { resolveWhatsAppProviderId } from "@/lib/whatsapp/provider-pure";
+import { META_MESSAGE_ID_PREFIX, TWIN_WINDOW_MS, isSameInbound } from "@/lib/whatsapp/shared-number-pure";
 
 export const maxDuration = 60;
 
@@ -12,6 +14,24 @@ const MAX_AGE_MS = 20 * 60 * 60 * 1000;
 // Dá tempo do webhook em curso terminar antes de o cron pegar a mesma linha.
 const MIN_AGE_MS = 60 * 1000;
 const BATCH = 10;
+
+type QueueRow = { message_sid: string; payload: InboundTwilioPayload; received_at: string };
+
+/** Com a Meta ativa: a mensagem que chegou pela Twilio também veio pela Meta? */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function arrivedByMeta(db: any, row: QueueRow): Promise<boolean> {
+  if (resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER) !== "meta") return false;
+  if (row.message_sid.startsWith(META_MESSAGE_ID_PREFIX) || !row.payload.from.startsWith("whatsapp:")) return false;
+  const at = new Date(row.received_at).getTime();
+  const { data, error } = await db
+    .from("twilio_inbound_queue")
+    .select("payload")
+    .like("message_sid", `${META_MESSAGE_ID_PREFIX}%`)
+    .gte("received_at", new Date(at - TWIN_WINDOW_MS).toISOString())
+    .lte("received_at", new Date(at + TWIN_WINDOW_MS).toISOString());
+  if (error) throw error;
+  return ((data ?? []) as { payload: InboundTwilioPayload }[]).some((meta) => isSameInbound(row.payload, meta.payload));
+}
 
 /**
  * Reprocessa a fila de mensagens recebidas (twilio_inbound_queue): linhas
@@ -39,7 +59,7 @@ export const POST = cronRoute(async () => {
   let done = 0;
   let failed = 0;
   let expired = 0;
-  for (const row of (rows ?? []) as { message_sid: string; payload: InboundTwilioPayload; received_at: string }[]) {
+  for (const row of (rows ?? []) as QueueRow[]) {
     if (now - new Date(row.received_at).getTime() > MAX_AGE_MS) {
       await db
         .from("twilio_inbound_queue")
@@ -49,7 +69,7 @@ export const POST = cronRoute(async () => {
       continue;
     }
     try {
-      await processInboundTwilioMessage(row.payload);
+      if (!(await arrivedByMeta(db, row))) await processInboundTwilioMessage(row.payload);
       await markInbound(row.message_sid, "done");
       done += 1;
     } catch (err) {

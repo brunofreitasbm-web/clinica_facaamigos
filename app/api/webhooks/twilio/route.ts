@@ -104,13 +104,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Assinatura inválida." }, { status: 403 });
     }
 
-    // Número compartilhado (docs/migracao-whatsapp-cloud-api.md): depois da virada a Meta já
-    // entrega esta mensagem em /api/webhooks/whatsapp. Processar aqui responderia em dobro.
-    if (from.startsWith("whatsapp:") && resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER) === "meta") {
-      console.log("[Twilio Webhook]: WhatsApp ignorado; o provedor ativo é a Meta.");
-      return new NextResponse(EMPTY_TWIML, { status: 200, headers: { "Content-Type": "text/xml; charset=utf-8" } });
-    }
-
     // Sem PII no log: telefone mascarado, corpo só pelo tamanho.
     console.log(`[Twilio Webhook Received] From: ***${String(from).slice(-4)} | BodyLen: ${bodyText?.length ?? 0} | Media: ${mediaUrl0 ? "sim" : "não"}`);
 
@@ -127,6 +120,14 @@ export async function POST(req: NextRequest) {
       buttonPayload: signatureParams.ButtonPayload || undefined,
       listId: signatureParams.ListId || undefined,
     };
+
+    // Número compartilhado: com a Meta ativa, a mesma mensagem costuma chegar por ela. Aqui só
+    // entra na fila; /api/twilio/inbound-retry responde se não houver a cópia da Meta.
+    if (from.startsWith("whatsapp:") && resolveWhatsAppProviderId(process.env.WHATSAPP_PROVIDER) === "meta") {
+      // Sem fila, o erro faz a Twilio chamar a função de fallback, que grava na mesma fila.
+      if (!(await enqueueInbound(payload, "app"))) throw new Error("fila indisponível com a Meta ativa");
+      return new NextResponse(EMPTY_TWIML, { status: 200, headers: { "Content-Type": "text/xml; charset=utf-8" } });
+    }
 
     // Fila durável: grava o payload ANTES de processar. Se o processamento
     // quebrar (Gemini fora, banco instável, deploy no meio), a linha fica
