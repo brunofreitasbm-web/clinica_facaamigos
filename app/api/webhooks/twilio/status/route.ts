@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readTwilioForm } from "@/lib/twilio-form";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { applyDeliveryStatus } from "@/lib/whatsapp/delivery-status";
 import { isValidTwilioSignature } from "@/lib/twilio";
 
 /**
@@ -8,20 +8,6 @@ import { isValidTwilioSignature } from "@/lib/twilio";
  * Atualiza o `delivery_status` da tabela `messages` em tempo real
  * quando a Twilio/Meta confirma o envio, entrega ou falha (ex: Erro 63016).
  */
-
-// Ordem de progresso do status — usada para nunca deixar um callback atrasado
-// (ex.: "delivered" chegando depois de "read", reentrega do Twilio) regredir
-// o status já registrado. failed/undelivered são terminais e nunca cedem
-// lugar a um status "mais antigo".
-const STATUS_RANK: Record<string, number> = {
-  queued: 0,
-  sending: 1,
-  sent: 2,
-  delivered: 3,
-  read: 4,
-  failed: 5,
-  undelivered: 5,
-};
 
 export async function POST(req: NextRequest) {
   try {
@@ -59,42 +45,8 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Twilio Status Webhook] SID: ${messageSid} | Status: ${messageStatus} | ErrorCode: ${errorCode}`);
 
-    let dbStatus = messageStatus;
-    if (messageStatus === "undelivered" || messageStatus === "failed") {
-      dbStatus = "failed";
-    }
-
-    const supabase = createAdminClient();
-
-    // Não regredir um status mais avançado por causa de um callback
-    // atrasado/reentregue (ex.: "delivered" chegando depois de "read").
-    const { data: existing, error: fetchError } = await supabase
-      .from("messages")
-      .select("delivery_status")
-      .eq("twilio_sid", messageSid)
-      .maybeSingle();
-
-    if (fetchError) {
-      console.error("[Twilio Status Webhook DB Error]:", fetchError);
-    }
-
-    const currentRank = existing?.delivery_status ? STATUS_RANK[existing.delivery_status] ?? -1 : -1;
-    const nextRank = STATUS_RANK[dbStatus] ?? -1;
-
-    if (nextRank < currentRank) {
+    if ((await applyDeliveryStatus(messageSid, messageStatus, errorCode)) === "status_regression") {
       return NextResponse.json({ success: true, skipped: "status_regression" });
-    }
-
-    const { error } = await supabase
-      .from("messages")
-      .update({
-        delivery_status: dbStatus,
-        error_code: errorCode || null,
-      })
-      .eq("twilio_sid", messageSid);
-
-    if (error) {
-      console.error("[Twilio Status Webhook DB Error]:", error);
     }
 
     return NextResponse.json({ success: true });

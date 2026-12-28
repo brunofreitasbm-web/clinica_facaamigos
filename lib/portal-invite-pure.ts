@@ -89,7 +89,7 @@ export function underDailyCap(sentToday: number, dailyCap: number): boolean {
 }
 
 /** Códigos da Twilio/Meta que indicam limite, qualidade ou bloqueio do número: pausam o disparo todo. */
-const QUALITY_ERROR_CODES = new Set([63018, 63049, 63032, 63038]);
+const QUALITY_ERROR_CODES = new Set([63018, 63049, 63032, 63038, 368, 130429, 131048, 131049]);
 
 /**
  * Pausa o disparo quando as últimas 3 tentativas falharam ou quando a última falhou por limite/qualidade.

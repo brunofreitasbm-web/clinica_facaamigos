@@ -1,0 +1,551 @@
+{
+ "HX9670f39958fde4e9f15bfecaa0d76d54": {
+  "name": "fa_clinica_lista_horarios_v1",
+  "category": null,
+  "language": "pt_BR",
+  "variables": {
+   "1": "Texto de abertura",
+   "2": "Horário 1",
+   "3": "Horário 2",
+   "4": "Horário 3"
+  },
+  "types": {
+   "twilio/list-picker": {
+    "body": "{{1}}\n\nFaçaAmigos - Centro de Terapia Comportamental",
+    "button": "Ver horários",
+    "items": [
+     {
+      "description": "",
+      "id": "slot_1",
+      "item": "{{2}}",
+      "media_url": null
+     },
+     {
+      "description": "",
+      "id": "slot_2",
+      "item": "{{3}}",
+      "media_url": null
+     },
+     {
+      "description": "",
+      "id": "slot_3",
+      "item": "{{4}}",
+      "media_url": null
+     },
+     {
+      "description": "",
+      "id": "none",
+      "item": "Ver outros horários",
+      "media_url": null
+     }
+    ],
+    "multiple_selection": null
+   }
+  }
+ },
+ "HX587d4a0afc79ecdbda6a894d10f0bad7": {
+  "name": "fa_clinica_menu_inicial_v1",
+  "category": null,
+  "language": "pt_BR",
+  "variables": {},
+  "types": {
+   "twilio/list-picker": {
+    "body": "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\nComo podemos te ajudar hoje? Toque em *Ver opções* e escolha uma delas. ✨",
+    "button": "Ver opções",
+    "items": [
+     {
+      "description": "Como funciona e valores",
+      "id": "menu_particular",
+      "item": "Atendimento particular",
+      "media_url": null
+     },
+     {
+      "description": "Agendar com a guia do convênio",
+      "id": "menu_plano",
+      "item": "Plano de saúde",
+      "media_url": null
+     },
+     {
+      "description": "Conheça nossas especialidades",
+      "id": "menu_terapias",
+      "item": "Terapias que atendemos",
+      "media_url": null
+     },
+     {
+      "description": "Endereço e horários",
+      "id": "menu_conhecer",
+      "item": "Quero conhecer a clínica",
+      "media_url": null
+     },
+     {
+      "description": "Pergunte o que quiser",
+      "id": "menu_duvidas",
+      "item": "Dúvidas",
+      "media_url": null
+     },
+     {
+      "description": "Trabalhe com a gente",
+      "id": "menu_curriculo",
+      "item": "Currículos",
+      "media_url": null
+     },
+     {
+      "description": "Falar com a nossa equipe",
+      "id": "menu_outros",
+      "item": "Outros assuntos",
+      "media_url": null
+     }
+    ],
+    "multiple_selection": null
+   }
+  }
+ },
+ "HXe0e4df1a7258cb26601afd1096f04354": {
+  "name": "fa_clinica_menu_particular_acoes_v1",
+  "category": null,
+  "language": "pt_BR",
+  "variables": {
+   "1": "Texto da tela"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "part_agendar",
+      "title": "Agendar avaliação"
+     },
+     {
+      "id": "nav_back",
+      "title": "↩ Voltar"
+     }
+    ],
+    "body": "{{1}}"
+   }
+  }
+ },
+ "HX34cf1705e58c0ca1f2494921d29d0e0e": {
+  "name": "fa_clinica_menu_particular_v1",
+  "category": null,
+  "language": "pt_BR",
+  "variables": {},
+  "types": {
+   "twilio/list-picker": {
+    "body": "Que bom ter vocês por aqui! 💙\nO que você gostaria de saber sobre o atendimento *particular*? 🌱",
+    "button": "Ver opções",
+    "items": [
+     {
+      "description": "Da avaliação às sessões",
+      "id": "part_como_funciona",
+      "item": "Como funciona",
+      "media_url": null
+     },
+     {
+      "description": "Planos mensais",
+      "id": "part_valores",
+      "item": "Valores das sessões",
+      "media_url": null
+     },
+     {
+      "description": "Nossa equipe marca para você",
+      "id": "part_agendar",
+      "item": "Agendar avaliação",
+      "media_url": null
+     },
+     {
+      "description": "Atendimento humano",
+      "id": "part_humano",
+      "item": "Falar com atendente",
+      "media_url": null
+     },
+     {
+      "description": "",
+      "id": "nav_back",
+      "item": "↩ Voltar ao menu",
+      "media_url": null
+     }
+    ],
+    "multiple_selection": null
+   }
+  }
+ },
+ "HX6933433db673e8673aa6bf66ffe3ef5d": {
+  "name": "fa_clinica_menu_voltar_v1",
+  "category": null,
+  "language": "pt_BR",
+  "variables": {
+   "1": "Texto da tela"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "nav_back",
+      "title": "↩ Voltar ao menu"
+     }
+    ],
+    "body": "{{1}}"
+   }
+  }
+ },
+ "HXa0f8faf725c44b13736a622d117f8385": {
+  "name": "abertura_documentos_autorizacao",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "da criança"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá! Aqui é da FaçaAmigos. 💙\n\nEstamos cuidando do pedido de autorização {{1}} junto ao plano de saúde e precisamos conferir com você algumas informações e documentos para dar andamento.\n\nPode responder esta mensagem para conversarmos por aqui? 🙂"
+   }
+  }
+ },
+ "HX193c10326fc13c984ad9696928f22319": {
+  "name": "acolhimento_convenio_intake_v1",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Unimed",
+   "2": "Maria Silva"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá! 👋 Aqui é o assistente da Clínica Faça Amigos.\n\nRecebemos do {{1}} o encaminhamento de {{2}} para avaliação. Para agendar, precisamos de dois documentos — pode mandar foto ou PDF, direto por aqui:\n\n1️⃣ Laudo médico\n2️⃣ Guia/autorização do plano\n\nQuando terminar, responda PRONTO. Se preferir não continuar por aqui, responda PARAR."
+   }
+  }
+ },
+ "HXe02cddc00f9a2cae504d1ee2c6c78d1b": {
+  "name": "agendamento_1a_avaliacao_075640",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Ter, 22/09 às 14h — com Dra. Beatriz Nunes (Fono)",
+   "2": "Qui, 24/09 às 09h30 — com Dra. Beatriz Nunes (Fono)",
+   "3": "Sex, 25/09 às 10h — com Dra. Beatriz Nunes (Fono)"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Agora vamos marcar a 1ª avaliação! Escolha uma data respondendo com o número:\n1 - {{1}}\n2 - {{2}}\n3 - {{3}}\nResponda com o número da opção desejada."
+   }
+  }
+ },
+ "HX820ca17643e1762b1f739a7dd3476b04": {
+  "name": "fa_clinica_abertura_contato",
+  "category": "MARKETING",
+  "language": "pt_BR",
+  "variables": {},
+  "types": {
+   "twilio/text": {
+    "body": "Olá! 💙\n\nAqui é do FaçaAmigos. Temos um assunto para tratar com você e queremos conversar com calma, por aqui mesmo.\n\nPode responder esta mensagem? Assim abrimos a conversa e a nossa equipe segue com você. 🙂\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HXc1d1b96d6603cd7475dc036da1c128e3": {
+  "name": "fa_clinica_avaliacao_confirmada",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança",
+   "3": "Data e horário",
+   "4": "Profissional"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\nA 1ª avaliação de {{2}} está confirmada.\n\n📅 Data e horário: {{3}}\n👤 Profissional: {{4}}\n\nChegue com 15 minutos de antecedência e traga documento com foto do responsável e da criança. Se tiver laudos, encaminhamentos ou relatórios anteriores, traga-os também.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HXb3009a816637562745afba1c04dd084e": {
+  "name": "fa_clinica_avaliacao_confirmada_v2",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança",
+   "3": "Data e horário",
+   "4": "Profissional"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\n✅ Agendamento confirmado!\nA 1ª avaliação de {{2}} será em {{3}}, com {{4}}.\n\n⏰ Chegue 15 minutos antes.\n📂 Traga documento com foto e laudos, exames ou relatórios anteriores.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX7655b4cc0d96cb8547bfb69ab9c2a4dd": {
+  "name": "fa_clinica_avaliacao_confirmada_v3",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança",
+   "3": "Data e horário"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\n✅ Agendamento confirmado!\nA 1ª avaliação de {{2}} será em {{3}}.\n\n⏰ Chegue 15 minutos antes.\n📂 Traga documento com foto e laudos, exames ou relatórios anteriores.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX8f3c0b854e2707751ecc1881e3d6d23d": {
+  "name": "fa_clinica_cobranca_atraso_v1",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria",
+   "2": "João",
+   "3": "R$ 350,00",
+   "4": "20/12",
+   "5": "https://www.asaas.com/i/abc123"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\nA mensalidade de {{2}} ({{3}}) venceu em {{4}} e ainda não identificamos o pagamento.\n\nPara pagar agora por PIX ou boleto, acesse o link: {{5}}\n\nSe você já pagou, pode ignorar esta mensagem. Qualquer dúvida, responda por aqui.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX7499814ab1f06d670cf0b4352a3b5d88": {
+  "name": "fa_clinica_cobranca_emitida_v1",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria",
+   "2": "João",
+   "3": "R$ 350,00",
+   "4": "20/12",
+   "5": "https://www.asaas.com/i/abc123"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\nA mensalidade de {{2}}, no valor de {{3}}, vence em {{4}}.\n\nPara pagar por PIX ou boleto, acesse o link: {{5}}\n\nDúvidas? É só responder esta mensagem.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX7c209023233281b98abda2b148592e2a": {
+  "name": "fa_clinica_cobranca_lembrete_v1",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria",
+   "2": "João",
+   "3": "R$ 350,00",
+   "4": "20/12",
+   "5": "https://www.asaas.com/i/abc123"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}! 💙\n\nLembrete: a mensalidade de {{2}} ({{3}}) vence em {{4}}.\n\nPara pagar por PIX ou boleto, acesse o link: {{5}}\n\nSe você já pagou, pode ignorar esta mensagem.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX341451c7ef90ac713764c0877f4ec203": {
+  "name": "fa_clinica_convite_portal_v1",
+  "category": "MARKETING",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria",
+   "2": "Davi",
+   "3": "https://sistema.institutofacaamigos.com.br/login?perfil=familia&convite=aB3dE5gH7jK9mN2p"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Olá, {{1}}. Aqui é a Isabella, do FaçaAmigos. A próxima etapa do Método FaçaAmigos para {{2}} está no Portal da Família, e lá tem um cupom de boas-vindas para o Playground e o Circuito (segunda a quinta). Acesse: {{3}}\nSe não quiser receber mensagens, responda PARAR."
+   }
+  }
+ },
+ "HXfa2b861255179f1ae8a291a397f822b4": {
+  "name": "fa_clinica_convite_pre_anamnese",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança",
+   "3": "Data e horário"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "preanam_yes",
+      "title": "Sim, vamos começar"
+     },
+     {
+      "id": "preanam_no",
+      "title": "Preencher na clínica"
+     }
+    ],
+    "body": "Olá, {{1}}! 💙\n\nA 1ª avaliação de {{2}} está marcada para {{3}}. Para o terapeuta chegar mais preparado, gostaríamos de fazer 5 perguntas rápidas por aqui. As respostas serão aprofundadas na consulta e não substituem a avaliação presencial.\n\nPodemos começar?\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX2054b3c64ab7b60f9b6e7346c454113e": {
+  "name": "fa_clinica_lembrete_agendamento",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "eval_yes",
+      "title": "Ver horários"
+     },
+     {
+      "id": "eval_no",
+      "title": "Agora não"
+     }
+    ],
+    "body": "Olá, {{1}}! 💙\n\nAinda aguardamos sua resposta para agendar a 1ª avaliação de {{2}}, autorizada pelo plano de saúde. Toque em uma das opções abaixo.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HXcd87299fbad183f66ebc2d55d7675449": {
+  "name": "fa_clinica_nps_retro",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "nps_otimo",
+      "title": "Ótimo"
+     },
+     {
+      "id": "nps_bom",
+      "title": "Bom"
+     },
+     {
+      "id": "nps_melhorar",
+      "title": "Pode melhorar"
+     }
+    ],
+    "body": "Olá, {{1}}! 💙\n\nEsta pesquisa vai direto para a direção do FaçaAmigos, sem intermediários. Sua opinião nos ajuda a cuidar melhor de {{2}} e da sua família, e leva menos de 1 minuto.\n\nPrimeiro, sobre o espaço: como você avalia o ambiente da clínica?\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX6c47528b443301b0b7d68819e0ed345e": {
+  "name": "fa_clinica_orientacoes_avaliacao",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome da criança"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "✅ Seu 1º agendamento está confirmado! 🎉\n\n⏰ No dia da avaliação, chegue com 15 minutos de antecedência.\n\n📂 Traga todos os exames, laudos e documentações de {{1}}. 🧩💙\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HXd38856e06f11fa3df7b9c22e75d15d7c": {
+  "name": "fa_clinica_plano_autorizado",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Nome do responsável",
+   "2": "Nome da criança"
+  },
+  "types": {
+   "twilio/quick-reply": {
+    "actions": [
+     {
+      "id": "eval_yes",
+      "title": "Quero agendar"
+     },
+     {
+      "id": "eval_no",
+      "title": "Agora não"
+     }
+    ],
+    "body": "Olá, {{1}}! 💙\n\nO plano de saúde autorizou o atendimento de {{2}} no FaçaAmigos.\n\nPodemos agendar a 1ª avaliação agora? Toque em uma das opções abaixo.\n\nFaçaAmigos - Centro de Terapia Comportamental"
+   }
+  }
+ },
+ "HX3e015787607d4bf1fccd3d45a7aeb5ee": {
+  "name": "fa_clinica_portal_codigo_v1",
+  "category": "AUTHENTICATION",
+  "language": "pt_BR",
+  "variables": {
+   "1": "123456"
+  },
+  "types": {
+   "whatsapp/authentication": {
+    "actions": [
+     {
+      "copy_code_text": "Copiar código",
+      "type": "COPY_CODE"
+     }
+    ],
+    "add_security_recommendation": true,
+    "body": "{{1}}",
+    "code_expiration_minutes": 5
+   }
+  }
+ },
+ "HX1cf0729527640507a44e37f11d5a5b40": {
+  "name": "facaamigos_confirmacao_agendamento",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria Eduarda R. Santos",
+   "2": "Terça, 22/09 às 14h",
+   "3": "Sala 3 (Sensorial)"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "AVALIAÇÃO CONFIRMADA!\nPaciente: {{1}}\nData e horário: {{2}} — Sala {{3}}\nTraga os documentos originais no dia. Em instantes você recebe por aqui o convite para preencher a anamnese antes da consulta."
+   }
+  }
+ },
+ "HX7b5c12212189ebe5e64ea333c903173b": {
+  "name": "facaamigos_documentos_validados",
+  "category": "MARKETING",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria Eduarda"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Documentos validados! O laudo e a guia da {{1}} foram conferidos pela nossa equipe."
+   }
+  }
+ },
+ "HXb194299afe7122f4bd494501ffc6e703": {
+  "name": "facaamigos_lote_convenio_oferta_datas",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Camila",
+   "2": "Maria Eduarda",
+   "3": "Vidalis Saúde",
+   "4": "Ter, 22/09 às 14h — com Dra. Beatriz Nunes (Fono)",
+   "5": "Qui, 24/09 às 09h30 — com Dra. Beatriz Nunes (Fono)",
+   "6": "Sex, 25/09 às 10h — com Dra. Beatriz Nunes (Fono)"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Oi, {{1}}! Aqui é do FaçaAmigos. Vimos que a {{2}} tem uma guia autorizada pela {{3}} com a gente. Escolhe uma data respondendo o número:\n1 - {{4}}\n2 - {{5}}\n3 - {{6}}\n\nAproveita e já me manda o laudo e a guia autorizada, pode ser foto ou PDF."
+   }
+  }
+ },
+ "HX826e31dca61fbd747ca842d73bbc336a": {
+  "name": "facaamigos_pts_aprovado",
+  "category": "UTILITY",
+  "language": "pt_BR",
+  "variables": {
+   "1": "Maria Eduarda",
+   "2": "Dra. Beatriz Nunes"
+  },
+  "types": {
+   "twilio/text": {
+    "body": "Boas notícias! O plano de terapia da {{1}} já foi aprovado pela nossa supervisão. Em breve a {{2}} te chama pra combinar a devolutiva."
+   }
+  }
+ }
+}
