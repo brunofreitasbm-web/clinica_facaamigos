@@ -6,6 +6,8 @@
 // webhook responder (lib/whatsapp-cold-media.ts) e, como rede de segurança,
 // pelo cron — pra não segurar a resposta do webhook além dos ~15s que a Twilio
 // tolera.
+import { fetchMetaMedia } from "@/lib/whatsapp/meta";
+import { isMetaMediaRef } from "@/lib/whatsapp/meta-pure";
 import { CLINIC_DOCUMENTS_BUCKET as DOCUMENTS_BUCKET } from "@/lib/file-access";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,7 +42,7 @@ export function extensionFor(mime: string): string {
 }
 
 /**
- * Baixa uma mídia do Twilio (URL temporária, exige Basic Auth com as
+ * Baixa uma mídia recebida por WhatsApp (Twilio ou Meta, as duas exigem as
  * credenciais da conta), devolvendo o buffer em memória — quem chama decide
  * o destino (sempre o bucket privado `clinic-documents`).
  */
@@ -56,9 +58,9 @@ export async function downloadTwilioMedia(
       headers["Authorization"] = `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}`;
     }
 
-    const res = await fetch(url, { headers });
+    const res = isMetaMediaRef(url) ? await fetchMetaMedia(url) : await fetch(url, { headers });
     if (!res.ok) {
-      console.error(`[Registration Draft] Falha ao baixar mídia Twilio: ${res.status} ${res.statusText}`);
+      console.error(`[Registration Draft] Falha ao baixar mídia do WhatsApp: ${res.status} ${res.statusText}`);
       return null;
     }
 

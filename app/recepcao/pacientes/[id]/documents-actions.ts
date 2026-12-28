@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DOCUMENT_CATEGORIES, isSignableCategory } from "@/lib/document-categories";
 import { CLINIC_WEBSITE } from "@/lib/clinic-identity";
-import { sendTwilioWhatsApp } from "@/lib/twilio";
+import { sendWhatsApp } from "@/lib/whatsapp";
 import { sanitizeFileName } from "@/lib/file-name";
 import { DOCUMENT_UPLOAD_MIMES, sniffAllowed } from "@/lib/upload-bytes";
 import type { ActionResult } from "@/lib/action-result";
@@ -272,7 +272,7 @@ export async function sendSignatureRequestWhatsApp(documentId: string): Promise<
   const patientName = (doc.patients as { full_name: string } | null)?.full_name ?? "seu filho(a)";
   const link = `${CLINIC_WEBSITE}/assinar/${documentId}`;
 
-  const result = await sendTwilioWhatsApp({
+  const result = await sendWhatsApp({
     to: guardian.phone,
     message: `Olá! Você tem um documento pendente de assinatura eletrônica referente ao acompanhamento de ${patientName}. Acesse o link para assinar: ${link}`,
   });
