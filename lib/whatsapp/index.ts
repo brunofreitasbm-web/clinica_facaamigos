@@ -14,7 +14,7 @@ import { resolveWhatsAppProviderId, type WhatsAppProviderId } from "@/lib/whatsa
  * Porta única de envio de WhatsApp. Os chamadores (bots, recepção, crons)
  * falam com este módulo e não sabem qual provedor está por trás — a troca
  * Twilio → Cloud API da Meta acontece aqui, controlada por `WHATSAPP_PROVIDER`
- * (padrão "twilio"). SMS, OTP (Verify) e Voz continuam em `lib/twilio.ts`.
+ * (padrão "twilio"). SMS e Voz continuam em `lib/twilio.ts`.
  * Passos da virada: docs/migracao-whatsapp-cloud-api.md.
  */
 
@@ -69,6 +69,11 @@ function getWhatsAppProvider(): WhatsAppProvider {
 
 export function sendWhatsApp(options: SendMessageOptions): Promise<SendMessageResult> {
   return getWhatsAppProvider().send(options);
+}
+
+/** O provedor ativo (não necessariamente a Twilio) tem credenciais para enviar. */
+export function isWhatsAppConfigured(): boolean {
+  return getWhatsAppProvider().isConfigured();
 }
 
 export function getWhatsAppTemplateForCategory(category: string): string | undefined {
