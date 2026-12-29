@@ -2,7 +2,7 @@
 
 Decisão (28/12/2026): **migração simples** (número só no sistema, sem o celular), **clínica primeiro**, empresa já verificada na Meta.
 Não é objetivo reduzir o custo de template de marketing (tarifa da Meta, igual nos dois caminhos).
-Fica na Twilio: Voz (TwiML) e OTP (Verify). Só o canal WhatsApp migra.
+Fica na Twilio: Voz (TwiML) e SMS (reserva do código de acesso). Só o canal WhatsApp migra. O código de acesso (OTP) é gerado pelo sistema (não usa Twilio Verify) e sai pelo provedor de WhatsApp ativo. Manter `TWILIO_OTP_WHATSAPP_TEMPLATE_CONTENT_SID` mesmo sem a Twilio: é o identificador do modelo no catálogo da Meta.
 
 ## Situação
 O código está pronto e **desligado**: sem `WHATSAPP_PROVIDER=meta`, tudo continua pela Twilio. O que falta é cadastro na Meta (abaixo).
@@ -54,4 +54,4 @@ Rollback: voltar a variável, publicar e desfazer o passo 3. Funciona enquanto o
 - A mídia recebida expira na Meta. Documentos tratados pelos bots são copiados para o bucket; o que ficar só na conversa deixa de abrir depois do prazo.
 - Mídia recebida antes da virada continua sendo baixada da Twilio: não encerrar a conta.
 - `supabase/functions/twilio-inbound-fallback` só vale para a Twilio. Na Meta, o reenvio automático cobre a queda.
-- Ficam na Twilio: SMS, OTP (Verify) e Voz. A conta também é usada pelo outro sistema.
+- Ficam na Twilio: SMS e Voz. A conta também é usada pelo outro sistema.

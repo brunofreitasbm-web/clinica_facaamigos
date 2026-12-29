@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTwilioSMS, isTwilioConfigured, getTwilioContentSidForCategory } from "@/lib/twilio";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { isWhatsAppConfigured, sendWhatsApp } from "@/lib/whatsapp";
+import { deliverOtpToPhone } from "@/lib/family-otp-delivery";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
 import {
   type OtpChannel,
@@ -137,15 +138,6 @@ export async function requestFamilyOtp(
     return { success: false, error: "Falha ao gerar código OTP. Tente novamente." };
   }
 
-  // Envio real via SMS quando o Twilio está configurado — em dev/sem
-  // credenciais, isTwilioConfigured() é false e o console.log abaixo é o
-  // único "envio". Só loga o código em texto claro nesse caso (sem Twilio
-  // configurado não é produção); com Twilio ativo o código nunca vai pro
-  // log do servidor.
-  if (!isTwilioConfigured()) {
-    console.log(`[OTP FAMÍLIA] Código gerado para o telefone ${digits}: ${code}`);
-  }
-
   const messageText = `Seu código de acesso ao Portal da Família FaçaAmigos é: ${code}\n\nEle expira em 5 minutos. Não compartilhe este código.`;
 
   // 1º acesso: WhatsApp. Depois: e-mail cadastrado (corta o custo do WhatsApp). Falhou o e-mail, cai no WhatsApp.
@@ -168,22 +160,27 @@ export async function requestFamilyOtp(
     if (!sent.success) channel = "whatsapp";
   }
 
-  if (channel === "whatsapp" && isTwilioConfigured()) {
-    // WhatsApp primeiro (template de autenticação, `{{1}}` = código): custa uma fração do SMS no
-    // Brasil. Sem o template configurado, ou se a entrega falhar, cai no SMS.
-    const whatsappSid = getTwilioContentSidForCategory("otp_whatsapp");
-    let delivered = false;
-    if (whatsappSid) {
-      const viaWhatsApp = await sendWhatsApp({
-        to: digits,
-        message: messageText,
-        contentSid: whatsappSid,
-        contentVariables: { "1": code },
-      }).catch(() => null);
-      delivered = Boolean(viaWhatsApp?.success);
-    }
-    if (!delivered) {
-      await sendTwilioSMS({ to: digits, message: messageText });
+  if (channel === "whatsapp") {
+    const result = await deliverOtpToPhone({
+      whatsappReady: isWhatsAppConfigured(),
+      smsReady: isTwilioConfigured() && Boolean(process.env.TWILIO_PHONE_NUMBER),
+      templateId: getTwilioContentSidForCategory("otp_whatsapp"),
+      sendWhatsApp: (contentSid) =>
+        sendWhatsApp({ to: digits, message: messageText, contentSid, contentVariables: { "1": code } }),
+      sendSms: () => sendTwilioSMS({ to: digits, message: messageText }),
+    });
+
+    // Em desenvolvimento, sem nenhum provedor, o log é o único "envio". Em produção o código nunca vai ao log.
+    if (result === "sem_canal" && process.env.NODE_ENV !== "production") {
+      console.log(`[OTP FAMÍLIA] Código gerado para o telefone ${digits}: ${code}`);
+    } else if (result === "sem_canal" || result === "falhou") {
+      console.error(`[OTP FAMÍLIA] Código não entregue (${result}).`);
+      // Apaga só o código que não saiu, para o responsável poder pedir outro sem esperar 1 minuto.
+      await admin.from("family_otp_codes").delete().eq("phone", digits).eq("expires_at", expiresAt);
+      return {
+        success: false,
+        error: "Não consegui enviar o código agora. Tente de novo em instantes ou fale com a recepção.",
+      };
     }
   }
 
