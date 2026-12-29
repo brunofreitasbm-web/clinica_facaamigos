@@ -78,7 +78,7 @@ export const POST = cronRoute(async () => {
 
       const message =
         `Notamos ${alert.consecutive_faltas} falta(s) recente(s). ` +
-        "Se está difícil manter os horários, responda esta mensagem — a gente ajuda a reorganizar a agenda.";
+        "Se está difícil manter os horários, responda esta mensagem — nós ajudamos a reorganizar a agenda.";
 
       const contentSid = getWhatsAppTemplateForCategory("falta");
       const result = await sendWhatsApp({

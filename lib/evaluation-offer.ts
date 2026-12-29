@@ -609,7 +609,7 @@ export async function processEvaluationOfferStep(params: {
     await touch({ invalid_attempts: attempts });
     if (attempts > MAX_INVALID_REPLIES) {
       await escalateToHuman(phone, "respostas_invalidas");
-      return { handled: true, replyMessage: "Não consegui entender sua resposta. 💙 Vou chamar um atendente da nossa equipe para te ajudar por aqui." };
+      return { handled: true, replyMessage: "Não consegui entender sua resposta. 💙 Vou chamar um atendente da nossa equipe para ajudar por aqui." };
     }
     return { handled: true, replyMessage: hint };
   };
@@ -630,7 +630,7 @@ export async function processEvaluationOfferStep(params: {
     if (reply.kind === "stop" || reply.kind === "no") return cancel();
     if (reply.kind === "human") {
       await escalateToHuman(phone, "pediu_humano");
-      return { handled: true, replyMessage: "Certo! 💙 Vou chamar um atendente da nossa equipe para te ajudar por aqui." };
+      return { handled: true, replyMessage: "Certo! 💙 Vou chamar um atendente da nossa equipe para ajudar por aqui." };
     }
     if (reply.kind !== "yes") {
       return registerInvalid(`Para agendar a ${kindLabel}, responda *1*. Se preferir deixar para depois, responda *2*.`);
@@ -679,7 +679,7 @@ export async function processEvaluationOfferStep(params: {
     }
     if (reply.kind === "human") {
       await escalateToHuman(phone, "pediu_humano");
-      return { handled: true, replyMessage: "Certo! 💙 Vou chamar um atendente da nossa equipe para te ajudar por aqui." };
+      return { handled: true, replyMessage: "Certo! 💙 Vou chamar um atendente da nossa equipe para ajudar por aqui." };
     }
 
     if (reply.kind === "none") {
@@ -751,7 +751,7 @@ export async function processEvaluationOfferStep(params: {
         });
         if (fresh.length === 0) {
           await escalateToHuman(phone, "sem_mais_horarios");
-          return { handled: true, replyMessage: "Esse horário acabou de ser reservado e não temos outros livres agora. 💙 Vou chamar um atendente para te ajudar." };
+          return { handled: true, replyMessage: "Esse horário acabou de ser reservado e não temos outros livres agora. 💙 Vou chamar um atendente para ajudar." };
         }
         // Mantém `page`: conflito de reserva não devolve rodadas ao responsável.
         await touch({ offered_slots: fresh, invalid_attempts: 0 });

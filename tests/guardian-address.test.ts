@@ -32,15 +32,15 @@ test("sem guardianId: saudação do horário, sem tratamento e sem consulta ao b
   assert.equal(state.db.of("guardians", "select").length, 0);
 });
 
-test("mãe cadastrada como 'Mãe': mãezinha e primeiro nome, sem sobrenome", async () => {
+test("mãe cadastrada como 'Mãe': senhora e primeiro nome, sem sobrenome", async () => {
   state.db.when("guardians", "select", { data: [row("g1", "Maria Souza Lima", "Mãe", "91988887777")] });
   const block = await loadGuardianAddressBlock("g1", PHONE);
-  assert.match(block, /"mãezinha"/);
+  assert.match(block, /Trate esta pessoa por "senhora"/);
   assert.match(block, /Maria/);
   assert.doesNotMatch(block, /Souza|Lima/);
 });
 
-test("vínculo 'outro': chama pelo primeiro nome, sem mãezinha nem paizinho", async () => {
+test("vínculo 'outro': chama pelo primeiro nome, sem senhora nem senhor", async () => {
   state.db.when("guardians", "select", { data: [row("g1", "Maria Souza Lima", "outro", "91988887777")] });
   const block = await loadGuardianAddressBlock("g1", PHONE);
   assert.match(block, /Chame pelo primeiro nome \(Maria\)/);
@@ -60,14 +60,14 @@ test("dois responsáveis com o mesmo vínculo no número mantêm o tratamento", 
   state.db.when("guardians", "select", {
     data: [row("g1", "Maria Souza", "mae", "91988887777"), row("g2", "Ana Souza", "Mãe", "91988887777")],
   });
-  assert.match(await loadGuardianAddressBlock("g1", PHONE), /"mãezinha"/);
+  assert.match(await loadGuardianAddressBlock("g1", PHONE), /Trate esta pessoa por "senhora"/);
 });
 
 test("pai de outro DDD que só coincide nos últimos dígitos não conta como o mesmo telefone", async () => {
   state.db.when("guardians", "select", {
     data: [row("g1", "Maria Souza", "mae", "91988887777"), row("g2", "João Lima", "pai", "81988887777")],
   });
-  assert.match(await loadGuardianAddressBlock("g1", PHONE), /"mãezinha"/);
+  assert.match(await loadGuardianAddressBlock("g1", PHONE), /Trate esta pessoa por "senhora"/);
 });
 
 test("responsável do guardianId ausente da consulta: sem tratamento", async () => {

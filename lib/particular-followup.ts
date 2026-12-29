@@ -17,7 +17,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { hourInTimeZone } from "@/lib/timezone";
-import { PERSONA_BLOCK } from "@/lib/bot-persona-pure";
+import { formalizeReply, PERSONA_BLOCK } from "@/lib/bot-persona-pure";
 import { loadGuardianAddressBlock } from "@/lib/guardian-address";
 import { generateChatResponse, isChatAiConfigured } from "@/lib/chat-llm";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -59,7 +59,7 @@ async function writeFollowUp(conversationId: string, stage: 1 | 2, guardianId: s
   ]);
   const conversationHistory = (data ?? [])
     .reverse()
-    .map((m) => ({ role: (m.sender_type === "user" ? "user" : "model") as "user" | "model", content: m.body ?? "" }))
+    .map((m) => ({ role: (m.sender_type === "user" ? "user" : "model") as "user" | "model", content: m.sender_type === "user" ? (m.body ?? "") : formalizeReply(m.body ?? "") }))
     .filter((m) => m.content.trim().length > 0)
     // Mesmo formato pedido no prompt: em texto corrido a IA imitava o histórico e saía sem JSON.
     .map((m) => (m.role === "model" ? { ...m, content: JSON.stringify({ resposta: m.content }) } : m));
@@ -76,7 +76,7 @@ async function writeFollowUp(conversationId: string, stage: 1 | 2, guardianId: s
   try {
     const parsed = JSON.parse(stripCodeFence(ai.text)) as { resposta?: unknown };
     // Resposta vazia = a família já tinha recusado: não manda nada.
-    return typeof parsed.resposta === "string" ? parsed.resposta.trim() || null : FOLLOWUP_FALLBACK[stage];
+    return typeof parsed.resposta === "string" ? formalizeReply(parsed.resposta.trim()) || null : FOLLOWUP_FALLBACK[stage];
   } catch {
     return FOLLOWUP_FALLBACK[stage];
   }

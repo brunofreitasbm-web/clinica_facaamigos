@@ -920,14 +920,23 @@ test("persona: a regra 4 limita a um 💙 por mensagem e a lista antiga de emoji
   assert.doesNotMatch(sys, /🧩, 🎈, 🌱, 🤝, ✨/);
 });
 
-test("persona: responsável com vínculo mãe entra como mãezinha, só com o primeiro nome", async () => {
+test("persona: responsável com vínculo mãe entra como senhora, só com o primeiro nome", async () => {
   state.db.when("guardians", "select", { data: [{ id: "g1", full_name: "Maria Souza", relationship: "mae", phone: PHONE }] });
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY, { guardianId: "g1" });
   const sys = state.aiCalls[0].systemInstruction;
-  assert.match(sys, /Trate esta pessoa por "mãezinha"/);
+  assert.match(sys, /Trate esta pessoa por "senhora"/);
   assert.match(sys, /Maria/);
   assert.doesNotMatch(sys, /Souza/);
+});
+
+test("persona: diminutivo escrito pela IA não chega à família nem volta pelo histórico", async () => {
+  state.db.when("messages", "select", { data: [{ body: "Boa tarde mãezinha, vou verificar", sender_type: "agent", sent_at: "2026-11-10T11:00:00Z", intent: null }] });
+  reply({ resposta: "Bom dia, mãezinha! Vou verificar.", escalar: false, intent: "outro" });
+  const r = await run(AI_BODY);
+  assert.equal(r.replyMessage, "Bom dia! Vou verificar.");
+  assert.doesNotMatch(JSON.stringify(state.aiCalls[0].conversationHistory), /mãezinha/i);
+  assert.match(JSON.stringify(state.aiCalls[0].conversationHistory), /Boa tarde, vou verificar/);
 });
 
 test("persona: lead sem guardianId não consulta responsáveis e fica sem tratamento", async () => {
