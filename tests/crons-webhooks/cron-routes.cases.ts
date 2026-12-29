@@ -241,7 +241,7 @@ test("absence: envio com sucesso (sem template) manda texto livre, grava a mensa
 
   const send = callsOf("sendWhatsApp")[0].args[0] as Record<string, unknown>;
   assert.equal(send.to, "+5511999990000");
-  assert.equal(send.message, "Notamos 3 falta(s) recente(s). Se está difícil manter os horários, responda esta mensagem — a gente ajuda a reorganizar a agenda.");
+  assert.equal(send.message, "Notamos 3 falta(s) recente(s). Se está difícil manter os horários, responda esta mensagem — nós ajudamos a reorganizar a agenda.");
   assert.equal("contentSid" in send, false);
   assert.deepEqual(callsOf("getWhatsAppTemplateForCategory")[0].args, ["falta"]);
 

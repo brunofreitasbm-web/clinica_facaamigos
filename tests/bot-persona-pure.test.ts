@@ -1,7 +1,7 @@
 // tests/bot-persona-pure.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildAddressBlock, greetingForHour, normalizeGuardianKind, PERSONA_BLOCK } from "../lib/bot-persona-pure.ts";
+import { buildAddressBlock, formalizeReply, greetingForHour, normalizeGuardianKind, PERSONA_BLOCK } from "../lib/bot-persona-pure.ts";
 
 test("normalizeGuardianKind reconhece as grafias de mãe", () => {
   for (const raw of ["mae", "mãe", " MÃE ", "Mae"]) assert.equal(normalizeGuardianKind(raw), "mae", raw);
@@ -24,18 +24,19 @@ test("greetingForHour troca nas bordas 5h, 12h e 18h", () => {
   for (const h of [18, 23, 0, 4]) assert.equal(greetingForHour(h), "Boa noite", String(h));
 });
 
-test("buildAddressBlock de mãe usa mãezinha, o primeiro nome e a saudação do horário", () => {
+test("buildAddressBlock de mãe usa senhora, o primeiro nome e a saudação do horário", () => {
   const block = buildAddressBlock({ kind: "mae", firstName: "Maria", hour: 9 });
   assert.match(block, /COMO TRATAR ESTA PESSOA E SAUDAR/);
-  assert.match(block, /"mãezinha"/);
-  assert.match(block, /Maria/);
+  assert.match(block, /Trate esta pessoa por "senhora"/);
+  assert.match(block, /Sra\. Maria/);
   assert.match(block, /Bom dia/);
-  // O modelo chegou a escrever "māezinha"/"máynha": a instrução pede a grafia exata, com til.
-  assert.match(block, /escreva exatamente assim, com til no "ã"/);
+  assert.doesNotMatch(block, /mãezinha/);
 });
 
-test("buildAddressBlock de pai usa paizinho", () => {
-  assert.match(buildAddressBlock({ kind: "pai", firstName: "João", hour: 15 }), /"paizinho"/);
+test("buildAddressBlock de pai usa senhor", () => {
+  const block = buildAddressBlock({ kind: "pai", firstName: "João", hour: 15 });
+  assert.match(block, /Trate esta pessoa por "senhor"/);
+  assert.match(block, /Sr\. João/);
 });
 
 test("buildAddressBlock sem vínculo e com nome chama pelo primeiro nome e proíbe o resto", () => {
@@ -70,6 +71,31 @@ test("PERSONA_BLOCK traz as regras de voz aprovadas", () => {
   ]) {
     assert.ok(PERSONA_BLOCK.includes(trecho), `faltou: ${trecho}`);
   }
+});
+
+test("PERSONA_BLOCK pede tom formal e proíbe os diminutivos, mesmo que apareçam no histórico", () => {
+  assert.match(PERSONA_BLOCK, /Tom formal/);
+  assert.match(PERSONA_BLOCK, /NUNCA chame ninguém de "mãezinha", "paizinho", "mamãe", "papai"/);
+  assert.match(PERSONA_BLOCK, /mesmo que apareçam no histórico/);
+});
+
+test("formalizeReply tira o vocativo e mantém o resto da mensagem", () => {
+  for (const [entrada, saida] of [
+    ["Bom dia, mãezinha! 💙 Como a senhora está?", "Bom dia! 💙 Como a senhora está?"],
+    ["Bom dia, mãezinha, tudo certo.", "Bom dia, tudo certo."],
+    ["Boa Tarde mãezinha, vou verificar", "Boa Tarde, vou verificar"],
+    ["Ficamos no seu aguardo, mãezinha 💙", "Ficamos no seu aguardo 💙"],
+    ["Como posso ajudar, mamãe ou papai? 💙", "Como posso ajudar? 💙"],
+    ["Mãezinha, se quiser, envie a foto.", "Se quiser, envie a foto."],
+    ["Certo.\nPaizinho, envie a foto.", "Certo.\nEnvie a foto."],
+    ["Entendi, māezinha!", "Entendi!"],
+  ]) assert.equal(formalizeReply(entrada), saida);
+});
+
+test("formalizeReply troca a menção no meio da frase por mãe/pai e não mexe em mais nada", () => {
+  assert.equal(formalizeReply("Peça para a mamãe enviar o RG."), "Peça para a mãe enviar o RG.");
+  const neutra = "A mãe ou o pai pode enviar o laudo da Mãezita, sem pressa.\n\n• RG\n• Laudo";
+  assert.equal(formalizeReply(neutra), neutra);
 });
 
 test("PERSONA_BLOCK não manda mais oferecer horário concreto (o agente não tem vagas)", () => {
