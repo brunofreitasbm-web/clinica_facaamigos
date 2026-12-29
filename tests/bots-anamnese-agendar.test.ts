@@ -85,6 +85,10 @@ async function loadFresh() {
         menuCalls.push(p);
         return { replyMessage: "MENU PRINCIPAL" };
       },
+      sendParticularMenu: async (p: unknown) => {
+        menuCalls.push(p);
+        return { handled: true, replyMessage: "MENU PARTICULAR", intent: "menu_particular" };
+      },
     },
   });
   return import("@/lib/twilio-anamnesis-bot");
@@ -159,13 +163,14 @@ const img = (...u: string[]) => u.map((url) => ({ url, contentType: "image/jpeg"
 
 // ================================================================ início do fluxo
 
-test("startAnamnesisFlow: abre o AGENDAR (upsert por telefone) em awaiting_guardian_name", async () => {
+test("startAnamnesisFlow: abre o AGENDAR (upsert por telefone) em awaiting_plan e devolve a pergunta do plano", async () => {
   const { startAnamnesisFlow } = await load();
-  await startAnamnesisFlow("11999990000");
+  const question = await startAnamnesisFlow("11999990000");
+  assert.equal(question, "Qual é o *plano de saúde* da criança ou adolescente?\n\n*1* - Unimed\n*2* - Amil\n*3* - Outro plano\n*4* - Não tenho plano\n\nResponda com o *número* ou o nome do plano.");
   const up = fake.of("chatbot_sessions", "upsert")[0];
   assert.deepEqual(up.payload, {
     phone_number: PHONE,
-    current_step: "awaiting_guardian_name",
+    current_step: "awaiting_plan",
     collected_data: { started_at: NOW_ISO },
     updated_at: NOW_ISO,
   });
@@ -179,25 +184,26 @@ test("sem sessão: cria a sessão idle e, sem comando, não trata a mensagem", a
   assert.deepEqual(writes[0].payload, { phone_number: PHONE, current_step: "idle", collected_data: {} });
 });
 
-test("sem sessão e com AGENDAR: cria a sessão e já pergunta o nome", async () => {
-  const { r, last } = await run(null, "AGENDAR");
+test("sem sessão e com AGENDAR: cria a sessão e já pergunta o plano", async () => {
+  const { r, st } = await run(null, "AGENDAR");
   assert.equal(r.handled, true);
-  assert.equal(last.current_step, "awaiting_guardian_name");
+  assert.equal(st.row?.current_step, "awaiting_plan");
 });
 
 for (const body of ["AGENDAR", "agendar!", "Anamnese", " agendar "]) {
-  test(`idle + '${body.trim()}' abre o fluxo, grava started_at e pergunta o nome do responsável`, async () => {
-    const { r, last } = await run("idle", body);
+  test(`idle + '${body.trim()}' abre o fluxo, grava started_at e pergunta o plano antes dos nomes`, async () => {
+    const { r, st } = await run("idle", body);
     assert.equal(r.handled, true);
-    assert.match(r.replyMessage, /^Vamos agendar a avaliação! 🧩\n\nQual o seu \*nome completo\* \(responsável\)\?/);
+    assert.match(r.replyMessage, /^Vamos agendar a avaliação! 🧩\n\nQual é o \*plano de saúde\*/);
     assert.match(r.replyMessage, /responda VOLTAR/);
-    assert.deepEqual(last, { current_step: "awaiting_guardian_name", collected_data: { started_at: NOW_ISO }, updated_at: NOW_ISO });
+    assert.equal(st.row?.current_step, "awaiting_plan");
+    assert.deepEqual(st.row?.collected_data, { started_at: NOW_ISO });
   });
 }
 
 test("completed também aceita um novo AGENDAR", async () => {
-  const { last } = await run("completed", "agendar");
-  assert.equal(last.current_step, "awaiting_guardian_name");
+  const { st } = await run("completed", "agendar");
+  assert.equal(st.row?.current_step, "awaiting_plan");
 });
 
 test("idle: frase livre que menciona agendar NÃO abre o fluxo (vai para o menu)", async () => {
@@ -369,7 +375,7 @@ test("nascimento: aceita dia/mês com 1 dígito e grava em ISO; pergunta o plano
   assert.equal(last.current_step, "awaiting_plan");
   assert.equal(
     r.replyMessage,
-    "Anotado! 🧩 O atendimento será por qual *plano de saúde*?\n\nResponda o nome do plano (atendemos *Unimed*, *Amil*) ou *PARTICULAR*.",
+    "Anotado! 🧩 Qual é o *plano de saúde* da criança ou adolescente?\n\n*1* - Unimed\n*2* - Amil\n*3* - Outro plano\n*4* - Não tenho plano\n\nResponda com o *número* ou o nome do plano.",
   );
 });
 
@@ -378,16 +384,18 @@ test("nascimento: hoje (09/11/2026) é aceito", async () => {
   assert.equal(last.collected_data.child_birth_date, "2026-11-09");
 });
 
-test("nascimento: sem convênios ativos o texto cita 'nossos convênios parceiros'", async () => {
+test("nascimento: sem convênios ativos a lista fica só com 'Outro plano' e 'Não tenho plano'", async () => {
   resetFake();
   fake.when("insurers", "select", { data: [], error: null });
   const { r } = await run("awaiting_child_birth_date", "15/03/2018");
-  assert.match(r.replyMessage, /atendemos nossos convênios parceiros\)/);
+  assert.match(r.replyMessage, /\*1\* - Outro plano\n\*2\* - Não tenho plano/);
 });
 
-test("nascimento: plano já identificado na sessão é confirmado em vez de perguntado", async () => {
-  const { r } = await run("awaiting_child_birth_date", "15/03/2018", { data: { insurer_id: "i3" } });
-  assert.equal(r.replyMessage, "Anotado! 🧩 Vi que o atendimento é pelo plano *Amil*. Confirma? Responda *Amil* ou o nome de outro plano.");
+test("nascimento: plano já respondido no começo não é perguntado de novo", async () => {
+  const { r } = await run("awaiting_child_birth_date", "15/03/2018", { data: { child_name: "Ana Souza", insurer_id: "i3" } });
+  assert.match(r.replyMessage, /^Anotado! 🧩\n\nQuais terapias vocês procuram para Ana Souza/);
+  const irmao = await run("awaiting_child_birth_date", "15/03/2018", { data: { child_name: "Bia Souza", insurer_id: "i3", sibling_index: 1 } });
+  assert.match(irmao.r.replyMessage, /pelo plano \*Amil\*\. Confirma\?/);
 });
 
 test("nascimento: plano identificado na conversa (twilio_conversations.insurer_id) também é confirmado", async () => {
@@ -397,13 +405,13 @@ test("nascimento: plano identificado na conversa (twilio_conversations.insurer_i
   assert.equal(fake.filterVal(fake.of("twilio_conversations", "select")[0], "id"), "conv-1");
 });
 
-test("nascimento: insurer_id da sessão que não é convênio ativo é ignorado; is_private ignora insurer_id", async () => {
+test("nascimento: insurer_id da sessão que não é convênio ativo é ignorado; particular já respondido segue para as terapias", async () => {
   const a = await run("awaiting_child_birth_date", "15/03/2018", { data: { insurer_id: "inexistente" } });
-  assert.match(a.r.replyMessage, /qual \*plano de saúde\*/);
+  assert.match(a.r.replyMessage, /Qual é o \*plano de saúde\*/);
   resetFake();
   fake.when("insurers", "select", { data: [{ id: "i1", name: "Unimed" }], error: null });
   const b = await run("awaiting_child_birth_date", "15/03/2018", { data: { insurer_id: "i1", is_private: true } });
-  assert.match(b.r.replyMessage, /qual \*plano de saúde\*/);
+  assert.match(b.r.replyMessage, /Quais terapias/);
 });
 
 test("loadActiveInsurers: consulta só convênios ativos da clínica e descarta 'Particular' (qualquer caixa)", async () => {
@@ -420,14 +428,14 @@ test("loadActiveInsurers: consulta só convênios ativos da clínica e descarta 
 // ================================================================ plano
 
 test("plano: PARTICULAR marca is_private e já pergunta as terapias (etapa persistida)", async () => {
-  const { r, last } = await run("awaiting_plan", "particular", { data: { child_name: "Ana Souza" } });
+  const { r, last } = await run("awaiting_plan", "particular", { data: { guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-05" } });
   assert.equal(last.collected_data.is_private, true);
   assert.equal(last.current_step, "awaiting_therapies");
   assert.match(r.replyMessage, /^Quais terapias vocês procuram para Ana Souza\? Pode responder mais de uma \(ex\.: \*1 e 3\*\)\.\n\n1\. \*Psicologia ABA\*\n2\. \*Fonoaudiologia\*\n3\. \*Terapia Ocupacional\*\n\nSe ainda não souber, responda \*NÃO SEI\*/);
 });
 
 test("plano: convênio atendido grava is_private=false, id e nome, atualiza a conversa e pergunta terapias com prefixo", async () => {
-  const { r, last } = await run("awaiting_plan", "Unimed", { data: { child_name: "Ana Souza" }, conversationId: "conv-1" });
+  const { r, last } = await run("awaiting_plan", "Unimed", { data: { guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-05" }, conversationId: "conv-1" });
   assert.equal(last.collected_data.is_private, false);
   assert.equal(last.collected_data.insurer_id, "i1");
   assert.equal(last.collected_data.insurer_name, "Unimed");
@@ -496,18 +504,21 @@ test("plano: depois do convite, informar um plano atendido segue o fluxo e limpa
   assert.equal(last.collected_data.orientation_offered, undefined);
 });
 
-test("plano: resposta inválida repete a pergunta (com ou sem opção PARTICULAR)", async () => {
-  const a = await run("awaiting_plan", "sim");
-  assert.equal(a.r.replyMessage, "Qual o nome do plano? Atendemos *Unimed*, *Amil*. Ou responda *PARTICULAR*.");
-  assert.equal(a.writes.length, 0);
+test("plano: resposta inválida repete a lista; conversa solta não vira nome de plano", async () => {
+  for (const body of ["sim", "bom dia", "não quero", "atende pelo bradesco?"]) {
+    resetFake();
+    const a = await run("awaiting_plan", body);
+    assert.equal(a.r.replyMessage, "Para seguir, preciso saber qual é o plano. 💙\n\n*1* - Unimed\n*2* - Amil\n*3* - Outro plano\n*4* - Não tenho plano\n\nResponda com o *número* ou o nome do plano.", body);
+    assert.equal(a.writes.length, 0, body);
+  }
   resetFake();
   const b = await run("awaiting_plan", "sim", { data: { insurer_id: "i1" } });
-  assert.equal(b.r.replyMessage, "Qual o nome do plano? Atendemos *Unimed*, *Amil*.");
+  assert.match(b.r.replyMessage, /^Perfeito, atendemos \*Unimed\*/);
 });
 
 test("plano: 'convênio' genérico cai na resposta inválida (pede o nome do plano)", async () => {
   const { r } = await run("awaiting_plan", "convênio");
-  assert.match(r.replyMessage, /^Qual o nome do plano\?/);
+  assert.match(r.replyMessage, /^Para seguir, preciso saber qual é o plano/);
 });
 
 test("etapa legada de modo de pagamento é tratada como pergunta do plano", async () => {
@@ -592,7 +603,7 @@ test("particular sem catálogo de terapias: a pergunta é pulada e a solicitaç�
   fake.when("insurers", "select", { data: [{ id: "i1", name: "Unimed" }], error: null });
   fake.when("specialties", "select", { data: [], error: null });
   fake.when("anamnesis_scheduling_requests", "insert", { data: { id: "req-1" }, error: null });
-  const { r, last } = await run("awaiting_plan", "particular", { data: { child_name: "Ana Souza", lead_patient_id: "pat-1" } });
+  const { r, last } = await run("awaiting_plan", "particular", { data: { ...{ guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-05" }, lead_patient_id: "pat-1" } });
   assert.equal(last.current_step, "awaiting_another_child");
   assert.match(r.replyMessage, /outro filho\(a\)/);
 });
@@ -601,7 +612,7 @@ test("convênio sem catálogo de terapias: pula direto para os documentos com o 
   resetFake();
   fake.when("insurers", "select", { data: [{ id: "i1", name: "Unimed" }], error: null });
   fake.when("specialties", "select", { data: [], error: null });
-  const { r, last } = await run("awaiting_plan", "unimed", { data: { child_name: "Ana Souza" } });
+  const { r, last } = await run("awaiting_plan", "unimed", { data: { guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-05" } });
   assert.equal(last.current_step, "awaiting_documents");
   assert.match(r.replyMessage, /^Perfeito, atendemos \*Unimed\*! 💙\n\nAgora os documentos de Ana Souza\./);
 });
@@ -1167,15 +1178,15 @@ test("fluxo completo particular: AGENDAR até pending_supervisor, com o que cada
   fake.when("anamnesis_scheduling_requests", "insert", { data: { id: "req-9" }, error: null });
   const say = (body: string) => processAnamnesisChatbotStep({ from: PHONE, body });
   const steps: string[] = [];
-  for (const msg of ["agendar", "Maria da Silva", "Ana Souza Lima", "15/03/2018", "particular", "2"]) {
+  for (const msg of ["agendar", "particular", "Maria da Silva", "Ana Souza Lima", "15/03/2018", "2"]) {
     await say(msg);
     steps.push(st.row!.current_step);
   }
   assert.deepEqual(steps, [
+    "awaiting_plan",
     "awaiting_guardian_name",
     "awaiting_child_name",
     "awaiting_child_birth_date",
-    "awaiting_plan",
     "awaiting_therapies",
     "awaiting_another_child",
   ]);
@@ -1245,4 +1256,68 @@ test("outro filho: resposta que não é sim/não repete a pergunta sem mudar de 
   const { r, sessionUpdates } = await run("awaiting_another_child", "talvez", { data: { request_id: "req-1" } });
   assert.match(r.replyMessage, /Responda \*SIM\* ou \*NÃO\*/);
   assert.equal(sessionUpdates.length, 0);
+});
+
+// ================================================================ plano antes dos nomes (29/12/2026)
+
+const withIasep = () => fake.when("insurers", "select", { data: [{ id: "p1", name: "IASEP" }, { id: "p2", name: "PROASA" }], error: null });
+
+test("plano primeiro: escolher PROASA pelo número só então pede o nome do responsável", async () => {
+  withIasep();
+  const { r, last } = await run("awaiting_plan", "2", { data: { started_at: NOW_ISO }, conversationId: "conv-1" });
+  assert.equal(last.current_step, "awaiting_guardian_name");
+  assert.equal(last.collected_data.insurer_id, "p2");
+  assert.match(r.replyMessage, /^Perfeito, atendemos \*PROASA\*! 💙\n\nPara pedir a autorização da guia[^]*nome completo\* \(responsável\)/);
+});
+
+test("plano primeiro: nome de pessoa não passa como resposta da etapa do plano", async () => {
+  withIasep();
+  const { r, last } = await run("awaiting_plan", "Maria Clara Souza da Silva");
+  assert.notEqual(last?.current_step, "awaiting_guardian_name");
+  assert.doesNotMatch(r.replyMessage, /nome completo/);
+});
+
+test("plano primeiro: IASEP com a agenda fechada recebe o aviso da lista de espera e sai da coleta", async () => {
+  for (const body of ["1", "iasep"]) {
+    resetFake();
+    withIasep();
+    const { r, last } = await run("awaiting_plan", body, { conversationId: "conv-1" });
+    assert.equal(r.intent, "aviso_agenda_iasep");
+    assert.match(r.replyMessage, /lista de espera/);
+    assert.equal(last.current_step, "idle");
+    assert.equal(fake.of("twilio_conversations", "update")[0].payload.insurer_id, "p1");
+  }
+});
+
+test("plano primeiro: depois da retomada (04/01/2027) o IASEP segue a coleta normal", async () => {
+  mock.timers.setTime(Date.parse("2027-01-04T12:00:00Z"));
+  withIasep();
+  const { r, last } = await run("awaiting_plan", "1");
+  assert.equal(r.intent, undefined);
+  assert.equal(last.current_step, "awaiting_guardian_name");
+});
+
+test("plano primeiro: 'Outro plano' pergunta o nome sem mudar de etapa", async () => {
+  const { r, writes } = await run("awaiting_plan", "3");
+  assert.match(r.replyMessage, /nome do plano/);
+  assert.equal(writes.length, 0);
+});
+
+test("plano primeiro: sem plano abre o menu Particular e encerra a coleta", async () => {
+  for (const body of ["4", "não tenho plano"]) {
+    resetFake();
+    menuCalls = [];
+    const { r, last } = await run("awaiting_plan", body, { conversationId: "conv-7" });
+    assert.deepEqual(r, { handled: true, replyMessage: "MENU PARTICULAR", intent: "menu_particular" }, body);
+    assert.deepEqual(menuCalls, [{ phone: PHONE, conversationId: "conv-7" }]);
+    assert.equal(last.current_step, "idle");
+  }
+});
+
+test("plano primeiro: paciente com plano no cadastro só confirma", async () => {
+  withIasep();
+  fake.when("twilio_conversations", "select", { data: { insurer_id: null, patient_id: "pat-1" }, error: null });
+  fake.when("patient_insurance", "select", { data: { insurer_id: "p2" }, error: null });
+  const { startAnamnesisFlow } = await load();
+  assert.match(await startAnamnesisFlow(PHONE, "conv-1"), /^Vi que o atendimento é pelo plano \*PROASA\*\. Confirma\? Responda \*SIM\*/);
 });

@@ -239,7 +239,31 @@ export type PlanAnswer =
   | { kind: "insurer"; id: string; name: string }
   | { kind: "generic_convenio" }
   | { kind: "not_served"; typed: string }
+  /** Escolheu "Outro plano" na lista, sem dizer qual. */
+  | { kind: "other" }
+  /** Escolheu "Não tenho plano" (ou escreveu isso). */
+  | { kind: "no_plan" }
   | { kind: "invalid" };
+
+/** Lista numerada da pergunta do plano. A ordem é a mesma que `parsePlanAnswer` usa para ler o número. */
+export function planOptionsText(insurers: PlanOption[]): string {
+  return (
+    [...insurers.map((i) => i.name), "Outro plano", "Não tenho plano"].map((label, i) => `*${i + 1}* - ${label}`).join("\n") +
+    "\n\nResponda com o *número* ou o nome do plano."
+  );
+}
+
+/** Pergunta do plano: é a primeira do fluxo. Com plano já identificado na conversa, só confirma. */
+export function planQuestion(insurers: PlanOption[], known: PlanOption | null): string {
+  return known
+    ? `Vi que o atendimento é pelo plano *${known.name}*. Confirma? Responda *SIM* ou escolha outro:\n\n${planOptionsText(insurers)}`
+    : `Qual é o *plano de saúde* da criança ou adolescente?\n\n${planOptionsText(insurers)}`;
+}
+
+const NO_PLAN = /^(nao tenho|nao possuo|nenhum)$|\b(nao (tenho|tem|temos|possuo|possui|possuimos)|sem)( mais| nenhum| um)? (plano|convenio)\b/;
+const OTHER_PLAN = /^(e )?outro( plano| convenio)?$/;
+/** Conversa solta não é nome de plano: sem isto o bot responderia "não atendemos o plano bom dia". */
+const NOT_A_PLAN_NAME = /^(oi|ola|bom dia|boa tarde|boa noite|quero|queria|gostaria|nao quero|obrigad[oa]|ok|qual|quais|quanto|onde|como|quando)\b/;
 
 const GENERIC_CONVENIO = /^(convenio|convenios|plano|plano de saude|pelo plano|pelo convenio|por convenio|e convenio|e pelo plano|tenho plano|tenho convenio|e plano)$/;
 
@@ -257,6 +281,16 @@ export function parsePlanAnswer(
 ): PlanAnswer {
   const text = normalizeAnswer(raw);
   if (!text) return { kind: "invalid" };
+  const number = /^(?:opcao )?(\d{1,2})$/.exec(text);
+  if (number) {
+    const index = Number(number[1]) - 1;
+    const picked = insurers[index];
+    if (picked) return { kind: "insurer", id: picked.id, name: picked.name };
+    if (index === insurers.length) return { kind: "other" };
+    if (index === insurers.length + 1) return knownInsurer ? { kind: "particular_blocked", known: knownInsurer } : { kind: "no_plan" };
+    return { kind: "invalid" };
+  }
+  if (knownInsurer && parseYesNo(raw) === "yes") return { kind: "insurer", id: knownInsurer.id, name: knownInsurer.name };
   if (/\bparticular\b/.test(text)) {
     return knownInsurer ? { kind: "particular_blocked", known: knownInsurer } : { kind: "particular" };
   }
@@ -268,6 +302,9 @@ export function parsePlanAnswer(
     }
   }
   if (GENERIC_CONVENIO.test(text)) return { kind: "generic_convenio" };
+  if (OTHER_PLAN.test(text)) return { kind: "other" };
+  if (NO_PLAN.test(text)) return knownInsurer ? { kind: "particular_blocked", known: knownInsurer } : { kind: "no_plan" };
+  if ((raw ?? "").includes("?") || NOT_A_PLAN_NAME.test(text)) return { kind: "invalid" };
   if (parseYesNo(raw) !== null || text.length < 3 || text.split(" ").length > 6) return { kind: "invalid" };
   return { kind: "not_served", typed: (raw ?? "").trim() };
 }

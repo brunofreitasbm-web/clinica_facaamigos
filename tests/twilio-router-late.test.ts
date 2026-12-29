@@ -234,6 +234,22 @@ test("1.45: cita IASEP: aviso de agenda lotada na hora, antes do menu e da IA", 
   assert.equal(invokedNames().includes("sendMainMenu"), false);
 });
 
+test("1.45: responder IASEP à pergunta do plano avisa e tira a sessão da etapa do plano (só dela)", async () => {
+  arrange({ conversation: { id: "c1" } });
+  const res = await route({ from: FROM, body: "IASEP" });
+  assert.equal(res.intent, "aviso_agenda_iasep");
+  const [update] = harness.db.callsFor("chatbot_sessions", "update");
+  assert.equal((update.payload as { current_step: string }).current_step, "idle");
+  assert.ok(update.filters.some((f) => f[0] === "eq" && f[1] === "phone_number" && f[2] === PHONE));
+  assert.ok(update.filters.some((f) => f[0] === "in" && f[1] === "current_step" && (f[2] as string[]).includes("awaiting_plan")));
+});
+
+test("anamnese: o intent devolvido pelo bot (menu Particular, aviso do IASEP) é o que fica gravado", async () => {
+  arrange({ conversation: { id: "c1" } });
+  harness.impl.processAnamnesisChatbotStep = async () => ({ handled: true, replyMessage: "m", intent: "menu_particular" });
+  assert.deepEqual(await route({ from: FROM, body: "4" }), { intent: "menu_particular", replyMessage: "m" });
+});
+
 test("1.45: aviso sai uma vez por conversa; na segunda menção segue o fluxo normal", async () => {
   arrange({ conversation: { id: "c1" }, recentOutbound: true });
   harness.db.on("messages", "select", (call) =>

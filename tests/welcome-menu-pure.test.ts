@@ -31,7 +31,6 @@ import {
   buildConhecerMessage,
   buildParticularPricesCaption,
   buildParticularPricesText,
-  buildPlanoIntro,
   buildTherapiesMessage,
   lowestPricePerSession,
   parseNavReply,
@@ -137,7 +136,6 @@ test("mensagens fixas usam emojis do padrão FaçaAmigos e nenhum arco-íris", (
     buildTherapiesMessage(),
     buildParticularPricesText(),
     buildParticularPricesCaption(),
-    buildPlanoIntro(["IASEP", "PROASA"]),
     buildConhecerMessage({ address: "Rua X, 1", mapsUrl: "https://maps", hours: "Seg a Sex" }),
   ];
   for (const text of fixed) {
@@ -176,14 +174,6 @@ test("planos particulares: valores do dono e menor valor por sessão", () => {
   assert.match(text, /Treino ABA[^.]*3 sessões/);
   assert.match(text, /3x sem juros/);
   assert.match(buildParticularPricesCaption(), /R\$ 250/);
-});
-
-test("plano de saúde: intro lista os convênios e pergunta o nome do responsável", () => {
-  const text = buildPlanoIntro(["IASEP", "PROASA"]);
-  assert.match(text, /\*IASEP\*, \*PROASA\*/);
-  assert.match(text, /nome completo/);
-  assert.match(text, /VOLTAR/);
-  assert.match(buildPlanoIntro([]), /nossos convênios parceiros/);
 });
 
 test("particular: sessão de 1 hora e formas de pagamento no texto do bot", async () => {
