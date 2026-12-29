@@ -21,9 +21,12 @@ import {
   parsePlanAnswer,
   parseTherapiesAnswer,
   parseYesNo,
+  planOptionsText,
+  planQuestion,
   type PlanOption,
   type TherapyOption,
 } from "@/lib/anamnesis-bot-pure";
+import { IASEP_NOTICE_INTENT, IASEP_NOTICE_REPLY, isIasepInsurerName, isIasepNoticeActive } from "@/lib/iasep-agenda-notice-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { registerBotDraftFiles, syncBotDraft } from "@/lib/registration-drafts-bot";
 import {
@@ -55,6 +58,8 @@ type AnamnesisStepResult = {
   handled: boolean;
   replyMessage: string;
   escalate?: boolean;
+  /** Intent a gravar quando a resposta é de outra tela (aviso do IASEP, menu Particular). */
+  intent?: string;
   /** Etapa em que o lead estava ao pedir atendente (antes de a sessão ser zerada): base do "continuar de onde paramos". */
   resume?: ResumeSnapshot | null;
 };
@@ -418,6 +423,8 @@ const HUMAN_HANDOFF_REPLY = "Certo! 💙 Chamei a nossa equipe, que continua o a
 const ORIENTATION_ACCEPT_REPLY =
   "Combinado! 💙 Chamei a nossa equipe para marcar a sua *conversa de orientação gratuita*. Ela continua o atendimento por aqui em horário comercial.";
 
+const GUARDIAN_NAME_QUESTION = "Qual o seu *nome completo* (responsável)?\n\n_Para voltar ao menu, responda VOLTAR._";
+
 const CHILD_NAME_QUESTION = "Qual o *nome completo da criança ou adolescente* que fará a avaliação?";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -448,10 +455,22 @@ async function findKnownInsurer(
   if (!insurerId && conversationId) {
     const { data: conv } = await supabase
       .from("twilio_conversations")
-      .select("insurer_id")
+      .select("insurer_id, patient_id")
       .eq("id", conversationId)
       .maybeSingle();
     insurerId = conv?.insurer_id ?? null;
+    // Já é paciente: vale o plano do cadastro.
+    if (!insurerId && conv?.patient_id) {
+      const { data: insurance } = await supabase
+        .from("patient_insurance")
+        .select("insurer_id")
+        .eq("patient_id", conv.patient_id)
+        .not("is_private", "is", true)
+        .not("insurer_id", "is", null)
+        .limit(1)
+        .maybeSingle();
+      insurerId = insurance?.insurer_id ?? null;
+    }
   }
   return insurers.find((i) => i.id === insurerId) ?? null;
 }
@@ -562,31 +581,62 @@ async function loadStepDocuments(
 const LAUDO_QUESTION_SUFFIX = "Se ainda não tiver, responda *NÃO TENHO*.";
 
 /**
- * Abre o fluxo AGENDAR para um telefone (mesmo update da palavra AGENDAR): cria a
- * sessão se ainda não existir e deixa a etapa em `awaiting_guardian_name`. Usado
- * pela opção "Plano de saúde" do menu inicial (lib/welcome-menu.ts), que envia a
- * própria pergunta do nome.
+ * Abre o fluxo AGENDAR para um telefone (cria a sessão se ainda não existir) e
+ * devolve a primeira pergunta: qual é o plano. O plano vem antes dos nomes porque
+ * decide o caminho (IASEP com agenda fechada, plano não atendido, particular).
+ * Usado pela palavra AGENDAR e pela opção "Plano de saúde" do menu inicial.
  */
-export async function startAnamnesisFlow(rawPhone: string): Promise<void> {
+export async function startAnamnesisFlow(rawPhone: string, conversationId?: string | null): Promise<string> {
   const phone = formatE164Phone(rawPhone);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
   await supabase.from("chatbot_sessions").upsert(
     {
       phone_number: phone,
-      current_step: "awaiting_guardian_name",
+      current_step: "awaiting_plan",
       collected_data: { started_at: new Date().toISOString() },
       updated_at: new Date().toISOString(),
     },
     { onConflict: "phone_number" },
   );
+  const insurers = await loadActiveInsurers(supabase);
+  return planQuestion(insurers, await findKnownInsurer(supabase, {}, conversationId, insurers));
 }
+
+/** Depois do plano: a primeira pergunta ainda sem resposta (quem já deu os nomes segue para as terapias). */
+async function askAfterPlan(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  phone: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: Record<string, any>,
+  prefix = "",
+): Promise<AnamnesisStepResult> {
+  if (!data.guardian_name) {
+    await persistStep(supabase, phone, "awaiting_guardian_name", data);
+    const documentsIntro = data.is_private
+      ? ""
+      : "Para pedir a autorização da guia, vou precisar de alguns dados e de fotos do laudo (ou pedido médico), da carteirinha e do RG ou CNH do responsável. 🧩\n\n";
+    return { handled: true, replyMessage: prefix + documentsIntro + GUARDIAN_NAME_QUESTION };
+  }
+  if (!data.child_name) {
+    await persistStep(supabase, phone, "awaiting_child_name", data);
+    return { handled: true, replyMessage: prefix + CHILD_NAME_QUESTION };
+  }
+  if (!data.child_birth_date) {
+    await persistStep(supabase, phone, "awaiting_child_birth_date", data);
+    return { handled: true, replyMessage: prefix + birthDateQuestion(data.child_name) };
+  }
+  return askTherapies(supabase, phone, data, prefix);
+}
+
+const birthDateQuestion = (childName: string) => `Qual a *data de nascimento* de ${childName}? (DD/MM/AAAA)`;
 
 /**
  * Processador principal da máquina de estados de agendamento de Anamnese via WhatsApp.
  *
- * Fluxo enxuto (auditoria out/2026): nome do responsável → criança → nascimento
- * → qual plano → laudo → carteirinha → RG/CNH. CPF, e-mail e número do cartão
+ * Fluxo enxuto (auditoria out/2026; plano primeiro desde 29/12/2026): qual plano →
+ * nome do responsável → criança → nascimento → terapias → documentos. CPF, e-mail e número do cartão
  * deixaram de ser digitados: a IA lê dos documentos (enrichLeadFromDocuments) e
  * o número só é perguntado se a leitura não achar. PARAR/ATENDENTE funcionam em
  * qualquer etapa.
@@ -637,23 +687,9 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     // entrada de qualquer contato.
     if (!isBareAgendarCommand(rawBody)) return { handled: false, replyMessage: "" };
 
-    await supabase
-      .from("chatbot_sessions")
-      .update({
-        current_step: "awaiting_guardian_name",
-        collected_data: { started_at: new Date().toISOString() },
-        updated_at: new Date().toISOString(),
-      })
-      .eq("phone_number", phone);
-
     // Sem "Olá/Boas-vindas": quem digita AGENDAR já recebeu a saudação.
-    return {
-      handled: true,
-      replyMessage:
-        "Vamos agendar a avaliação! 🧩\n\n" +
-        "Qual o seu *nome completo* (responsável)?\n\n" +
-        "_Para voltar ao menu, responda VOLTAR._",
-    };
+    const question = await startAnamnesisFlow(phone, params.conversationId);
+    return { handled: true, replyMessage: `Vamos agendar a avaliação! 🧩\n\n${question}\n\n_Para voltar ao menu, responda VOLTAR._` };
   }
 
   // Etapas de outros bots (pré-anamnese, faltas, convênio) não são daqui.
@@ -736,7 +772,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     data.child_name = childName;
     await persistStep(supabase, phone, "awaiting_child_birth_date", data);
-    return { handled: true, replyMessage: `Qual a *data de nascimento* de ${childName}? (DD/MM/AAAA)` };
+    return { handled: true, replyMessage: birthDateQuestion(childName) };
   }
 
   if (currentStep === "awaiting_child_birth_date") {
@@ -746,15 +782,15 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     data.child_birth_date = isoDate;
-    await persistStep(supabase, phone, "awaiting_plan", data);
+    // Plano já respondido no começo. O irmão herda o plano do primeiro, mas pode ter outro: para ele, confirma.
     const insurers = await loadActiveInsurers(supabase);
+    const planAnswered = data.is_private === true || insurers.some((i) => i.id === data.insurer_id);
+    if (planAnswered && !data.sibling_index) return askTherapies(supabase, phone, data, "Anotado! 🧩\n\n");
+    await persistStep(supabase, phone, "awaiting_plan", data);
     const known = await findKnownInsurer(supabase, data, params.conversationId ?? undefined, insurers);
     return {
       handled: true,
-      replyMessage: known
-        ? `Anotado! 🧩 Vi que o atendimento é pelo plano *${known.name}*. Confirma? Responda *${known.name}* ou o nome de outro plano.`
-        : "Anotado! 🧩 O atendimento será por qual *plano de saúde*?\n\n" +
-          `Responda o nome do plano (atendemos ${insurerList(insurers)}) ou *PARTICULAR*.`,
+      replyMessage: `Anotado! 🧩 ${planQuestion(insurers, known)}`,
     };
   }
 
@@ -777,7 +813,20 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     if (answer.kind === "particular") {
       delete data.orientation_offered;
       data.is_private = true;
-      return askTherapies(supabase, phone, data);
+      return askAfterPlan(supabase, phone, data);
+    }
+
+    // Sem plano: abre o menu Particular (como funciona, valores, agendar), sem presumir que a pessoa já quer marcar.
+    if (answer.kind === "no_plan") {
+      await syncBotDraft({ phone, data, step: storedStep });
+      await resetChatbotSession(supabase, phone, "keepFlow");
+      const { sendParticularMenu } = await import("./welcome-menu");
+      const menu = await sendParticularMenu({ phone, conversationId: params.conversationId ?? null });
+      return { handled: true, replyMessage: menu.replyMessage, intent: menu.intent };
+    }
+
+    if (answer.kind === "other") {
+      return { handled: true, replyMessage: "Qual é o *nome do plano*? Escreva por aqui que eu verifico. 💙" };
     }
 
     // Paciente de plano não vira particular por comando: a troca passa pela equipe.
@@ -798,7 +847,14 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       if (params.conversationId) {
         await supabase.from("twilio_conversations").update({ insurer_id: answer.id }).eq("id", params.conversationId);
       }
-      return askTherapies(supabase, phone, data, `Perfeito, atendemos *${answer.name}*! 💙\n\n`);
+      // Agenda do IASEP fechada: aviso e lista de espera em vez da coleta. O roteador já avisa quem
+      // escreve "IASEP"; aqui chega quem escolheu pelo número ou já tinha recebido o aviso antes.
+      if (isIasepInsurerName(answer.name) && isIasepNoticeActive(new Date())) {
+        await syncBotDraft({ phone, data, step: storedStep });
+        await resetChatbotSession(supabase, phone, "keepFlow");
+        return { handled: true, replyMessage: IASEP_NOTICE_REPLY, intent: IASEP_NOTICE_INTENT };
+      }
+      return askAfterPlan(supabase, phone, data, `Perfeito, atendemos *${answer.name}*! 💙\n\n`);
     }
 
     if (answer.kind === "not_served") {
@@ -818,9 +874,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     return {
       handled: true,
-      replyMessage: known
-        ? `Qual o nome do plano? Atendemos ${insurerList(insurers)}.`
-        : `Qual o nome do plano? Atendemos ${insurerList(insurers)}. Ou responda *PARTICULAR*.`,
+      replyMessage: `Para seguir, preciso saber qual é o plano. 💙\n\n${planOptionsText(insurers)}`,
     };
   }
 

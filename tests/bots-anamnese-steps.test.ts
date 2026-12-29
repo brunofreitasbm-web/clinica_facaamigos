@@ -217,7 +217,7 @@ test("retomada ida e volta: restaurar a etapa guardada faz o bot aceitar a respo
     fake.reset();
     fake.when("insurers", "select", { data: [{ id: "i1", name: "Unimed" }], error: null });
     fake.when("specialties", "select", { data: [{ value: "fonoaudiologia", label: "Fonoaudiologia" }], error: null });
-    const snap = buildResumeSnapshot({ current_step: step, flow: null, lead_id: null, collected_data: { child_name: "Ana Souza", is_private: false } }, "2026-11-09T14:00:00Z");
+    const snap = buildResumeSnapshot({ current_step: step, flow: null, lead_id: null, collected_data: step === "awaiting_plan" ? { guardian_name: "Maria Silva", child_name: "Ana Souza", child_birth_date: "2018-03-15" } : { child_name: "Ana Souza", is_private: false } }, "2026-11-09T14:00:00Z");
     assert.ok(snap, step);
     const st = statefulSession(fake, { phone_number: PHONE, current_step: snap.step, flow: snap.flow, lead_id: snap.lead_id, collected_data: snap.collected_data });
     const r = await processAnamnesisChatbotStep({ from: PHONE, body: answer });

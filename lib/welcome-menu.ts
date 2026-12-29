@@ -18,7 +18,7 @@ import { formatBusinessHours } from "@/lib/business-hours-pure";
 import { formatE164Phone } from "@/lib/twilio";
 import { sendWhatsApp, isWhatsAppWindowClosedError } from "@/lib/whatsapp";
 import { loadParticularPlanCatalog } from "@/lib/particular-plans";
-import { loadActiveInsurers, startAnamnesisFlow } from "@/lib/twilio-anamnesis-bot";
+import { startAnamnesisFlow } from "@/lib/twilio-anamnesis-bot";
 import {
   BACK_TO_MENU_FOOTER,
   CURRICULO_REPLY,
@@ -41,7 +41,6 @@ import {
   buildConhecerMessage,
   buildParticularPricesCaption,
   buildParticularPricesText,
-  buildPlanoIntro,
   buildTherapiesMessage,
   isEvaluationPriceQuestion,
   normalizeMenuText,
@@ -188,7 +187,7 @@ export async function sendMainMenuNow(params: {
   return { success: false, error: last.error ?? "Falha ao enviar o menu.", errorCode: last.errorCode };
 }
 
-async function sendParticularMenu(params: { phone: string; conversationId: string | null }): Promise<MenuStepResult> {
+export async function sendParticularMenu(params: { phone: string; conversationId: string | null }): Promise<MenuStepResult> {
   const sid = (await menuSids()).particularMenu;
   return deliver({ ...params, text: PARTICULAR_MENU_TEXT, intent: PARTICULAR_MENU_INTENT, contentSid: sid });
 }
@@ -260,10 +259,8 @@ async function runChoice(id: string, ctx: { phone: string; conversationId: strin
       return sendParticularMenu(ctx);
 
     case "menu_plano": {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const insurers = await loadActiveInsurers(createAdminClient() as any);
-      await startAnamnesisFlow(ctx.phone);
-      return { handled: true, replyMessage: buildPlanoIntro(insurers.map((i) => i.name)), intent: "menu_plano" };
+      const question = await startAnamnesisFlow(ctx.phone, ctx.conversationId);
+      return { handled: true, replyMessage: `Que bom! 💙 ${question}\n\n_Para voltar ao menu, responda VOLTAR._`, intent: "menu_plano" };
     }
 
     case "menu_terapias":

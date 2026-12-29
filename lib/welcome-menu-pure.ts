@@ -306,18 +306,8 @@ export function buildParticularPricesCaption(plans: ParticularPlan[] = PARTICULA
 }
 
 // ---------------------------------------------------------------------------
-// Plano de saúde e "conhecer a clínica"
+// "Conhecer a clínica"
 // ---------------------------------------------------------------------------
-export function buildPlanoIntro(insurerNames: string[]): string {
-  const list = insurerNames.length > 0 ? insurerNames.map((n) => `*${n}*`).join(", ") : "nossos convênios parceiros";
-  return (
-    `Que bom! 💙 Atendemos ${list}. Vou te ajudar a pedir a autorização da guia junto ao plano: ` +
-    "preciso de alguns dados da criança e de fotos do laudo (ou pedido médico), da carteirinha e do RG ou CNH do responsável. 🧩\n\n" +
-    "Qual o seu *nome completo* (responsável)?\n\n" +
-    "_Para voltar ao menu, responda VOLTAR._"
-  );
-}
-
 export function buildConhecerMessage(params: { address?: string | null; mapsUrl?: string | null; hours?: string | null }): string {
   const parts = [`Que bom que você quer conhecer o *${BRAND_NAME}*! 🧩`];
   if (params.address) parts.push(`📍 ${params.address}`);

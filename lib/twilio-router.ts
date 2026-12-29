@@ -398,7 +398,7 @@ const anamnesisStage: Stage = {
       const { escalateConversation } = await import("./twilio-faq-bot");
       await escalateConversation(ctx.conversationId, "pediu_humano", result.resume ?? null);
     }
-    return { intent: "agendamento_anamnese", replyMessage: result.replyMessage };
+    return { intent: result.intent ?? "agendamento_anamnese", replyMessage: result.replyMessage };
   },
 };
 
@@ -540,6 +540,14 @@ const iasepNoticeStage: Stage = {
       .eq("intent", IASEP_NOTICE_INTENT)
       .limit(1);
     if ((alreadySent?.length ?? 0) > 0) return;
+
+    // Quem respondeu "IASEP" à pergunta do plano sai do AGENDAR: a conversa segue na lista de espera e a
+    // próxima mensagem ("obrigada") não pode ser lida como nome de plano.
+    await ctx.supabase
+      .from("chatbot_sessions")
+      .update({ current_step: "idle", collected_data: {}, updated_at: new Date().toISOString() })
+      .eq("phone_number", ctx.phone)
+      .in("current_step", ["awaiting_plan", "awaiting_payment_mode"]);
 
     return { intent: IASEP_NOTICE_INTENT, replyMessage: IASEP_NOTICE_REPLY };
   },

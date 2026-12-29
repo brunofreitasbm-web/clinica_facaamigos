@@ -22,8 +22,7 @@ const state = {
   sendResult: (_a: SendArgs): { success: boolean; messageId?: string; error?: string; errorCode?: number } => ({ success: true, messageId: "SM1" }),
   settings: null as unknown as Settings,
   catalog: [] as Array<{ name: string; sessions: number; price: number }>,
-  insurers: [] as Array<{ id: string; name: string }>,
-  anamnesisStarted: [] as string[],
+  anamnesisStarted: [] as Array<[string, string | null]>,
   escalations: [] as Array<{ id: string; reason: string }>,
   closed: [] as string[],
   inHours: true,
@@ -38,7 +37,6 @@ function resetState() {
     menuContentSids: { welcomeMenu: null, particularMenu: null, navBack: null, particularActions: null },
   };
   state.catalog = [];
-  state.insurers = [];
   state.anamnesisStarted = [];
   state.escalations = [];
   state.closed = [];
@@ -62,8 +60,10 @@ mock.module("@/lib/whatsapp", {
 mock.module("@/lib/particular-plans", { namedExports: { loadParticularPlanCatalog: async () => state.catalog } });
 mock.module("@/lib/twilio-anamnesis-bot", {
   namedExports: {
-    loadActiveInsurers: async () => state.insurers,
-    startAnamnesisFlow: async (phone: string) => void state.anamnesisStarted.push(phone),
+    startAnamnesisFlow: async (phone: string, conversationId: string | null) => {
+      state.anamnesisStarted.push([phone, conversationId]);
+      return "PERGUNTA DO PLANO";
+    },
   },
 });
 mock.module("@/lib/twilio-faq-bot", {
@@ -266,12 +266,10 @@ test("toque em id desconhecido com prefixo menu_/part_ não é tratado", async (
 });
 
 test("menu principal digitado: número leva à opção; texto livre não é tratado", async () => {
-  state.insurers = [{ id: "i1", name: "Unimed" }, { id: "i2", name: "PROASA" }];
   setConversation({ step: "idle", lastIntent: pure.MENU_INTENT });
   const r = await step("2");
   assert.equal(r.intent, "menu_plano");
-  assert.deepEqual(state.anamnesisStarted, [PHONE]);
-  assert.match(r.replyMessage, /\*Unimed\*, \*PROASA\*/);
+  assert.deepEqual(state.anamnesisStarted, [[PHONE, CONV]]);
 
   resetState();
   setConversation({ step: "idle", lastIntent: pure.MENU_INTENT });
@@ -285,11 +283,11 @@ test("título digitado da opção também escolhe", async () => {
   assert.equal(r.intent, "menu_plano");
 });
 
-test("menu_plano sem convênios cadastrados usa o texto genérico e ainda inicia a anamnese", async () => {
+test("menu_plano abre o AGENDAR e pergunta o plano, não o nome", async () => {
   setConversation({ step: "idle", lastIntent: pure.MENU_INTENT });
   const r = await step("", { listId: "menu_plano" });
-  assert.match(r.replyMessage, /nossos convênios parceiros/);
-  assert.deepEqual(state.anamnesisStarted, [PHONE]);
+  assert.equal(r.replyMessage, "Que bom! 💙 PERGUNTA DO PLANO\n\n_Para voltar ao menu, responda VOLTAR._");
+  assert.deepEqual(state.anamnesisStarted, [[PHONE, CONV]]);
   assert.equal(r.handled, true);
 });
 
