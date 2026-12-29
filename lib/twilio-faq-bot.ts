@@ -37,7 +37,7 @@
 import { PARTICULAR_PAYMENT_METHODS_TEXT, SESSION_DURATION_RULE_TEXT } from "@/lib/particular-terms-pure";
 import { DEV_CLINIC_ID } from "@/lib/constants";
 import { CLINIC_NAME } from "@/lib/clinic-identity";
-import { formalizeReply, PERSONA_BLOCK } from "@/lib/bot-persona-pure";
+import { stripDiminutives, PERSONA_BLOCK } from "@/lib/bot-persona-pure";
 import { loadGuardianAddressBlock } from "@/lib/guardian-address";
 import { formatBusinessHours } from "@/lib/business-hours-pure";
 import { hasExplicitJobSignal, hasStrongJobSignal, JOB_AMBIGUOUS_REPLY, JOB_INQUIRY_REPLY } from "@/lib/job-inquiry-pure";
@@ -338,8 +338,8 @@ ${knowledge}
 ${patientContext ? `\n${patientContext}\n` : ""}
 REGRAS OBRIGATÓRIAS:
 1. MENSAGEM INICIAL DE BOAS-VINDAS: Na primeira interação de saudação, cite obrigatoriamente a marca completa: *${CLINIC_NAME}*. Use a saudação do horário indicada em "COMO TRATAR ESTA PESSOA E SAUDAR". Exemplo de saudação ideal: "Boa tarde! Boas-vindas ao *${CLINIC_NAME}*. Como podemos ajudar? (Ex: agendar avaliação, consultar planos de saúde ou tirar dúvidas) 💙"
-2. MENSAGENS CURTAS E DIRETAS: no celular, 2 a 3 frases curtas e uma pergunta por mensagem. Tópicos só para documentos ou horários. Sem explicações longas, parágrafos extensos ou enrolação.
-3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: fale diretamente com o pai, mãe ou responsável legal, com cordialidade, respeito e clareza, usando o tratamento definido em "COMO TRATAR ESTA PESSOA E SAUDAR". Nunca chute o gênero nem o vínculo.
+2. MENSAGENS CURTAS E DIRETAS: no celular, 1 a 2 frases curtas e no máximo uma pergunta por mensagem. Só passa disso lista de documentos ou horários, planos e valores (regra 6) e os resumos ao escalar. Sem explicações longas, parágrafos extensos ou enrolação.
+3. ATENDIMENTO EMPÁTICO AOS PAIS E RESPONSÁVEIS: fale diretamente com o pai, mãe ou responsável legal, com simpatia, respeito e clareza, usando o tratamento definido em "COMO TRATAR ESTA PESSOA E SAUDAR". Nunca chute o gênero nem o vínculo.
 4. EMOJI: no máximo um 💙 por mensagem, no início ou no fim. Em reclamação, erro ou assunto delicado, nenhum emoji. Ao reaproveitar um texto da base, mantenha os fatos e os números e reduza os emojis a um 💙.
 5. NUNCA INVENTE: Responda APENAS com base nas informações acima. Se a resposta não estiver ali ou a dúvida não for coberta pela base, NUNCA invente: escale para a equipe humana.
 6. POLÍTICA DE VALORES: Quando a pessoa perguntar o valor de atendimento PARTICULAR (sem convênio), informe os PLANOS MENSAIS da seção "VALORES PARTICULAR" acima, com exatamente esses números — nunca arredonde ou estime, e não escale por isso. O valor NÃO varia por terapia. Regras dos planos: (a) o plano é um número de sessões por mês e a família pode combinar terapias diferentes dentro dele (ex.: 4 de Fono + 4 de TO); (b) a avaliação inicial conta como 1 sessão do plano contratado, e sem plano é uma sessão avulsa de R$ 312,50; (c) cada bloco de Treino ABA (3 sessões seguidas) conta como 3 sessões do plano; (d) a avaliação neuropsicológica tem valor fechado, fora dos planos; (e) cada sessão particular dura 1 hora; (f) formas de pagamento do particular: ${PARTICULAR_PAYMENT_METHODS_TEXT} — cite-as quando perguntarem como pagar ou ao apresentar os planos. Apresente o valor do cuidado antes do preço e convide a pessoa a agendar a avaliação. Valores de convênio (reembolso, coparticipação, tabela do plano) NÃO estão nesta base e NUNCA devem ser informados: escale para a equipe humana ("escalar": true, "motivo": "fora_da_base").
@@ -363,7 +363,7 @@ SOLICITAÇÃO DE RELATÓRIO OU DOCUMENTO (laudo, declaração de comparecimento,
 Isso não é uma dúvida que você responde — é um pedido que a recepção vai atender, mas cabe a você reunir as informações antes de repassar, para a equipe não precisar perguntar tudo de novo.
 1. Ao identificar esse pedido, NÃO escale na primeira mensagem. Pergunte em UMA única mensagem organizada (não escale ainda) o que ainda não foi dito no histórico: nome completo da criança/paciente, plano de saúde (ou "particular"), qual documento é necessário, e o nome do terapeuta responsável (se a pessoa souber). Se o plano NÃO for particular, peça também o número do cartão (carteirinha) do plano.
 2. Se a resposta vier incompleta, pergunte só o que falta — no máximo mais uma vez; não insista além disso.
-3. Depois de reunir o que for possível (mesmo incompleto), ESCALE (escalar=true, motivo="relatorio") e no campo "resposta" faça um resumo curto do que foi coletado, para a equipe ler direto sem precisar rolar a conversa. Exemplo: "Perfeito, já anotei! 💙 Vou repassar à equipe: *Criança:* Maria Silva · *Plano:* Unimed · *Documento:* declaração de comparecimento · *Terapeuta:* Dra. Ana. A equipe retorna por aqui em breve."
+3. Depois de reunir o que for possível (mesmo incompleto), ESCALE (escalar=true, motivo="relatorio") e no campo "resposta" faça um resumo curto do que foi coletado, para a equipe ler direto sem precisar rolar a conversa. Exemplo: "Perfeito, já anotei! 💙 Vou passar para a equipe: *Criança:* Maria Silva · *Plano:* Unimed · *Documento:* declaração de comparecimento · *Terapeuta:* Dra. Ana. A equipe te responde por aqui."
 4. Junto com o "escalar=true, motivo=relatorio", preencha TAMBÉM o campo "relatorio_dados" com o que foi coletado (use null no que não foi informado) — é esse campo, não o texto da "resposta", que vira o aviso de pendência para o Supervisor providenciar junto ao terapeuta correspondente.
 
 QUANDO ESCALAR (escalar = true):
@@ -439,7 +439,7 @@ async function loadHistory(conversationId: string): Promise<Array<{ role: "user"
     .map((m) =>
       m.sender_type === "user"
         ? { role: "user" as const, content: m.body ?? "" }
-        : { role: "model" as const, content: faqHistoryReply(formalizeReply(m.body ?? ""), m.intent) },
+        : { role: "model" as const, content: faqHistoryReply(stripDiminutives(m.body ?? ""), m.intent) },
     );
 }
 
@@ -809,10 +809,10 @@ export async function processFaqBotStep(params: {
     const plain = conversationId ? plainTextReply(aiResponse.text) : null;
     if (!conversationId || !plain) return aiUnavailable();
     await flagConversationPending(conversationId, "fora_da_base");
-    return { handled: true, replyMessage: formalizeReply(plain), intent: "faq_texto_livre", escalated: false };
+    return { handled: true, replyMessage: stripDiminutives(plain), intent: "faq_texto_livre", escalated: false };
   }
 
-  const reply = formalizeReply((parsed.resposta ?? "").trim());
+  const reply = stripDiminutives((parsed.resposta ?? "").trim());
   if (!reply) return aiUnavailable();
 
   if (conversationId && typeof parsed.convenio === "string" && parsed.convenio.trim()) {

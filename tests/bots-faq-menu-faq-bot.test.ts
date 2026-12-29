@@ -920,12 +920,12 @@ test("persona: a regra 4 limita a um 💙 por mensagem e a lista antiga de emoji
   assert.doesNotMatch(sys, /🧩, 🎈, 🌱, 🤝, ✨/);
 });
 
-test("persona: responsável com vínculo mãe entra como senhora, só com o primeiro nome", async () => {
+test("persona: responsável cadastrado entra só com o primeiro nome, sem senhora", async () => {
   state.db.when("guardians", "select", { data: [{ id: "g1", full_name: "Maria Souza", relationship: "mae", phone: PHONE }] });
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY, { guardianId: "g1" });
   const sys = state.aiCalls[0].systemInstruction;
-  assert.match(sys, /Trate esta pessoa por "senhora"/);
+  assert.match(sys, /Chame pelo primeiro nome \(Maria\)/);
   assert.match(sys, /Maria/);
   assert.doesNotMatch(sys, /Souza/);
 });
@@ -943,7 +943,7 @@ test("persona: lead sem guardianId não consulta responsáveis e fica sem tratam
   reply({ resposta: "ok", escalar: false, intent: "outro" });
   await run(AI_BODY);
   assert.equal(state.db.of("guardians", "select").length, 0);
-  assert.match(state.aiCalls[0].systemInstruction, /Não use tratamento/);
+  assert.match(state.aiCalls[0].systemInstruction, /Use "você"/);
 });
 
 test("persona: falha ao ler o responsável não derruba a resposta do bot", async () => {
@@ -954,5 +954,5 @@ test("persona: falha ao ler o responsável não derruba a resposta do bot", asyn
   quiet.mock.restore();
   assert.equal(r.handled, true);
   assert.equal(r.replyMessage, "Claro!");
-  assert.match(state.aiCalls[0].systemInstruction, /Não use tratamento/);
+  assert.match(state.aiCalls[0].systemInstruction, /Use "você"/);
 });
