@@ -105,9 +105,9 @@ export function matchFaqRule(text: string, data: FaqRuleData): FaqRuleMatch | nu
         intent: "faq_regra_convenio",
         reply:
           `Sim, atendemos o convênio *${named[0]}*! 💙\n\n` +
-          "Para iniciar, basta responder *AGENDAR* por aqui. " +
-          "Vamos precisar da *carteirinha do plano* (foto frente e verso) e do número do cartão — " +
-          "a autorização da guia nós providenciamos. 🧩",
+          "Para começar, responda *AGENDAR*. " +
+          "Só precisamos da *carteirinha do plano* (foto frente e verso) e do número do cartão; " +
+          "a autorização da guia a gente pede.",
       };
     }
     if (named.length > 1) return null;
@@ -120,7 +120,7 @@ export function matchFaqRule(text: string, data: FaqRuleData): FaqRuleMatch | nu
       intent: "faq_regra_lista_convenios",
       reply:
         `Atendemos os seguintes convênios: 💙\n${list}\n\n` +
-        "Para iniciar o atendimento, basta responder *AGENDAR* por aqui. 🧩",
+        "Para começar, responda *AGENDAR*.",
     };
   }
 

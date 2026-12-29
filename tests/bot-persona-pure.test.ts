@@ -1,20 +1,7 @@
 // tests/bot-persona-pure.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildAddressBlock, formalizeReply, greetingForHour, normalizeGuardianKind, PERSONA_BLOCK } from "../lib/bot-persona-pure.ts";
-
-test("normalizeGuardianKind reconhece as grafias de mãe", () => {
-  for (const raw of ["mae", "mãe", " MÃE ", "Mae"]) assert.equal(normalizeGuardianKind(raw), "mae", raw);
-});
-
-test("normalizeGuardianKind reconhece pai", () => {
-  assert.equal(normalizeGuardianKind("Pai"), "pai");
-  assert.equal(normalizeGuardianKind("pai"), "pai");
-});
-
-test("normalizeGuardianKind devolve null para outro, tutor, vazio e ausente", () => {
-  for (const raw of ["outro", "tutor", "", "   ", null, undefined]) assert.equal(normalizeGuardianKind(raw), null, String(raw));
-});
+import { buildAddressBlock, stripDiminutives, greetingForHour, PERSONA_BLOCK } from "../lib/bot-persona-pure.ts";
 
 test("greetingForHour troca nas bordas 5h, 12h e 18h", () => {
   assert.equal(greetingForHour(5), "Bom dia");
@@ -24,30 +11,17 @@ test("greetingForHour troca nas bordas 5h, 12h e 18h", () => {
   for (const h of [18, 23, 0, 4]) assert.equal(greetingForHour(h), "Boa noite", String(h));
 });
 
-test("buildAddressBlock de mãe usa senhora, o primeiro nome e a saudação do horário", () => {
-  const block = buildAddressBlock({ kind: "mae", firstName: "Maria", hour: 9 });
+test("buildAddressBlock com nome: primeiro nome, você, sem senhora", () => {
+  const block = buildAddressBlock({ firstName: "Maria", hour: 9 });
   assert.match(block, /COMO TRATAR ESTA PESSOA E SAUDAR/);
-  assert.match(block, /Trate esta pessoa por "senhora"/);
-  assert.match(block, /Sra\. Maria/);
   assert.match(block, /Bom dia/);
-  assert.doesNotMatch(block, /mãezinha/);
+  assert.match(block, /Chame pelo primeiro nome \(Maria\) e use "você"/);
+  assert.match(block, /Não use "senhora" nem "senhor"/);
 });
 
-test("buildAddressBlock de pai usa senhor", () => {
-  const block = buildAddressBlock({ kind: "pai", firstName: "João", hour: 15 });
-  assert.match(block, /Trate esta pessoa por "senhor"/);
-  assert.match(block, /Sr\. João/);
-});
-
-test("buildAddressBlock sem vínculo e com nome chama pelo primeiro nome e proíbe o resto", () => {
-  const block = buildAddressBlock({ kind: null, firstName: "Maria", hour: 9 });
-  assert.match(block, /Chame pelo primeiro nome \(Maria\)/);
-  assert.doesNotMatch(block, /Trate esta pessoa por/);
-});
-
-test("buildAddressBlock sem vínculo e sem nome manda não usar tratamento", () => {
-  const block = buildAddressBlock({ kind: null, firstName: null, hour: 20 });
-  assert.match(block, /Não use tratamento/);
+test("buildAddressBlock sem nome usa você, sem tratamento", () => {
+  const block = buildAddressBlock({ firstName: null, hour: 20 });
+  assert.match(block, /Use "você"/);
   assert.match(block, /Boa noite/);
 });
 
@@ -73,13 +47,14 @@ test("PERSONA_BLOCK traz as regras de voz aprovadas", () => {
   }
 });
 
-test("PERSONA_BLOCK pede tom formal e proíbe os diminutivos, mesmo que apareçam no histórico", () => {
-  assert.match(PERSONA_BLOCK, /Tom formal/);
+test("PERSONA_BLOCK pede tom casual, resposta curta e proíbe os diminutivos, mesmo que apareçam no histórico", () => {
+  assert.match(PERSONA_BLOCK, /Tom casual/);
+  assert.match(PERSONA_BLOCK, /1 a 2 frases curtas/);
   assert.match(PERSONA_BLOCK, /NUNCA chame ninguém de "mãezinha", "paizinho", "mamãe", "papai"/);
   assert.match(PERSONA_BLOCK, /mesmo que apareçam no histórico/);
 });
 
-test("formalizeReply tira o vocativo e mantém o resto da mensagem", () => {
+test("stripDiminutives tira o vocativo e mantém o resto da mensagem", () => {
   for (const [entrada, saida] of [
     ["Bom dia, mãezinha! 💙 Como a senhora está?", "Bom dia! 💙 Como a senhora está?"],
     ["Bom dia, mãezinha, tudo certo.", "Bom dia, tudo certo."],
@@ -89,13 +64,13 @@ test("formalizeReply tira o vocativo e mantém o resto da mensagem", () => {
     ["Mãezinha, se quiser, envie a foto.", "Se quiser, envie a foto."],
     ["Certo.\nPaizinho, envie a foto.", "Certo.\nEnvie a foto."],
     ["Entendi, māezinha!", "Entendi!"],
-  ]) assert.equal(formalizeReply(entrada), saida);
+  ]) assert.equal(stripDiminutives(entrada), saida);
 });
 
-test("formalizeReply troca a menção no meio da frase por mãe/pai e não mexe em mais nada", () => {
-  assert.equal(formalizeReply("Peça para a mamãe enviar o RG."), "Peça para a mãe enviar o RG.");
+test("stripDiminutives troca a menção no meio da frase por mãe/pai e não mexe em mais nada", () => {
+  assert.equal(stripDiminutives("Peça para a mamãe enviar o RG."), "Peça para a mãe enviar o RG.");
   const neutra = "A mãe ou o pai pode enviar o laudo da Mãezita, sem pressa.\n\n• RG\n• Laudo";
-  assert.equal(formalizeReply(neutra), neutra);
+  assert.equal(stripDiminutives(neutra), neutra);
 });
 
 test("PERSONA_BLOCK não manda mais oferecer horário concreto (o agente não tem vagas)", () => {
