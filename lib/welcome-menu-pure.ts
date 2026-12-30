@@ -46,7 +46,7 @@ export const LIST_ITEMS_MAX = 10;
 
 export const WELCOME_MENU_OPTIONS: MenuOption[] = [
   { id: "menu_particular", title: "Atendimento particular", description: "Como funciona e valores" },
-  { id: "menu_plano", title: "Plano de saúde", description: "Agendar com a guia do convênio" },
+  { id: "menu_plano", title: "Plano de saúde", description: "Agendar pelo convênio" },
   { id: "menu_terapias", title: "Terapias que atendemos", description: "Conheça nossas especialidades" },
   { id: "menu_conhecer", title: "Quero conhecer a clínica", description: "Endereço e horários" },
   { id: "menu_duvidas", title: "Dúvidas", description: "Pergunte o que quiser" },
@@ -176,11 +176,11 @@ export function previousMenuFor(lastBotIntent: string | null | undefined): MenuS
 // Textos fixos (emojis do padrão FaçaAmigos, sem arco-íris)
 // ---------------------------------------------------------------------------
 export const WELCOME_MENU_BODY =
-  `Olá! 💙 Boas-vindas ao *${BRAND_NAME}*! 🧩\n\n` +
-  "Como podemos te ajudar hoje? Toque em *Ver opções* e escolha uma delas. ✨";
+  `Oi! 💙 Aqui é o *${BRAND_NAME}* 🧩\n\n` +
+  "Como a gente pode ajudar? Toque em *Ver opções*.";
 
 export const PARTICULAR_MENU_BODY =
-  "Que bom ter vocês por aqui! 💙\nO que você gostaria de saber sobre o atendimento *particular*? 🌱";
+  "O que você quer saber sobre o *particular*? 💙";
 
 function numbered(options: MenuOption[]): string {
   return options.map((o, i) => `*${i + 1}* - ${o.title}`).join("\n");
@@ -188,8 +188,8 @@ function numbered(options: MenuOption[]): string {
 
 /** Texto de reserva (sem o Content da lista configurado). */
 export const WELCOME_MENU_TEXT =
-  `Olá! 💙 Boas-vindas ao *${BRAND_NAME}*! 🧩\n\n` +
-  "Como podemos te ajudar hoje?\n\n" +
+  `Oi! 💙 Aqui é o *${BRAND_NAME}* 🧩\n\n` +
+  "Como a gente pode ajudar?\n\n" +
   `${numbered(WELCOME_MENU_OPTIONS)}\n\n` +
   "Responda apenas com o *número* da opção. ✨";
 
@@ -198,35 +198,34 @@ export const PARTICULAR_MENU_TEXT =
   "Responda apenas com o *número* da opção. ✨";
 
 export const BACK_TO_MENU_FOOTER = "Para voltar ao menu, responda *VOLTAR*. 💙";
-const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar. 💙";
+const BACK_TO_PARTICULAR_FOOTER = "Responda *1* para agendar a avaliação ou *2* para voltar.";
 
 /** Mesma mensagem que o prompt da IA usa para currículo: uma só fonte. */
 export const CURRICULO_REPLY = JOB_INQUIRY_REPLY;
 
 export const DUVIDAS_PROMPT =
-  "Claro! 💙 Escreva a sua dúvida por aqui (planos de saúde, terapias, valores...) que já respondemos. ✨\n\n" +
+  "Pode mandar a sua dúvida! 💙\n\n" +
   BACK_TO_MENU_FOOTER;
 
-export const HUMANO_HANDOFF = "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial. 🤝";
+export const HUMANO_HANDOFF = "Certo! 💙 Já chamei a equipe, que te responde por aqui em horário comercial.";
 
 export const PARTICULAR_COMO_FUNCIONA =
-  "Veja como funciona o atendimento particular. 🧩\n\n" +
-  "1️⃣ *Avaliação inicial*: uma conversa com a família para entender a história e as necessidades da criança.\n" +
-  "2️⃣ *Plano Terapêutico Singular (PTS)*: a equipe monta os objetivos e a frequência das sessões.\n" +
-  "3️⃣ *Sessões de 1 hora*, com a participação da família como parte do tratamento. 💙\n\n" +
-  "A avaliação inicial já faz parte do plano escolhido: ela conta como 1 das sessões do mês. Sem plano, é uma sessão avulsa de R$ 312,50. 🌱\n\n" +
-  `💳 *Formas de pagamento:* ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
+  "1️⃣ *Avaliação inicial*: uma conversa com a família sobre a história e as necessidades da criança.\n" +
+  "2️⃣ *Plano Terapêutico (PTS)*: a equipe define os objetivos e a frequência.\n" +
+  "3️⃣ *Sessões de 1 hora*, com a família participando. 💙\n\n" +
+  "A avaliação conta como 1 sessão do plano. Sem plano, é uma sessão avulsa de R$ 312,50.\n\n" +
+  `💳 ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
   BACK_TO_PARTICULAR_FOOTER;
 
 export const PARTICULAR_AGENDAR_COLETA =
-  "Vamos agendar a avaliação! 💙 Para a nossa equipe já chegar preparada, me conta em uma única mensagem:\n\n" +
+  "Bora marcar! 💙 Me conta numa mensagem só:\n\n" +
   "• nome e idade da criança;\n" +
   "• o que vocês têm observado;\n" +
-  "• o melhor período (manhã ou tarde).\n\n" +
-  "Para voltar, responda *VOLTAR*. 🧩";
+  "• melhor período (manhã ou tarde).\n\n" +
+  "Para voltar, responda *VOLTAR*.";
 
 export const PARTICULAR_AGENDAR_OBRIGADO =
-  "Perfeito, já anotei tudo! 🌱 Nossa equipe confirma o melhor horário para a avaliação e retorna por aqui";
+  "Anotado! 💙 A equipe confirma o horário da avaliação por aqui";
 
 // ---------------------------------------------------------------------------
 // Terapias (nomes comerciais enviados pelo dono em out/2026; não vêm do banco)
@@ -299,8 +298,8 @@ export function buildParticularPricesText(plans: ParticularPlan[] = PARTICULAR_P
 /** Legenda curta da imagem de valores (a tabela completa está na arte). */
 export function buildParticularPricesCaption(plans: ParticularPlan[] = PARTICULAR_PLANS): string {
   return (
-    "Cada plano é montado após a avaliação. 🌱 A avaliação inicial conta como 1 sessão do plano, " +
-    `e quanto mais sessões, menor o valor de cada uma (a partir de ${brl(lowestPricePerSession(plans))}). Sessões de 1 hora. 💙\n\n💳 Pagamento: ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
+    `Quanto mais sessões, menor o valor de cada uma (a partir de ${brl(lowestPricePerSession(plans))}). ` +
+    `As sessões são de 1 hora, e a avaliação inicial conta como 1 sessão do plano. 💙\n\n💳 ${PARTICULAR_PAYMENT_METHODS_TEXT}.\n\n` +
     BACK_TO_PARTICULAR_FOOTER
   );
 }
@@ -309,11 +308,11 @@ export function buildParticularPricesCaption(plans: ParticularPlan[] = PARTICULA
 // "Conhecer a clínica"
 // ---------------------------------------------------------------------------
 export function buildConhecerMessage(params: { address?: string | null; mapsUrl?: string | null; hours?: string | null }): string {
-  const parts = [`Que bom que você quer conhecer o *${BRAND_NAME}*! 🧩`];
+  const parts = ["Vem conhecer a gente! 🧩"];
   if (params.address) parts.push(`📍 ${params.address}`);
   if (params.mapsUrl) parts.push(`Como chegar: ${params.mapsUrl}`);
   if (params.hours) parts.push(`🕐 ${params.hours}`);
-  parts.push("Para agendar uma visita, responda *ATENDENTE* e a nossa equipe combina com você. 🤝\n\n" + BACK_TO_MENU_FOOTER);
+  parts.push("Para marcar uma visita, responda *ATENDENTE*.\n\n" + BACK_TO_MENU_FOOTER);
   return parts.join("\n\n");
 }
 

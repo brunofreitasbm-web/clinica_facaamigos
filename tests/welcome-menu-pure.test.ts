@@ -148,7 +148,7 @@ test("mensagens fixas usam emojis do padrão FaçaAmigos e nenhum arco-íris", (
 test("currículo: nome do formulário é 'Faça parte do nosso time' e não se recebe por WhatsApp", () => {
   assert.match(CURRICULO_REPLY, /Faça parte do nosso time/);
   assert.doesNotMatch(CURRICULO_REPLY, /Venha fazer parte/);
-  assert.match(CURRICULO_REPLY, /não recebemos currículos/i);
+  assert.match(CURRICULO_REPLY, /não recebe currículo/i);
 });
 
 test("terapias: 14 nomes comerciais, sem duplicata, dentro do limite do WhatsApp", () => {

@@ -362,7 +362,7 @@ test("1.4: frase pedindo atendente escala e responde fixo (em horário comercial
   assert.deepEqual(argsOf("isWithinBusinessHoursNow"), [[DEV]]);
   assert.deepEqual(res, {
     intent: "pediu_humano",
-    replyMessage: "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial.",
+    replyMessage: "Certo! 💙 Já chamei a equipe, que te responde por aqui em horário comercial.",
   });
 });
 

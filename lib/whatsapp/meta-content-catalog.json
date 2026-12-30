@@ -50,7 +50,7 @@
   "variables": {},
   "types": {
    "twilio/list-picker": {
-    "body": "Olá! 💙 Boas-vindas ao *FaçaAmigos - Centro de Terapia Comportamental*! 🧩\n\nComo podemos te ajudar hoje? Toque em *Ver opções* e escolha uma delas. ✨",
+    "body": "Oi! 💙 Aqui é o *FaçaAmigos - Centro de Terapia Comportamental* 🧩\n\nComo a gente pode ajudar? Toque em *Ver opções*.",
     "button": "Ver opções",
     "items": [
      {
@@ -60,7 +60,7 @@
       "media_url": null
      },
      {
-      "description": "Agendar com a guia do convênio",
+      "description": "Agendar pelo convênio",
       "id": "menu_plano",
       "item": "Plano de saúde",
       "media_url": null
@@ -130,7 +130,7 @@
   "variables": {},
   "types": {
    "twilio/list-picker": {
-    "body": "Que bom ter vocês por aqui! 💙\nO que você gostaria de saber sobre o atendimento *particular*? 🌱",
+    "body": "O que você quer saber sobre o *particular*? 💙",
     "button": "Ver opções",
     "items": [
      {

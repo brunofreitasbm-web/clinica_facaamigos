@@ -414,7 +414,7 @@ const humanRequestStage: Stage = {
     return {
       intent: "pediu_humano",
       replyMessage:
-        "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial." +
+        "Certo! 💙 Já chamei a equipe, que te responde por aqui em horário comercial." +
         (open ? "" : OUT_OF_HOURS_ESCALATION_SUFFIX),
     };
   },

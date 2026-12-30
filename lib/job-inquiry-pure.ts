@@ -118,8 +118,8 @@ export function hasStrongJobSignal(text: string): boolean {
  * site). Currículo só é recebido pelo formulário do site: NÃO oferecer e-mail
  * nem WhatsApp como alternativa. */
 export const JOB_INQUIRY_REPLY =
-  "Olá! 💙 Agradecemos o seu interesse em fazer parte do *FaçaAmigos*!\n\n" +
-  "Por aqui no WhatsApp não recebemos currículos. Para se candidatar, preencha o formulário " +
+  "Que bom o seu interesse! 💙 " +
+  "Por aqui a gente não recebe currículo. É só preencher o formulário " +
   "*Faça parte do nosso time* (currículo em PDF):\n" +
   "https://institutofacaamigos.com.br/trabalhe-conosco\n\n" +
   "Boa sorte! 🌱";
