@@ -241,7 +241,7 @@ async function finishOrAskCardNumber(
   await persistStep(supabase, phone, "awaiting_card_number", data);
   return {
     handled: true,
-    replyMessage: `${intro ? `${intro}\n\n` : ""}Não consegui ler o número na carteirinha. Digite o *número do cartão* do plano:`,
+    replyMessage: `${intro ? `${intro}\n\n` : ""}Não consegui ler a carteirinha. Qual é o *número do cartão* do plano?`,
   };
 }
 
@@ -281,12 +281,11 @@ async function findUnclaimedLeadDocument(
  * plano de saúde, que não está sob controle da clínica.
  */
 const CONVENIO_DOCS_RECEIVED_MESSAGE =
-  "Tudo certo! 🎉 Recebemos os documentos. A supervisão vai conferir e solicitar a autorização ao plano.\n\n" +
-  "O prazo depende da liberação do plano de saúde. Assim que a autorização sair, avisamos por aqui para marcarmos a avaliação. 💙";
+  "Tudo certo! 🎉 A supervisão vai conferir os documentos e pedir a autorização. " +
+  "O prazo depende do plano; quando sair, a gente te avisa por aqui para marcar a avaliação. 💙";
 
 const PENDING_STATUS_MESSAGE =
-  "Sua solicitação está em análise pela supervisão. 💙 Assim que for validada, enviamos os horários por aqui. " +
-  "Se tiver alguma dúvida, é só escrever.";
+  "Seu pedido está com a supervisão. 💙 Assim que for validado, a gente manda os horários por aqui.";
 
 /**
  * Insere a requisição na fila de aprovação do supervisor com Laudo, Carteirinha
@@ -374,10 +373,10 @@ async function finalizeAnamnesisRequest(
   // A solicitação desta criança já está na fila do supervisor; antes de encerrar, pergunta se há irmão
   // (mesmo responsável, mesmo WhatsApp) para cadastrar com os próprios documentos.
   await persistStep(supabase, phone, "awaiting_another_child", data);
-  return { handled: true, replyMessage: `Tudo certo com *${data.child_name}*! 🎉\n\n${ANOTHER_CHILD_QUESTION}` };
+  return { handled: true, replyMessage: `*${data.child_name}* já está no cadastro! 🎉 ${ANOTHER_CHILD_QUESTION}` };
 }
 
-const ANOTHER_CHILD_QUESTION = "Tem *outro filho(a)* para cadastrar também? Responda *SIM* ou *NÃO*.";
+const ANOTHER_CHILD_QUESTION = "Tem *outro filho(a)* para cadastrar? Responda *SIM* ou *NÃO*.";
 
 /** Mensagem de encerramento, depois da última criança. */
 function closingMessage(data: Record<string, unknown>): string {
@@ -388,8 +387,7 @@ function closingMessage(data: Record<string, unknown>): string {
     );
   }
   return data.is_private === true
-    ? "Tudo certo! 🎉 Recebemos o pedido de avaliação *particular*. " +
-        "Assim que a supervisão validar, enviamos os horários por aqui para você escolher. 🧩💙"
+    ? "Tudo certo! 🎉 Assim que a supervisão validar, a gente manda os horários por aqui para você escolher. 💙"
     : CONVENIO_DOCS_RECEIVED_MESSAGE;
 }
 
@@ -418,14 +416,14 @@ const OWN_STEPS = new Set([
 /** Etapas em que o lead ainda está respondendo (PARAR zera; depois delas a requisição já existe). */
 const AFTER_SUBMISSION_STEPS = new Set(["awaiting_another_child", "pending_supervisor", "awaiting_slot_selection"]);
 
-const HUMAN_HANDOFF_REPLY = "Certo! 💙 Chamei a nossa equipe, que continua o atendimento por aqui em horário comercial.";
+const HUMAN_HANDOFF_REPLY = "Certo! 💙 Já chamei a equipe, que te responde por aqui em horário comercial.";
 
 const ORIENTATION_ACCEPT_REPLY =
-  "Combinado! 💙 Chamei a nossa equipe para marcar a sua *conversa de orientação gratuita*. Ela continua o atendimento por aqui em horário comercial.";
+  "Combinado! 💙 A equipe te chama por aqui, em horário comercial, para marcar a *conversa de orientação gratuita*.";
 
-const GUARDIAN_NAME_QUESTION = "Qual o seu *nome completo* (responsável)?\n\n_Para voltar ao menu, responda VOLTAR._";
+const GUARDIAN_NAME_QUESTION = "Qual o seu *nome completo*?\n\n_Para voltar ao menu, responda VOLTAR._";
 
-const CHILD_NAME_QUESTION = "Qual o *nome completo da criança ou adolescente* que fará a avaliação?";
+const CHILD_NAME_QUESTION = "Qual o *nome completo de quem vai fazer a avaliação*?";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadActiveInsurers(supabase: any): Promise<PlanOption[]> {
@@ -497,8 +495,8 @@ async function loadActiveTherapies(supabase: any): Promise<TherapyOption[]> {
 function therapiesQuestion(childName: string | undefined, options: TherapyOption[]): string {
   const list = options.map((t, i) => `${i + 1}. *${t.label}*`).join("\n");
   return (
-    `Quais terapias vocês procuram para ${childName || "a criança"}? Pode responder mais de uma ` +
-    `(ex.: *1 e 3*).\n\n${list}\n\nSe ainda não souber, responda *NÃO SEI* que a equipe orienta na avaliação.`
+    `Quais terapias vocês procuram para ${childName || "a criança"}? Pode ser mais de uma ` +
+    `(ex.: *1 e 3*).\n\n${list}\n\nNão sabe ainda? Responda *NÃO SEI*.`
   );
 }
 
@@ -536,17 +534,17 @@ async function afterTherapies(
     handled: true,
     replyMessage:
       prefix +
-      `Agora os documentos de ${data.child_name}. Pode mandar tudo por aqui, em foto ou PDF:\n\n` +
+      `Agora manda os documentos de ${data.child_name}, em foto ou PDF:\n\n` +
       "• *Laudo* (ou pedido médico com CID)\n" +
       "• *Carteirinha* do plano (frente e verso)\n" +
       "• *RG ou CNH* do responsável\n\n" +
-      "A guia autorizada é opcional. Quando terminar, responda *PRONTO*. " +
+      "A guia é opcional. Terminou? Responda *PRONTO*. " +
       LAUDO_QUESTION_SUFFIX,
   };
 }
 
 const DOCUMENTS_FIRST_ACK =
-  "Recebido! 📄 Pode mandar os outros arquivos por aqui. Quando terminar, responda *PRONTO*.";
+  "Recebi! 📄 Manda os outros e, no fim, responda *PRONTO*.";
 
 /**
  * Arquivos que o responsável mandou na etapa de documentos, em ordem de chegada, com a categoria
@@ -578,7 +576,7 @@ async function loadStepDocuments(
   }));
 }
 
-const LAUDO_QUESTION_SUFFIX = "Se ainda não tiver, responda *NÃO TENHO*.";
+const LAUDO_QUESTION_SUFFIX = "Sem laudo ainda? Responda *NÃO TENHO*.";
 
 /**
  * Abre o fluxo AGENDAR para um telefone (cria a sessão se ainda não existir) e
@@ -616,7 +614,7 @@ async function askAfterPlan(
     await persistStep(supabase, phone, "awaiting_guardian_name", data);
     const documentsIntro = data.is_private
       ? ""
-      : "Para pedir a autorização da guia, vou precisar de alguns dados e de fotos do laudo (ou pedido médico), da carteirinha e do RG ou CNH do responsável. 🧩\n\n";
+      : "Vou precisar de alguns dados e de fotos do laudo (ou pedido médico), da carteirinha e do seu RG ou CNH.\n\n";
     return { handled: true, replyMessage: prefix + documentsIntro + GUARDIAN_NAME_QUESTION };
   }
   if (!data.child_name) {
@@ -630,7 +628,7 @@ async function askAfterPlan(
   return askTherapies(supabase, phone, data, prefix);
 }
 
-const birthDateQuestion = (childName: string) => `Qual a *data de nascimento* de ${childName}? (DD/MM/AAAA)`;
+const birthDateQuestion = (childName: string) => `Qual a *data de nascimento* de ${childName}? (ex.: 15/03/2018)`;
 
 /**
  * Processador principal da máquina de estados de agendamento de Anamnese via WhatsApp.
@@ -689,7 +687,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     // Sem "Olá/Boas-vindas": quem digita AGENDAR já recebeu a saudação.
     const question = await startAnamnesisFlow(phone, params.conversationId);
-    return { handled: true, replyMessage: `Vamos agendar a avaliação! 🧩\n\n${question}\n\n_Para voltar ao menu, responda VOLTAR._` };
+    return { handled: true, replyMessage: `Bora agendar! 🧩 ${question}\n\n_Para voltar ao menu, responda VOLTAR._` };
   }
 
   // Etapas de outros bots (pré-anamnese, faltas, convênio) não são daqui.
@@ -731,7 +729,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     await resetChatbotSession(supabase, phone, "keepFlow");
     return {
       handled: true,
-      replyMessage: "Tudo bem, paramos por aqui. 💙 Quando quiser retomar, é só responder *AGENDAR*.",
+      replyMessage: "Tudo bem! 💙 Quando quiser continuar, responda *AGENDAR*.",
     };
   }
 
@@ -745,7 +743,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
 
     data.guardian_name = guardianName;
     await persistStep(supabase, phone, "awaiting_child_name", data);
-    return { handled: true, replyMessage: `Obrigado, *${guardianName}*! 💙\n\n${CHILD_NAME_QUESTION}` };
+    return { handled: true, replyMessage: "Obrigado! 💙 E o *nome completo de quem vai fazer a avaliação*?" };
   }
 
   // 4b. Quem parou no fluxo antigo respondendo CPF ou e-mail: aproveita a
@@ -766,7 +764,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     if (!childName) {
       return {
         handled: true,
-        replyMessage: "Preciso do nome completo da criança ou adolescente, com sobrenome:",
+        replyMessage: "Me manda o nome completo, com sobrenome:",
       };
     }
 
@@ -778,7 +776,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
   if (currentStep === "awaiting_child_birth_date") {
     const isoDate = parseBrazilianDate(rawBody);
     if (!isoDate) {
-      return { handled: true, replyMessage: "Data inválida. Informe no formato DD/MM/AAAA (ex: 15/03/2018):" };
+      return { handled: true, replyMessage: "Não entendi a data. Manda assim: 15/03/2018" };
     }
 
     data.child_birth_date = isoDate;
@@ -826,7 +824,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     if (answer.kind === "other") {
-      return { handled: true, replyMessage: "Qual é o *nome do plano*? Escreva por aqui que eu verifico. 💙" };
+      return { handled: true, replyMessage: "Qual é o *nome do plano*? 💙" };
     }
 
     // Paciente de plano não vira particular por comando: a troca passa pela equipe.
@@ -834,8 +832,8 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       return {
         handled: true,
         replyMessage:
-          `Já identificamos que o atendimento é pelo plano *${answer.known.name}*, então não conseguimos seguir como particular por aqui. 💙\n\n` +
-          `Responda *${answer.known.name}* para continuar. Para voltar ao menu, responda *VOLTAR*.`,
+          `O atendimento está pelo plano *${answer.known.name}*, então por aqui não dá para seguir como particular. 💙\n\n` +
+          `Responda *${answer.known.name}* para continuar ou *VOLTAR* para o menu.`,
       };
     }
 
@@ -854,7 +852,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
         await resetChatbotSession(supabase, phone, "keepFlow");
         return { handled: true, replyMessage: IASEP_NOTICE_REPLY, intent: IASEP_NOTICE_INTENT };
       }
-      return askAfterPlan(supabase, phone, data, `Perfeito, atendemos *${answer.name}*! 💙\n\n`);
+      return askAfterPlan(supabase, phone, data, `Atendemos *${answer.name}*! 💙 `);
     }
 
     if (answer.kind === "not_served") {
@@ -864,11 +862,11 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       return {
         handled: true,
         replyMessage:
-          `Hoje não atendemos o plano *${answer.typed}* diretamente, mas existem possibilidades que podemos avaliar com você. 💙\n\n` +
-          "Não deixe o atendimento do seu filho ou da sua filha esperando: venha para uma *conversa de orientação gratuita* com a nossa equipe, aqui na clínica, e saiba mais.\n\n" +
-          `Para marcar, responda *QUERO*. Se o plano for outro, responda o nome dele (atendemos ${insurerList(insurers)}). ` +
-          (known ? "" : "Para seguir pelo particular, responda *PARTICULAR*. ") +
-          "Para voltar ao menu, responda *VOLTAR*.",
+          `Hoje a gente não atende o *${answer.typed}* direto, mas dá para ver outras possibilidades com você. 💙\n\n` +
+          "• *QUERO*: marcar uma *conversa de orientação gratuita* aqui na clínica\n" +
+          (known ? "" : "• *PARTICULAR*: seguir pelo particular\n") +
+          "• *VOLTAR*: voltar ao menu\n\n" +
+          `Se o plano for outro, me diga o nome (atendemos ${insurerList(insurers)}).`,
       };
     }
 
@@ -914,7 +912,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
         phone,
         data,
         "outro",
-        "Não consegui abrir o arquivo. Envie a foto ou PDF novamente.",
+        "Não consegui abrir o arquivo. Pode mandar de novo?",
       );
       if (!saved.ok) return { handled: true, replyMessage: saved.reply };
 
@@ -934,7 +932,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       if (docs.length === 0) {
         return {
           handled: true,
-          replyMessage: "Ainda não recebi nenhum arquivo. 📄 Envie a foto ou PDF do laudo, da carteirinha e do RG ou CNH e depois responda *PRONTO*.",
+          replyMessage: "Ainda não chegou nenhum arquivo. 📄 Manda o laudo, a carteirinha e o RG ou CNH e depois responda *PRONTO*.",
         };
       }
 
@@ -957,8 +955,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       return {
         handled: true,
         replyMessage:
-          "Entendido! 💙 Pelo plano, precisamos do *laudo* ou *pedido médico* (com CID) para pedir a autorização.\n\n" +
-          "Quando tiver o documento, é só responder *AGENDAR* por aqui.",
+          "Sem problema! 💙 O plano pede o *laudo* ou *pedido médico* (com CID). Quando tiver, é só responder *AGENDAR*.",
       };
     }
 
@@ -979,7 +976,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
         phone,
         data,
         "laudo",
-        "Não consegui abrir o arquivo. Envie a foto ou PDF do laudo novamente.",
+        "Não consegui abrir o arquivo. Pode mandar o laudo de novo?",
       );
       if (!saved.ok) return { handled: true, replyMessage: saved.reply };
 
@@ -1005,8 +1002,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       return {
         handled: true,
         replyMessage:
-          "Entendido! 💙 Pelo plano, precisamos do *laudo* ou *pedido médico* (com CID) para pedir a autorização.\n\n" +
-          "Quando tiver o documento, é só responder *AGENDAR* por aqui.",
+          "Sem problema! 💙 O plano pede o *laudo* ou *pedido médico* (com CID). Quando tiver, é só responder *AGENDAR*.",
       };
     }
 
@@ -1031,7 +1027,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
     }
 
     if (storedStep === "awaiting_guia_pdf") {
-      const savedGuia = await saveStepMedia(params, phone, data, "guia", "Não consegui abrir o arquivo. Envie a guia novamente.");
+      const savedGuia = await saveStepMedia(params, phone, data, "guia", "Não consegui abrir o arquivo. Pode mandar a guia de novo?");
       if (!savedGuia.ok) return { handled: true, replyMessage: savedGuia.reply };
       data.guia_pdf_url = savedGuia.pointers[0];
       await persistStep(supabase, phone, "awaiting_carteirinha", data);
@@ -1046,7 +1042,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       phone,
       data,
       "carteirinha",
-      "Não consegui abrir o arquivo. Envie a foto ou PDF da carteirinha novamente.",
+      "Não consegui abrir o arquivo. Pode mandar a carteirinha de novo?",
     );
     if (!saved.ok) return { handled: true, replyMessage: saved.reply };
 
@@ -1080,7 +1076,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
       phone,
       data,
       "carteirinha",
-      "Não consegui abrir o arquivo. Envie a foto do verso da carteirinha novamente.",
+      "Não consegui abrir o arquivo. Pode mandar o verso da carteirinha de novo?",
     );
     if (!saved.ok) return { handled: true, replyMessage: saved.reply };
 
@@ -1100,7 +1096,7 @@ export async function processAnamnesisChatbotStep(params: TwilioIncomingParams):
         phone,
         data,
         "documento_identidade",
-        "Não consegui abrir o arquivo. Envie a foto do RG ou CNH novamente.",
+        "Não consegui abrir o arquivo. Pode mandar o RG ou CNH de novo?",
       );
       if (!saved.ok) return { handled: true, replyMessage: saved.reply };
 

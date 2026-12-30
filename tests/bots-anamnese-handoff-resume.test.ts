@@ -455,7 +455,7 @@ test("resposta SIM em etapa do AGENDAR: restaura a sessão e repete a pergunta d
   fake.when("twilio_conversations", "select", { data: offeredConv(), error: null });
   const r = await handleResumeReply(reply("SIM"));
   assert.equal(r?.intent, "retomada_fluxo");
-  assert.equal(r?.replyMessage, `${RESUME_YES_INTRO}\n\nQual a *data de nascimento* de Ana Souza? (DD/MM/AAAA)`);
+  assert.equal(r?.replyMessage, `${RESUME_YES_INTRO}\n\nQual a *data de nascimento* de Ana Souza? (ex.: 15/03/2018)`);
 
   const clear = fake.of("twilio_conversations", "update")[0];
   assert.deepEqual(clear.payload, { handoff_resume: null, is_bot_active: true });

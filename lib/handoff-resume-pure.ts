@@ -157,11 +157,11 @@ export function resumeQuestionFor(step: string, data: Record<string, unknown> | 
   const child = typeof data?.child_name === "string" && data.child_name.trim() ? (data.child_name as string).trim() : "a criança";
   switch (step) {
     case "awaiting_guardian_name":
-      return "Qual o seu *nome completo* (responsável)?";
+      return "Qual o seu *nome completo*?";
     case "awaiting_child_name":
-      return "Qual o *nome completo da criança ou adolescente* que fará a avaliação?";
+      return "Qual o *nome completo de quem vai fazer a avaliação*?";
     case "awaiting_child_birth_date":
-      return `Qual a *data de nascimento* de ${child}? (DD/MM/AAAA)`;
+      return `Qual a *data de nascimento* de ${child}? (ex.: 15/03/2018)`;
     case "awaiting_plan":
       return "Qual é o *plano de saúde*? Se o atendimento for *particular*, responda PARTICULAR.";
     case "awaiting_therapies":

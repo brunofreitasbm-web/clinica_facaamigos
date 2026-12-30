@@ -249,15 +249,15 @@ export type PlanAnswer =
 export function planOptionsText(insurers: PlanOption[]): string {
   return (
     [...insurers.map((i) => i.name), "Outro plano", "Não tenho plano"].map((label, i) => `*${i + 1}* - ${label}`).join("\n") +
-    "\n\nResponda com o *número* ou o nome do plano."
+    "\n\nResponda com o *número* ou o nome."
   );
 }
 
 /** Pergunta do plano: é a primeira do fluxo. Com plano já identificado na conversa, só confirma. */
 export function planQuestion(insurers: PlanOption[], known: PlanOption | null): string {
   return known
-    ? `Vi que o atendimento é pelo plano *${known.name}*. Confirma? Responda *SIM* ou escolha outro:\n\n${planOptionsText(insurers)}`
-    : `Qual é o *plano de saúde* da criança ou adolescente?\n\n${planOptionsText(insurers)}`;
+    ? `É pelo plano *${known.name}*, certo? Responda *SIM* ou escolha outro:\n\n${planOptionsText(insurers)}`
+    : `Qual é o *plano de saúde* de quem vai ser atendido?\n\n${planOptionsText(insurers)}`;
 }
 
 const NO_PLAN = /^(nao tenho|nao possuo|nenhum)$|\b(nao (tenho|tem|temos|possuo|possui|possuimos)|sem)( mais| nenhum| um)? (plano|convenio)\b/;
