@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { emitirNotaDaFatura } from "./nfse-actions";
 
-export function EmitirNotaButton({ faturaId, erroAnterior }: { faturaId: string; erroAnterior?: string | null }) {
+export function EmitirNotaButton({ faturaId, erroAnterior, teste }: { faturaId: string; erroAnterior?: string | null; teste: boolean }) {
   const [enviando, startTransition] = useTransition();
   const [erro, setErro] = useState<{ texto: string; pacienteId?: string; configurar?: boolean } | null>(erroAnterior ? { texto: erroAnterior } : null);
 
@@ -20,7 +20,7 @@ export function EmitirNotaButton({ faturaId, erroAnterior }: { faturaId: string;
   return (
     <div className="flex flex-col items-start gap-1">
       <button type="button" className="btn btn-ghost flex min-h-[44px] items-center gap-1 text-sm" onClick={emitir} disabled={enviando}>
-        <Receipt size={14} aria-hidden /> {enviando ? "Enviando…" : "Emitir nota de teste"}
+        <Receipt size={14} aria-hidden /> {enviando ? "Enviando…" : teste ? "Emitir nota de teste" : "Emitir nota"}
       </button>
       {erro && (
         <span role="alert" className="max-w-md text-xs" style={{ color: "var(--status-falta)" }}>

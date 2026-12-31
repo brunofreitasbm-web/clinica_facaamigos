@@ -58,7 +58,9 @@ Responsável com `is_financial` e CPF em `guardians`; senão qualquer responsáv
 - Migration `20261214210000_nfse_auto.sql` (**não aplicada**): `nfse_config.emitir_automatico` (padrão desligado), `contract_invoices.nfse_auto_tentada_em` e `nfse_auto_error`.
 - O gestor liga em Configurações > Nota Fiscal ("Emitir a nota sozinha quando a mensalidade for paga"). Ligado, o `asaas_tick` emite até 3 notas por rodada das faturas particulares pagas nos últimos 30 dias (`lib/nfse/auto.ts`, regra em `lib/nfse/auto-pure.ts`).
 - Cada fatura é tentada **uma única vez** pelo automático (reserva `nfse_auto_tentada_em` antes de emitir, então dois ticks não repetem). Falha vira texto em `nfse_auto_error` e aparece no botão da lista "Notas fiscais" de Contratos, onde a supervisão tenta de novo.
-- **O ambiente continua `HOMOLOGACAO` (`lib/nfse/dps.ts`): as notas não têm valor fiscal.** Ligar o automático em produção exige antes trocar o ambiente e validar uma nota real com o contador.
+- **O ambiente continua `HOMOLOGACAO` (`AMBIENTE` em `lib/nfse/dps.ts`): as notas não têm valor fiscal.** Trocar `AMBIENTE` muda também o endereço da Receita e os textos da tela. Antes: uma nota de teste autorizada.
+- DPS no leiaute 1.02 (NT 009): a homologação recusa o 1.01 desde 07/12/2026 e a produção só aceita o 1.02 em `sefin.nfse.gov.br/v2`. ME/EPP informa `aliquota_simples` (`pTotTribSN`).
+- **Até 01/03/2027** o Simples fora do regime regular não destaca IBS/CBS (Ato Conjunto RFB/CGIBS nº 27/2026). A partir daí a DPS precisa do grupo `IBSCBS`, com NBS, CST, cClassTrib e cIndOp do contador: **não feito**.
 - Não feito: enviar a nota à família por e-mail. Hoje só o XML é guardado; falta gerar o PDF/DANFSe.
 
 ## Aceite de pagamento recorrente por link (desenho; desligado)

@@ -1,4 +1,4 @@
-// DPS (Modelo Nacional de NFS-e, XSD v1.01): XML, certificado A1 e assinatura. Trazido do PDV FaçaAmigos
+// DPS (Modelo Nacional de NFS-e, leiaute 1.02 da NT 009): XML, certificado A1 e assinatura. Trazido do PDV FaçaAmigos
 // (packages/fiscal) e ajustado para a clínica: serviço de saúde (grupo 04), sem o grupo de evento.
 import forge from "node-forge";
 import { SignedXml } from "xml-crypto";
@@ -6,8 +6,11 @@ import { create } from "xmlbuilder2";
 import { formatarDataFiscal, formatarDataHoraFiscal } from "./data-hora";
 import { sanitizarTextoFiscal } from "./texto";
 
-/** Travado em homologação: emitir nota com valor fiscal exige mudar o código, não só uma variável. */
-export const AMBIENTE = "HOMOLOGACAO";
+/**
+ * Único interruptor do ambiente (tpAmb, endereço da Receita, nota gravada em nfse_docs e textos da tela).
+ * PRODUCAO = nota com valor fiscal. É código, não variável, de propósito: a troca passa por revisão.
+ */
+export const AMBIENTE = "HOMOLOGACAO" as "HOMOLOGACAO" | "PRODUCAO";
 const C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
 
 export interface DadosDps {
@@ -23,6 +26,8 @@ export interface DadosDps {
   codigoServico: string;
   /** 1 = não optante do Simples; 3 = ME/EPP optante. */
   opcaoSimples: "1" | "3";
+  /** % aproximado de tributos do Simples. Obrigatório para ME/EPP (E0712). */
+  aliquotaSimples: number | null;
   descricao: string;
   valor: number;
 }
@@ -37,26 +42,28 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
   const xml = create({ version: "1.0", encoding: "UTF-8" }, {
     DPS: {
       "@xmlns": "http://www.sped.fazenda.gov.br/nfse",
-      "@versao": "1.01",
+      "@versao": "1.02",
       infDPS: {
         "@Id": id,
-        tpAmb: "2",
+        tpAmb: AMBIENTE === "PRODUCAO" ? "1" : "2",
         dhEmi: formatarDataHoraFiscal(d.emitidaEm),
         verAplic: "facaamigos-clinica-1.0",
         serie: d.serie,
         nDPS: String(d.numero),
         dCompet: formatarDataFiscal(d.competencia),
         tpEmit: "1",
+        finNFSe: "0",
         cLocEmi: d.municipio,
         prest: { CNPJ: cnpj, regTrib: { opSimpNac: d.opcaoSimples, ...(d.opcaoSimples === "3" ? { regApTribSN: "1" } : {}), regEspTrib: "0" } },
         toma: { CPF: digitos(d.tomador.cpf), xNome: sanitizarTextoFiscal(d.tomador.nome, 300) },
+        indDest: "0", // quem recebe o serviço é o próprio tomador
         serv: {
           locPrest: { cLocPrestacao: d.municipio },
           cServ: { cTribNac: d.codigoServico, xDescServ: sanitizarTextoFiscal(d.descricao, 255) },
         },
         valores: {
           vServPrest: { vServ: d.valor.toFixed(2) },
-          trib: { tribMun: { tribISSQN: "1", tpRetISSQN: "1" }, totTrib: { indTotTrib: "0" } },
+          trib: { tribMun: { tribISSQN: "1", tpRetISSQN: "1" }, totTrib: d.opcaoSimples === "3" ? { pTotTribSN: (d.aliquotaSimples ?? 0).toFixed(2) } : { indTotTrib: "0" } },
         },
       },
     },

@@ -12,6 +12,7 @@ type Config = {
   certificado_titular: string;
   certificado_validade: string;
   emitir_automatico: boolean;
+  aliquota_simples: number | null;
 };
 
 const ROTULO = "flex flex-col gap-1 text-xs font-semibold text-ink-faint";
@@ -57,6 +58,10 @@ export function NotaFiscalForm({ config }: { config: Config | null }) {
           <option value="3">Simples Nacional (ME ou EPP)</option>
           <option value="1">Não optante pelo Simples</option>
         </select>
+      </label>
+      <label className={ROTULO}>
+        Alíquota do Simples (%), informada pelo contador
+        <input name="aliquota_simples" inputMode="decimal" placeholder="Ex.: 6,00" defaultValue={config?.aliquota_simples?.toFixed(2).replace(".", ",") ?? ""} className="input" />
       </label>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={ROTULO}>

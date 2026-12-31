@@ -71,7 +71,7 @@ export function familyGaps(i: FamilyGapsInput): FamilyGap[] {
   return ORDER.filter((g) => gaps.has(g));
 }
 
-function isValidCpf(digits: string): boolean {
+export function isValidCpf(digits: string): boolean {
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
   const check = (len: number) => {
     let total = 0;

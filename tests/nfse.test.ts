@@ -17,6 +17,7 @@ const dados: DadosDps = {
   serie: "1",
   codigoServico: "040801",
   opcaoSimples: "3",
+  aliquotaSimples: 6,
   descricao: "Atendimento terapêutico",
   valor: 1690,
 };
@@ -49,6 +50,17 @@ describe("DPS da clínica", () => {
   it("só informa o regime de apuração do Simples para quem é ME/EPP", () => {
     expect(montarDps(dados).xml.includes("regApTribSN")).toBe(true);
     expect(montarDps({ ...dados, opcaoSimples: "1" }).xml.includes("regApTribSN")).toBe(false);
+  });
+  it("segue o leiaute 1.02: campos novos na ordem do esquema", () => {
+    const { xml } = montarDps(dados);
+    expect(xml.includes('versao="1.02"')).toBe(true);
+    expect(xml.includes("<tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>")).toBe(true);
+    expect(xml.includes("</toma><indDest>0</indDest><serv>")).toBe(true);
+  });
+  it("Simples informa o percentual de tributos, nunca indTotTrib (E0712)", () => {
+    const { xml } = montarDps(dados);
+    expect(xml.includes("<totTrib><pTotTribSN>6.00</pTotTribSN></totTrib>")).toBe(true);
+    expect(xml.includes("indTotTrib")).toBe(false);
   });
   it("abre o A1 e assina de forma verificável", () => {
     const cred = abrirCertificado(certificadoDeTeste("segredo"), "segredo");
