@@ -6,8 +6,14 @@ import { create } from "xmlbuilder2";
 import { formatarDataFiscal, formatarDataHoraFiscal } from "./data-hora";
 import { sanitizarTextoFiscal } from "./texto";
 
-/** Travado em homologação: emitir nota com valor fiscal exige mudar o código, não só uma variável. */
-export const AMBIENTE = "HOMOLOGACAO";
+/**
+ * Único interruptor do ambiente da NFS-e (DPS, endereço da Receita e nota gravada em nfse_docs seguem daqui).
+ * PRODUCAO: a nota tem valor fiscal. Para voltar a testar, troque para "HOMOLOGACAO". É código, não variável,
+ * de propósito: mudar de ambiente passa por revisão.
+ */
+export const AMBIENTE: "HOMOLOGACAO" | "PRODUCAO" = "PRODUCAO";
+/** tpAmb do leiaute nacional: 1 = produção, 2 = homologação. */
+export const TP_AMB = AMBIENTE === "PRODUCAO" ? "1" : "2";
 const C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
 
 export interface DadosDps {
@@ -40,7 +46,7 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
       "@versao": "1.01",
       infDPS: {
         "@Id": id,
-        tpAmb: "2",
+        tpAmb: TP_AMB,
         dhEmi: formatarDataHoraFiscal(d.emitidaEm),
         verAplic: "facaamigos-clinica-1.0",
         serie: d.serie,

@@ -2,9 +2,9 @@
 import { request } from "node:https";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { montarCaBundle } from "./ca-bundle";
-import type { Credencial } from "./dps";
+import { AMBIENTE, type Credencial } from "./dps";
 
-const HOST = "sefin.producaorestrita.nfse.gov.br"; // homologação
+const HOST = AMBIENTE === "PRODUCAO" ? "sefin.nfse.gov.br" : "sefin.producaorestrita.nfse.gov.br";
 const BASES = ["/API/SefinNacional", "/SefinNacional"];
 /** A nota já existe (resposta anterior se perdeu): consultar em vez de reenviar. */
 export const DPS_JA_PROCESSADA = "E0014";
