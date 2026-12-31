@@ -13,6 +13,9 @@ type Config = {
   certificado_validade: string;
   emitir_automatico: boolean;
   aliquota_simples: number | null;
+  codigo_municipal: string | null;
+  codigo_nbs: string | null;
+  descricao_servico: string | null;
 };
 
 const ROTULO = "flex flex-col gap-1 text-xs font-semibold text-ink-faint";
@@ -50,6 +53,20 @@ export function NotaFiscalForm({ config }: { config: Config | null }) {
       <label className={ROTULO}>
         Código de serviço (6 dígitos, informado pelo contador)
         <input name="codigo_servico" inputMode="numeric" defaultValue={config?.codigo_servico} required className="input" />
+      </label>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className={ROTULO}>
+          Código municipal (3 dígitos)
+          <input name="codigo_municipal" inputMode="numeric" placeholder="Ex.: 001" defaultValue={config?.codigo_municipal ?? ""} className="input" />
+        </label>
+        <label className={ROTULO}>
+          Código NBS (9 dígitos)
+          <input name="codigo_nbs" inputMode="numeric" placeholder="Ex.: 1.2301.92.00" defaultValue={config?.codigo_nbs ?? ""} className="input" />
+        </label>
+      </div>
+      <label className={ROTULO}>
+        Descrição do serviço que sai na nota
+        <input name="descricao_servico" maxLength={255} defaultValue={config?.descricao_servico ?? ""} className="input" />
       </label>
       <label className={ROTULO}>
         Regime tributário

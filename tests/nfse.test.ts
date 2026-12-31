@@ -57,6 +57,11 @@ describe("DPS da clínica", () => {
     expect(xml.includes("<tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>")).toBe(true);
     expect(xml.includes("</toma><indDest>0</indDest><serv>")).toBe(true);
   });
+  it("código municipal e NBS entram antes da descrição, e só quando preenchidos", () => {
+    const { xml } = montarDps({ ...dados, codigoMunicipal: "001", codigoNbs: "123019200" });
+    expect(xml.includes("<cTribNac>040801</cTribNac><cTribMun>001</cTribMun><cNBS>123019200</cNBS><xDescServ>")).toBe(true);
+    expect(montarDps(dados).xml.includes("<cTribNac>040801</cTribNac><xDescServ>")).toBe(true);
+  });
   it("Simples informa o percentual de tributos, nunca indTotTrib (E0712)", () => {
     const { xml } = montarDps(dados);
     expect(xml.includes("<totTrib><pTotTribSN>6.00</pTotTribSN></totTrib>")).toBe(true);

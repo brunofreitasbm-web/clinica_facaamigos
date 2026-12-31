@@ -21,8 +21,11 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
     .eq("clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
   if (!config) return { success: false, error: "Falta configurar a nota fiscal (gestor: Configurações, Nota Fiscal).", configurar: true };
-  // Em consulta separada: sem a coluna nova no banco, a mensagem abaixo diz o que falta.
-  const { data: tributos } = await supabase.from("nfse_config").select("aliquota_simples").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+  // Em consultas separadas: colunas novas que o banco ainda não tenha não impedem a leitura do resto.
+  const [{ data: tributos }, { data: servico }] = await Promise.all([
+    supabase.from("nfse_config").select("aliquota_simples").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
+    supabase.from("nfse_config").select("codigo_municipal, codigo_nbs, descricao_servico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
+  ]);
   const aliquotaSimples = Number(tributos?.aliquota_simples) || null;
   if (config.opcao_simples === "3" && !aliquotaSimples) return { success: false, error: "Falta a alíquota do Simples (gestor: Configurações, Nota Fiscal).", configurar: true };
 
@@ -73,9 +76,11 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
       municipio: config.municipio_ibge,
       serie: config.serie,
       codigoServico: config.codigo_servico,
+      codigoMunicipal: servico?.codigo_municipal,
+      codigoNbs: servico?.codigo_nbs,
       opcaoSimples: config.opcao_simples,
       aliquotaSimples,
-      descricao: descricaoDoServico({ competencia: `${mes}/${ano}`, paciente: contrato.patients.full_name }),
+      descricao: servico?.descricao_servico || descricaoDoServico({ competencia: `${mes}/${ano}`, paciente: contrato.patients.full_name }),
       valor: Number(fatura.amount),
     });
     resposta = await transmitir(assinarDps(xml, id, credencial), id, credencial);
