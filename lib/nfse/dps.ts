@@ -24,6 +24,10 @@ export interface DadosDps {
   tomador: { cpf: string; nome: string };
   /** Código de tributação nacional, 6 dígitos (quem informa é o contador). */
   codigoServico: string;
+  /** Código de tributação municipal, 3 dígitos. */
+  codigoMunicipal?: string | null;
+  /** Nomenclatura Brasileira de Serviços, 9 dígitos. */
+  codigoNbs?: string | null;
   /** 1 = não optante do Simples; 3 = ME/EPP optante. */
   opcaoSimples: "1" | "3";
   /** % aproximado de tributos do Simples. Obrigatório para ME/EPP (E0712). */
@@ -59,7 +63,13 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
         indDest: "0", // quem recebe o serviço é o próprio tomador
         serv: {
           locPrest: { cLocPrestacao: d.municipio },
-          cServ: { cTribNac: d.codigoServico, xDescServ: sanitizarTextoFiscal(d.descricao, 255) },
+          // A ordem é a do esquema 1.02: xDescServ fecha o grupo.
+          cServ: {
+            cTribNac: d.codigoServico,
+            ...(d.codigoMunicipal ? { cTribMun: d.codigoMunicipal } : {}),
+            ...(d.codigoNbs ? { cNBS: d.codigoNbs } : {}),
+            xDescServ: sanitizarTextoFiscal(d.descricao, 255),
+          },
         },
         valores: {
           vServPrest: { vServ: d.valor.toFixed(2) },

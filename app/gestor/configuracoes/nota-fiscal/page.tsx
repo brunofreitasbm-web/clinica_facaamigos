@@ -22,9 +22,10 @@ export default async function NotaFiscalPage() {
     .maybeSingle();
 
   // Em consultas separadas: sem a coluna nova no banco, o resto da tela continua funcionando.
-  const [{ data: auto }, { data: tributos }] = await Promise.all([
+  const [{ data: auto }, { data: tributos }, { data: servico }] = await Promise.all([
     admin.from("nfse_config").select("emitir_automatico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
     admin.from("nfse_config").select("aliquota_simples").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
+    admin.from("nfse_config").select("codigo_municipal, codigo_nbs, descricao_servico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
   ]);
 
   return (
@@ -35,7 +36,7 @@ export default async function NotaFiscalPage() {
         description={`Dados usados para emitir a NFS-e.${AMBIENTE === "PRODUCAO" ? "" : " Ambiente de teste: as notas não têm valor fiscal."}`}
       />
       <PageContainer>
-        <NotaFiscalForm config={data ? { ...data, emitir_automatico: !!auto?.emitir_automatico, aliquota_simples: tributos?.aliquota_simples ?? null } : null} />
+        <NotaFiscalForm config={data ? { ...data, emitir_automatico: !!auto?.emitir_automatico, aliquota_simples: tributos?.aliquota_simples ?? null, codigo_municipal: servico?.codigo_municipal ?? null, codigo_nbs: servico?.codigo_nbs ?? null, descricao_servico: servico?.descricao_servico ?? null } : null} />
       </PageContainer>
     </div>
   );

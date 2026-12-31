@@ -31,6 +31,14 @@ export async function salvarNotaFiscal(formData: FormData): Promise<ActionResult
   const simples = campos.opcao_simples === "3";
   if (simples && !(aliquota > 0 && aliquota < 100)) return falha("Informe a alíquota do Simples em %, por exemplo 6,00. O contador tem esse número.");
 
+  const servico = {
+    codigo_municipal: texto("codigo_municipal").replace(/\D/g, "") || null,
+    codigo_nbs: texto("codigo_nbs").replace(/\D/g, "") || null,
+    descricao_servico: texto("descricao_servico").slice(0, 255) || null,
+  };
+  if (servico.codigo_municipal && !/^\d{3}$/.test(servico.codigo_municipal)) return falha("O código municipal tem 3 dígitos, por exemplo 001.");
+  if (servico.codigo_nbs && !/^\d{9}$/.test(servico.codigo_nbs)) return falha("O código NBS tem 9 dígitos, por exemplo 1.2301.92.00.");
+
   const admin = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   const arquivo = formData.get("certificado");
   const senha = String(formData.get("senha") ?? "");
@@ -71,6 +79,10 @@ export async function salvarNotaFiscal(formData: FormData): Promise<ActionResult
     const { error: erroAliquota } = await admin.from("nfse_config").update({ aliquota_simples: aliquota }).eq("clinic_id", DEV_CLINIC_ID);
     if (erroAliquota) return falha("Os outros dados foram salvos, mas a alíquota do Simples ainda não está disponível no banco de dados.");
   }
+
+  // Sem as colunas novas no banco, só reclama se havia algo para gravar.
+  const { error: erroServico } = await admin.from("nfse_config").update(servico).eq("clinic_id", DEV_CLINIC_ID);
+  if (erroServico && Object.values(servico).some(Boolean)) return falha("Os outros dados foram salvos, mas código municipal, NBS e descrição ainda não estão disponíveis no banco de dados.");
 
   // Ligar/desligar a emissão automática. Se a coluna ainda não existe no banco, desligar passa e ligar avisa.
   const automatico = formData.get("emitir_automatico") === "on";
