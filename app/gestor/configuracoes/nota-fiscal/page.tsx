@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { DEV_CLINIC_ID } from "@/lib/constants";
+import { AMBIENTE } from "@/lib/nfse/dps";
 import { requireStaff } from "@/lib/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NotaFiscalForm } from "./nota-fiscal-form";
@@ -20,18 +21,21 @@ export default async function NotaFiscalPage() {
     .eq("clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
 
-  // Em consulta separada: sem a coluna nova no banco, o resto da tela continua funcionando.
-  const { data: auto } = await admin.from("nfse_config").select("emitir_automatico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+  // Em consultas separadas: sem a coluna nova no banco, o resto da tela continua funcionando.
+  const [{ data: auto }, { data: tributos }] = await Promise.all([
+    admin.from("nfse_config").select("emitir_automatico").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
+    admin.from("nfse_config").select("aliquota_simples").eq("clinic_id", DEV_CLINIC_ID).maybeSingle(),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <PageHeader
         hideTitle
         title="Nota Fiscal"
-        description="Dados usados para emitir a NFS-e. Ambiente de teste: as notas não têm valor fiscal."
+        description={`Dados usados para emitir a NFS-e.${AMBIENTE === "PRODUCAO" ? "" : " Ambiente de teste: as notas não têm valor fiscal."}`}
       />
       <PageContainer>
-        <NotaFiscalForm config={data ? { ...data, emitir_automatico: !!auto?.emitir_automatico } : null} />
+        <NotaFiscalForm config={data ? { ...data, emitir_automatico: !!auto?.emitir_automatico, aliquota_simples: tributos?.aliquota_simples ?? null } : null} />
       </PageContainer>
     </div>
   );

@@ -13,6 +13,7 @@ import { asaas, AsaasError, carregarConfig } from "@/lib/asaas/client";
 import { novaDataValida } from "@/lib/asaas/pure";
 import { CLINIC_TIMEZONE } from "@/lib/constants";
 import { todayInTimeZone } from "@/lib/timezone";
+import { AMBIENTE } from "@/lib/nfse/dps";
 import { comportamento, ehForma, FORMA_PADRAO } from "@/lib/particular-pagamento-pure";
 import { valorNaData } from "@/lib/particular-desconto-pure";
 import { creditarFatura, descontoDaFatura } from "@/lib/particular-saldo";
@@ -307,6 +308,7 @@ export async function estornarFatura(invoiceId: string): Promise<ActionResult> {
     .select("id")
     .eq("invoice_id", invoiceId)
     .eq("status", "autorizada")
+    .eq("ambiente", AMBIENTE)
     .maybeSingle();
   if (nota) return { success: false, error: "Esta fatura tem nota fiscal emitida. Cancele a nota antes de estornar." };
 

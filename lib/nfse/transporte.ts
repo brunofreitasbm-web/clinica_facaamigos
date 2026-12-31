@@ -2,10 +2,13 @@
 import { request } from "node:https";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { montarCaBundle } from "./ca-bundle";
-import type { Credencial } from "./dps";
+import { AMBIENTE, type Credencial } from "./dps";
 
-const HOST = "sefin.producaorestrita.nfse.gov.br"; // homologação
-const BASES = ["/API/SefinNacional", "/SefinNacional"];
+// Leiaute 1.02: em produção ele só é aceito em /v2; na homologação, no endereço de sempre.
+const { host: HOST, bases: BASES } = {
+  HOMOLOGACAO: { host: "sefin.producaorestrita.nfse.gov.br", bases: ["/SefinNacional", "/API/SefinNacional"] },
+  PRODUCAO: { host: "sefin.nfse.gov.br", bases: ["/v2"] },
+}[AMBIENTE];
 /** A nota já existe (resposta anterior se perdeu): consultar em vez de reenviar. */
 export const DPS_JA_PROCESSADA = "E0014";
 
@@ -71,7 +74,12 @@ export async function transmitir(xmlAssinado: string, id: string, c: Credencial)
   const resposta = lerResposta(envio.status, envio.raw);
   if (!resposta.codigos.includes(DPS_JA_PROCESSADA)) return resposta;
 
-  const chave = json((await chamar("GET", `/dps/${id}`, c)).raw)?.chaveAcesso;
+  // A consulta usa o número da DPS sem o prefixo "DPS"; a forma com prefixo já foi aceita e fica de reserva.
+  let chave: unknown;
+  for (const numero of [id.replace(/^DPS/, ""), id]) {
+    chave = json((await chamar("GET", `/dps/${numero}`, c)).raw)?.chaveAcesso;
+    if (typeof chave === "string") break;
+  }
   if (typeof chave !== "string") return resposta;
   const consulta = await chamar("GET", `/nfse/${chave}`, c);
   const recuperada = lerResposta(consulta.status, consulta.raw);

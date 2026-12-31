@@ -26,6 +26,11 @@ export async function salvarNotaFiscal(formData: FormData): Promise<ActionResult
   if (!/^\d{7}$/.test(campos.municipio_ibge)) return falha("O código IBGE do município tem 7 dígitos.");
   if (!/^\d{1,5}$/.test(campos.serie)) return falha("A série tem de 1 a 5 números.");
 
+  // Só o Simples usa a alíquota: a Receita recusa a nota de ME/EPP sem ela.
+  const aliquota = Number(texto("aliquota_simples").replace("%", "").trim().replace(",", "."));
+  const simples = campos.opcao_simples === "3";
+  if (simples && !(aliquota > 0 && aliquota < 100)) return falha("Informe a alíquota do Simples em %, por exemplo 6,00. O contador tem esse número.");
+
   const admin = createAdminClient() as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   const arquivo = formData.get("certificado");
   const senha = String(formData.get("senha") ?? "");
@@ -61,6 +66,11 @@ export async function salvarNotaFiscal(formData: FormData): Promise<ActionResult
     ? await admin.from("nfse_config").update(linha).eq("clinic_id", DEV_CLINIC_ID)
     : await admin.from("nfse_config").insert({ clinic_id: DEV_CLINIC_ID, ...linha });
   if (error) return falha("Não foi possível salvar. Tente de novo.");
+
+  if (simples) {
+    const { error: erroAliquota } = await admin.from("nfse_config").update({ aliquota_simples: aliquota }).eq("clinic_id", DEV_CLINIC_ID);
+    if (erroAliquota) return falha("Os outros dados foram salvos, mas a alíquota do Simples ainda não está disponível no banco de dados.");
+  }
 
   // Ligar/desligar a emissão automática. Se a coluna ainda não existe no banco, desligar passa e ligar avisa.
   const automatico = formData.get("emitir_automatico") === "on";

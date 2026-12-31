@@ -21,6 +21,10 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
     .eq("clinic_id", DEV_CLINIC_ID)
     .maybeSingle();
   if (!config) return { success: false, error: "Falta configurar a nota fiscal (gestor: Configurações, Nota Fiscal).", configurar: true };
+  // Em consulta separada: sem a coluna nova no banco, a mensagem abaixo diz o que falta.
+  const { data: tributos } = await supabase.from("nfse_config").select("aliquota_simples").eq("clinic_id", DEV_CLINIC_ID).maybeSingle();
+  const aliquotaSimples = Number(tributos?.aliquota_simples) || null;
+  if (config.opcao_simples === "3" && !aliquotaSimples) return { success: false, error: "Falta a alíquota do Simples (gestor: Configurações, Nota Fiscal).", configurar: true };
 
   const { data: fatura } = await supabase
     .from("contract_invoices")
@@ -33,7 +37,7 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
   if (contrato.plan_type !== "particular") return falha("Por enquanto a nota sai só para plano particular.");
 
   const [responsaveisR, clinicaR, notaR] = await Promise.all([
-    supabase.from("guardians").select("full_name, cpf").eq("patient_id", contrato.patient_id).eq("is_financial", true).not("cpf", "is", null).limit(1),
+    supabase.from("guardians").select("full_name, cpf").eq("patient_id", contrato.patient_id).eq("is_financial", true).not("cpf", "is", null).order("id").limit(1),
     supabase.from("clinics").select("cnpj").eq("id", DEV_CLINIC_ID).single(),
     supabase.from("nfse_docs").select("id, numero_dps, status, updated_at").eq("invoice_id", faturaId).eq("ambiente", AMBIENTE).maybeSingle(),
   ]);
@@ -61,7 +65,7 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
     const credencial = abrirCertificado(pfx, senha);
     const [ano, mes] = (fatura.due_date as string).split("-");
     const { xml, id } = montarDps({
-      emitidaEm: new Date(),
+      emitidaEm: new Date(Date.now() - 60_000), // a Receita recusa hora à frente do relógio dela (E0008)
       competencia: new Date(fatura.paid_at ?? Date.now()),
       numero: Number(nota.numero_dps),
       cnpjPrestador: clinicaR.data.cnpj,
@@ -70,6 +74,7 @@ export async function emitirNota(supabase: Supabase, faturaId: string): Promise<
       serie: config.serie,
       codigoServico: config.codigo_servico,
       opcaoSimples: config.opcao_simples,
+      aliquotaSimples,
       descricao: descricaoDoServico({ competencia: `${mes}/${ano}`, paciente: contrato.patients.full_name }),
       valor: Number(fatura.amount),
     });

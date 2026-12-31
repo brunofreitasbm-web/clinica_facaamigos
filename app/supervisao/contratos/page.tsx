@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { CLINIC_TIMEZONE, DEV_CLINIC_ID } from "@/lib/constants";
 import { NewContractDialog } from "./new-contract-dialog";
 import { EmitirNotaButton } from "./nfse-button";
+import { CpfResponsavel, type ResponsavelNota } from "./cpf-responsavel";
 import { BoletoButton, GenerateInvoiceButton, MarkInvoicePaidButton, NovaDataButton, EstornarButton } from "./invoice-actions";
 import { PageContainer } from "@/components/page-container";
 import { ParticularesTabs } from "../particulares/particulares-tabs";
@@ -14,6 +15,8 @@ import { loadParticularPlanCatalog } from "@/lib/particular-plans";
 import { todayInTimeZone } from "@/lib/timezone";
 import { monthBounds, overdueInvoices, daysLate } from "@/lib/invoice-overdue-pure";
 import { PageHeader } from "@/components/page-header";
+import { maskCpf } from "@/lib/masks";
+import { AMBIENTE } from "@/lib/nfse/dps";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -74,13 +77,30 @@ export default async function SupervisaoContratosPage() {
     nfse_auto_error: string | null;
   };
 
-  const { data: invoiceRowsRaw } = contractIds.length
-    ? await admin
-        .from("contract_invoices")
-        .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error, paid_method, nfse_auto_error")
-        .in("contract_id", contractIds)
-        .order("due_date", { ascending: false })
-    : { data: [] as InvoiceRow[] };
+  const [{ data: invoiceRowsRaw }, { data: responsaveisRaw }] = contractIds.length
+    ? await Promise.all([
+        admin
+          .from("contract_invoices")
+          .select("id, contract_id, due_date, amount, status, paid_at, boleto_url, invoice_url, pix_code, asaas_error, paid_method, nfse_auto_error")
+          .in("contract_id", contractIds)
+          .order("due_date", { ascending: false }),
+        admin
+          .from("guardians")
+          .select("id, patient_id, full_name, cpf")
+          .eq("is_financial", true)
+          .in("patient_id", contracts.filter((c) => c.plan_type === "particular").map((c) => c.patient_id))
+          .order("id"),
+      ])
+    : [{ data: [] as InvoiceRow[] }, { data: [] }];
+
+  // Quem recebe a nota: o responsável financeiro com CPF; sem nenhum com CPF, o primeiro, para preencher aqui.
+  const responsavelPorPaciente = new Map<string, ResponsavelNota>();
+  for (const g of responsaveisRaw ?? []) {
+    if (responsavelPorPaciente.get(g.patient_id)?.cpfMascarado) continue;
+    if (!g.cpf && responsavelPorPaciente.has(g.patient_id)) continue;
+    responsavelPorPaciente.set(g.patient_id, { id: g.id, nome: g.full_name, cpfMascarado: maskCpf(g.cpf) });
+  }
+  const responsavelPorContrato = new Map(contracts.map((c) => [c.id, responsavelPorPaciente.get(c.patient_id)]));
 
   const invoiceRows = invoiceRowsRaw ?? [];
 
@@ -119,9 +139,10 @@ export default async function SupervisaoContratosPage() {
   const pagas = invoiceRows.filter((inv) => inv.status === "pago" && particulares.has(inv.contract_id));
   type Nota = { invoice_id: string; status: string; nfse_numero: string | null; erro: string | null };
   const { data: notasRaw } = pagas.length
-    ? await (admin as any).from("nfse_docs").select("invoice_id, status, nfse_numero, erro").in("invoice_id", pagas.map((i) => i.id))
+    ? await (admin as any).from("nfse_docs").select("invoice_id, status, nfse_numero, erro").eq("ambiente", AMBIENTE).in("invoice_id", pagas.map((i) => i.id))
     : { data: [] };
   const notaPorFatura = new Map(((notasRaw ?? []) as Nota[]).map((n) => [n.invoice_id, n]));
+  const notaDeTeste = AMBIENTE !== "PRODUCAO";
   const emitida = (id: string) => notaPorFatura.get(id)?.status === "autorizada";
   const notas = [...pagas].sort((a, b) => Number(emitida(a.id)) - Number(emitida(b.id))).slice(0, 20);
 
@@ -203,20 +224,25 @@ export default async function SupervisaoContratosPage() {
         {notas.length > 0 && (
           <section className="card">
             <h3 className="mb-1">Notas fiscais</h3>
-            {asaasConfig?.ambiente === "SANDBOX" && <p className="mb-4 text-xs text-ink-faint">Ambiente de teste: estas notas não têm valor fiscal.</p>}
+            {notaDeTeste && <p className="mb-4 text-xs text-ink-faint">Ambiente de teste: estas notas não têm valor fiscal.</p>}
             <ul className="m-0 list-none divide-y p-0">
-              {notas.map((inv) => (
+              {notas.map((inv) => {
+                const responsavel = responsavelPorContrato.get(inv.contract_id);
+                return (
                 <li key={inv.id} className="flex flex-wrap items-center gap-4 py-2 text-sm">
                   <span className="min-w-0 flex-1 font-semibold">{patientNameByContract.get(inv.contract_id) ?? "—"}</span>
                   <span className="tabular-figure text-xs text-ink-faint">{inv.due_date.split("-").reverse().join("/")}</span>
                   <span className="tabular-figure font-bold">{formatCurrency(Number(inv.amount))}</span>
                   {emitida(inv.id) ? (
-                    <span className="tag-status st-realizada">Nota {notaPorFatura.get(inv.id)?.nfse_numero ?? ""} emitida</span>
+                    <span className="tag-status st-realizada">{notaDeTeste ? "Nota de teste" : "Nota"} {notaPorFatura.get(inv.id)?.nfse_numero ?? ""} emitida</span>
+                  ) : responsavel && !responsavel.cpfMascarado ? (
+                    <CpfResponsavel responsavel={responsavel} />
                   ) : (
-                    <EmitirNotaButton faturaId={inv.id} erroAnterior={notaPorFatura.get(inv.id)?.erro ?? inv.nfse_auto_error} />
+                    <EmitirNotaButton teste={notaDeTeste} faturaId={inv.id} erroAnterior={notaPorFatura.get(inv.id)?.erro ?? (responsavel && inv.nfse_auto_error?.startsWith("Falta o CPF") ? null : inv.nfse_auto_error)} />
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
         )}
@@ -251,6 +277,7 @@ export default async function SupervisaoContratosPage() {
                       <td>
                         <div className="font-semibold">{patient?.full_name ?? "—"}</div>
                         <div className="text-xs text-ink-faint">CPF: {patient?.cpf || "não informado"}</div>
+                        {c.status === "ativo" && responsavelPorContrato.get(c.id) && <CpfResponsavel responsavel={responsavelPorContrato.get(c.id)!} />}
                       </td>
                       <td className="text-xs font-medium">{PLAN_LABEL[c.plan_type] ?? c.plan_type}</td>
                       <td className="tabular-figure font-bold text-sm">{formatCurrency(Number(c.monthly_fee))}</td>
