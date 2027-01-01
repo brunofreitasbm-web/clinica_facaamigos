@@ -55,9 +55,8 @@ const cryptoRng = () => randomBytes(4).readUInt32BE(0) / 2 ** 32;
 /** Texto do convite (igual ao template aprovado na Meta; usado também no registro da conversa). */
 function buildInviteText(v: { guardianFirstName: string; childName: string; link: string }): string {
   return (
-    `Olá, ${v.guardianFirstName}. Aqui é a Isabella, do FaçaAmigos. A próxima etapa do Método FaçaAmigos para ${v.childName} ` +
-    `está no Portal da Família, e lá tem um cupom de boas-vindas para o Playground e o Circuito (segunda a quinta). ` +
-    `Acesse: ${v.link}\nSe não quiser receber mensagens, responda PARAR.`
+    `Olá, ${v.guardianFirstName}. O acesso ao Portal da Família do FaçaAmigos para acompanhar o atendimento de ${v.childName} ` +
+    `foi criado. Para entrar, use o link: ${v.link}\nSe não quiser receber mensagens, responda PARAR.`
   );
 }
 

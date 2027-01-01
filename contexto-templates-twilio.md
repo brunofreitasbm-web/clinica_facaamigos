@@ -63,17 +63,11 @@ A 1ª avaliação de {{2}} será em {{3}}.
 ```
 
 ### 2.4 Abertura de contato
-- `fa_clinica_abertura_contato` (`..._v1`) · env `TWILIO_CONTACT_OPENER_TEMPLATE_CONTENT_SID` · `abertura_contato`
+- Meta: `fa_clinica_abertura_contato_v3` (UTILITY) · Twilio: `fa_clinica_abertura_contato` (`..._v1`) · env `TWILIO_CONTACT_OPENER_TEMPLATE_CONTENT_SID` · `abertura_contato`
 - `twilio/text`, sem variáveis
 
 ```
-Olá! 💙
-
-Aqui é do FaçaAmigos. Temos um assunto para tratar com você e queremos conversar com calma, por aqui mesmo.
-
-Pode responder esta mensagem? Assim abrimos a conversa e a nossa equipe segue com você. 🙂
-
-{MARCA}
+Olá. Aqui é da recepção do FaçaAmigos - Centro de Terapia Comportamental. Precisamos falar com você sobre o seu atendimento na clínica. Responda esta mensagem para continuarmos por aqui.
 ```
 
 ## 3. Conteúdos de sessão (sem aprovação da Meta)
@@ -135,7 +129,7 @@ Pegar o corpo aprovado no console Twilio. "Variáveis" é o que o código envia.
 
 | Categoria | Env `TWILIO_..._CONTENT_SID` | Variáveis enviadas |
 |---|---|---|
-| convite_portal (marketing) | PORTAL_INVITE_TEMPLATE | 1 responsável, 2 criança, 3 link |
+| convite_portal (UTILITY na Meta, `fa_clinica_convite_portal_v2`) | PORTAL_INVITE_TEMPLATE | 1 responsável, 2 criança, 3 link |
 | nps | NPS_TEMPLATE | 1 responsável, 2 criança, 3 "FaçaAmigos", 4 link `/familia` |
 | falta | ABSENCE_TEMPLATE | 1 responsável, 2 criança, 3 dia, 4 hora, 5 "Recepção" |
 | triagem_convenio | INTAKE_TEMPLATE | 1 convênio, 2 criança |
@@ -151,7 +145,7 @@ Pegar o corpo aprovado no console Twilio. "Variáveis" é o que o código envia.
 
 **convite_portal** (o código diz ser igual ao aprovado):
 ```
-Olá, {{1}}. Aqui é a Isabella, do FaçaAmigos. A próxima etapa do Método FaçaAmigos para {{2}} está no Portal da Família, e lá tem um cupom de boas-vindas para o Playground e o Circuito (segunda a quinta). Acesse: {{3}}
+Olá, {{1}}. O acesso ao Portal da Família do FaçaAmigos para acompanhar o atendimento de {{2}} foi criado. Para entrar, use o link: {{3}}
 Se não quiser receber mensagens, responda PARAR.
 ```
 

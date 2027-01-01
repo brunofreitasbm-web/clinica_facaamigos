@@ -177,7 +177,7 @@ export function getTwilioContentSidForCategory(category: string): string | undef
       return process.env.TWILIO_DEVOLUTIVA_REMINDER_TEMPLATE_CONTENT_SID;
     case "confirmacao_d1":
       return process.env.TWILIO_EVAL_CONFIRM_TEMPLATE_CONTENT_SID;
-    // Convite ao Portal da Família + cupom de boas-vindas (lib/portal-invite.ts). Template de marketing.
+    // Convite ao Portal da Família (lib/portal-invite.ts). Só o aviso de acesso, sem cupom: assim a Meta cobra como utility.
     case "convite_portal":
       return process.env.TWILIO_PORTAL_INVITE_TEMPLATE_CONTENT_SID;
     // Régua de cobrança do Asaas (lib/asaas/avisar.ts). Templates UTILITY: emitida, lembrete (d-3) e atraso (d+1).
