@@ -141,7 +141,7 @@ export function getTwilioContentSidForCategory(category: string): string | undef
   switch (category) {
     case "otp":
       return process.env.TWILIO_OTP_TEMPLATE_CONTENT_SID;
-    // OTP do portal da família por WhatsApp (template de autenticação; `{{1}}` = código). SMS é o reserva.
+    // OTP do portal da família por WhatsApp (template de autenticação; `{{1}}` = código).
     case "otp_whatsapp":
       return process.env.TWILIO_OTP_WHATSAPP_TEMPLATE_CONTENT_SID;
     case "falta":

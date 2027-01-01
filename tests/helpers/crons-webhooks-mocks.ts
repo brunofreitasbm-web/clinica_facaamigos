@@ -92,7 +92,6 @@ export function installMocks(except: string[] = []) {
   mockModule("@/lib/twilio-inbound-queue", exportsOf(["markInbound", "enqueueInbound"], { INBOUND_MAX_ATTEMPTS: 5 }));
   mockModule("@/lib/twilio-inbound", exportsOf(["processInboundTwilioMessage"]));
   mockModule("@/lib/twilio", exportsOf(["isValidTwilioSignature"]));
-  mockModule("@/lib/twilio-voice", exportsOf(["buildEmergencyMessage", "createEmergencyVoiceCall", "sendEmergencyFallback"]));
   mockModule("@/lib/portal-robot", exportsOf(["authenticateAgent", "loadAgentJob", "markDraftGuideSentByRobot", "saveScreenshot"]));
   mockModule("next/cache", exportsOf(["revalidatePath"]));
 }

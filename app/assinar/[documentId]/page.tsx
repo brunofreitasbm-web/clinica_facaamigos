@@ -94,7 +94,7 @@ export default function DocumentSignaturePage({
       return;
     }
     if (!signerPhone.trim()) {
-      setOtpError("Informe um telefone de celular válido para receber o SMS.");
+      setOtpError("Informe um telefone de celular válido para receber o código.");
       return;
     }
 
@@ -108,7 +108,7 @@ export default function DocumentSignaturePage({
       setOtpError(res.error || "Falha ao enviar código OTP. Verifique o telefone.");
     } else {
       setOtpStep("sent");
-      setOtpMessage(res.message || "Código enviado com sucesso! Verifique seu SMS/WhatsApp.");
+      setOtpMessage(res.message || "Código enviado com sucesso! Confira seu WhatsApp ou e-mail.");
     }
   };
 
@@ -205,7 +205,7 @@ export default function DocumentSignaturePage({
           </div>
           <div className="hidden sm:flex items-center gap-2 text-xs text-status-positive-text bg-status-positive-soft border border-status-positive px-3 py-1.5 rounded-lg">
             <Lock className="w-3.5 h-3.5" />
-            <span>Autenticação OTP SMS/WhatsApp</span>
+            <span>Código por WhatsApp ou e-mail</span>
           </div>
         </div>
       </header>
@@ -304,7 +304,7 @@ export default function DocumentSignaturePage({
 
                 <div>
                   <label className="block text-xs font-semibold text-ink-faint mb-1.5">
-                    Celular (SMS / WhatsApp) *
+                    Celular (WhatsApp) *
                   </label>
                   <input
                     type="text"

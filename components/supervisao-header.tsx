@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserX, Award, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet, Hourglass, Users, Megaphone } from "lucide-react";
+import { Award, Trophy, Boxes, CalendarDays, CalendarRange, CalendarClock, ShieldCheck, Trees, Wallet, Hourglass, Users, Megaphone } from "lucide-react";
 import { ModuleHeader, type ModuleNavItem } from "@/components/module-header";
 import { NavGroupDropdown } from "@/components/nav-group-dropdown";
 import { useSupervisaoTab, type SupervisaoTabKey } from "@/app/supervisao/supervisao-tab-context";
@@ -35,8 +35,6 @@ const GESTAO_LINKS = [
   { key: "disponibilidade", label: "Disponibilidade e feriados", href: "/supervisao/disponibilidade", icon: CalendarClock, match: ["/supervisao/feriados"] },
   { key: "recursos", label: "Recursos e reservas", href: "/supervisao/recursos", icon: Boxes },
   { key: "mural", label: "Mural da família", href: "/supervisao/mural", icon: Megaphone },
-  // Leva à Recepção: sai do módulo (ícone de saída).
-  { key: "emergencias", label: "Terapeuta faltou", href: "/recepcao/emergencias", icon: UserX, external: true },
 ] as const;
 
 /** Links pessoais no menu do operador (barra), junto de foto, senha e sair. */

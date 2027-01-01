@@ -102,7 +102,7 @@ export function SignatureReceiptDocument(props: SignatureReceiptProps) {
             </View>
             <View style={styles.row}>
               <Text style={styles.label}>Autenticação</Text>
-              <Text style={styles.value}>Código OTP via SMS/WhatsApp ({validationCode})</Text>
+              <Text style={styles.value}>Código OTP por WhatsApp ou e-mail ({validationCode})</Text>
             </View>
             <Text style={styles.hash}>Hash SHA-256 da assinatura: {documentHash}</Text>
           </View>
