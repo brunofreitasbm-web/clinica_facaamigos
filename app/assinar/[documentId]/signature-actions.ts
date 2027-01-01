@@ -99,7 +99,7 @@ As sessões serão conduzidas por profissionais capacitados, seguindo a frequên
 O Responsável declara ter ciência de que todas as evoluções clínicas, metas de desenvolvimento e acompanhamentos serão devidamente registrados no Prontuário Único Unificado do paciente, garantindo o sigilo médico e a conformidade com a LGPD (Lei Geral de Proteção de Dados Pessoais).
 
 4. CONFIRMAÇÃO DE ASSINATURA ELETRÔNICA
-A validação deste documento será efetuada mediante envio e digitação de Código de Verificação Único (OTP) enviado via SMS/WhatsApp para o número cadastrado do Responsável, gerando protocolo com carimbo de integridade SHA-256 e trilha de auditoria digital.`,
+A validação deste documento será efetuada mediante envio e digitação de Código de Verificação Único (OTP) enviado por WhatsApp ou e-mail ao Responsável cadastrado, gerando protocolo com carimbo de integridade SHA-256 e trilha de auditoria digital.`,
           uploadedAt: new Date().toISOString(),
           isSigned: false,
         },
@@ -195,7 +195,7 @@ const PHONE_NOT_GUARDIAN_ERROR =
   "Este telefone não está cadastrado como responsável deste paciente. Use o número informado na clínica.";
 
 /**
- * Solicita o código OTP via SMS/WhatsApp Twilio para o responsável. O telefone precisa ser de um
+ * Solicita o código OTP por WhatsApp ou e-mail para o responsável. O telefone precisa ser de um
  * responsável do paciente dono do documento: a página é pública e não pode servir para disparar
  * código para o número de qualquer família cadastrada.
  */
@@ -518,7 +518,7 @@ export async function sendSignedDocumentEmail(params: {
         <p style="margin: 4px 0; font-size: 14px;"><strong>Paciente:</strong> ${patientName}</p>
         <p style="margin: 4px 0; font-size: 14px;"><strong>Assinado por:</strong> ${signerName}</p>
         <p style="margin: 4px 0; font-size: 14px;"><strong>Data e Hora:</strong> ${nowFormatted}</p>
-        <p style="margin: 4px 0; font-size: 14px;"><strong>Autenticação:</strong> Código OTP via SMS/WhatsApp</p>
+        <p style="margin: 4px 0; font-size: 14px;"><strong>Autenticação:</strong> Código OTP por WhatsApp ou e-mail</p>
       </div>
 
       <p>Este documento possui validade legal conforme a Lei nº 14.063/2020 e a MP nº 2.200-2/2001 e já se encontra arquivado com total segurança na clínica.</p>

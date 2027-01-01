@@ -111,7 +111,6 @@ test("sem sessao: rotas publicas passam (cada prefixo de PUBLIC_PREFIXES e /logi
     "/api/webhooks/twilio",
     "/api/webhooks/twilio/status",
     "/api/twilio/inbound-retry",
-    "/api/twilio/voice/twiml",
     "/api/extractions/process",
     "/api/intake/process",
     "/api/portal-robot/claim",

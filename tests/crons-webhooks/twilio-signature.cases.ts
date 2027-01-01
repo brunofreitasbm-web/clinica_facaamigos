@@ -151,12 +151,3 @@ test("webhook de status: assinado atualiza a mensagem; sem assinatura da 403 e n
   assert.equal(bad.status, 403);
   assert.equal(fake.calls.length, 0);
 });
-
-test("voz: twiml GET e assinado so pela URL; sem assinatura da 403", async () => {
-  const { GET } = await import("@/app/api/twilio/voice/twiml/route");
-  const url = "https://sistema.test/api/twilio/voice/twiml?patientName=Ana&time=9h";
-  const ok = await GET(new NextRequest(url, { headers: { "x-twilio-signature": sign(url, {}) } }));
-  assert.equal(ok.status, 200);
-  const bad = await GET(new NextRequest(url));
-  assert.equal(bad.status, 403);
-});

@@ -13,7 +13,6 @@ const OWN_ROLE_CHECK = new Set(["deletePatient"]);
 const FILES = [
   "app/recepcao/pacientes/[id]/feed-actions.ts",
   "app/recepcao/documentos/signature-actions.ts",
-  "app/recepcao/emergencias/actions.ts",
   "app/recepcao/pacientes/[id]/absence-actions.ts",
   "app/recepcao/pacientes/[id]/documents-actions.ts",
   "app/recepcao/pacientes/actions.ts",

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendTwilioSMS, isTwilioConfigured, getTwilioContentSidForCategory } from "@/lib/twilio";
+import { getTwilioContentSidForCategory } from "@/lib/twilio";
 import { isWhatsAppConfigured, sendWhatsApp } from "@/lib/whatsapp";
 import { deliverOtpToPhone } from "@/lib/family-otp-delivery";
 import { renderBrandEmailHtml, sendEmail } from "@/lib/email";
@@ -110,7 +110,7 @@ export async function requestFamilyOtp(
     }
   }
 
-  // Um código por minuto por telefone: sem isso a ação pública vira disparador de SMS e deixa
+  // Um código por minuto por telefone: sem isso a ação pública vira disparador de mensagens e deixa
   // chutar 3 códigos novos a cada clique.
   const { data: lastOtp } = await admin
     .from("family_otp_codes")
@@ -163,11 +163,9 @@ export async function requestFamilyOtp(
   if (channel === "whatsapp") {
     const result = await deliverOtpToPhone({
       whatsappReady: isWhatsAppConfigured(),
-      smsReady: isTwilioConfigured() && Boolean(process.env.TWILIO_PHONE_NUMBER),
       templateId: getTwilioContentSidForCategory("otp_whatsapp"),
       sendWhatsApp: (contentSid) =>
         sendWhatsApp({ to: digits, message: messageText, contentSid, contentVariables: { "1": code } }),
-      sendSms: () => sendTwilioSMS({ to: digits, message: messageText }),
     });
 
     // Em desenvolvimento, sem nenhum provedor, o log é o único "envio". Em produção o código nunca vai ao log.

@@ -148,7 +148,7 @@ export function LoginForm() {
             mode === "otp" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink"
           }`}
         >
-          Família (SMS / OTP)
+          Família
         </button>
       </div>
 
@@ -233,7 +233,7 @@ export function LoginForm() {
             <form onSubmit={handleRequestOtp} className="flex flex-col gap-4 text-left">
               <div>
                 <label className="text-xs font-medium uppercase tracking-wide text-ink-soft" htmlFor="phone">
-                  Telefone (SMS) do Responsável
+                  WhatsApp do responsável
                 </label>
                 <input
                   id="phone"
